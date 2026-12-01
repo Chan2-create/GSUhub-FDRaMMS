@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,11 +8,15 @@ import '../../../core/constants/breakpoints.dart';
 import '../../../core/routing/route_paths.dart';
 import 'auth_controller.dart';
 
-/// Admin login (Figma node `194:504`).
+/// Admin login: manuscript Figure 13 (§3.5 System Design; Figma node
+/// `194:504`).
 ///
-/// Layout: white logo bar, full-bleed campus photo under an indigo
-/// overlay, university heading block on the left, translucent sign-in card
-/// on the right.
+/// Layout, as the figure draws it: white logo bar, full-bleed campus
+/// photo under an indigo overlay, university heading block on the left,
+/// translucent sign-in card on the right. Since 2026-12-01 the photo is
+/// the groupmate's 16:9 picture of the graduates' monument, and on wide
+/// monitors the heading and card stay together in the middle, drawn a
+/// little larger, rather than drifting to the window's edges.
 ///
 /// There is deliberately no sign-up link — manuscript §1.5 limits access
 /// to authorized accounts, and administrators are provisioned rather than
@@ -26,6 +28,17 @@ class AdminLoginScreen extends ConsumerStatefulWidget {
   /// guard when it intercepts a deep link, so pasting an admin URL while
   /// logged out lands on the intended page rather than the dashboard.
   final String? redirectTo;
+
+  /// The sign-in card, for tests that measure it.
+  static const Key cardKey = ValueKey('admin-login-card');
+
+  /// The photograph behind the page (Figure 13's campus photo).
+  static const String backgroundPhoto = _CampusBackdrop.photo;
+
+  /// How much larger the heading and card are drawn in a window [width]
+  /// wide.
+  static double scaleFor(double width) =>
+      _AdminLoginScreenState._scaleFor(width);
 
   @override
   ConsumerState<AdminLoginScreen> createState() => _AdminLoginScreenState();
@@ -62,9 +75,37 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     context.go(widget.redirectTo ?? RoutePaths.adminDashboard);
   }
 
+  /// The narrowest window that gets the heading and the card side by
+  /// side; narrower, the card stacks under the heading.
+  static const double _sideBySideFrom = 1000;
+
+  /// The widest the heading and card spread, at their drawn size: past
+  /// this the photograph fills the rest, so on a wide monitor the two
+  /// stay together rather than drifting to the window's edges.
+  static const double _maxContentWidth = 1240;
+
+  /// How much larger the heading and card are drawn in a window [width]
+  /// wide: 1 up to a 1440 monitor (1600 at the console's 90%), rising to
+  /// 1.25 by a 2560 one (2844), so they do not look small on a big screen.
+  static double _scaleFor(double width) =>
+      (1 + (width - 1600) / (2844 - 1600) * 0.25).clamp(1.0, 1.25);
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
+    final card = _SignInCard(
+      key: AdminLoginScreen.cardKey,
+      formKey: _formKey,
+      emailController: _emailController,
+      passwordController: _passwordController,
+      passwordFocus: _passwordFocus,
+      obscurePassword: _obscurePassword,
+      onToggleObscure: () =>
+          setState(() => _obscurePassword = !_obscurePassword),
+      state: state,
+      onSubmit: _submit,
+      onForgotPassword: _showPasswordReset,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.sidebarBackground,
@@ -75,57 +116,62 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Below ~1000px the two columns stop fitting side by side,
-                // so the card stacks under the heading rather than being
-                // squeezed to an unusable width.
-                final isWide = constraints.maxWidth >= 1000;
+                final isWide = constraints.maxWidth >= _sideBySideFrom;
+                final padding = Breakpoints.isCompact(context)
+                    ? const EdgeInsets.fromLTRB(16, 96, 16, 24)
+                    : const EdgeInsets.fromLTRB(40, 100, 40, 40);
+                final available = constraints.maxWidth - padding.horizontal;
+
+                final Widget content;
+                if (isWide) {
+                  final scale = _scaleFor(constraints.maxWidth);
+                  final drawn = (available).clamp(
+                    0.0,
+                    _maxContentWidth * scale,
+                  );
+                  final row = Row(
+                    children: [
+                      const Expanded(child: _HeadingBlock()),
+                      const SizedBox(width: 48),
+                      SizedBox(width: 561, child: card),
+                    ],
+                  );
+                  // Laid out at [scale] times less width and drawn to fill:
+                  // the same figure, larger, nothing reflowed.
+                  content = SizedBox(
+                    width: drawn,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      child: SizedBox(width: drawn / scale, child: row),
+                    ),
+                  );
+                } else {
+                  // A tablet or a phone: the heading over the card, the two
+                  // no wider than the card is drawn on a desktop.
+                  content = ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 561),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _HeadingBlock(),
+                        const SizedBox(height: 40),
+                        card,
+                      ],
+                    ),
+                  );
+                }
+
                 return SingleChildScrollView(
-                  padding: Breakpoints.isCompact(context)
-                      ? const EdgeInsets.fromLTRB(16, 96, 16, 24)
-                      : const EdgeInsets.fromLTRB(40, 100, 40, 40),
-                  child: isWide
-                      ? Row(
-                          children: [
-                            const Expanded(child: _HeadingBlock()),
-                            const SizedBox(width: 48),
-                            SizedBox(
-                              width: 561,
-                              child: _SignInCard(
-                                formKey: _formKey,
-                                emailController: _emailController,
-                                passwordController: _passwordController,
-                                passwordFocus: _passwordFocus,
-                                obscurePassword: _obscurePassword,
-                                onToggleObscure: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                ),
-                                state: state,
-                                onSubmit: _submit,
-                                onForgotPassword: _showPasswordReset,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _HeadingBlock(),
-                            const SizedBox(height: 40),
-                            _SignInCard(
-                              formKey: _formKey,
-                              emailController: _emailController,
-                              passwordController: _passwordController,
-                              passwordFocus: _passwordFocus,
-                              obscurePassword: _obscurePassword,
-                              onToggleObscure: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              state: state,
-                              onSubmit: _submit,
-                              onForgotPassword: _showPasswordReset,
-                            ),
-                          ],
-                        ),
+                  padding: padding,
+                  child: ConstrainedBox(
+                    // At least the window's height, so the heading and card
+                    // sit in its middle, as in the figure, not at its top.
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - padding.vertical)
+                          .clamp(0.0, double.infinity),
+                    ),
+                    child: Center(child: content),
+                  ),
                 );
               },
             ),
@@ -239,94 +285,36 @@ String? validatePassword(String? value) {
   return null;
 }
 
-/// The campus photograph under the design's indigo wash.
+/// The campus photograph under the design's indigo wash (Figure 13).
 ///
-/// The photograph is square (474 × 474: the graduates' monument, sky
-/// above, plants below) and the page is wide, so `BoxFit.cover` showed
-/// its top third at three times its size, which read as a zoomed-in
-/// blur (Chris, 2026-11-15). Now the whole photograph is drawn, as
-/// taken, as large as the page allows, its edges fading into the same
-/// picture stretched to fill and softened behind it, so the page is
-/// still full-bleed with no seam. Nothing is cropped, the monument is
-/// whole, and the upscaling is less than two to one on a laptop. It
-/// fades in on load; not under reduced motion.
+/// The groupmate's photograph of the graduates' monument (2026-12-01), a
+/// 16:9 picture with the figures in its middle, so `BoxFit.cover` fills
+/// any window without the blurred, faded-edge treatment the old square
+/// photograph needed: a wide window loses a little sky and ground, a
+/// tall one the sides, and the monument stays whole. It sits a little
+/// above centre so the figures, not the rock, are in view. It fades in on
+/// load; not under reduced motion.
 class _CampusBackdrop extends StatelessWidget {
   const _CampusBackdrop();
 
-  static const String _photo = 'assets/images/campus_background.png';
-
-  /// Width over height of [_photo]. Replace both together.
-  static const double _photoAspect = 1;
+  static const String photo = 'assets/images/login_monument.jpg';
 
   @override
-  Widget build(BuildContext context) => _Reveal(
-    duration: const Duration(milliseconds: 700),
-    child: RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Opacity(
-            opacity: 0.4,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: 28,
-                sigmaY: 28,
-                tileMode: TileMode.mirror,
-              ),
-              child: Image.asset(_photo, fit: BoxFit.cover),
-            ),
-          ),
-          Opacity(
-            opacity: 0.6,
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: _photoAspect,
-                child: _FadedEdges(
-                  child: Image.asset(
-                    _photo,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // The indigo wash the design lays over the photo so white type
-          // stays legible against a busy image.
-          const ColoredBox(color: Color(0x80241597)),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Fades its child out towards all four edges, so a picture drawn
-/// smaller than the page melts into what is behind it.
-class _FadedEdges extends StatelessWidget {
-  const _FadedEdges({required this.child});
-
-  final Widget child;
-
-  static Shader _fade(Rect bounds, {required bool across}) => LinearGradient(
-    begin: across ? Alignment.centerLeft : Alignment.topCenter,
-    end: across ? Alignment.centerRight : Alignment.bottomCenter,
-    colors: const [
-      Color(0x00FFFFFF),
-      Color(0xFFFFFFFF),
-      Color(0xFFFFFFFF),
-      Color(0x00FFFFFF),
-    ],
-    stops: const [0, 0.16, 0.84, 1],
-  ).createShader(bounds);
-
-  @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (bounds) => _fade(bounds, across: true),
-    child: ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => _fade(bounds, across: false),
-      child: child,
+  Widget build(BuildContext context) => const _Reveal(
+    duration: Duration(milliseconds: 700),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(
+          image: AssetImage(photo),
+          fit: BoxFit.cover,
+          alignment: Alignment(0, -0.3),
+          semanticLabel: "The graduates' monument on the campus",
+        ),
+        // The indigo wash the design lays over the photo so white type
+        // stays legible against a busy, sunlit image.
+        ColoredBox(color: Color(0xA6241597)),
+      ],
     ),
   );
 }
@@ -468,6 +456,7 @@ class _SignInCard extends StatelessWidget {
     required this.state,
     required this.onSubmit,
     required this.onForgotPassword,
+    super.key,
   });
 
   final GlobalKey<FormState> formKey;
