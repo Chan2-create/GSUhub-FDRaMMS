@@ -2406,6 +2406,35 @@ form, validation, errors and the reset dialog still pass through the
 animated card), `app_viewport_test.dart`, `session_expiry_test.dart`;
 rendered with the real fonts at 1440, 1024 and 390 px.
 
+**2026-12-01: the groupmate's photograph, Figure 13 kept.** The adviser
+found the page unattractive on wide monitors. A split-screen redesign
+was tried and reverted; the page stays as manuscript Figure 13 (§3.5
+System Design) draws it: white logo bar, campus photo under the indigo
+wash, the university's name on the left, the "Welcome back!" card on
+the right. Three changes:
+
+- The photo is the groupmate's 16:9 picture of the graduates' monument
+  (`assets/images/login_monument.jpg`), filling the page with
+  `BoxFit.cover`, a little above centre. The square
+  `campus_background.png`, and the blurred, faded-edge treatment it
+  needed, are gone. The wash is 65% indigo.
+- On wide windows the heading and card stay together, at most 1240
+  across at their drawn size, centred, with the photo filling the rest.
+  From a 1440 monitor up they are drawn larger, reaching 1.25× on a
+  2560 one, without reflowing (`_scaleFor`).
+- The pair sits in the middle of the window's height, as in the figure,
+  rather than at its top. On a tablet or phone the heading stacks over
+  the card, no wider than the card's designed 561.
+
+Tests: the "Figure 13 on every screen" group in
+`admin_login_screen_test.dart`. It checks the photo and its fit, then
+runs with the real fonts at the window a 1366, 1440, 1920 and 2560
+monitor gives the page, a tablet and a phone. At each size: nothing
+overflows, the card is no wider than 561 × the scale, and LOGIN needs no
+scrolling on a desktop or tablet. On wide windows the heading is left
+of the card, the pair is centred across, and the card is centred down
+the page.
+
 ## 39. Starting, loading and touching, on the phone (2026-11-15)
 
 Parts 2, 3 and 4 of the same brief: the phone apps' launch, their

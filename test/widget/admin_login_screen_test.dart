@@ -10,6 +10,8 @@ import 'package:gsuhub/core/services/auth_service.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/auth/presentation/admin_login_screen.dart';
 
+import '../support/app_fonts.dart';
+
 /// Login form behaviour (Objective 2.A).
 ///
 /// Drives a fake [AuthService] rather than Firebase — the point is the
@@ -19,14 +21,20 @@ void main() {
   late _FakeAuthService auth;
 
   setUp(() => auth = _FakeAuthService());
+  // Real fonts, so the fit checks below measure real text.
+  setUpAll(loadAppFonts);
 
   /// The admin console is a desktop-web screen designed at 1440x1024. The
   /// 800x600 default test surface pushes the LOGIN button below the fold,
   /// where it cannot be tapped — so the viewport is sized to match the
   /// platform the screen actually targets.
-  Future<void> pumpLogin(WidgetTester tester, {String? redirectTo}) async {
+  Future<void> pumpLogin(
+    WidgetTester tester, {
+    String? redirectTo,
+    Size size = const Size(1440, 1024),
+  }) async {
     tester.view
-      ..physicalSize = const Size(1440, 1024)
+      ..physicalSize = size
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -97,6 +105,78 @@ void main() {
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Username'), findsNothing);
     });
+  });
+
+  // Figure 13, with the groupmate's photograph, on every screen
+  // (2026-12-01). Sizes are the window as the page lays it out: the
+  // console is drawn at 90%, so a 1366 x 768 monitor gives 1518 x 853.
+  group('Figure 13 on every screen', () {
+    testWidgets('the background is the monument photograph, filling the '
+        'page', (tester) async {
+      await pumpLogin(tester);
+
+      final photo = tester.widget<Image>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  AdminLoginScreen.backgroundPhoto,
+        ),
+      );
+      expect(AdminLoginScreen.backgroundPhoto, contains('login_monument'));
+      expect(photo.fit, BoxFit.cover);
+    });
+
+    const screens = {
+      '1366 x 768': Size(1518, 853),
+      '1440 x 900': Size(1600, 1000),
+      '1920 x 1080': Size(2133, 1200),
+      '2560 x 1440': Size(2844, 1600),
+      'tablet 768 x 1024': Size(853, 1138),
+      'phone 390 x 844': Size(390, 844),
+    };
+
+    for (final MapEntry(key: name, value: size) in screens.entries) {
+      testWidgets('$name: whole, the card its designed width, LOGIN in '
+          'view', (tester) async {
+        await pumpLogin(tester, size: size);
+        expect(tester.takeException(), isNull);
+
+        final wide = size.width >= 1000;
+        final card = tester.getRect(find.byKey(AdminLoginScreen.cardKey));
+        final scale = wide ? AdminLoginScreen.scaleFor(size.width) : 1.0;
+        // Never stretched past the design's 561, drawn larger only on the
+        // widest monitors, and inside the window.
+        expect(card.width, lessThanOrEqualTo(561 * scale + 0.5));
+        expect(card.left, greaterThanOrEqualTo(0));
+        expect(card.right, lessThanOrEqualTo(size.width));
+
+        final login = tester.getRect(
+          find.widgetWithText(FilledButton, 'LOGIN'),
+        );
+        if (size.width >= 720) {
+          // Desktops and tablets: no scrolling to sign in.
+          expect(login.bottom, lessThanOrEqualTo(size.height), reason: name);
+        }
+
+        if (wide) {
+          // Heading on the left, card on the right, the pair in the
+          // middle of the window, as in the figure.
+          final heading = tester.getRect(
+            find.text('DAVAO ORIENTAL STATE\nUNIVERSITY'),
+          );
+          expect(heading.left, lessThan(card.left));
+          final pairCentre = (heading.left + card.right) / 2;
+          expect(
+            (pairCentre - size.width / 2).abs(),
+            lessThan(size.width * 0.05),
+          );
+          // Vertically centred, not stuck at the top.
+          expect(card.center.dy, greaterThan(size.height * 0.4));
+        }
+      });
+    }
   });
 
   group('validation', () {
