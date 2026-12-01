@@ -3644,3 +3644,59 @@ paging, filters, midnight), `unit/repositories/audit_page_repository_test.dart`
 from `Content-Range`), `widget/photo_thumbnail_test.dart` (decoded at 2×
 the box on a 2× screen, labelled button, opens and closes),
 `widget/core_features_test.dart` (the Audit Log as before, now paged).
+
+---
+
+## 51. The "nice to have" console brief: footer and Help, motion, dark mode, per-administrator preferences, palette, tour, weekly summary (2026-12-02)
+
+**Per-administrator preferences live in the database** (migration
+20261202110000): `admin_preferences`, one JSON document per administrator
+(the reports table's hidden columns, the dashboard's arrangement, when
+they saw the tour, the weekly summary), and `saved_report_filters`. Row
+level security shows each administrator only their own rows; writes go
+through `set_admin_preference`, `save_report_filter` and
+`remove_report_filter`, which take whose rows from the sign-in. One
+document rather than a column per preference: a new preference needs no
+migration beyond allowing its key, and an older console reads a newer
+document with defaults. Choices that belong to one browser (the theme,
+the sidebar folded, the dashboard's period) stay in the browser.
+
+**Dark mode is a palette switch, not a second set of widgets.** The
+console's colour tokens that must change became getters choosing between
+their light value and a dark one by `AppColors.brightness`, set by the
+app from the account menu's choice before anything is drawn; the brand's
+navy sidebar and gold, and the phone apps' tokens, stay constant. Text
+styles became getters to follow it, and every `const` that enclosed a
+themed colour was dropped (a script, then `dart fix` put back what could
+stay constant). Changing the theme marks every element below the app for
+one rebuild rather than mounting the tree afresh: go_router's navigators
+carry GlobalKeys, which move rather than rebuild, and a fresh mount would
+lose what is typed in a form. The sign-in page (Figure 13) and the phone
+apps stay light; exports never read the tokens. A test checks every
+status, priority, role and text colour at WCAG AA in both palettes.
+
+**Loading and motion.** `LiveSync.firstReads` counts live views still
+waiting for their first answer; the console's thin bar shows while any
+are, after a quarter second. Console pages, and the phone apps' tabs,
+fade in within 180 ms (`QuickFadePages`); pages pushed over a phone tab
+keep the platform transition and its back gesture. Under reduced motion
+there is no transition and the loading bars stand still.
+
+**The dashboard keeps its drawn shape when arranged.** Each widget has a
+zone (across the page, main column, side column); the administrator's
+order applies within the zones, so any arrangement still reads as the
+designed two-column page.
+
+**The tour** starts once, only after the preferences have been read and
+show no `tourSeenAt`; preferences that cannot be read mean no tour,
+rather than one at every sign-in.
+
+**The weekly summary** is built up to the sending: the figures and the
+recipients in the database, the email in an Edge Function whose sender is
+null until GSU chooses an email service (`docs/weekly_summary.md`). Its
+database functions follow the house rule that every API function is
+callable by a signed-in caller and decides inside: the recipients' list
+refuses anyone but the service role or the database itself.
+
+**Not built: preventive maintenance schedules**, which the manuscript
+lists as future work; waiting for the adviser's approval.
