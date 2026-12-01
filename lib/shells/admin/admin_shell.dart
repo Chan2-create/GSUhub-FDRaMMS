@@ -14,7 +14,9 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_providers.dart';
 import '../../features/notifications/presentation/nav_badges.dart';
 import '../page_refresh.dart';
+import 'command_palette.dart';
 import 'console_shortcuts.dart';
+import 'onboarding_tour.dart';
 import 'sidebar_collapse.dart';
 import 'widgets/admin_footer.dart';
 import 'widgets/admin_nav_items.dart';
@@ -86,91 +88,109 @@ class AdminShell extends ConsumerWidget {
       color: Theme.of(context).colorScheme.primary,
       // Ctrl+K, /, g d, g r, g w and ? (2026-12-02).
       child: ConsoleShortcuts(
-        child: Scaffold(
-          backgroundColor: AppColors.pageBackground,
-          drawer: drawer
-              ? Drawer(
-                  // Never wider than the window less a strip to close it on;
-                  // a window narrower than that strip (seen for a frame while
-                  // a browser resizes) gets a zero-width drawer, not an error.
-                  width: (width - 56).clamp(0.0, AdminSidebar.width),
-                  shape: const RoundedRectangleBorder(),
-                  child: sidebar(),
-                )
-              : null,
-          // As in the dashboard frame: the header and its gold rule run the
-          // full width of the window, the logo over the sidebar's column, and
-          // the sidebar starts beneath them.
-          body: Column(
-            children: [
-              AdminTopBar(
-                pageTitle: titleFor(location),
-                unreadNotifications: unread,
-                user: user,
-                onSignOut: signOut,
-                showMenuButton: drawer,
-                // The logo needs 150px; the icon rail is narrower than that.
-                brandWidth: drawer
-                    ? null
-                    : rail
-                    ? _railBrandWidth
-                    : AdminSidebar.width,
-                pageControls: location.startsWith(RoutePaths.adminAnalytics)
-                    ? const AnalyticsRangeSelect()
-                    : null,
-              ),
-              // The gold rule the design runs beneath the top bar.
-              Container(height: 13, color: AppColors.accentGold),
-              // Offline, or the live channel down a while (2026-12-02): the
-              // phone apps' banner, across the whole console.
-              const OfflineBanner(watchLiveSync: true),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!drawer) sidebar(rail: rail),
-                    // A container of its own, so the page route's modal
-                    // barrier hides nothing outside it: without one, screen
-                    // readers lost the sidebar and the top bar.
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: Semantics(
-                                    container: true,
-                                    child: NavBadgeClearer(
-                                      location: location,
-                                      sectionOf: adminSectionOf,
-                                      sectionFor: sectionFor,
-                                      child: PageRefreshFrame(
-                                        child: QuickFadePages(child: child),
+        extraActions: () => [
+          PaletteCommand(
+            group: PaletteGroup.actions,
+            label: 'Take the tour',
+            subtitle: 'Six short steps around the console',
+            icon: Icons.tour_outlined,
+            keywords: 'onboarding introduction help',
+            run: (context, ref) =>
+                ref.read(onboardingTourProvider.notifier).start(),
+          ),
+        ],
+        // The first-time tour over everything (2026-12-02).
+        child: TourHost(
+          child: Scaffold(
+            backgroundColor: AppColors.pageBackground,
+            drawer: drawer
+                ? Drawer(
+                    // Never wider than the window less a strip to close it on;
+                    // a window narrower than that strip (seen for a frame while
+                    // a browser resizes) gets a zero-width drawer, not an error.
+                    width: (width - 56).clamp(0.0, AdminSidebar.width),
+                    shape: const RoundedRectangleBorder(),
+                    child: sidebar(),
+                  )
+                : null,
+            // As in the dashboard frame: the header and its gold rule run the
+            // full width of the window, the logo over the sidebar's column, and
+            // the sidebar starts beneath them.
+            body: Column(
+              children: [
+                AdminTopBar(
+                  pageTitle: titleFor(location),
+                  unreadNotifications: unread,
+                  user: user,
+                  onSignOut: signOut,
+                  showMenuButton: drawer,
+                  // The logo needs 150px; the icon rail is narrower than that.
+                  brandWidth: drawer
+                      ? null
+                      : rail
+                      ? _railBrandWidth
+                      : AdminSidebar.width,
+                  pageControls: location.startsWith(RoutePaths.adminAnalytics)
+                      ? const AnalyticsRangeSelect()
+                      : null,
+                ),
+                // The gold rule the design runs beneath the top bar.
+                Container(height: 13, color: AppColors.accentGold),
+                // Offline, or the live channel down a while (2026-12-02): the
+                // phone apps' banner, across the whole console.
+                const OfflineBanner(watchLiveSync: true),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!drawer)
+                        KeyedSubtree(
+                          key: TourTargets.sidebar,
+                          child: sidebar(rail: rail),
+                        ),
+                      // A container of its own, so the page route's modal
+                      // barrier hides nothing outside it: without one, screen
+                      // readers lost the sidebar and the top bar.
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Semantics(
+                                      container: true,
+                                      child: NavBadgeClearer(
+                                        location: location,
+                                        sectionOf: adminSectionOf,
+                                        sectionFor: sectionFor,
+                                        child: PageRefreshFrame(
+                                          child: QuickFadePages(child: child),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                // Over the page's top edge, so nothing moves
-                                // when it comes and goes.
-                                const Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: FirstLoadBar(),
-                                ),
-                              ],
+                                  // Over the page's top edge, so nothing moves
+                                  // when it comes and goes.
+                                  const Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: FirstLoadBar(),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const AdminFooter(),
-                        ],
+                            const AdminFooter(),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

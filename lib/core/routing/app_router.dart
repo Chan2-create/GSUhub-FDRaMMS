@@ -36,6 +36,7 @@ import '../../features/work_orders/presentation/task_assignment_screen.dart';
 import '../../features/work_orders/presentation/work_order_detail_screen.dart';
 import '../../features/work_orders/presentation/work_orders_screen.dart';
 import '../../shells/admin/admin_shell.dart';
+import '../../shells/admin/onboarding_tour.dart';
 import '../../shells/page_refresh.dart';
 import '../../shells/personnel/personnel_shell.dart';
 import '../../shells/requestor/requestor_shell.dart';
@@ -154,7 +155,9 @@ GoRouter buildAppRouter({
         // Help for administrators (2026-12-02).
         GoRoute(
           path: RoutePaths.adminHelp,
-          builder: (context, state) => const AdminHelpScreen(),
+          // With the way back into the first-time tour.
+          builder: (context, state) =>
+              const AdminHelpScreen(extra: [ReplayTourSection()]),
         ),
         // Map View was its own page until 2026-11-26; the map is now on
         // Damage Reports, so an old link or bookmark lands there.

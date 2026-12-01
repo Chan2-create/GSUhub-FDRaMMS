@@ -11,6 +11,7 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';
 import '../../../features/analytics/presentation/analytics_providers.dart';
+import '../onboarding_tour.dart';
 import 'admin_bell_menu.dart';
 import 'admin_global_search.dart';
 import 'admin_profile_menu.dart';
@@ -175,7 +176,8 @@ class AdminTopBar extends StatelessWidget {
               const _ExportDataButton(),
               const SizedBox(width: 8),
               AdminBellMenu(unreadCount: unreadNotifications),
-              const _HelpButton(),
+              // What the first-time tour points at (2026-12-02).
+              KeyedSubtree(key: TourTargets.help, child: const _HelpButton()),
             ],
           ),
         ),

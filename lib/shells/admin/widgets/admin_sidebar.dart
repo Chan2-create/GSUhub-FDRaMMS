@@ -9,6 +9,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
 import '../../page_refresh.dart';
+import '../onboarding_tour.dart';
 import 'admin_nav_items.dart';
 
 /// Persistent admin navigation rail (Figma node `196:534`).
@@ -105,12 +106,16 @@ class AdminSidebar extends StatelessWidget {
                         ),
                       ),
                     for (final item in group.items)
-                      _NavTile(
-                        item: item,
-                        location: currentLocation,
-                        isActive: currentLocation.startsWith(item.path),
-                        badge: badges[item.path] ?? 0,
-                        rail: rail,
+                      KeyedSubtree(
+                        // What the first-time tour points at (2026-12-02).
+                        key: TourTargets.forNav(item.path),
+                        child: _NavTile(
+                          item: item,
+                          location: currentLocation,
+                          isActive: currentLocation.startsWith(item.path),
+                          badge: badges[item.path] ?? 0,
+                          rail: rail,
+                        ),
                       ),
                     const SizedBox(height: 20),
                   ],

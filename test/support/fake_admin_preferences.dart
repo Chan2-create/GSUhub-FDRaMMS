@@ -12,7 +12,13 @@ class FakeAdminPreferencesRepository implements AdminPreferencesRepository {
   FakeAdminPreferencesRepository({
     Map<String, dynamic>? preferences,
     List<SavedReportFilter>? filters,
-  }) : _data = {...?preferences},
+    // The first-time tour already seen, unless a test says otherwise: it
+    // would cover the page under test.
+    bool tourSeen = true,
+  }) : _data = {
+         if (tourSeen) AdminPreferences.tourSeenAtKey: '2026-01-01T00:00:00Z',
+         ...?preferences,
+       },
        _filters = [...?filters];
 
   final Map<String, dynamic> _data;

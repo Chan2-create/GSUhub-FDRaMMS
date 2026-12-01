@@ -26,6 +26,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/themed_svg.dart';
+import '../../../shells/admin/onboarding_tour.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../damage_reports/presentation/stuck_providers.dart';
@@ -166,7 +167,11 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   static Widget _build(DashboardWidget widget) => switch (widget) {
-    DashboardWidget.summary => const _StatusSummary(),
+    DashboardWidget.summary => KeyedSubtree(
+      // What the first-time tour points at (2026-12-02).
+      key: TourTargets.dashboardCards,
+      child: const _StatusSummary(),
+    ),
     DashboardWidget.recentReports => const _RecentReportsCard(),
     DashboardWidget.overdue => const _OverdueCard(),
     DashboardWidget.workload => const _WorkloadCard(),
