@@ -104,6 +104,7 @@ Database              supabase/migrations/                      tables, access r
 | What | Where |
 |---|---|
 | Admin dashboard (Total card, a count for every status, closed out, recent reports, overdue, workload, category and priority charts, activity); which reports every count reads: `DashboardScope` | [`dashboard_screen.dart`](lib/features/dashboard/presentation/dashboard_screen.dart), [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart), [`widgets/`](lib/features/dashboard/presentation/widgets/) |
+| Edit dashboard (hide, show, reorder, reset; saved per administrator) and open reports by building | [`dashboard_layout.dart`](lib/features/dashboard/presentation/dashboard_layout.dart), [`dashboard_edit_panel.dart`](lib/features/dashboard/presentation/dashboard_edit_panel.dart); `buildingLoadsProvider` in [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart) |
 | Faculty and staff home | [`requestor_home_screen.dart`](lib/features/dashboard/presentation/requestor_home_screen.dart) |
 | Maintenance personnel home | [`personnel_home_screen.dart`](lib/features/dashboard/presentation/personnel_home_screen.dart) |
 | Analytics page | [`analytics_screen.dart`](lib/features/analytics/presentation/analytics_screen.dart), charts in [`widgets/`](lib/features/analytics/presentation/widgets/) |
