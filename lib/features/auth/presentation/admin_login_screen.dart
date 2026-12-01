@@ -804,7 +804,7 @@ class _HeadingBlock extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 24),
-      const SizedBox(
+      SizedBox(
         width: 434,
         child: Text(
           'GSUhub  Facility Damage Reporting and Maintenance '
@@ -813,7 +813,7 @@ class _HeadingBlock extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      const Text(
+      Text(
         'Excellence, Innovation, and Inclusion in Higher Education.',
         style: AppTextStyles.loginTagline,
       ),
