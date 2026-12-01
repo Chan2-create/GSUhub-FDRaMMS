@@ -13,6 +13,7 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/breadcrumbs.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -77,11 +78,10 @@ class _Detail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextButton.icon(
-          onPressed: () => context.go(RoutePaths.adminWorkOrders),
-          icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Work order management'),
-        ),
+        Breadcrumbs([
+          const Crumb('Work Order Management', RoutePaths.adminWorkOrders),
+          Crumb(DisplayId.workOrder(workOrder.id)),
+        ]),
         const SizedBox(height: 8),
         Text(
           DisplayId.workOrder(workOrder.id),

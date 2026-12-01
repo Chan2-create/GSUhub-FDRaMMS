@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';
 import '../../../features/analytics/presentation/analytics_providers.dart';
+import 'admin_bell_menu.dart';
+import 'admin_global_search.dart';
 import 'admin_profile_menu.dart';
 
 /// The console's header (Figma `196:743`, refined 2026-11-15): one white
@@ -168,9 +168,12 @@ class AdminTopBar extends StatelessWidget {
             children: [
               // No Report New Damage (removed 2026-11-25): reports are
               // filed by faculty and staff from the phone app.
+              // The console's search (2026-12-01).
+              const AdminGlobalSearch(),
+              const SizedBox(width: 12),
               const _ExportDataButton(),
               const SizedBox(width: 8),
-              _NotificationBell(unreadCount: unreadNotifications),
+              AdminBellMenu(unreadCount: unreadNotifications),
               const _HelpButton(),
             ],
           ),
@@ -212,8 +215,9 @@ class AdminTopBar extends StatelessWidget {
                 controls,
                 const SizedBox(width: 4),
               ],
+              const AdminGlobalSearch(iconOnly: true),
               const _ExportDataButton(iconOnly: true),
-              _NotificationBell(unreadCount: unreadNotifications),
+              AdminBellMenu(unreadCount: unreadNotifications),
               // On a phone the account menu, with Logout, is here: the
               // bar has no room for it outside. Beside the logo it is
               // not, since the account button stands at the right already.
@@ -351,59 +355,6 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
     await ref.read(analyticsExportControllerProvider).export(context);
     if (mounted) setState(() => _busy = false);
   }
-}
-
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.unreadCount});
-
-  final int unreadCount;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: unreadCount == 0
-        ? 'No unread notifications'
-        : '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
-    child: Stack(
-      alignment: Alignment.topRight,
-      children: [
-        IconButton(
-          // The notification centre (Objective 7.A, Figma 202:5608).
-          onPressed: () => context.go(RoutePaths.adminNotifications),
-          icon: SvgPicture.asset(
-            'assets/icons/topbar_bell.svg',
-            width: 16,
-            height: 20,
-            colorFilter: const ColorFilter.mode(
-              AppColors.textMuted,
-              BlendMode.srcIn,
-            ),
-          ),
-        ),
-        // A number since 2026-11-26, as on the sidebar's items.
-        if (unreadCount > 0)
-          Positioned(
-            top: 2,
-            right: 0,
-            child: IgnorePointer(
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppColors.notificationBadge,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: AppColors.surface),
-                ),
-                child: Text(
-                  unreadCount > 99 ? '99+' : '$unreadCount',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.badgeText.copyWith(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 class _HelpButton extends StatelessWidget {

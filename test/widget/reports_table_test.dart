@@ -149,7 +149,12 @@ void main() {
       report('r-2', description: 'Water drips from the ceiling'),
       report('r-3', location: 'Gymnasium'),
     ]);
-    final box = find.byType(TextField).first;
+    final box = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          w.decoration?.hintText ==
+              'Search ID, description, location, reporter',
+    );
 
     await tester.enterText(box, 'rizal');
     await tester.pumpAndSettle();

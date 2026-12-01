@@ -182,6 +182,21 @@ class FakeAuthService implements AuthService {
   Future<Result<void>> sendPasswordResetEmail({required String email}) async =>
       const Result.success(null);
 
+  /// What [changePassword] answers (2026-12-01).
+  Result<void> changePasswordResult = const Result.success(null);
+
+  /// The password changes asked for: (current, new).
+  final passwordChanges = <(String, String)>[];
+
+  @override
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    passwordChanges.add((currentPassword, newPassword));
+    return changePasswordResult;
+  }
+
   /// What [register] returns; a profile write that fails wins over it.
   Result<void> registerResult = const Result.success(null);
 

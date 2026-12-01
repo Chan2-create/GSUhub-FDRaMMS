@@ -53,4 +53,13 @@ abstract interface class AuthService {
   Future<Result<void>> signOut();
 
   Future<Result<void>> sendPasswordResetEmail({required String email});
+
+  /// Changes the signed-in user's password (2026-12-01: the console's
+  /// profile menu). Signs in again with [currentPassword] first, as
+  /// Firebase requires for a password change, so a wrong current password
+  /// fails before anything changes.
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

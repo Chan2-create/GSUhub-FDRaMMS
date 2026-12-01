@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/utils/result.dart';
+import '../../../features/user_management/presentation/profile_providers.dart';
 import '../../page_refresh.dart';
 import 'admin_nav_items.dart';
 
@@ -25,8 +28,14 @@ class AdminSidebar extends StatelessWidget {
     required this.user,
     this.badges = const {},
     this.rail = false,
+    this.onToggleCollapsed,
     super.key,
   });
+
+  /// Folds the sidebar to its icons, or opens it again (2026-12-01);
+  /// null where the window leaves no choice (the rail on a tablet, the
+  /// drawer on a phone), which hides the toggle.
+  final VoidCallback? onToggleCollapsed;
 
   static const double width = 305;
 
@@ -52,11 +61,26 @@ class AdminSidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!rail)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 27, 22, 0),
-              child: Text(
-                'GSU Administration',
-                style: AppTextStyles.sidebarTitle,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 27, 8, 0),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'GSU Administration',
+                      style: AppTextStyles.sidebarTitle,
+                    ),
+                  ),
+                  if (onToggleCollapsed case final toggle?)
+                    _CollapseButton(collapsed: false, onPressed: toggle),
+                ],
+              ),
+            )
+          else if (onToggleCollapsed case final toggle?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: _CollapseButton(collapsed: true, onPressed: toggle),
               ),
             ),
           Expanded(
@@ -73,7 +97,7 @@ class AdminSidebar extends StatelessWidget {
                       )
                     else
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 8, 22, 6),
+                        padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
                         child: Text(
                           group.label,
                           style: AppTextStyles.sidebarGroupLabel,
@@ -87,7 +111,7 @@ class AdminSidebar extends StatelessWidget {
                         badge: badges[item.path] ?? 0,
                         rail: rail,
                       ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 20),
                   ],
                 ],
               ),
@@ -96,6 +120,29 @@ class AdminSidebar extends StatelessWidget {
           _UserFooter(user: user, rail: rail),
         ],
       ),
+    ),
+  );
+}
+
+/// The tint under the pointer on a menu item (2026-12-01).
+const Color _hover = Color(0x26FFFFFF);
+
+/// Folds or opens the sidebar.
+class _CollapseButton extends StatelessWidget {
+  const _CollapseButton({required this.collapsed, required this.onPressed});
+
+  final bool collapsed;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: collapsed ? 'Expand the sidebar' : 'Collapse the sidebar',
+    onPressed: onPressed,
+    icon: Icon(
+      collapsed
+          ? Icons.keyboard_double_arrow_right_rounded
+          : Icons.keyboard_double_arrow_left_rounded,
+      color: AppColors.textOnDark,
     ),
   );
 }
@@ -133,6 +180,8 @@ class _NavTile extends StatelessWidget {
       label: badge > 0 ? '${item.label}, $badge unread' : null,
       child: InkWell(
         onTap: item.isEnabled ? () => _go(context) : null,
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: _hover,
         child: Container(
           height: 45,
           decoration: isActive
@@ -222,6 +271,7 @@ class _NavTile extends StatelessWidget {
       child: InkWell(
         onTap: item.isEnabled ? () => _go(context) : null,
         borderRadius: BorderRadius.circular(12),
+        hoverColor: _hover,
         child: Container(
           height: 45,
           margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -299,16 +349,24 @@ class _NavTile extends StatelessWidget {
 
 /// Who is signed in, pinned under the menu. Logout is no longer here: it
 /// is in the header's account menu (2026-11-13).
-class _UserFooter extends StatelessWidget {
+class _UserFooter extends ConsumerWidget {
   const _UserFooter({required this.user, this.rail = false});
 
   final AuthUser? user;
   final bool rail;
 
   @override
-  Widget build(BuildContext context) {
-    final email = user?.email ?? '';
-    final displayName = email.isEmpty ? 'Signed in' : email.split('@').first;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = switch (ref.watch(signedInProfileProvider).value) {
+      Success(:final value) => value,
+      _ => null,
+    };
+    final email = profile?.email ?? user?.email ?? '';
+    final displayName =
+        profile?.fullName ??
+        (email.isEmpty ? 'Signed in' : email.split('@').first);
+    // The whole name and address, which the panel may cut off.
+    final whole = [displayName, if (email.isNotEmpty) email].join('\n');
 
     if (rail) {
       return Container(
@@ -320,7 +378,7 @@ class _UserFooter extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Center(
           child: Tooltip(
-            message: '$displayName · System Administrator',
+            message: '$whole\nSystem Administrator',
             child: Container(
               width: 34,
               height: 31,
@@ -367,21 +425,24 @@ class _UserFooter extends StatelessWidget {
           ),
           const SizedBox(width: 20),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  style: AppTextStyles.sidebarFooterName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Text(
-                  'System Administrator',
-                  style: AppTextStyles.sidebarFooterRole,
-                ),
-              ],
+            child: Tooltip(
+              message: '$whole\nSystem Administrator',
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayName,
+                    style: AppTextStyles.sidebarFooterName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const Text(
+                    'System Administrator',
+                    style: AppTextStyles.sidebarFooterRole,
+                  ),
+                ],
+              ),
             ),
           ),
         ],

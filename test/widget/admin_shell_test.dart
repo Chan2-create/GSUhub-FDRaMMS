@@ -235,7 +235,8 @@ void main() {
     testWidgets('Settings opens the Settings page', (tester) async {
       await pumpShell(tester);
       await openMenu(tester);
-      expect(find.text('Ramon Dela Cruz'), findsOneWidget);
+      // In the menu, and in the sidebar's footer since 2026-12-01.
+      expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));
       // The sidebar has a Settings entry too; the menu's is the one in a
       // menu item.
       await tester.tap(

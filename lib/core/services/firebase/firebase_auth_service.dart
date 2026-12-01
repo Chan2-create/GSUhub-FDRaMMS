@@ -147,6 +147,41 @@ class FirebaseAuthService implements AuthService {
   Future<Result<void>> sendPasswordResetEmail({required String email}) =>
       _guard.call(() => _auth.sendPasswordResetEmail(email: email.trim()));
 
+  @override
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      return const Result.failure(
+        PermissionFailure('Sign in again to change your password.'),
+      );
+    }
+    final confirmed = await _guard.call(
+      () => user.reauthenticateWithCredential(
+        fb.EmailAuthProvider.credential(
+          email: email,
+          password: currentPassword,
+        ),
+      ),
+    );
+    if (confirmed case Error(:final failure)) {
+      // The sign-in form's "Incorrect email or password." says too little
+      // here: the email is not in question.
+      return Result.failure(
+        failure is PermissionFailure &&
+                failure.message == 'Incorrect email or password.'
+            ? const PermissionFailure(
+                'Your current password is not right. Try again.',
+              )
+            : failure,
+      );
+    }
+    return _guard.call(() => user.updatePassword(newPassword));
+  }
+
   /// Forces a refresh of the signed-in user's ID token.
   ///
   /// Useful after an Administrator changes someone's role: the client

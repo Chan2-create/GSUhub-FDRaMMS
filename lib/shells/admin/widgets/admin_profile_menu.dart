@@ -10,6 +10,7 @@ import '../../../core/utils/initials.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
+import 'change_password_dialog.dart';
 
 /// The header's account button (Figma `196:743`, refined 2026-11-15): the
 /// signed-in person's initials on the gold circle, with a chevron that
@@ -19,8 +20,9 @@ import '../../../features/user_management/presentation/profile_providers.dart';
 ///
 /// No Account Settings entry: the system has no account settings to open.
 /// An account's name, department and contact number are kept by an
-/// administrator in User Accounts, and a password is changed from
-/// "Forget password?" on the sign-in page. Settings here is the system's
+/// administrator in User Accounts. Change password (2026-12-01) asks for
+/// the current password and the new one twice; "Forget password?" on the
+/// sign-in page is for a forgotten one. Settings here is the system's
 /// Settings page, the same one the sidebar opens.
 class AdminProfileMenu extends ConsumerWidget {
   const AdminProfileMenu({
@@ -80,6 +82,8 @@ class AdminProfileMenu extends ConsumerWidget {
         switch (action) {
           case _Action.profile:
             context.go(RoutePaths.adminProfile);
+          case _Action.password:
+            await showChangePasswordDialog(context);
           case _Action.settings:
             context.go(RoutePaths.adminSettings);
           case _Action.signOut:
@@ -129,6 +133,10 @@ class AdminProfileMenu extends ConsumerWidget {
           child: _Entry(icon: Icons.person_outline, label: 'My Profile'),
         ),
         const PopupMenuItem(
+          value: _Action.password,
+          child: _Entry(icon: Icons.lock_outline, label: 'Change password'),
+        ),
+        const PopupMenuItem(
           value: _Action.settings,
           child: _Entry(icon: Icons.settings_outlined, label: 'Settings'),
         ),
@@ -147,7 +155,7 @@ class AdminProfileMenu extends ConsumerWidget {
   }
 }
 
-enum _Action { profile, settings, signOut }
+enum _Action { profile, password, settings, signOut }
 
 class _Entry extends StatelessWidget {
   const _Entry({
