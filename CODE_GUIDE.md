@@ -356,10 +356,12 @@ Reports page
 | Skeletons in place of spinners while content loads | [`skeleton.dart`](lib/core/widgets/skeleton.dart), the `loading:` of [`async_value_view.dart`](lib/core/widgets/async_value_view.dart) |
 | Press feedback on the phone's buttons | [`press_scale.dart`](lib/core/widgets/press_scale.dart) |
 | Page transitions that step aside under reduced motion | [`reduced_motion_transitions.dart`](lib/core/widgets/reduced_motion_transitions.dart) |
+| Motion: `motionDuration` (none under reduced motion), the thin `LoadingBar`, and `QuickFadePages` (every console page, and the phone apps' tabs, fade in under 200 ms) | [`motion.dart`](lib/core/widgets/motion.dart) |
 | Category donut chart | [`category_donut.dart`](lib/core/widgets/category_donut.dart) |
 | Initials avatar | [`person_avatar.dart`](lib/core/widgets/person_avatar.dart) |
 | A photo shown small (decoded at its drawn size) and opened large | [`photo_thumbnail.dart`](lib/core/widgets/photo_thumbnail.dart) |
-| Offline banner, startup error page | [`offline_banner.dart`](lib/core/widgets/offline_banner.dart), [`startup_error_screen.dart`](lib/core/widgets/startup_error_screen.dart) |
+| Offline banner (on the console also when live updates are down a while), startup error page | [`offline_banner.dart`](lib/core/widgets/offline_banner.dart), [`startup_error_screen.dart`](lib/core/widgets/startup_error_screen.dart) |
+| The console's thin bar while a page's first data loads (`LiveSync.firstReads`) | [`lib/shells/admin/widgets/first_load_bar.dart`](lib/shells/admin/widgets/first_load_bar.dart) |
 
 ### Colors, text styles and screen sizes
 

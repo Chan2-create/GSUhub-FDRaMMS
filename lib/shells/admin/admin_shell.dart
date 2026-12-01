@@ -7,6 +7,8 @@ import '../../core/constants/breakpoints.dart';
 import '../../core/di/service_providers.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/utils/display_id.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/offline_banner.dart';
 import '../../features/analytics/presentation/widgets/analytics_range_select.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_providers.dart';
@@ -17,6 +19,7 @@ import 'widgets/admin_footer.dart';
 import 'widgets/admin_nav_items.dart';
 import 'widgets/admin_sidebar.dart';
 import 'widgets/admin_top_bar.dart';
+import 'widgets/first_load_bar.dart';
 
 /// Chrome around every admin screen: sidebar, top bar, gold accent rule,
 /// and the routed content area (Figma node `196:534`).
@@ -115,6 +118,9 @@ class AdminShell extends ConsumerWidget {
             ),
             // The gold rule the design runs beneath the top bar.
             Container(height: 13, color: AppColors.accentGold),
+            // Offline, or the live channel down a while (2026-12-02): the
+            // phone apps' banner, across the whole console.
+            const OfflineBanner(watchLiveSync: true),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,14 +134,30 @@ class AdminShell extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: Semantics(
-                            container: true,
-                            child: NavBadgeClearer(
-                              location: location,
-                              sectionOf: adminSectionOf,
-                              sectionFor: sectionFor,
-                              child: PageRefreshFrame(child: child),
-                            ),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Semantics(
+                                  container: true,
+                                  child: NavBadgeClearer(
+                                    location: location,
+                                    sectionOf: adminSectionOf,
+                                    sectionFor: sectionFor,
+                                    child: PageRefreshFrame(
+                                      child: QuickFadePages(child: child),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Over the page's top edge, so nothing moves
+                              // when it comes and goes.
+                              const Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: FirstLoadBar(),
+                              ),
+                            ],
                           ),
                         ),
                         const AdminFooter(),

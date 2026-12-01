@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import 'motion.dart';
 
 /// A row of tabs over a rule: the open one in the brand's navy over a gold
 /// rule, as the sidebar marks where you are. Settings drew it first (§29);
@@ -97,7 +98,7 @@ class _Tab extends StatelessWidget {
     child: InkWell(
       onTap: selected ? null : onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: motionDuration(context, const Duration(milliseconds: 150)),
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 11),
         decoration: BoxDecoration(
           border: Border(

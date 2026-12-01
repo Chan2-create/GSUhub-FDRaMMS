@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:go_router/go_router.dart';
 
-import '../core/constants/app_colors.dart';
 import '../core/di/service_providers.dart';
 import '../core/navigation/unsaved_work.dart';
 import '../core/utils/result.dart';
+import '../core/widgets/motion.dart';
 import '../features/damage_reports/presentation/report_review_controller.dart';
 import '../features/dashboard/presentation/dashboard_providers.dart';
 import '../features/user_management/presentation/profile_providers.dart';
@@ -174,21 +174,13 @@ class PageRefreshFrame extends ConsumerWidget {
       children: [
         Positioned.fill(child: child),
         if (busy)
-          Positioned(
+          const Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: Semantics(
-              label: 'Refreshing',
-              liveRegion: true,
-              child: const LinearProgressIndicator(
-                key: barKey,
-                minHeight: 3,
-                // Indigo: gold would run into the console's gold rule above.
-                color: AppColors.primary,
-                backgroundColor: Colors.transparent,
-              ),
-            ),
+            // Indigo: gold would run into the console's gold rule above.
+            // Still, part-filled, under reduced motion (2026-12-02).
+            child: LoadingBar(key: barKey, label: 'Refreshing'),
           ),
       ],
     );

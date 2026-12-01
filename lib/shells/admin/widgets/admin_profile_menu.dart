@@ -8,6 +8,7 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/utils/initials.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
 import 'change_password_dialog.dart';
@@ -72,11 +73,13 @@ class AdminProfileMenu extends ConsumerWidget {
         side: const BorderSide(color: AppColors.border),
       ),
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
-      popUpAnimationStyle: const AnimationStyle(
-        duration: Duration(milliseconds: 180),
-        reverseDuration: Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-      ),
+      popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: Duration(milliseconds: 180),
+              reverseDuration: Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+            ),
       borderRadius: BorderRadius.circular(size),
       onSelected: (action) async {
         switch (action) {
@@ -265,7 +268,7 @@ class _AccountButtonState extends State<_AccountButton> {
     onEnter: (_) => setState(() => _hovered = true),
     onExit: (_) => setState(() => _hovered = false),
     child: AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
       // A touch target wider than the circle, and room for the tint.
       padding: EdgeInsets.fromLTRB(4, 4, widget.chevron ? 6 : 4, 4),
       decoration: BoxDecoration(

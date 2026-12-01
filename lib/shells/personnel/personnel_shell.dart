@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/utils/result.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/nav_badges.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
@@ -122,7 +123,9 @@ class PersonnelShell extends ConsumerWidget {
                 location: location,
                 sectionOf: personnelSectionOf,
                 sectionFor: (location) => PersonnelTab.of(location)?.path,
-                child: PageRefreshFrame(child: child),
+                child: PageRefreshFrame(
+                  child: QuickFadePages(fadeAll: false, child: child),
+                ),
               ),
             ),
           ),

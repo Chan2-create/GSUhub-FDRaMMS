@@ -177,6 +177,16 @@ class LiveSync {
     );
   }
 
+  /// How many views on screen are waiting for their first answer
+  /// (2026-12-02): the console's thin loading bar shows while any are.
+  final ValueNotifier<int> firstReads = ValueNotifier(0);
+
+  void _firstReadChanged(int by) {
+    if (_disposed) return;
+    final next = firstReads.value + by;
+    firstReads.value = next < 0 ? 0 : next;
+  }
+
   /// A screen's read succeeded.
   void _noteRead() {
     _lastReadAt = clock.now();
@@ -279,6 +289,7 @@ class LiveSync {
     }
     _queries.clear();
     status.dispose();
+    firstReads.dispose();
   }
 
   void _add(_LiveQuery query) {
@@ -425,6 +436,16 @@ class _LiveQuery {
   /// Something may have changed that has not been read yet.
   bool _stale = false;
 
+  /// Listened to and not yet answered, rows or error: counted in
+  /// [LiveSync.firstReads].
+  bool _awaitingFirst = false;
+
+  void _setAwaitingFirst(bool value) {
+    if (value == _awaitingFirst) return;
+    _awaitingFirst = value;
+    _sync._firstReadChanged(value ? 1 : -1);
+  }
+
   Future<void>? _reading;
   bool _readAgain = false;
   Timer? _retryTimer;
@@ -447,12 +468,15 @@ class _LiveQuery {
 
   void _start() {
     _listening = true;
+    if (_emitted == null) _setAwaitingFirst(true);
     _sync._add(this);
     unawaited(refresh());
   }
 
   void _pause() {
     _paused = true;
+    // Out of sight: not what the loading bar is about.
+    _setAwaitingFirst(false);
     if (_retryTimer?.isActive ?? false) _stale = true;
     if (_changeTimer?.isActive ?? false) _stale = true;
     _cancelTimers();
@@ -460,11 +484,13 @@ class _LiveQuery {
 
   void _resume() {
     _paused = false;
+    if (_emitted == null && !_showingError) _setAwaitingFirst(true);
     if (_stale || _emitted == null || _showingError) unawaited(refresh());
   }
 
   void _stop() {
     _listening = false;
+    _setAwaitingFirst(false);
     _cancelTimers();
     _sync._remove(this);
   }
@@ -472,6 +498,7 @@ class _LiveQuery {
   /// The owner is going: no more rows.
   void close() {
     _listening = false;
+    _setAwaitingFirst(false);
     _cancelTimers();
     if (!_controller.isClosed) unawaited(_controller.close());
   }
@@ -529,6 +556,7 @@ class _LiveQuery {
 
   void _succeeded(LiveRows rows) {
     lastReadFailed = false;
+    _setAwaitingFirst(false);
     _sync._noteRead();
     if (!_listening || _controller.isClosed) return;
     _failures = 0;
@@ -542,6 +570,7 @@ class _LiveQuery {
 
   void _failed(Object error, StackTrace stack) {
     lastReadFailed = true;
+    _setAwaitingFirst(false);
     if (!_listening || _controller.isClosed) return;
     // Signed out while it was being read: nothing to show, and nobody to
     // show it to. Signing in reads it again.

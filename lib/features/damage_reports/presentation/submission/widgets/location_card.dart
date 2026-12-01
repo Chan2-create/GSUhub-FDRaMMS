@@ -6,6 +6,7 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/result.dart';
 import '../../../../../core/widgets/filter_select.dart';
+import '../../../../../core/widgets/motion.dart';
 import '../../../../facilities/data/models/facility.dart';
 import '../../../../facilities/presentation/facility_directory.dart';
 import '../../../../map_view/presentation/widgets/geo_tag_map.dart';
@@ -341,7 +342,7 @@ class _Toggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 150),
+    duration: motionDuration(context, const Duration(milliseconds: 150)),
     width: 40,
     height: 20,
     padding: const EdgeInsets.all(2),
@@ -350,7 +351,7 @@ class _Toggle extends StatelessWidget {
       borderRadius: BorderRadius.circular(9999),
     ),
     child: AnimatedAlign(
-      duration: const Duration(milliseconds: 150),
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         width: 16,
