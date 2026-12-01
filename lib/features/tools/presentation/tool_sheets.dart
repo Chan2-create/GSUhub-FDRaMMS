@@ -412,7 +412,7 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
           ToolRequestCard(request: request),
           const SizedBox(height: 16),
         ],
-        const Text('CONDITION NOW', style: AppTextStyles.personnelChip),
+        Text('CONDITION NOW', style: AppTextStyles.personnelChip),
         const SizedBox(height: 8),
         SegmentedButton<ItemCondition>(
           segments: [
@@ -427,7 +427,7 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
         ),
         if (_condition == ItemCondition.poor) ...[
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'A tool returned in poor condition goes to repair.',
             style: AppTextStyles.personnelCardBody,
           ),

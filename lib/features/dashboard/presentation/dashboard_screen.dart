@@ -25,10 +25,14 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../../core/widgets/themed_svg.dart';
+import '../../../shells/admin/onboarding_tour.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../damage_reports/presentation/stuck_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
+import 'dashboard_edit_panel.dart';
+import 'dashboard_layout.dart';
 import 'dashboard_period.dart';
 import 'dashboard_providers.dart';
 import 'widgets/activity_feed.dart';
@@ -50,87 +54,182 @@ class DashboardScreen extends ConsumerWidget {
   static const double twoColumnsFrom = 1100;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
-    padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= twoColumnsFrom;
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The administrator's arrangement (2026-12-02): which widgets, in
+    // what order, saved with their account.
+    final layout = ref.watch(dashboardLayoutProvider);
+    final editing = ref.watch(dashboardEditingProvider);
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PageHeader(
-              title: 'Dashboard',
-              subtitle: 'What needs attention across campus right now.',
-            ),
-            const SizedBox(height: 16),
-            const _DashboardToolbar(),
-            const SizedBox(height: 24),
-            const _StatusSummary(),
-            const SizedBox(height: 32),
-            if (isWide)
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _MainColumn()),
-                  SizedBox(width: 16),
-                  SizedBox(width: 300, child: _SideColumn()),
-                ],
-              )
-            else
-              const Column(
-                children: [_MainColumn(), SizedBox(height: 16), _SideColumn()],
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(Breakpoints.gutter(context)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= twoColumnsFrom;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PageHeader(
+                title: 'Dashboard',
+                subtitle: 'What needs attention across campus right now.',
               ),
-            const SizedBox(height: 32),
-            const _PriorityCard(),
-          ],
-        );
-      },
-    ),
-  );
-}
-
-/// Recent Reports, and under it what is late and who is free
-/// (2026-12-01: the space under the table stood empty).
-class _MainColumn extends StatelessWidget {
-  const _MainColumn();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const _RecentReportsCard(),
-      const SizedBox(height: 16),
-      LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth >= 640
-            ? const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _OverdueCard()),
-                  SizedBox(width: 16),
-                  Expanded(child: _WorkloadCard()),
-                ],
-              )
-            : const Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _OverdueCard(),
-                  SizedBox(height: 16),
-                  _WorkloadCard(),
-                ],
-              ),
+              const SizedBox(height: 16),
+              const _DashboardToolbar(),
+              if (editing) ...[
+                const SizedBox(height: 16),
+                const DashboardEditPanel(),
+              ],
+              const SizedBox(height: 24),
+              if (layout.visible.isEmpty)
+                const _AllHidden()
+              else
+                ...arrange(layout.visible, wide: isWide),
+            ],
+          );
+        },
       ),
-    ],
+    );
+  }
+
+  /// [visible] laid out (2026-12-02). On a wide screen a full-width
+  /// widget runs across the page, and the main and side widgets between
+  /// two of them share a row: the main column beside a 300-wide side
+  /// column, as the page was drawn. Overdue and workload, when next to
+  /// each other, share a line. On a narrow screen, one under another.
+  static List<Widget> arrange(
+    List<DashboardWidget> visible, {
+    required bool wide,
+  }) {
+    final out = <Widget>[];
+    void add(Widget widget) {
+      if (out.isNotEmpty) out.add(const SizedBox(height: 32));
+      out.add(widget);
+    }
+
+    if (!wide) {
+      add(_column(visible));
+      return out;
+    }
+    final main = <DashboardWidget>[];
+    final side = <DashboardWidget>[];
+    void flush() {
+      if (main.isEmpty && side.isEmpty) return;
+      if (main.isEmpty || side.isEmpty) {
+        add(_column([...main, ...side]));
+      } else {
+        add(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _column(main)),
+              const SizedBox(width: 16),
+              SizedBox(width: 300, child: _column(side)),
+            ],
+          ),
+        );
+      }
+      main.clear();
+      side.clear();
+    }
+
+    for (final widget in visible) {
+      switch (widget.zone) {
+        case DashboardZone.full:
+          flush();
+          add(_build(widget));
+        case DashboardZone.main:
+          main.add(widget);
+        case DashboardZone.side:
+          side.add(widget);
+      }
+    }
+    flush();
+    return out;
+  }
+
+  static Widget _column(List<DashboardWidget> widgets) {
+    final children = <Widget>[];
+    for (var i = 0; i < widgets.length; i++) {
+      if (children.isNotEmpty) children.add(const SizedBox(height: 16));
+      final widget = widgets[i];
+      final next = i + 1 < widgets.length ? widgets[i + 1] : null;
+      if (widget.halfWidth && (next?.halfWidth ?? false)) {
+        children.add(_HalfPair(left: _build(widget), right: _build(next!)));
+        i++;
+      } else {
+        children.add(_build(widget));
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  static Widget _build(DashboardWidget widget) => switch (widget) {
+    DashboardWidget.summary => KeyedSubtree(
+      // What the first-time tour points at (2026-12-02).
+      key: TourTargets.dashboardCards,
+      child: const _StatusSummary(),
+    ),
+    DashboardWidget.recentReports => const _RecentReportsCard(),
+    DashboardWidget.overdue => const _OverdueCard(),
+    DashboardWidget.workload => const _WorkloadCard(),
+    DashboardWidget.buildings => const _BuildingsCard(),
+    DashboardWidget.categories => const _CategoryCard(),
+    DashboardWidget.activity => const _ActivityCard(),
+    DashboardWidget.priority => const _PriorityCard(),
+  };
+}
+
+/// Two widgets side by side where there is room, one under the other
+/// where there is not.
+class _HalfPair extends StatelessWidget {
+  const _HalfPair({required this.left, required this.right});
+
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth >= 640
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 16),
+              Expanded(child: right),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [left, const SizedBox(height: 16), right],
+          ),
   );
 }
 
-class _SideColumn extends StatelessWidget {
-  const _SideColumn();
+/// Every widget hidden: the way back.
+class _AllHidden extends ConsumerWidget {
+  const _AllHidden();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [_CategoryCard(), SizedBox(height: 16), _ActivityCard()],
+  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
+    title: 'Nothing on the dashboard',
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Every widget is hidden. Press Edit dashboard to show some again.',
+            style: AppTextStyles.bodySmall,
+          ),
+        ),
+        TextButton(
+          onPressed: () =>
+              ref.read(dashboardEditingProvider.notifier).set(editing: true),
+          child: const Text('Edit dashboard'),
+        ),
+      ],
+    ),
   );
 }
 
@@ -396,7 +495,7 @@ class _StatusTile extends ConsumerWidget {
               Text(note!, style: AppTextStyles.tableCellCaption)
             else
               // Keeps the tiles in a row level with one that has a note.
-              const Text(' ', style: AppTextStyles.tableCellCaption),
+              Text(' ', style: AppTextStyles.tableCellCaption),
           ],
         ),
       ),
@@ -476,7 +575,7 @@ class _ClosedOutList extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
       ],
-      const Text(
+      Text(
         'These ended without the work being done, or were archived, so '
         'they are left out of the total and the charts.',
         style: AppTextStyles.tableCellCaption,
@@ -645,13 +744,11 @@ abstract final class RecentReportsColumns {
         tooltip: 'Open the report',
         onPressed: () => onOpen(report),
         icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
           'assets/icons/action_view.svg',
           width: 22,
           height: 15,
-          colorFilter: const ColorFilter.mode(
-            AppColors.textMuted,
-            BlendMode.srcIn,
-          ),
+          colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
         ),
       ),
     ),
@@ -965,6 +1062,148 @@ class _PriorityCard extends ConsumerWidget {
   );
 }
 
+/// Open reports by building, in the period (2026-12-02): a ranked list
+/// rather than pins on the campus map, which is on Damage Reports and
+/// would be heavy for a summary. Pressing a building opens Damage Reports
+/// filtered to it, for the same period.
+class _BuildingsCard extends ConsumerWidget {
+  const _BuildingsCard();
+
+  /// The most buildings listed; the rest are counted underneath.
+  static const int shown = 8;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
+    title: 'Open reports by building',
+    subtitle:
+        'Filed in the period and still open. Press a building to see its '
+        'reports.',
+    child: AsyncValueView<List<BuildingLoad>>(
+      value: ref.watch(buildingLoadsProvider),
+      loading: Skeleton.lines(lines: 4),
+      isEmpty: (loads) => loads.isEmpty,
+      emptyIcon: Icons.apartment_outlined,
+      emptyMessage:
+          'No open reports in this period. Choose a longer period above.',
+      onRetry: () => refreshDashboard(ref),
+      data: (loads) {
+        final most = loads.first.open;
+        final open = {
+          for (final status in ReportStatus.values)
+            if (status.isOpen) status,
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final load in loads.take(shown))
+              _BuildingRow(
+                load: load,
+                share: most == 0 ? 0 : load.open / most,
+                onOpen: load.buildingId == null
+                    ? null
+                    : () => openReports(
+                        context,
+                        ref,
+                        open,
+                        buildingId: load.buildingId,
+                      ),
+              ),
+            if (loads.length > shown)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'And ${loads.length - shown} more buildings. Damage Reports '
+                  'lists them all.',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _BuildingRow extends StatelessWidget {
+  const _BuildingRow({
+    required this.load,
+    required this.share,
+    required this.onOpen,
+  });
+
+  final BuildingLoad load;
+
+  /// Its count against the busiest building's, 0 to 1.
+  final double share;
+
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = '${load.open} open';
+    return Semantics(
+      button: onOpen != null,
+      label: '${load.name}: $count',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                SizedBox(
+                  // The name's share of a narrow card, up to 190.
+                  width: (constraints.maxWidth * 0.4).clamp(0.0, 190.0),
+                  child: Text(
+                    load.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.tableCell.copyWith(
+                      color: onOpen == null
+                          ? AppColors.textMuted
+                          : AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Stack(
+                      children: [
+                        Container(height: 10, color: AppColors.trackBackground),
+                        FractionallySizedBox(
+                          widthFactor: share.clamp(0.02, 1.0),
+                          child: Container(
+                            height: 10,
+                            color: AppColors.statAccentTotal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    count,
+                    textAlign: TextAlign.end,
+                    style: AppTextStyles.tableCell,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens Damage Reports showing [statuses] filed in the dashboard's
 /// period, through the address, so the link can be shared and Back
 /// returns here (2026-12-01). [archived] opens the archive instead.
@@ -973,6 +1212,7 @@ void openReports(
   WidgetRef ref,
   Set<ReportStatus> statuses, {
   bool archived = false,
+  String? buildingId,
 }) {
   final period = ref.read(dashboardPeriodProvider);
   final now = dashboardNow();
@@ -984,6 +1224,7 @@ void openReports(
         ? period.endOf(now)
         : null,
     archived: archived,
+    buildingId: buildingId,
   );
   context.go(RoutePaths.adminReportsWith(view.toQuery()));
 }
@@ -998,8 +1239,39 @@ class _DashboardToolbar extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     spacing: 16,
     runSpacing: 12,
-    children: [_PeriodChooser(), _SyncStatus()],
+    children: [
+      Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [_PeriodChooser(), _SyncStatus()],
+      ),
+      _EditButton(),
+    ],
   );
+}
+
+/// Edit dashboard, and Done while editing (2026-12-02).
+class _EditButton extends ConsumerWidget {
+  const _EditButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final editing = ref.watch(dashboardEditingProvider);
+    void toggle() =>
+        ref.read(dashboardEditingProvider.notifier).set(editing: !editing);
+    return editing
+        ? FilledButton.icon(
+            onPressed: toggle,
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Done'),
+          )
+        : OutlinedButton.icon(
+            onPressed: toggle,
+            icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+            label: const Text('Edit dashboard'),
+          );
+  }
 }
 
 /// Today / 7 days / 30 days / Custom (2026-12-01). The whole dashboard

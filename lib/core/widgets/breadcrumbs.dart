@@ -33,7 +33,7 @@ class Breadcrumbs extends StatelessWidget {
       children: [
         for (var i = 0; i < crumbs.length; i++) ...[
           if (i > 0)
-            const ExcludeSemantics(
+            ExcludeSemantics(
               child: Icon(
                 Icons.chevron_right_rounded,
                 size: 18,

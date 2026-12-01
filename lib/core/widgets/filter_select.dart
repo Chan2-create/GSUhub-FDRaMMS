@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import 'themed_svg.dart';
 
 /// One choice in a [FilterSelect].
 class FilterOption<T> {
@@ -188,15 +189,17 @@ class FilterSelect<T> extends StatelessWidget {
   };
 
   Widget _trailing() {
-    const tint = ColorFilter.mode(AppColors.textSecondary, BlendMode.srcIn);
+    final tint = ColorFilter.mode(AppColors.textSecondary, BlendMode.srcIn);
     return switch (style) {
       FilterSelectStyle.tinted => SvgPicture.asset(
+        colorMapper: themedSvgColors,
         'assets/icons/select_chevron.svg',
         width: 16,
         height: 16,
         colorFilter: tint,
       ),
       FilterSelectStyle.dense => SvgPicture.asset(
+        colorMapper: themedSvgColors,
         'assets/icons/select_chevron_small.svg',
         width: 12,
         height: 7.4,
@@ -204,28 +207,25 @@ class FilterSelect<T> extends StatelessWidget {
       ),
       // The same 12 x 7.4 chevron, in the report form's grey (`169:690`).
       FilterSelectStyle.form => SvgPicture.asset(
+        colorMapper: themedSvgColors,
         'assets/icons/select_chevron_small.svg',
         width: 12,
         height: 7.4,
-        colorFilter: const ColorFilter.mode(
-          AppColors.iconMuted,
-          BlendMode.srcIn,
-        ),
+        colorFilter: ColorFilter.mode(AppColors.iconMuted, BlendMode.srcIn),
       ),
       FilterSelectStyle.large => SvgPicture.asset(
+        colorMapper: themedSvgColors,
         'assets/icons/select_chevron_large.svg',
         width: 24,
         height: 24,
         colorFilter: tint,
       ),
       FilterSelectStyle.outlined => SvgPicture.asset(
+        colorMapper: themedSvgColors,
         'assets/icons/filter_list.svg',
         width: 18,
         height: 12,
-        colorFilter: const ColorFilter.mode(
-          AppColors.textMuted,
-          BlendMode.srcIn,
-        ),
+        colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
       ),
     };
   }

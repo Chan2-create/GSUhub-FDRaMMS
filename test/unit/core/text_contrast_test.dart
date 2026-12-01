@@ -22,13 +22,13 @@ void main() {
     return (hi + 0.05) / (lo + 0.05);
   }
 
-  const texts = {
+  final texts = {
     'textPrimary': AppColors.textPrimary,
     'textSecondary': AppColors.textSecondary,
     'textMuted': AppColors.textMuted,
     'textFaint': AppColors.textFaint,
   };
-  const backgrounds = {
+  final backgrounds = {
     'surface': AppColors.surface,
     'surfaceMuted': AppColors.surfaceMuted,
   };

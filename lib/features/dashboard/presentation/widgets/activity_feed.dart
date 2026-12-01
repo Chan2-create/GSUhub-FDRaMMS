@@ -51,7 +51,7 @@ class _ActivityRow extends StatelessWidget {
               ),
             ),
             if (showConnector)
-              const Expanded(
+              Expanded(
                 child: SizedBox(
                   width: 1,
                   child: ColoredBox(color: AppColors.border),

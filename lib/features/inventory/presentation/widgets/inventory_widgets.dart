@@ -7,6 +7,7 @@ import '../../../../core/enums/tool_status.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/initials.dart';
 import '../../../../core/utils/result.dart';
+import '../../../../core/widgets/themed_svg.dart';
 import '../../data/models/inventory_item.dart';
 
 /// Pieces Figure 15 (Figma `200:4032`) draws more than once.
@@ -25,7 +26,7 @@ class InventorySectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: AppColors.borderStrong)),
     ),
     child: Padding(
@@ -64,7 +65,7 @@ class InventoryBadge extends StatelessWidget {
 
   /// IN STOCK, LOW STOCK or OUT OF STOCK, for a material.
   factory InventoryBadge.stock(InventoryItem item) => switch (item) {
-    _ when item.isOutOfStock => const InventoryBadge(
+    _ when item.isOutOfStock => InventoryBadge(
       label: 'OUT OF STOCK',
       background: AppColors.inventoryRepairFill,
       foreground: AppColors.inventoryRepairText,
@@ -74,7 +75,7 @@ class InventoryBadge extends StatelessWidget {
       background: AppColors.inventoryLowStockFill,
       foreground: AppColors.inventoryLowStockText,
     ),
-    _ => const InventoryBadge(
+    _ => InventoryBadge(
       label: 'IN STOCK',
       background: AppColors.inventoryInStockFill,
       foreground: AppColors.inventoryInStockText,
@@ -83,7 +84,7 @@ class InventoryBadge extends StatelessWidget {
 
   /// A tool's status, as the table's Status column draws it.
   factory InventoryBadge.tool(ToolStatus status) => switch (status) {
-    ToolStatus.available => const InventoryBadge(
+    ToolStatus.available => InventoryBadge(
       label: 'AVAILABLE',
       background: AppColors.inventoryInStockFill,
       foreground: AppColors.inventoryInStockText,
@@ -97,19 +98,19 @@ class InventoryBadge extends StatelessWidget {
       foreground: AppColors.inventoryLowStockText,
       horizontalPadding: 12,
     ),
-    ToolStatus.borrowed => const InventoryBadge(
+    ToolStatus.borrowed => InventoryBadge(
       label: 'BORROWED',
       background: AppColors.inventoryBorrowedFill,
       foreground: AppColors.inventoryBorrowedText,
       horizontalPadding: 12,
     ),
-    ToolStatus.inRepair => const InventoryBadge(
+    ToolStatus.inRepair => InventoryBadge(
       label: 'IN REPAIR',
       background: AppColors.inventoryRepairFill,
       foreground: AppColors.inventoryRepairText,
       horizontalPadding: 12,
     ),
-    ToolStatus.retired => const InventoryBadge(
+    ToolStatus.retired => InventoryBadge(
       label: 'RETIRED',
       background: AppColors.surfaceSunken,
       foreground: AppColors.inventoryLabel,
@@ -157,14 +158,14 @@ class InventoryOutlineButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: onPressed,
-    icon: SvgPicture.asset(iconAsset),
+    icon: SvgPicture.asset(colorMapper: themedSvgColors, iconAsset),
     label: Text(label, style: AppTextStyles.inventoryButton),
     style: OutlinedButton.styleFrom(
       // Figure 15's sizes, on every platform: desktop's compact density
       // would take 8px off the padding.
       visualDensity: VisualDensity.standard,
       foregroundColor: AppColors.inventoryHeading,
-      side: const BorderSide(color: AppColors.inventoryHeading),
+      side: BorderSide(color: AppColors.inventoryHeading),
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
     ),
@@ -185,7 +186,10 @@ class InventoryTonalButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: onPressed,
-    icon: SvgPicture.asset('assets/icons/inventory_add.svg'),
+    icon: SvgPicture.asset(
+      colorMapper: themedSvgColors,
+      'assets/icons/inventory_add.svg',
+    ),
     label: Text(label, style: AppTextStyles.inventoryButton),
     style: FilledButton.styleFrom(
       visualDensity: VisualDensity.standard,
@@ -224,7 +228,7 @@ class InventoryNavyButton extends StatelessWidget {
       // Desktop's compact density would take all 8px of vertical padding,
       // squashing the button to its text.
       visualDensity: VisualDensity.standard,
-      backgroundColor: AppColors.inventoryHeading,
+      backgroundColor: AppColors.primaryFill,
       foregroundColor: Colors.white,
       minimumSize: Size.zero,
       tapTargetSize: MaterialTapTargetSize.padded,

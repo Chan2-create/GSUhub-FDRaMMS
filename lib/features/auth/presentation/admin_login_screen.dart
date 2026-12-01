@@ -229,7 +229,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Enter your GSUhub email address and we will send you a '
             'reset link.',
             style: AppTextStyles.bodySmall,
@@ -413,7 +413,7 @@ class _HeadingBlock extends StatelessWidget {
   const _HeadingBlock();
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -427,7 +427,7 @@ class _HeadingBlock extends StatelessWidget {
           style: AppTextStyles.loginHeadline,
         ),
       ),
-      SizedBox(height: 24),
+      const SizedBox(height: 24),
       SizedBox(
         width: 434,
         child: Text(
@@ -436,7 +436,7 @@ class _HeadingBlock extends StatelessWidget {
           style: AppTextStyles.loginSubtitle,
         ),
       ),
-      SizedBox(height: 16),
+      const SizedBox(height: 16),
       Text(
         'Excellence, Innovation, and Inclusion in Higher Education.',
         style: AppTextStyles.loginTagline,
@@ -508,10 +508,7 @@ class _SignInCard extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Welcome back!',
-                    style: AppTextStyles.loginCardTitle,
-                  ),
+                  Text('Welcome back!', style: AppTextStyles.loginCardTitle),
                   const SizedBox(height: 40),
                   if (state.errorMessage != null) ...[
                     _Banner(
@@ -612,9 +609,9 @@ class _SignInCard extends StatelessWidget {
                                   color: AppColors.textOnDark,
                                 ),
                               )
-                            : const Text(
+                            : Text(
                                 'LOGIN',
-                                key: ValueKey('label'),
+                                key: const ValueKey('label'),
                                 style: AppTextStyles.loginButton,
                               ),
                       ),
@@ -623,7 +620,7 @@ class _SignInCard extends StatelessWidget {
                   const SizedBox(height: 22),
                   TextButton(
                     onPressed: state.isSubmitting ? null : onForgotPassword,
-                    child: const Text(
+                    child: Text(
                       'Forget password?',
                       style: AppTextStyles.loginLink,
                     ),

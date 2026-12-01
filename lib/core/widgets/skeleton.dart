@@ -99,10 +99,13 @@ class _SkeletonState extends State<Skeleton>
             end: Alignment(x + 0.5, 0),
             // Transparent *white* at the ends: fading to transparent
             // black drew a grey band either side of the sheen.
-            colors: const [
-              Color(0x00FFFFFF),
-              Color(0xB3FFFFFF),
-              Color(0x00FFFFFF),
+            // Fainter on the dark theme's grey (2026-12-02).
+            colors: [
+              const Color(0x00FFFFFF),
+              AppColors.brightness == Brightness.dark
+                  ? const Color(0x1FFFFFFF)
+                  : const Color(0xB3FFFFFF),
+              const Color(0x00FFFFFF),
             ],
           ).createShader(bounds);
         },

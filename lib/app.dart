@@ -12,6 +12,7 @@ import 'core/routing/route_paths.dart';
 import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
+import 'core/theme/theme_choice.dart';
 import 'core/widgets/launch_splash.dart';
 import 'core/widgets/reduced_motion_transitions.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
@@ -82,25 +83,48 @@ class GsuhubApp extends ConsumerWidget {
     // And the session: signed out after 15 minutes without activity.
     ref.watch(sessionWatchProvider);
 
+    // Light, dark or as the computer is set (2026-12-02), on the console
+    // only: the phone apps stay light. The colour tokens answer with the
+    // palette set here, before anything below is drawn.
+    // Signed in, too: the sign-in page is the manuscript's Figure 13, drawn
+    // light over its photo, whatever is chosen.
+    final console =
+        ref.watch(startLocationProvider) == null &&
+        ref.watch(authStateProvider).value != null;
+    final brightness = console
+        ? ref
+              .watch(themeChoiceProvider)
+              .resolve(
+                MediaQuery.maybePlatformBrightnessOf(context) ??
+                    Brightness.light,
+              )
+        : Brightness.light;
+    AppColors.brightness = brightness;
+
     return MaterialApp.router(
       title: config.appName,
       debugShowCheckedModeBanner: false,
-      theme: theme(),
+      theme: theme(brightness),
+      // The tokens switch at once; a theme fading across would not match.
+      themeAnimationDuration: Duration.zero,
       routerConfig: router,
-      builder: (context, child) => _EmulatorBanner(
-        enabled: config.useEmulator,
-        // Outermost, so it hears every pointer event, including those on
-        // the warning it shows.
-        child: SessionActivityListener(
-          router: router,
-          child: SessionWarningOverlay(
-            // The logo while the session is being restored (§38), over
-            // the phone apps at their 390-wide design or the console at
-            // 90%.
-            child: LaunchSplash(
-              child: AppViewport(
-                router: router,
-                child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => _PaletteRefresh(
+        brightness: brightness,
+        child: _EmulatorBanner(
+          enabled: config.useEmulator,
+          // Outermost, so it hears every pointer event, including those on
+          // the warning it shows.
+          child: SessionActivityListener(
+            router: router,
+            child: SessionWarningOverlay(
+              // The logo while the session is being restored (§38), over
+              // the phone apps at their 390-wide design or the console at
+              // 90%.
+              child: LaunchSplash(
+                child: AppViewport(
+                  router: router,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -111,10 +135,16 @@ class GsuhubApp extends ConsumerWidget {
 
   /// The app's theme; public so tests can check what it sets.
   @visibleForTesting
-  static ThemeData theme() {
+  ///
+  /// The colour tokens must already answer for [brightness]
+  /// ([AppColors.brightness]), as they do once [build] has set it.
+  static ThemeData theme([Brightness brightness = Brightness.light]) {
     final base = ThemeData(
       useMaterial3: true,
-      colorSchemeSeed: AppColors.primary,
+      brightness: brightness,
+      // The brand's navy, in both: Material derives a light primary from it
+      // for the dark theme.
+      colorSchemeSeed: const Color(0xFF00236F),
       scaffoldBackgroundColor: AppColors.pageBackground,
       fontFamily: 'Public Sans',
     );
@@ -158,7 +188,7 @@ class GsuhubApp extends ConsumerWidget {
           ),
         },
       ),
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColors.border,
         space: 1,
         thickness: 1,
@@ -181,10 +211,47 @@ class GsuhubApp extends ConsumerWidget {
   static ButtonStyle _focusRing({BorderSide? normal}) => ButtonStyle(
     side: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.focused)
-          ? const BorderSide(color: AppColors.primary, width: 2)
+          ? BorderSide(color: AppColors.primary, width: 2)
           : normal,
     ),
   );
+}
+
+/// Has everything beneath draw again when the palette changes (2026-12-02).
+///
+/// The colour tokens are read in each widget's build, so a widget that
+/// does not rebuild keeps the old palette. Rebuilding everything once is
+/// what a palette change needs, and keeps every page's state, unlike
+/// mounting the tree afresh: what is typed in a form, where a list is
+/// scrolled.
+class _PaletteRefresh extends StatefulWidget {
+  const _PaletteRefresh({required this.brightness, required this.child});
+
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  State<_PaletteRefresh> createState() => _PaletteRefreshState();
+}
+
+class _PaletteRefreshState extends State<_PaletteRefresh> {
+  @override
+  void didUpdateWidget(_PaletteRefresh old) {
+    super.didUpdateWidget(old);
+    if (old.brightness == widget.brightness) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (context as Element).visitChildren(_rebuild);
+    });
+  }
+
+  static void _rebuild(Element element) {
+    element
+      ..markNeedsBuild()
+      ..visitChildren(_rebuild);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Marks the UI unmistakably when the app is talking to the local Auth

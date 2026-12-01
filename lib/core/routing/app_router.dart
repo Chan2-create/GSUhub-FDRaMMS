@@ -17,6 +17,7 @@ import '../../features/dashboard/presentation/personnel_home_screen.dart';
 import '../../features/dashboard/presentation/requestor_home_screen.dart';
 import '../../features/facilities/presentation/facilities_screen.dart';
 import '../../features/feedback/presentation/rate_service_screen.dart';
+import '../../features/help/presentation/admin_help_screen.dart';
 import '../../features/help/presentation/requestor_help_screen.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/inventory/presentation/personnel/material_request_screen.dart';
@@ -35,6 +36,7 @@ import '../../features/work_orders/presentation/task_assignment_screen.dart';
 import '../../features/work_orders/presentation/work_order_detail_screen.dart';
 import '../../features/work_orders/presentation/work_orders_screen.dart';
 import '../../shells/admin/admin_shell.dart';
+import '../../shells/admin/onboarding_tour.dart';
 import '../../shells/page_refresh.dart';
 import '../../shells/personnel/personnel_shell.dart';
 import '../../shells/requestor/requestor_shell.dart';
@@ -149,6 +151,13 @@ GoRouter buildAppRouter({
         GoRoute(
           path: RoutePaths.adminProfile,
           builder: (context, state) => const AdminProfileScreen(),
+        ),
+        // Help for administrators (2026-12-02).
+        GoRoute(
+          path: RoutePaths.adminHelp,
+          // With the way back into the first-time tour.
+          builder: (context, state) =>
+              const AdminHelpScreen(extra: [ReplayTourSection()]),
         ),
         // Map View was its own page until 2026-11-26; the map is now on
         // Damage Reports, so an old link or bookmark lands there.

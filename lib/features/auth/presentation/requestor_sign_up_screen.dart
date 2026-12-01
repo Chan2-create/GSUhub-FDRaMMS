@@ -152,7 +152,7 @@ class _RequestorSignUpScreenState extends ConsumerState<RequestorSignUpScreen> {
       logoTop: 49,
       cardGap: 28,
       cardPadding: const EdgeInsets.fromLTRB(33, 33, 33, 33),
-      footer: const Text(
+      footer: Text(
         '© 2026 GSUHUB. EXCELLENCE, INNOVATION, AND INCLUSION.',
         textAlign: TextAlign.center,
         style: AppTextStyles.signUpFooter,
@@ -162,13 +162,13 @@ class _RequestorSignUpScreenState extends ConsumerState<RequestorSignUpScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const AuthGap(16),
-            const Text(
+            Text(
               'Create Account',
               textAlign: TextAlign.center,
               style: AppTextStyles.signUpTitle,
             ),
             const AuthGap(8),
-            const Text(
+            Text(
               'Create An Account and Report',
               textAlign: TextAlign.center,
               style: AppTextStyles.signUpText,
@@ -409,8 +409,8 @@ class _RoleField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
           child: Text('I AM A', style: AppTextStyles.signUpLabel),
         ),
         SizedBox(height: AuthFieldStyle.signUp.labelGap),

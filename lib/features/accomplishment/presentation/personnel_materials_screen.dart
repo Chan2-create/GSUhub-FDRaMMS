@@ -39,14 +39,14 @@ class PersonnelMaterialsScreen extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: const Text(
+          child: Text(
             'Materials & Tools',
             style: AppTextStyles.personnelGreeting,
           ),
         ),
         const SizedBox(height: 4),
         // No scan button of its own (2026-11-27): the bar's gold + scans.
-        const Text(
+        Text(
           'Record what you use on each job, and the tools you borrow. '
           'Tap + to scan a material or tool.',
           style: AppTextStyles.personnelSubtitle,

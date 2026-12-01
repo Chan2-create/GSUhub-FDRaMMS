@@ -183,7 +183,7 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text('AVAILABILITY:', style: AppTextStyles.metricLabel),
+        Text('AVAILABILITY:', style: AppTextStyles.metricLabel),
         FilterSelect<StaffStatus>(
           placeholder: 'All statuses',
           style: FilterSelectStyle.large,
@@ -269,7 +269,7 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
 
   static final OutlineInputBorder _border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(4),
-    borderSide: const BorderSide(color: AppColors.borderStrong),
+    borderSide: BorderSide(color: AppColors.borderStrong),
   );
 }
 
@@ -423,7 +423,7 @@ class _StaffRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: striped ? AppColors.tableStripe : AppColors.surface,
-        border: const Border(top: BorderSide(color: AppColors.borderStrong)),
+        border: Border(top: BorderSide(color: AppColors.borderStrong)),
       ),
       child: Row(
         children: [
@@ -456,7 +456,7 @@ class _StaffRow extends StatelessWidget {
           _cell(
             1,
             trade == null
-                ? const Text('—', style: AppTextStyles.staffContact)
+                ? Text('—', style: AppTextStyles.staffContact)
                 : Align(
                     alignment: Alignment.centerLeft,
                     child: CategoryChip(category: trade),
@@ -569,10 +569,7 @@ class _Actions extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            child: const Text(
-              'Assign task',
-              style: AppTextStyles.assignTaskLabel,
-            ),
+            child: Text('Assign task', style: AppTextStyles.assignTaskLabel),
           ),
         ),
       ],

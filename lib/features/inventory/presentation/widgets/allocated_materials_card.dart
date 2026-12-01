@@ -58,10 +58,7 @@ class AllocatedMaterialsCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (allocated.isEmpty)
-            const Text(
-              'None pre-assigned.',
-              style: AppTextStyles.inventoryStatNote,
-            ),
+            Text('None pre-assigned.', style: AppTextStyles.inventoryStatNote),
           for (final material in allocated)
             Row(
               children: [
@@ -106,7 +103,7 @@ class AllocatedMaterialsCard extends ConsumerWidget {
           ],
           if (requests.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text('REQUESTS', style: AppTextStyles.inventoryCaption),
+            Text('REQUESTS', style: AppTextStyles.inventoryCaption),
             const SizedBox(height: 8),
             for (final request in requests)
               Padding(

@@ -15,15 +15,18 @@ import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/row_menu.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/table_pagination.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
 import '../data/models/damage_report.dart';
+import 'report_columns.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
 import 'stuck_providers.dart';
@@ -133,6 +136,7 @@ class _Header extends StatelessWidget {
       child: PageActionButton(
         label: 'Create report',
         icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
           'assets/icons/create_add.svg',
           width: 12,
           height: 12,
@@ -252,14 +256,14 @@ class _ReportsTableCard extends ConsumerWidget {
     final selected = ref.watch(_selectedReportsProvider);
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(
           left: BorderSide(color: AppColors.borderStrong),
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
       ),
       child: Column(
         children: [
@@ -377,6 +381,9 @@ class _ReportsTable extends ConsumerWidget {
     final dateFormat = DateFormat('MMM d, y');
     final view = ref.watch(reportsViewProvider);
     final assignees = ref.watch(reportAssigneesProvider);
+    // The columns this administrator hid (2026-12-02).
+    final hidden = ref.watch(hiddenReportColumnsProvider);
+    bool shows(ReportColumn column) => !hidden.contains(column);
 
     return AppDataTable<DamageReport>(
       rows: reports,
@@ -404,55 +411,72 @@ class _ReportsTable extends ConsumerWidget {
           sortKey: ReportSort.id,
           cell: (report) => _ReportIdCell(report: report),
         ),
-        AppTableColumn(
-          label: 'Reporter',
-          cell: (report) =>
-              Text(report.reporterName, style: AppTextStyles.tableCell),
-        ),
-        AppTableColumn(
-          label: 'Damage Type',
-          cell: (report) => Text(
-            report.category?.label ?? 'Unclassified',
-            style: AppTextStyles.tableCell,
+        // The first photo, small (2026-12-02): only the page's rows are
+        // drawn, each decoded at its size; pressed, it opens large.
+        if (shows(ReportColumn.photo))
+          AppTableColumn(
+            label: 'Photo',
+            width: 76,
+            cell: (report) => _PhotoCell(report: report),
           ),
-        ),
-        AppTableColumn(
-          label: 'Location',
-          sortKey: ReportSort.location,
-          cell: (report) => Text(
-            report.facilityName ?? report.locationDescription ?? '—',
-            style: AppTextStyles.tableCell,
+        if (shows(ReportColumn.reporter))
+          AppTableColumn(
+            label: 'Reporter',
+            cell: (report) =>
+                Text(report.reporterName, style: AppTextStyles.tableCell),
           ),
-        ),
-        AppTableColumn(
-          label: 'Assigned To',
-          cell: (report) =>
-              Text(assignees[report.id] ?? '—', style: AppTextStyles.tableCell),
-        ),
-        AppTableColumn(
-          label: 'Priority',
-          width: 130,
-          sortKey: ReportSort.priority,
-          cell: (report) => PriorityChip(
-            level: report.effectivePriority,
-            confirmed: report.isPriorityConfirmed,
+        if (shows(ReportColumn.damageType))
+          AppTableColumn(
+            label: 'Damage Type',
+            cell: (report) => Text(
+              report.category?.label ?? 'Unclassified',
+              style: AppTextStyles.tableCell,
+            ),
           ),
-        ),
-        AppTableColumn(
-          label: 'Status',
-          width: 150,
-          sortKey: ReportSort.status,
-          cell: (report) => StatusChip.report(report.status),
-        ),
-        AppTableColumn(
-          label: 'Date Submitted',
-          width: 140,
-          sortKey: ReportSort.submitted,
-          cell: (report) => Text(
-            dateFormat.format(report.submittedAt.toLocal()),
-            style: AppTextStyles.tableCell,
+        if (shows(ReportColumn.location))
+          AppTableColumn(
+            label: 'Location',
+            sortKey: ReportSort.location,
+            cell: (report) => Text(
+              report.facilityName ?? report.locationDescription ?? '—',
+              style: AppTextStyles.tableCell,
+            ),
           ),
-        ),
+        if (shows(ReportColumn.assignedTo))
+          AppTableColumn(
+            label: 'Assigned To',
+            cell: (report) => Text(
+              assignees[report.id] ?? '—',
+              style: AppTextStyles.tableCell,
+            ),
+          ),
+        if (shows(ReportColumn.priority))
+          AppTableColumn(
+            label: 'Priority',
+            width: 130,
+            sortKey: ReportSort.priority,
+            cell: (report) => PriorityChip(
+              level: report.effectivePriority,
+              confirmed: report.isPriorityConfirmed,
+            ),
+          ),
+        if (shows(ReportColumn.status))
+          AppTableColumn(
+            label: 'Status',
+            width: 150,
+            sortKey: ReportSort.status,
+            cell: (report) => StatusChip.report(report.status),
+          ),
+        if (shows(ReportColumn.submitted))
+          AppTableColumn(
+            label: 'Date Submitted',
+            width: 140,
+            sortKey: ReportSort.submitted,
+            cell: (report) => Text(
+              dateFormat.format(report.submittedAt.toLocal()),
+              style: AppTextStyles.tableCell,
+            ),
+          ),
         const AppTableColumn(
           label: 'Actions',
           width: 120,
@@ -460,6 +484,43 @@ class _ReportsTable extends ConsumerWidget {
           cell: _RowActions.new,
         ),
       ],
+    );
+  }
+}
+
+/// The report's first photo, or a mark that it has none (2026-12-02).
+class _PhotoCell extends StatelessWidget {
+  const _PhotoCell({required this.report});
+
+  final DamageReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = report.photoUrls.firstOrNull;
+    if (url == null) {
+      return Tooltip(
+        message: 'No photo attached',
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            size: 18,
+            color: AppColors.textFaint,
+            semanticLabel: 'No photo',
+          ),
+        ),
+      );
+    }
+    return PhotoThumbnail(
+      url: url,
+      width: 44,
+      height: 44,
+      semanticLabel: 'Photo of report ${DisplayId.report(report.id)}',
     );
   }
 }
@@ -509,7 +570,7 @@ class _ReportIdCell extends ConsumerWidget {
                 '${candidates.map((c) => DisplayId.report(c.report.id)).join(', ')}',
             child: Semantics(
               label: 'Possible duplicate',
-              child: const Icon(
+              child: Icon(
                 Icons.content_copy_outlined,
                 size: 16,
                 color: AppColors.duplicateFlag,

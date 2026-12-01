@@ -36,7 +36,7 @@ class AnalyticsRangeSelect extends ConsumerWidget {
           children: [
             Text(range.label, style: AppTextStyles.rangeSelect),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down,
               size: 16,
               color: AppColors.textPrimary,

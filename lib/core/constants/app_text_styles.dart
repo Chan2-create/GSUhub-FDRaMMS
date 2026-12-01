@@ -16,7 +16,7 @@ abstract final class AppTextStyles {
   // --- login screen (Poppins) ---
 
   /// "DAVAO ORIENTAL STATE UNIVERSITY"
-  static const TextStyle loginHeadline = TextStyle(
+  static TextStyle get loginHeadline => const TextStyle(
     fontFamily: _display,
     fontSize: 50,
     fontWeight: FontWeight.w700,
@@ -28,7 +28,7 @@ abstract final class AppTextStyles {
   );
 
   /// "GSUhub Facility Damage Reporting and Maintenance Management System"
-  static const TextStyle loginSubtitle = TextStyle(
+  static TextStyle get loginSubtitle => const TextStyle(
     fontFamily: _display,
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -40,7 +40,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Excellence, Innovation, and Inclusion in Higher Education."
-  static const TextStyle loginTagline = TextStyle(
+  static TextStyle get loginTagline => const TextStyle(
     fontFamily: _display,
     fontSize: 20,
     fontWeight: FontWeight.w400,
@@ -51,35 +51,35 @@ abstract final class AppTextStyles {
   );
 
   /// "Welcome back!"
-  static const TextStyle loginCardTitle = TextStyle(
+  static TextStyle get loginCardTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 22,
     fontWeight: FontWeight.w400,
     color: Colors.black,
   );
 
-  static const TextStyle loginFieldPlaceholder = TextStyle(
+  static TextStyle get loginFieldPlaceholder => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w300,
     color: AppColors.textPlaceholder,
   );
 
-  static const TextStyle loginFieldValue = TextStyle(
+  static TextStyle get loginFieldValue => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w400,
     color: Colors.black,
   );
 
-  static const TextStyle loginButton = TextStyle(
+  static TextStyle get loginButton => const TextStyle(
     fontFamily: _display,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: AppColors.textOnDark,
   );
 
-  static const TextStyle loginLink = TextStyle(
+  static TextStyle get loginLink => const TextStyle(
     fontFamily: _display,
     fontSize: 18,
     fontWeight: FontWeight.w300,
@@ -89,7 +89,7 @@ abstract final class AppTextStyles {
   // --- sidebar (Poppins) ---
 
   /// "GSU Administration"
-  static const TextStyle sidebarTitle = TextStyle(
+  static TextStyle get sidebarTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 20,
     fontWeight: FontWeight.w700,
@@ -100,14 +100,14 @@ abstract final class AppTextStyles {
   );
 
   /// "Overview", "Management", "System" group headers.
-  static const TextStyle sidebarGroupLabel = TextStyle(
+  static TextStyle get sidebarGroupLabel => const TextStyle(
     fontFamily: _display,
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: AppColors.textOnDark,
   );
 
-  static const TextStyle sidebarItem = TextStyle(
+  static TextStyle get sidebarItem => const TextStyle(
     fontFamily: _display,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -115,31 +115,31 @@ abstract final class AppTextStyles {
   );
 
   /// Active item — dark text on the gold pill.
-  static const TextStyle sidebarItemActive = TextStyle(
+  static TextStyle get sidebarItemActive => const TextStyle(
     fontFamily: _display,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.onAccentGold,
   );
 
-  static const TextStyle sidebarFooterName = TextStyle(
+  static TextStyle get sidebarFooterName => TextStyle(
     fontFamily: _display,
     fontSize: 16,
     fontWeight: FontWeight.w500,
-    color: Colors.black,
+    color: AppColors.textPrimary,
   );
 
-  static const TextStyle sidebarFooterRole = TextStyle(
+  static TextStyle get sidebarFooterRole => TextStyle(
     fontFamily: _display,
     fontSize: 12,
     fontWeight: FontWeight.w300,
-    color: Colors.black,
+    color: AppColors.textSecondary,
   );
 
   // --- dashboard (Public Sans) ---
 
   /// Card and panel headings: "Recent Reports", "Reports by Category".
-  static const TextStyle sectionTitle = TextStyle(
+  static TextStyle get sectionTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -148,23 +148,23 @@ abstract final class AppTextStyles {
   );
 
   /// The large number on a stat card.
-  static const TextStyle statValue = TextStyle(
+  static TextStyle get statValue => TextStyle(
     fontFamily: _display,
     fontSize: 30,
     fontWeight: FontWeight.w600,
-    color: Colors.black,
+    color: AppColors.textPrimary,
   );
 
   /// The caption under a stat card's number.
-  static const TextStyle statLabel = TextStyle(
+  static TextStyle get statLabel => TextStyle(
     fontFamily: _display,
     fontSize: 12,
     fontWeight: FontWeight.w600,
-    color: Color(0xD9000000),
+    color: AppColors.textPrimary,
   );
 
   /// Donut centre total.
-  static const TextStyle chartCenterValue = TextStyle(
+  static TextStyle get chartCenterValue => TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -173,7 +173,7 @@ abstract final class AppTextStyles {
   );
 
   /// "TOTAL" under the donut centre, and other small uppercase captions.
-  static const TextStyle captionUpper = TextStyle(
+  static TextStyle get captionUpper => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -181,7 +181,7 @@ abstract final class AppTextStyles {
     height: 1.5,
   );
 
-  static const TextStyle legendLabel = TextStyle(
+  static TextStyle get legendLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -190,7 +190,7 @@ abstract final class AppTextStyles {
   );
 
   /// Table column headers — uppercase with wide tracking.
-  static const TextStyle tableHeader = TextStyle(
+  static TextStyle get tableHeader => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -198,7 +198,7 @@ abstract final class AppTextStyles {
     letterSpacing: 0.6,
   );
 
-  static const TextStyle tableCell = TextStyle(
+  static TextStyle get tableCell => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -207,7 +207,7 @@ abstract final class AppTextStyles {
   );
 
   /// Primary cell text, e.g. the facility/issue title.
-  static const TextStyle tableCellStrong = TextStyle(
+  static TextStyle get tableCellStrong => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -216,7 +216,7 @@ abstract final class AppTextStyles {
   );
 
   /// Secondary line under a cell's primary text, e.g. the category.
-  static const TextStyle tableCellCaption = TextStyle(
+  static TextStyle get tableCellCaption => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -225,7 +225,7 @@ abstract final class AppTextStyles {
   );
 
   /// Report identifiers.
-  static const TextStyle monoIdentifier = TextStyle(
+  static TextStyle get monoIdentifier => TextStyle(
     fontFamily: _mono,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -234,7 +234,7 @@ abstract final class AppTextStyles {
   );
 
   /// Status chip text.
-  static const TextStyle statusChip = TextStyle(
+  static TextStyle get statusChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -242,7 +242,7 @@ abstract final class AppTextStyles {
 
   // --- top bar (Public Sans) ---
 
-  static const TextStyle topBarTitle = TextStyle(
+  static TextStyle get topBarTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -250,7 +250,7 @@ abstract final class AppTextStyles {
     height: 20 / 14,
   );
 
-  static const TextStyle topBarMeta = TextStyle(
+  static TextStyle get topBarMeta => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -258,7 +258,7 @@ abstract final class AppTextStyles {
     height: 20 / 14,
   );
 
-  static const TextStyle buttonLabel = TextStyle(
+  static TextStyle get buttonLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -267,7 +267,7 @@ abstract final class AppTextStyles {
 
   // --- activity feed (Public Sans) ---
 
-  static const TextStyle activityTitle = TextStyle(
+  static TextStyle get activityTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -275,7 +275,7 @@ abstract final class AppTextStyles {
     height: 20 / 14,
   );
 
-  static const TextStyle activityBody = TextStyle(
+  static TextStyle get activityBody => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -285,7 +285,7 @@ abstract final class AppTextStyles {
 
   // --- bar chart (Public Sans) ---
 
-  static const TextStyle barLabel = TextStyle(
+  static TextStyle get barLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -293,7 +293,7 @@ abstract final class AppTextStyles {
     height: 17 / 13,
   );
 
-  static const TextStyle bodySmall = TextStyle(
+  static TextStyle get bodySmall => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -302,7 +302,7 @@ abstract final class AppTextStyles {
   );
 
   /// Chart legend keys: "CURRENT MONTH" / "PREVIOUS MONTH".
-  static const TextStyle legendKeyUpper = TextStyle(
+  static TextStyle get legendKeyUpper => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -319,7 +319,7 @@ abstract final class AppTextStyles {
 
   /// Page heading: "Damage Reports", "Task Assignment",
   /// "Work Order Management".
-  static const TextStyle pageTitle = TextStyle(
+  static TextStyle get pageTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 32,
     fontWeight: FontWeight.w700,
@@ -328,7 +328,7 @@ abstract final class AppTextStyles {
     height: 40 / 32,
   );
 
-  static const TextStyle pageSubtitle = TextStyle(
+  static TextStyle get pageSubtitle => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -337,10 +337,10 @@ abstract final class AppTextStyles {
   );
 
   /// Body copy inside the Damage Reports panels.
-  static const TextStyle bodyText = pageSubtitle;
+  static TextStyle get bodyText => pageSubtitle;
 
   /// "Filters:" and similar small bold labels.
-  static const TextStyle filterLabel = TextStyle(
+  static TextStyle get filterLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -349,7 +349,7 @@ abstract final class AppTextStyles {
   );
 
   /// Text inside filter pills and dropdown triggers.
-  static const TextStyle controlText = TextStyle(
+  static TextStyle get controlText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -358,7 +358,7 @@ abstract final class AppTextStyles {
   );
 
   /// Compact input text on the work-order filter bar.
-  static const TextStyle inputText = TextStyle(
+  static TextStyle get inputText => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -367,7 +367,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Clear all filters", "View All Personnel".
-  static const TextStyle linkText = TextStyle(
+  static TextStyle get linkText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -376,7 +376,7 @@ abstract final class AppTextStyles {
   );
 
   /// The outlined "View" row action.
-  static const TextStyle rowActionText = TextStyle(
+  static TextStyle get rowActionText => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -385,9 +385,9 @@ abstract final class AppTextStyles {
   );
 
   /// "Showing 1 to 10 of 42 results".
-  static const TextStyle paginationSummary = pageSubtitle;
+  static TextStyle get paginationSummary => pageSubtitle;
 
-  static const TextStyle paginationPage = TextStyle(
+  static TextStyle get paginationPage => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -396,7 +396,7 @@ abstract final class AppTextStyles {
   );
 
   /// Panel heading in the design's blue: "Campus View".
-  static const TextStyle panelHeading = TextStyle(
+  static TextStyle get panelHeading => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -405,7 +405,7 @@ abstract final class AppTextStyles {
   );
 
   /// Panel heading in the design's near-black: "Personnel Availability".
-  static const TextStyle panelTitle = TextStyle(
+  static TextStyle get panelTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -414,7 +414,7 @@ abstract final class AppTextStyles {
   );
 
   /// Large primary button labels: "Create Report", "Report New Damage".
-  static const TextStyle ctaLabel = TextStyle(
+  static TextStyle get ctaLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -422,7 +422,7 @@ abstract final class AppTextStyles {
   );
 
   /// "UNASSIGNED REPORTS".
-  static const TextStyle sectionOverline = TextStyle(
+  static TextStyle get sectionOverline => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -431,7 +431,7 @@ abstract final class AppTextStyles {
   );
 
   /// Small bold pill text: "4 PENDING", category chips.
-  static const TextStyle badgeText = TextStyle(
+  static TextStyle get badgeText => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -439,7 +439,7 @@ abstract final class AppTextStyles {
   );
 
   /// Priority chip text.
-  static const TextStyle priorityChip = TextStyle(
+  static TextStyle get priorityChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -447,7 +447,7 @@ abstract final class AppTextStyles {
   );
 
   /// Report number on an assignment queue card.
-  static const TextStyle queueCardId = TextStyle(
+  static TextStyle get queueCardId => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -455,7 +455,7 @@ abstract final class AppTextStyles {
     height: 17 / 13,
   );
 
-  static const TextStyle queueCardTitle = TextStyle(
+  static TextStyle get queueCardTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w400,
@@ -464,7 +464,7 @@ abstract final class AppTextStyles {
   );
 
   /// Location lines and other secondary metadata.
-  static const TextStyle metaText = TextStyle(
+  static TextStyle get metaText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -473,21 +473,21 @@ abstract final class AppTextStyles {
   );
 
   /// Personnel table column headers.
-  static const TextStyle panelHeaderCell = TextStyle(
+  static TextStyle get panelHeaderCell => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: AppColors.textFaint,
   );
 
-  static const TextStyle personName = TextStyle(
+  static TextStyle get personName => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
-  static const TextStyle personRole = TextStyle(
+  static TextStyle get personRole => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -496,14 +496,14 @@ abstract final class AppTextStyles {
   );
 
   /// Initials inside an avatar tile.
-  static const TextStyle avatarInitials = TextStyle(
+  static TextStyle get avatarInitials => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: AppColors.primary,
   );
 
-  static const TextStyle taskCount = TextStyle(
+  static TextStyle get taskCount => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -512,21 +512,21 @@ abstract final class AppTextStyles {
   );
 
   /// ACTIVE / INACTIVE beside the presence dot.
-  static const TextStyle presenceLabel = TextStyle(
+  static TextStyle get presenceLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
     height: 17 / 13,
   );
 
-  static const TextStyle outlineButtonSmall = TextStyle(
+  static TextStyle get outlineButtonSmall => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
     height: 17 / 13,
   );
 
-  static const TextStyle kanbanColumnTitle = TextStyle(
+  static TextStyle get kanbanColumnTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
@@ -534,7 +534,7 @@ abstract final class AppTextStyles {
     height: 24 / 16,
   );
 
-  static const TextStyle kanbanCount = TextStyle(
+  static TextStyle get kanbanCount => const TextStyle(
     fontFamily: _mono,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -542,7 +542,7 @@ abstract final class AppTextStyles {
   );
 
   /// Work-order number on a Kanban card.
-  static const TextStyle workOrderId = TextStyle(
+  static TextStyle get workOrderId => TextStyle(
     fontFamily: _mono,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -550,7 +550,7 @@ abstract final class AppTextStyles {
     height: 17.5 / 12,
   );
 
-  static const TextStyle workOrderTitle = TextStyle(
+  static TextStyle get workOrderTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -558,7 +558,7 @@ abstract final class AppTextStyles {
     height: 19.25 / 14,
   );
 
-  static const TextStyle workOrderMeta = TextStyle(
+  static TextStyle get workOrderMeta => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -567,7 +567,7 @@ abstract final class AppTextStyles {
   );
 
   /// Labels in the report detail view's field grid.
-  static const TextStyle fieldLabel = TextStyle(
+  static TextStyle get fieldLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -576,7 +576,7 @@ abstract final class AppTextStyles {
     height: 17 / 13,
   );
 
-  static const TextStyle fieldValue = TextStyle(
+  static TextStyle get fieldValue => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -587,7 +587,7 @@ abstract final class AppTextStyles {
   // --- Objective 2.C: personnel (200:4316) ---
 
   /// "TOTAL STAFF" and siblings — sentence-size, not the dashboard caps.
-  static const TextStyle metricLabel = TextStyle(
+  static TextStyle get metricLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -595,7 +595,7 @@ abstract final class AppTextStyles {
     height: 24 / 16,
   );
 
-  static const TextStyle metricValue = TextStyle(
+  static TextStyle get metricValue => TextStyle(
     fontFamily: _ui,
     fontSize: 40,
     fontWeight: FontWeight.w700,
@@ -605,21 +605,21 @@ abstract final class AppTextStyles {
   );
 
   /// Personnel table headers — the design sets them at body size.
-  static const TextStyle staffTableHeader = TextStyle(
+  static TextStyle get staffTableHeader => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: AppColors.textSecondary,
   );
 
-  static const TextStyle staffName = TextStyle(
+  static TextStyle get staffName => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
-  static const TextStyle staffId = TextStyle(
+  static TextStyle get staffId => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -627,7 +627,7 @@ abstract final class AppTextStyles {
   );
 
   /// Category pill text; colour comes from the category palette.
-  static const TextStyle categoryChip = TextStyle(
+  static TextStyle get categoryChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -635,7 +635,7 @@ abstract final class AppTextStyles {
     height: 13 / 13,
   );
 
-  static const TextStyle staffStatus = TextStyle(
+  static TextStyle get staffStatus => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -643,14 +643,14 @@ abstract final class AppTextStyles {
     height: 21 / 14,
   );
 
-  static const TextStyle staffTaskCount = TextStyle(
+  static TextStyle get staffTaskCount => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.primary,
   );
 
-  static const TextStyle staffContact = TextStyle(
+  static TextStyle get staffContact => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -658,7 +658,7 @@ abstract final class AppTextStyles {
     height: 21 / 14,
   );
 
-  static const TextStyle assignTaskLabel = TextStyle(
+  static TextStyle get assignTaskLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -666,7 +666,7 @@ abstract final class AppTextStyles {
   );
 
   /// Search, select and label text in the personnel filter strip.
-  static const TextStyle filterStripText = TextStyle(
+  static TextStyle get filterStripText => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -674,7 +674,7 @@ abstract final class AppTextStyles {
     height: 24 / 16,
   );
 
-  static const TextStyle tableFooterText = TextStyle(
+  static TextStyle get tableFooterText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -683,7 +683,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Add Personnel" — the design sets this primary button at 16px.
-  static const TextStyle primaryButtonLarge = TextStyle(
+  static TextStyle get primaryButtonLarge => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -693,7 +693,7 @@ abstract final class AppTextStyles {
 
   // --- Objective 2.C: analytics (61:5086) ---
 
-  static const TextStyle kpiLabel = TextStyle(
+  static TextStyle get kpiLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -702,7 +702,7 @@ abstract final class AppTextStyles {
     height: 13 / 13,
   );
 
-  static const TextStyle kpiValue = TextStyle(
+  static TextStyle get kpiValue => TextStyle(
     fontFamily: _ui,
     fontSize: 40,
     fontWeight: FontWeight.w700,
@@ -712,7 +712,7 @@ abstract final class AppTextStyles {
   );
 
   /// The unit after a KPI value — "days".
-  static const TextStyle kpiUnit = TextStyle(
+  static TextStyle get kpiUnit => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -720,7 +720,7 @@ abstract final class AppTextStyles {
     height: 24 / 16,
   );
 
-  static const TextStyle kpiFootnote = TextStyle(
+  static TextStyle get kpiFootnote => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -729,14 +729,14 @@ abstract final class AppTextStyles {
   );
 
   /// Trend chip text; colour comes from the chip.
-  static const TextStyle trendChip = TextStyle(
+  static TextStyle get trendChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
     height: 17 / 13,
   );
 
-  static const TextStyle chartTitle = TextStyle(
+  static TextStyle get chartTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w400,
@@ -745,7 +745,7 @@ abstract final class AppTextStyles {
   );
 
   /// Month labels under the charts; the current month is darkened.
-  static const TextStyle chartAxisLabel = TextStyle(
+  static TextStyle get chartAxisLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -753,7 +753,7 @@ abstract final class AppTextStyles {
     height: 17 / 12,
   );
 
-  static const TextStyle donutCenterValue = TextStyle(
+  static TextStyle get donutCenterValue => TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w600,
@@ -761,7 +761,7 @@ abstract final class AppTextStyles {
     height: 31.2 / 24,
   );
 
-  static const TextStyle legendName = TextStyle(
+  static TextStyle get legendName => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -769,7 +769,7 @@ abstract final class AppTextStyles {
     height: 20 / 14,
   );
 
-  static const TextStyle legendShare = TextStyle(
+  static TextStyle get legendShare => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -778,7 +778,7 @@ abstract final class AppTextStyles {
   );
 
   /// "MAIN BUILDING" and its count in Reports by Building.
-  static const TextStyle barRowLabel = TextStyle(
+  static TextStyle get barRowLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -786,7 +786,7 @@ abstract final class AppTextStyles {
     height: 17 / 13,
   );
 
-  static const TextStyle barRowValue = TextStyle(
+  static TextStyle get barRowValue => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -795,42 +795,42 @@ abstract final class AppTextStyles {
   );
 
   /// "-72% Improvement" badge on the resolution-time chart.
-  static const TextStyle chartBadge = TextStyle(
+  static TextStyle get chartBadge => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
     height: 17 / 12,
   );
 
-  static const TextStyle issueRank = TextStyle(
+  static TextStyle get issueRank => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
-  static const TextStyle issueName = TextStyle(
+  static TextStyle get issueName => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
-  static const TextStyle issueCell = TextStyle(
+  static TextStyle get issueCell => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );
 
-  static const TextStyle issueCount = TextStyle(
+  static TextStyle get issueCount => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
-  static const TextStyle viewReportLink = TextStyle(
+  static TextStyle get viewReportLink => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -840,7 +840,7 @@ abstract final class AppTextStyles {
   );
 
   /// The top bar range selector on the Analytics page.
-  static const TextStyle rangeSelect = TextStyle(
+  static TextStyle get rangeSelect => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -850,7 +850,7 @@ abstract final class AppTextStyles {
 
   // --- Objective 2.C: user accounts (89:4626) ---
 
-  static const TextStyle tabActive = TextStyle(
+  static TextStyle get tabActive => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -858,7 +858,7 @@ abstract final class AppTextStyles {
     height: 1,
   );
 
-  static const TextStyle tabInactive = TextStyle(
+  static TextStyle get tabInactive => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -866,7 +866,7 @@ abstract final class AppTextStyles {
     height: 1,
   );
 
-  static const TextStyle accountsControlText = TextStyle(
+  static TextStyle get accountsControlText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -874,7 +874,7 @@ abstract final class AppTextStyles {
     height: 21 / 14,
   );
 
-  static const TextStyle accountsButton = TextStyle(
+  static TextStyle get accountsButton => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -882,7 +882,7 @@ abstract final class AppTextStyles {
     height: 1,
   );
 
-  static const TextStyle accountsHeader = TextStyle(
+  static TextStyle get accountsHeader => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -891,7 +891,7 @@ abstract final class AppTextStyles {
     height: 13 / 13,
   );
 
-  static const TextStyle accountName = TextStyle(
+  static TextStyle get accountName => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -899,7 +899,7 @@ abstract final class AppTextStyles {
     height: 21 / 14,
   );
 
-  static const TextStyle accountCell = TextStyle(
+  static TextStyle get accountCell => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -908,7 +908,7 @@ abstract final class AppTextStyles {
   );
 
   /// Role pill and ACTIVE/INACTIVE text; colour comes from the role.
-  static const TextStyle roleChip = TextStyle(
+  static TextStyle get roleChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -916,7 +916,7 @@ abstract final class AppTextStyles {
     height: 14 / 12,
   );
 
-  static const TextStyle legendTitle = TextStyle(
+  static TextStyle get legendTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -925,7 +925,7 @@ abstract final class AppTextStyles {
     height: 13 / 13,
   );
 
-  static const TextStyle legendItem = TextStyle(
+  static TextStyle get legendItem => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -936,7 +936,7 @@ abstract final class AppTextStyles {
   // --- faculty and staff app: Report Damage (Figma 165:137, 3.C) ---
 
   /// "Report Damage".
-  static const TextStyle mobileScreenTitle = TextStyle(
+  static TextStyle get mobileScreenTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w700,
@@ -947,7 +947,7 @@ abstract final class AppTextStyles {
 
   /// "FACILITY / ISSUE TITLE", "BUILDING" — the colour depends on the card
   /// behind it (white on navy, black on gold).
-  static const TextStyle formLabel = TextStyle(
+  static TextStyle get formLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -956,14 +956,14 @@ abstract final class AppTextStyles {
   );
 
   /// Typed text in the title box. White: the box is gold-tinted over navy.
-  static const TextStyle formTitleInput = TextStyle(
+  static TextStyle get formTitleInput => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
     color: AppColors.textOnDark,
   );
 
-  static const TextStyle formTitlePlaceholder = TextStyle(
+  static TextStyle get formTitlePlaceholder => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -971,7 +971,7 @@ abstract final class AppTextStyles {
   );
 
   /// The description box, and its placeholder in [formPlaceholder].
-  static const TextStyle formTextArea = TextStyle(
+  static TextStyle get formTextArea => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -980,7 +980,7 @@ abstract final class AppTextStyles {
   );
 
   /// The value in a form select — "Engineering Bldg", "Select Type".
-  static const TextStyle formSelectText = TextStyle(
+  static TextStyle get formSelectText => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -989,7 +989,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Tap to take photo or upload from gallery".
-  static const TextStyle dropZonePrompt = TextStyle(
+  static TextStyle get dropZonePrompt => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -998,7 +998,7 @@ abstract final class AppTextStyles {
   );
 
   /// "GPS LOCATION".
-  static const TextStyle gpsLabel = TextStyle(
+  static TextStyle get gpsLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -1008,7 +1008,7 @@ abstract final class AppTextStyles {
   );
 
   /// "AUTO-CAPTURE".
-  static const TextStyle autoCaptureLabel = TextStyle(
+  static TextStyle get autoCaptureLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1017,7 +1017,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Engineering Building, DOrSU".
-  static const TextStyle placeName = TextStyle(
+  static TextStyle get placeName => TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -1026,7 +1026,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Lat: 7.2048, Long: 126.5354", and the geo-tag's status lines.
-  static const TextStyle coordinates = TextStyle(
+  static TextStyle get coordinates => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1035,7 +1035,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Tap to adjust location on map".
-  static const TextStyle mapLink = TextStyle(
+  static TextStyle get mapLink => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1046,7 +1046,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Submit Report".
-  static const TextStyle submitLabel = TextStyle(
+  static TextStyle get submitLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -1056,7 +1056,7 @@ abstract final class AppTextStyles {
 
   /// A validation message under a form field; the colour depends on the
   /// card behind it.
-  static const TextStyle formError = TextStyle(
+  static TextStyle get formError => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1071,7 +1071,7 @@ abstract final class AppTextStyles {
   // closest family the app bundles.
 
   /// "DAVAO ORIENTAL STATE UNIVERSITY".
-  static const TextStyle authUniversity = TextStyle(
+  static TextStyle get authUniversity => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -1081,7 +1081,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Welcome back".
-  static const TextStyle authWelcome = TextStyle(
+  static TextStyle get authWelcome => const TextStyle(
     fontFamily: _ui,
     fontSize: 30,
     fontWeight: FontWeight.w700,
@@ -1090,7 +1090,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Please enter your credentials to access the system."
-  static const TextStyle authSubtitle = TextStyle(
+  static TextStyle get authSubtitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -1099,7 +1099,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Email", "Password" on the sign-in card.
-  static const TextStyle authLabel = TextStyle(
+  static TextStyle get authLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1108,7 +1108,7 @@ abstract final class AppTextStyles {
   );
 
   /// Typed text in any sign-in or sign-up box.
-  static const TextStyle authInput = TextStyle(
+  static TextStyle get authInput => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -1117,7 +1117,7 @@ abstract final class AppTextStyles {
   );
 
   /// LOGIN TO DASHBOARD, CREATE ACCOUNT, REGISTER.
-  static const TextStyle authButton = TextStyle(
+  static TextStyle get authButton => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -1127,7 +1127,7 @@ abstract final class AppTextStyles {
   );
 
   /// The footer line under both cards.
-  static const TextStyle authFooter = TextStyle(
+  static TextStyle get authFooter => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -1136,7 +1136,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Create Account".
-  static const TextStyle signUpTitle = TextStyle(
+  static TextStyle get signUpTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -1145,7 +1145,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Create An Account and Report", and "Already have an account?".
-  static const TextStyle signUpText = TextStyle(
+  static TextStyle get signUpText => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1154,7 +1154,7 @@ abstract final class AppTextStyles {
   );
 
   /// "FULL NAME", "EMAIL" — upper case in the design.
-  static const TextStyle signUpLabel = TextStyle(
+  static TextStyle get signUpLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -1164,7 +1164,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Login" after "Already have an account?".
-  static const TextStyle signUpLink = TextStyle(
+  static TextStyle get signUpLink => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -1173,7 +1173,7 @@ abstract final class AppTextStyles {
   );
 
   /// "© 2026 GSUHUB. EXCELLENCE, INNOVATION, AND INCLUSION."
-  static const TextStyle signUpFooter = TextStyle(
+  static TextStyle get signUpFooter => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1187,7 +1187,7 @@ abstract final class AppTextStyles {
   // Poppins, as the rendered frames read; sizes from their text boxes.
 
   /// "Hello, James Landoy".
-  static const TextStyle homeGreeting = TextStyle(
+  static TextStyle get homeGreeting => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w500,
@@ -1196,7 +1196,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Faculty" under the greeting.
-  static const TextStyle homeRole = TextStyle(
+  static TextStyle get homeRole => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w300,
@@ -1205,7 +1205,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Reports Overview".
-  static const TextStyle bannerTitle = TextStyle(
+  static TextStyle get bannerTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -1214,7 +1214,7 @@ abstract final class AppTextStyles {
   );
 
   /// "8 Active • 2 In-Progress • 10 Completed".
-  static const TextStyle bannerCounts = TextStyle(
+  static TextStyle get bannerCounts => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -1223,7 +1223,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Recent Reports".
-  static const TextStyle homeSectionTitle = TextStyle(
+  static TextStyle get homeSectionTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -1232,7 +1232,7 @@ abstract final class AppTextStyles {
   );
 
   /// "AB Bldg, Room 101" on a recent report.
-  static const TextStyle homeRowLocation = TextStyle(
+  static TextStyle get homeRowLocation => const TextStyle(
     fontFamily: _display,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1241,7 +1241,7 @@ abstract final class AppTextStyles {
   );
 
   /// "3H AGO".
-  static const TextStyle homeRowTime = TextStyle(
+  static TextStyle get homeRowTime => const TextStyle(
     fontFamily: _display,
     fontSize: 10,
     fontWeight: FontWeight.w500,
@@ -1251,7 +1251,7 @@ abstract final class AppTextStyles {
 
   /// The home screen's category and progress pills ("Electrical",
   /// "Pending"). Colour comes from the pill.
-  static const TextStyle requestorChip = TextStyle(
+  static TextStyle get requestorChip => const TextStyle(
     fontFamily: _display,
     fontSize: 11,
     fontWeight: FontWeight.w500,
@@ -1259,7 +1259,7 @@ abstract final class AppTextStyles {
   );
 
   /// My Reports' progress pill. Colour comes from the pill.
-  static const TextStyle requestorChipLarge = TextStyle(
+  static TextStyle get requestorChipLarge => const TextStyle(
     fontFamily: _display,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1267,7 +1267,7 @@ abstract final class AppTextStyles {
   );
 
   /// My Reports' category pill.
-  static const TextStyle myReportsCategory = TextStyle(
+  static TextStyle get myReportsCategory => const TextStyle(
     fontFamily: _display,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1276,7 +1276,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Reports", the tab title beside the back arrow.
-  static const TextStyle myReportsTitle = TextStyle(
+  static TextStyle get myReportsTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 20,
     fontWeight: FontWeight.w500,
@@ -1285,7 +1285,7 @@ abstract final class AppTextStyles {
   );
 
   /// The search box, typed and placeholder.
-  static const TextStyle myReportsSearch = TextStyle(
+  static TextStyle get myReportsSearch => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -1294,7 +1294,7 @@ abstract final class AppTextStyles {
   );
 
   /// "All", "Pending" — colour comes from the filter.
-  static const TextStyle myReportsFilter = TextStyle(
+  static TextStyle get myReportsFilter => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w500,
@@ -1302,7 +1302,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Science Lab, Room 204" on a report card.
-  static const TextStyle myReportsLocation = TextStyle(
+  static TextStyle get myReportsLocation => const TextStyle(
     fontFamily: _display,
     fontSize: 15,
     fontWeight: FontWeight.w500,
@@ -1311,7 +1311,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Submitted: Oct 24, 2023".
-  static const TextStyle myReportsSubmitted = TextStyle(
+  static TextStyle get myReportsSubmitted => const TextStyle(
     fontFamily: _display,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1321,7 +1321,7 @@ abstract final class AppTextStyles {
 
   /// "Home", "Reports", "Alerts", "Profile" in the bottom bar. The current
   /// tab is bolder.
-  static const TextStyle navLabel = TextStyle(
+  static TextStyle get navLabel => TextStyle(
     fontFamily: _display,
     fontSize: 12,
     fontWeight: FontWeight.w500,
@@ -1330,7 +1330,7 @@ abstract final class AppTextStyles {
   );
 
   /// A placeholder tab's heading and copy.
-  static const TextStyle placeholderTitle = TextStyle(
+  static TextStyle get placeholderTitle => const TextStyle(
     fontFamily: _display,
     fontSize: 17,
     fontWeight: FontWeight.w600,
@@ -1338,7 +1338,7 @@ abstract final class AppTextStyles {
     height: 24 / 17,
   );
 
-  static const TextStyle placeholderBody = TextStyle(
+  static TextStyle get placeholderBody => const TextStyle(
     fontFamily: _display,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1351,7 +1351,7 @@ abstract final class AppTextStyles {
   // from. ---
 
   /// The report number at the top, in gold.
-  static const TextStyle trackingNumber = TextStyle(
+  static TextStyle get trackingNumber => const TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -1360,7 +1360,7 @@ abstract final class AppTextStyles {
   );
 
   /// "In Progress" in the navy status pill.
-  static const TextStyle trackingStatus = TextStyle(
+  static TextStyle get trackingStatus => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -1370,7 +1370,7 @@ abstract final class AppTextStyles {
 
   /// "Submitted", "Active", "Finished" under the progress steps; the
   /// current one is bold and gold.
-  static const TextStyle trackingStep = TextStyle(
+  static TextStyle get trackingStep => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -1379,7 +1379,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Linked Report", "Assigned Maintenance Personnel".
-  static const TextStyle trackingCardLabel = TextStyle(
+  static TextStyle get trackingCardLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1388,7 +1388,7 @@ abstract final class AppTextStyles {
   );
 
   /// The report's title in its card.
-  static const TextStyle trackingTitle = TextStyle(
+  static TextStyle get trackingTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w700,
@@ -1397,7 +1397,7 @@ abstract final class AppTextStyles {
   );
 
   /// The building and the room under the title, and timeline entries.
-  static const TextStyle trackingBody = TextStyle(
+  static TextStyle get trackingBody => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1406,7 +1406,7 @@ abstract final class AppTextStyles {
   );
 
   /// The confirmed damage type, navy on sand.
-  static const TextStyle trackingCategory = TextStyle(
+  static TextStyle get trackingCategory => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w500,
@@ -1415,7 +1415,7 @@ abstract final class AppTextStyles {
   );
 
   /// "HIGH PRIORITY", and the trade under the personnel's name.
-  static const TextStyle trackingBadge = TextStyle(
+  static TextStyle get trackingBadge => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1425,7 +1425,7 @@ abstract final class AppTextStyles {
   );
 
   /// The assigned personnel's name.
-  static const TextStyle trackingPersonName = TextStyle(
+  static TextStyle get trackingPersonName => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w700,
@@ -1434,7 +1434,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Assigned May 24".
-  static const TextStyle trackingMeta = TextStyle(
+  static TextStyle get trackingMeta => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -1443,7 +1443,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Updates Timeline".
-  static const TextStyle trackingSectionTitle = TextStyle(
+  static TextStyle get trackingSectionTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -1452,7 +1452,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Today, 09:45 AM" above a timeline entry.
-  static const TextStyle trackingWhen = TextStyle(
+  static TextStyle get trackingWhen => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w600,
@@ -1461,7 +1461,7 @@ abstract final class AppTextStyles {
   );
 
   /// "ADMIN FOLLOW-UP" — the label on a note from GSU.
-  static const TextStyle trackingNoteLabel = TextStyle(
+  static TextStyle get trackingNoteLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 15,
     fontWeight: FontWeight.w500,
@@ -1471,7 +1471,7 @@ abstract final class AppTextStyles {
   );
 
   /// The quoted note itself.
-  static const TextStyle trackingNote = TextStyle(
+  static TextStyle get trackingNote => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1481,7 +1481,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Rate this Service".
-  static const TextStyle trackingAction = TextStyle(
+  static TextStyle get trackingAction => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -1492,7 +1492,7 @@ abstract final class AppTextStyles {
   // --- faculty and staff app: Notifications (Figma 169:1459, 3.B) ---
 
   /// "Today", "Earlier".
-  static const TextStyle alertsSection = TextStyle(
+  static TextStyle get alertsSection => const TextStyle(
     fontFamily: _ui,
     fontSize: 15,
     fontWeight: FontWeight.w700,
@@ -1501,7 +1501,7 @@ abstract final class AppTextStyles {
   );
 
   /// An unread notice: bold and dark.
-  static const TextStyle alertsUnread = TextStyle(
+  static TextStyle get alertsUnread => const TextStyle(
     fontFamily: _ui,
     fontSize: 15,
     fontWeight: FontWeight.w700,
@@ -1510,7 +1510,7 @@ abstract final class AppTextStyles {
   );
 
   /// A read notice: regular and softer.
-  static const TextStyle alertsRead = TextStyle(
+  static TextStyle get alertsRead => const TextStyle(
     fontFamily: _ui,
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -1519,7 +1519,7 @@ abstract final class AppTextStyles {
   );
 
   /// "2 minutes ago", "Oct 24, 10:15 AM".
-  static const TextStyle alertsTime = TextStyle(
+  static TextStyle get alertsTime => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w400,
@@ -1530,7 +1530,7 @@ abstract final class AppTextStyles {
   // --- faculty and staff app: Ratings (Figma 169:1797, Objective 3.C) ---
 
   /// "WO-88421-2024", "May 24, 2026".
-  static const TextStyle ratingMeta = TextStyle(
+  static TextStyle get ratingMeta => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w500,
@@ -1539,7 +1539,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Room 302 • HVAC Maintenance".
-  static const TextStyle ratingRoom = TextStyle(
+  static TextStyle get ratingRoom => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1548,7 +1548,7 @@ abstract final class AppTextStyles {
   );
 
   /// The personnel's name on the card.
-  static const TextStyle ratingPerson = TextStyle(
+  static TextStyle get ratingPerson => const TextStyle(
     fontFamily: _ui,
     fontSize: 15,
     fontWeight: FontWeight.w500,
@@ -1557,7 +1557,7 @@ abstract final class AppTextStyles {
   );
 
   /// The trade, white on indigo.
-  static const TextStyle ratingTrade = TextStyle(
+  static TextStyle get ratingTrade => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w500,
@@ -1566,7 +1566,7 @@ abstract final class AppTextStyles {
   );
 
   /// "How would you rate the service?".
-  static const TextStyle ratingQuestion = TextStyle(
+  static TextStyle get ratingQuestion => const TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -1575,7 +1575,7 @@ abstract final class AppTextStyles {
   );
 
   /// Each rating's name — "Response time".
-  static const TextStyle ratingDimension = TextStyle(
+  static TextStyle get ratingDimension => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1584,7 +1584,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Very Good" under the stars, in gold.
-  static const TextStyle ratingWord = TextStyle(
+  static TextStyle get ratingWord => const TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -1593,7 +1593,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Comments".
-  static const TextStyle ratingCommentsLabel = TextStyle(
+  static TextStyle get ratingCommentsLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w600,
@@ -1602,7 +1602,7 @@ abstract final class AppTextStyles {
   );
 
   /// Typed comments, and the placeholder in [AppColors.warmMuted].
-  static const TextStyle ratingComment = TextStyle(
+  static TextStyle get ratingComment => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1611,7 +1611,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Submit Rating".
-  static const TextStyle ratingSubmit = TextStyle(
+  static TextStyle get ratingSubmit => const TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -1620,7 +1620,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Skip", underlined.
-  static const TextStyle ratingSkip = TextStyle(
+  static TextStyle get ratingSkip => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -1633,7 +1633,7 @@ abstract final class AppTextStyles {
 
   /// "Good morning, Marcus Wright"; page titles ("Tasks", "My Work
   /// Orders").
-  static const TextStyle personnelGreeting = TextStyle(
+  static TextStyle get personnelGreeting => const TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w700,
@@ -1643,7 +1643,7 @@ abstract final class AppTextStyles {
 
   /// "Ready to tackle today's maintenance?", and other lines under a
   /// title.
-  static const TextStyle personnelSubtitle = TextStyle(
+  static TextStyle get personnelSubtitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1652,7 +1652,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Today's To-Do", "My Work Orders".
-  static const TextStyle personnelSection = TextStyle(
+  static TextStyle get personnelSection => const TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w700,
@@ -1661,7 +1661,7 @@ abstract final class AppTextStyles {
   );
 
   /// A stat tile's name.
-  static const TextStyle personnelTileLabel = TextStyle(
+  static TextStyle get personnelTileLabel => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1670,7 +1670,7 @@ abstract final class AppTextStyles {
   );
 
   /// A stat tile's number.
-  static const TextStyle personnelTileValue = TextStyle(
+  static TextStyle get personnelTileValue => const TextStyle(
     fontFamily: _ui,
     fontSize: 30,
     fontWeight: FontWeight.w700,
@@ -1679,7 +1679,7 @@ abstract final class AppTextStyles {
   );
 
   /// A card's title: a task, a work order.
-  static const TextStyle personnelCardTitle = TextStyle(
+  static TextStyle get personnelCardTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -1688,7 +1688,7 @@ abstract final class AppTextStyles {
   );
 
   /// A card's body text.
-  static const TextStyle personnelCardBody = TextStyle(
+  static TextStyle get personnelCardBody => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1697,7 +1697,7 @@ abstract final class AppTextStyles {
   );
 
   /// Small capitals: chips, labels ("DAMAGE DESCRIPTION").
-  static const TextStyle personnelChip = TextStyle(
+  static TextStyle get personnelChip => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1707,7 +1707,7 @@ abstract final class AppTextStyles {
   );
 
   /// A work order's number ("WO-…"), on cards.
-  static const TextStyle personnelWorkOrderId = TextStyle(
+  static TextStyle get personnelWorkOrderId => const TextStyle(
     fontFamily: _mono,
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -1719,7 +1719,7 @@ abstract final class AppTextStyles {
   // --- Inventory Management (Objective 6, Figma 200:4032 / Figure 15) ---
 
   /// "Total Stock Value", "Tool ID": the captions and column headings.
-  static const TextStyle inventoryCaption = TextStyle(
+  static TextStyle get inventoryCaption => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -1729,7 +1729,7 @@ abstract final class AppTextStyles {
   );
 
   /// A stat card's number.
-  static const TextStyle inventoryStatValue = TextStyle(
+  static TextStyle get inventoryStatValue => TextStyle(
     fontFamily: _ui,
     fontSize: 32,
     fontWeight: FontWeight.w700,
@@ -1739,7 +1739,7 @@ abstract final class AppTextStyles {
   );
 
   /// The line under a stat card's number.
-  static const TextStyle inventoryStatNote = TextStyle(
+  static TextStyle get inventoryStatNote => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -1748,7 +1748,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Consumable Materials", "Tool Assets & Tracking".
-  static const TextStyle inventorySection = TextStyle(
+  static TextStyle get inventorySection => TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w600,
@@ -1757,7 +1757,7 @@ abstract final class AppTextStyles {
   );
 
   /// A material card's name.
-  static const TextStyle inventoryCardName = TextStyle(
+  static TextStyle get inventoryCardName => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -1766,7 +1766,7 @@ abstract final class AppTextStyles {
   );
 
   /// A material card's quantity.
-  static const TextStyle inventoryQuantity = TextStyle(
+  static TextStyle get inventoryQuantity => TextStyle(
     fontFamily: _ui,
     fontSize: 24,
     fontWeight: FontWeight.w700,
@@ -1775,7 +1775,7 @@ abstract final class AppTextStyles {
   );
 
   /// "units", after the quantity.
-  static const TextStyle inventoryUnit = TextStyle(
+  static TextStyle get inventoryUnit => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w400,
@@ -1784,7 +1784,7 @@ abstract final class AppTextStyles {
   );
 
   /// "IN STOCK", "BORROWED", "ORDER".
-  static const TextStyle inventoryBadge = TextStyle(
+  static TextStyle get inventoryBadge => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1793,7 +1793,7 @@ abstract final class AppTextStyles {
   );
 
   /// A table cell.
-  static const TextStyle inventoryCell = TextStyle(
+  static TextStyle get inventoryCell => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1802,7 +1802,7 @@ abstract final class AppTextStyles {
   );
 
   /// The Tool ID cell, and "Check In".
-  static const TextStyle inventoryCellStrong = TextStyle(
+  static TextStyle get inventoryCellStrong => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -1811,7 +1811,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Scan QR", "Add New Tool", "Check Out".
-  static const TextStyle inventoryButton = TextStyle(
+  static TextStyle get inventoryButton => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1819,7 +1819,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Search materials...", "Category: All".
-  static const TextStyle inventoryControl = TextStyle(
+  static TextStyle get inventoryControl => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1830,7 +1830,7 @@ abstract final class AppTextStyles {
   // --- console Notifications (Objective 7.A, Figma 202:5608) ---
 
   /// "Mark All as Read".
-  static const TextStyle notificationAction = TextStyle(
+  static TextStyle get notificationAction => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w600,
@@ -1839,7 +1839,7 @@ abstract final class AppTextStyles {
   );
 
   /// The filter pills: "All", "Unread", "Reports", "System".
-  static const TextStyle notificationFilter = TextStyle(
+  static TextStyle get notificationFilter => const TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -1847,7 +1847,7 @@ abstract final class AppTextStyles {
   );
 
   /// "FILTER BY DATE".
-  static const TextStyle notificationFilterLabel = TextStyle(
+  static TextStyle get notificationFilterLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w700,
@@ -1857,7 +1857,7 @@ abstract final class AppTextStyles {
   );
 
   /// The date range in the filter bar.
-  static const TextStyle notificationDateRange = TextStyle(
+  static TextStyle get notificationDateRange => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1866,7 +1866,7 @@ abstract final class AppTextStyles {
   );
 
   /// A notice's title; navy while unread.
-  static const TextStyle notificationTitle = TextStyle(
+  static TextStyle get notificationTitle => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -1874,7 +1874,7 @@ abstract final class AppTextStyles {
   );
 
   /// "2 hours ago".
-  static const TextStyle notificationTime = TextStyle(
+  static TextStyle get notificationTime => const TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1882,7 +1882,7 @@ abstract final class AppTextStyles {
   );
 
   /// A notice's words. The record number in it is bold.
-  static const TextStyle notificationBody = TextStyle(
+  static TextStyle get notificationBody => const TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -1890,7 +1890,7 @@ abstract final class AppTextStyles {
   );
 
   /// "HIGH PRIORITY", "UNREAD".
-  static const TextStyle notificationTag = TextStyle(
+  static TextStyle get notificationTag => const TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1898,7 +1898,7 @@ abstract final class AppTextStyles {
   );
 
   /// "View Older Notifications".
-  static const TextStyle notificationOlder = TextStyle(
+  static TextStyle get notificationOlder => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w700,

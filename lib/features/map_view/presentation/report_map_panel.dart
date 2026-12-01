@@ -65,11 +65,11 @@ class ReportMapPanel extends ConsumerWidget {
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Campus map', style: AppTextStyles.panelHeading),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     'Where geo-tagged reports were filed, over the buildings '
                     'pinned on the Facilities page. Zoom, pan, and pick a pin '
@@ -225,7 +225,7 @@ class _NothingOnTheMap extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.map_outlined, size: 40, color: AppColors.textFaint),
+          Icon(Icons.map_outlined, size: 40, color: AppColors.textFaint),
           const SizedBox(height: 12),
           Text(
             includeFinished
@@ -266,7 +266,7 @@ class _ReportList extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = [
       for (final (index, report) in reports.indexed) ...[
-        if (index > 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        if (index > 0) Divider(height: 1, color: AppColors.borderSubtle),
         _ReportRow(report: report, onTap: () => onSelect(report)),
       ],
     ];
@@ -407,7 +407,7 @@ class _SelectedReport extends StatelessWidget {
               '${_filed.format(report.submittedAt.toLocal())}',
         ),
         const SizedBox(height: 14),
-        const Text('PHOTO EVIDENCE', style: AppTextStyles.fieldLabel),
+        Text('PHOTO EVIDENCE', style: AppTextStyles.fieldLabel),
         const SizedBox(height: 6),
         _Photos(urls: report.photoUrls),
         const SizedBox(height: 20),
@@ -417,14 +417,14 @@ class _SelectedReport extends StatelessWidget {
             onPressed: () =>
                 context.go(RoutePaths.adminReportDetailFor(report.id)),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.primaryFill,
               foregroundColor: AppColors.textOnDark,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
-            child: const Text('Open report', style: AppTextStyles.ctaLabel),
+            child: Text('Open report', style: AppTextStyles.ctaLabel),
           ),
         ),
       ],
@@ -483,7 +483,7 @@ class _Photos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (urls.isEmpty) {
-      return const Text(
+      return Text(
         'No photos were attached to this report.',
         style: AppTextStyles.bodySmall,
       );
@@ -521,11 +521,11 @@ class _Notes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.only(top: 1, right: 8),
+              padding: const EdgeInsets.only(top: 1, right: 8),
               child: Icon(
                 Icons.info_outline,
                 size: 16,

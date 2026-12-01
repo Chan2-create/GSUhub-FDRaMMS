@@ -39,7 +39,7 @@ class ProfileHeaderCard extends StatelessWidget {
           child: Stack(
             alignment: Alignment.topCenter,
             children: [
-              const Positioned(
+              Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
@@ -51,7 +51,7 @@ class ProfileHeaderCard extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: [AppColors.sidebarBackground, AppColors.primary],
                     ),
-                    border: Border(
+                    border: const Border(
                       bottom: BorderSide(color: AppColors.accentGold, width: 3),
                     ),
                   ),
@@ -133,19 +133,19 @@ class ProfileHeaderCard extends StatelessWidget {
   );
 
   static Widget _statusPill(AccountStatus status) => switch (status) {
-    AccountStatus.active => const _Pill(
+    AccountStatus.active => _Pill(
       icon: Icons.check_circle_outline,
       label: 'Active account',
       background: AppColors.statusResolvedBackground,
       foreground: AppColors.statusResolvedForeground,
     ),
-    AccountStatus.pending => const _Pill(
+    AccountStatus.pending => _Pill(
       icon: Icons.hourglass_empty,
       label: 'Awaiting approval',
       background: AppColors.surfaceSunken,
       foreground: AppColors.textSecondary,
     ),
-    AccountStatus.inactive => const _Pill(
+    AccountStatus.inactive => _Pill(
       icon: Icons.block,
       label: 'Inactive account',
       background: AppColors.statusPendingBackground,
@@ -291,8 +291,7 @@ class _Section extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           for (final (index, row) in rows.indexed) ...[
-            if (index > 0)
-              const Divider(height: 1, color: AppColors.borderSubtle),
+            if (index > 0) Divider(height: 1, color: AppColors.borderSubtle),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
@@ -352,8 +351,8 @@ class _Note extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1, right: 10),
+        Padding(
+          padding: const EdgeInsets.only(top: 1, right: 10),
           child: Icon(
             Icons.info_outline,
             size: 18,

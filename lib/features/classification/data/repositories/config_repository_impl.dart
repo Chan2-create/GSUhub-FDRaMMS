@@ -2,6 +2,7 @@ import '../../../../core/data/data_record.dart';
 import '../../../../core/data/row_record.dart';
 import '../../../../core/data/supabase_repository.dart';
 import '../../../../core/utils/result.dart';
+import '../../../settings/data/models/support_contact.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
@@ -26,6 +27,7 @@ class ConfigRepositoryImpl extends SupabaseRepository
   static const String prioritizationId = 'prioritization';
   static const String duplicateDetectionId = 'duplicate_detection';
   static const String stuckReportsId = 'stuck_reports';
+  static const String supportContactId = 'support_contact';
 
   @override
   Future<Result<ClassificationRulesConfig>> getClassificationRules() =>
@@ -72,6 +74,14 @@ class ConfigRepositoryImpl extends SupabaseRepository
   @override
   Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits) =>
       _save(stuckReportsId, limits.toFields());
+
+  @override
+  Stream<Result<SupportContact>> watchSupportContact() =>
+      _watch(supportContactId, SupportContact.fromRecord);
+
+  @override
+  Future<Result<void>> updateSupportContact(SupportContact contact) =>
+      _save(supportContactId, contact.toFields());
 
   Future<Result<T>> _get<T>(String id, T Function(DataRecord) convert) =>
       guard.call(() async {

@@ -76,7 +76,7 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
       logoTop: 29,
       cardGap: 26,
       cardPadding: const EdgeInsets.fromLTRB(41, 41, 41, 42),
-      footer: const Text(
+      footer: Text(
         '© 2026 GSUhub. Excellence, Innovation, and Inclusion.',
         textAlign: TextAlign.center,
         style: AppTextStyles.authFooter,
@@ -85,9 +85,9 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Welcome back', style: AppTextStyles.authWelcome),
+            Text('Welcome back', style: AppTextStyles.authWelcome),
             const AuthGap(8),
-            const Text(
+            Text(
               'Please enter your credentials to access the system.',
               style: AppTextStyles.authSubtitle,
             ),
@@ -157,7 +157,7 @@ class _MobileLoginScreenState extends ConsumerState<MobileLoginScreen> {
             // Personnel sign in here too (Objective 5). Since 2026-11-26
             // they may also sign up, as Utility, besides the accounts the
             // console makes (2.C).
-            const Text(
+            Text(
               'Utility personnel: sign up as Utility, or sign in with the '
               'account GSU made for you.',
               textAlign: TextAlign.center,

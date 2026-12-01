@@ -19,7 +19,7 @@ Future<bool> confirmSignOut(BuildContext context) async =>
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.primaryFill,
               foregroundColor: AppColors.textOnDark,
             ),
             child: const Text('Logout'),

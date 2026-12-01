@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';
 import '../../../features/analytics/presentation/analytics_providers.dart';
+import '../onboarding_tour.dart';
 import 'admin_bell_menu.dart';
 import 'admin_global_search.dart';
 import 'admin_profile_menu.dart';
@@ -88,7 +92,7 @@ class AdminTopBar extends StatelessWidget {
     if (brand == null) {
       return Container(
         height: _phoneBarHeight,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(bottom: BorderSide(color: AppColors.border)),
         ),
@@ -147,13 +151,11 @@ class AdminTopBar extends StatelessWidget {
       if (width >= _dateWidth) ...[
         const SizedBox(width: 20),
         SvgPicture.asset(
+          colorMapper: themedSvgColors,
           'assets/icons/topbar_calendar.svg',
           width: 16,
           height: 18,
-          colorFilter: const ColorFilter.mode(
-            AppColors.textMuted,
-            BlendMode.srcIn,
-          ),
+          colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
         ),
         const SizedBox(width: 8),
         Text(today, style: AppTextStyles.topBarMeta),
@@ -174,7 +176,8 @@ class AdminTopBar extends StatelessWidget {
               const _ExportDataButton(),
               const SizedBox(width: 8),
               AdminBellMenu(unreadCount: unreadNotifications),
-              const _HelpButton(),
+              // What the first-time tour points at (2026-12-02).
+              KeyedSubtree(key: TourTargets.help, child: const _HelpButton()),
             ],
           ),
         ),
@@ -261,9 +264,24 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: width,
     height: AdminTopBar.height,
-    child: const Stack(
+    child: Stack(
       children: [
-        Positioned(
+        // The logo's lettering is the brand's navy, drawn into the PNG:
+        // on the dark theme's header it sits on a light plate (2026-12-02).
+        if (AppColors.brightness == Brightness.dark)
+          const Positioned(
+            left: _box * 0.075 - 7,
+            top: AdminTopBar.height / 2 - _box * 0.14 - 6,
+            width: _box * 0.85 + 14,
+            height: _box * 0.28 + 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFFF5F7FB),
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+              ),
+            ),
+          ),
+        const Positioned(
           left: -1,
           top: AdminTopBar.height / 2 - _box * 0.482,
           width: _box,
@@ -287,7 +305,7 @@ class _MenuButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Open navigation',
     onPressed: () => Scaffold.of(context).openDrawer(),
-    icon: const Icon(Icons.menu, color: AppColors.textMuted),
+    icon: Icon(Icons.menu, color: AppColors.textMuted),
   );
 }
 
@@ -313,10 +331,11 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
         '(${range.label.toLowerCase()}) as CSV, Excel or PDF';
     void toggle() => _menu.isOpen ? _menu.close() : _menu.open();
     final icon = SvgPicture.asset(
+      colorMapper: themedSvgColors,
       'assets/icons/topbar_export.svg',
       width: widget.iconOnly ? 14 : 12,
       height: widget.iconOnly ? 14 : 12,
-      colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+      colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
     );
     // One button, three formats (2026-12-01): the same rows in each.
     return MenuAnchor(
@@ -345,17 +364,17 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : toggle,
                 icon: icon,
-                label: const Row(
+                label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Export data', style: AppTextStyles.buttonLabel),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_drop_down_rounded, size: 18),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_drop_down_rounded, size: 18),
                   ],
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
+                  side: BorderSide(color: AppColors.primary),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 17,
                     vertical: 9,
@@ -378,18 +397,20 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
   }
 }
 
+/// Help for administrators (2026-12-02).
 class _HelpButton extends StatelessWidget {
   const _HelpButton();
 
   @override
   Widget build(BuildContext context) => IconButton(
-    onPressed: null,
+    onPressed: () => context.go(RoutePaths.adminHelp),
     tooltip: 'Help',
     icon: SvgPicture.asset(
+      colorMapper: themedSvgColors,
       'assets/icons/topbar_help.svg',
       width: 20,
       height: 20,
-      colorFilter: const ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
+      colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
     ),
   );
 }

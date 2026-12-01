@@ -42,11 +42,7 @@ class PossibleDuplicatesCard extends ConsumerWidget {
         child: _Frame(
           child: Row(
             children: [
-              const Icon(
-                Icons.call_merge,
-                size: 18,
-                color: AppColors.duplicateFlag,
-              ),
+              Icon(Icons.call_merge, size: 18, color: AppColors.duplicateFlag),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -155,7 +151,7 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.content_copy_outlined,
                       size: 18,
                       color: AppColors.duplicateFlag,
@@ -179,7 +175,7 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
             ),
           ),
           if (_open) ...[
-            const Text(
+            Text(
               'Same place, filed close together, with the same damage type '
               'or similar wording. Nothing is merged until you decide.',
               style: AppTextStyles.bodySmall,

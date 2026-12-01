@@ -510,7 +510,7 @@ class _StartReviewNote extends StatelessWidget {
   const _StartReviewNote();
 
   @override
-  Widget build(BuildContext context) => const SectionCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Classification and priority review',
     child: Align(
       alignment: Alignment.centerLeft,
@@ -776,8 +776,8 @@ class _CardDivider extends StatelessWidget {
   const _CardDivider();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 16),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
     child: Divider(height: 1, color: AppColors.border),
   );
 }
@@ -823,8 +823,8 @@ class _AwaitingReviewNote extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
           child: Icon(
             Icons.hourglass_top_outlined,
             size: 16,
@@ -925,7 +925,7 @@ class _PhotoEvidence extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
     title: 'Photo evidence',
     child: report.photoUrls.isEmpty
-        ? const Align(
+        ? Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'No photos were attached to this report.',
@@ -1072,8 +1072,8 @@ class _HistoryRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 6, right: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 12),
             child: Icon(Icons.circle, size: 8, color: AppColors.textFaint),
           ),
           Expanded(

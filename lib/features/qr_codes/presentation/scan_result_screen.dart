@@ -59,7 +59,7 @@ class ScanResultScreen extends ConsumerWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: const Text(
+              child: Text(
                 'Scanned code',
                 style: AppTextStyles.personnelGreeting,
               ),
@@ -284,7 +284,7 @@ class _PlaceWork extends ConsumerWidget {
         const SizedBox(height: 12),
         switch (orders) {
           null => const LinearProgressIndicator(minHeight: 2),
-          [] => const PersonnelCard(
+          [] => PersonnelCard(
             child: Text(
               'None of your work orders is at this place.',
               style: AppTextStyles.personnelCardBody,

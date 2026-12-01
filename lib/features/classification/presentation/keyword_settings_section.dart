@@ -258,7 +258,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (keywords.isEmpty) ...[
-          const Text(
+          Text(
             'No keywords. A report gets this type only when an '
             'administrator chooses it.',
             style: AppTextStyles.bodySmall,
@@ -425,7 +425,7 @@ class _TryResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (text.trim().isEmpty) {
-      return const Text(
+      return Text(
         'The result appears here as you type.',
         style: AppTextStyles.bodySmall,
       );
@@ -450,7 +450,7 @@ class _TryResult extends StatelessWidget {
         }, style: AppTextStyles.fieldValue),
         if (found.isNotEmpty) ...[
           const SizedBox(height: 8),
-          const Text('Keywords found', style: AppTextStyles.fieldLabel),
+          Text('Keywords found', style: AppTextStyles.fieldLabel),
           const SizedBox(height: 4),
           for (final line in found) Text(line, style: AppTextStyles.bodySmall),
         ],

@@ -6,6 +6,7 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/result.dart';
 import '../../../../../core/widgets/filter_select.dart';
+import '../../../../../core/widgets/motion.dart';
 import '../../../../facilities/data/models/facility.dart';
 import '../../../../facilities/presentation/facility_directory.dart';
 import '../../../../map_view/presentation/widgets/geo_tag_map.dart';
@@ -311,9 +312,7 @@ class _GpsRow extends StatelessWidget {
     children: [
       SvgPicture.asset('assets/icons/report_gps.svg', width: 16, height: 20),
       const SizedBox(width: 8),
-      const Expanded(
-        child: Text('GPS LOCATION', style: AppTextStyles.gpsLabel),
-      ),
+      Expanded(child: Text('GPS LOCATION', style: AppTextStyles.gpsLabel)),
       Semantics(
         toggled: enabled,
         label: 'Auto-capture GPS location',
@@ -322,7 +321,7 @@ class _GpsRow extends StatelessWidget {
           onTap: onChanged == null ? null : () => onChanged!(!enabled),
           child: Row(
             children: [
-              const Text('AUTO-CAPTURE', style: AppTextStyles.autoCaptureLabel),
+              Text('AUTO-CAPTURE', style: AppTextStyles.autoCaptureLabel),
               const SizedBox(width: 8),
               _Toggle(on: enabled),
             ],
@@ -341,7 +340,7 @@ class _Toggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 150),
+    duration: motionDuration(context, const Duration(milliseconds: 150)),
     width: 40,
     height: 20,
     padding: const EdgeInsets.all(2),
@@ -350,7 +349,7 @@ class _Toggle extends StatelessWidget {
       borderRadius: BorderRadius.circular(9999),
     ),
     child: AnimatedAlign(
-      duration: const Duration(milliseconds: 150),
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
       alignment: on ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         width: 16,

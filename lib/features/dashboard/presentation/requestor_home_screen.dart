@@ -49,7 +49,7 @@ class RequestorHomeScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         _OverviewBanner(reports: reports),
         const SizedBox(height: 16),
-        const Text('Recent Reports', style: AppTextStyles.homeSectionTitle),
+        Text('Recent Reports', style: AppTextStyles.homeSectionTitle),
         const SizedBox(height: 8),
         AsyncValueView<List<DamageReport>>(
           value: reports,
@@ -165,7 +165,7 @@ class _OverviewBanner extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [AppColors.primary, AppColors.bannerWash],
@@ -177,7 +177,7 @@ class _OverviewBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Reports Overview', style: AppTextStyles.bannerTitle),
+          Text('Reports Overview', style: AppTextStyles.bannerTitle),
           Text(summary, style: AppTextStyles.bannerCounts),
         ],
       ),
@@ -285,7 +285,7 @@ class _Thumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     // A faint picture mark, so a report with no photo (or one still
     // loading) does not read as a blank hole in the row.
-    const placeholder = ColoredBox(
+    final placeholder = ColoredBox(
       color: AppColors.reportThumbPlaceholder,
       child: Center(
         child: Icon(Icons.image_outlined, size: 20, color: AppColors.textFaint),

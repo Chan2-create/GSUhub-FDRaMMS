@@ -24,6 +24,8 @@ import '../../features/inventory/data/repositories/material_request_repository.d
 import '../../features/inventory/data/repositories/material_request_repository_impl.dart';
 import '../../features/notifications/data/repositories/notification_repository.dart';
 import '../../features/notifications/data/repositories/notification_repository_impl.dart';
+import '../../features/preferences/data/repositories/admin_preferences_repository.dart';
+import '../../features/preferences/data/repositories/admin_preferences_repository_impl.dart';
 import '../../features/settings/data/repositories/holiday_repository.dart';
 import '../../features/settings/data/repositories/holiday_repository_impl.dart';
 import '../../features/tasks/data/repositories/task_repository.dart';
@@ -203,6 +205,16 @@ final auditLogRepositoryProvider = Provider<AuditLogRepository>(
 
 final configRepositoryProvider = Provider<ConfigRepository>(
   (ref) => ConfigRepositoryImpl(
+    client: ref.watch(supabaseClientProvider),
+    guard: ref.watch(supabaseCallGuardProvider),
+    live: _liveFor(ref),
+  ),
+);
+
+/// The signed-in administrator's own preferences and saved filters
+/// (2026-12-02).
+final adminPreferencesRepositoryProvider = Provider<AdminPreferencesRepository>(
+  (ref) => AdminPreferencesRepositoryImpl(
     client: ref.watch(supabaseClientProvider),
     guard: ref.watch(supabaseCallGuardProvider),
     live: _liveFor(ref),

@@ -7,6 +7,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/enums/tool_status.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../inventory/presentation/widgets/material_dialogs.dart';
 import '../../qr_codes/domain/personnel_scan_resolver.dart';
@@ -197,10 +198,10 @@ class _ToolTable extends StatelessWidget {
                   Text(label, style: AppTextStyles.inventoryCaption),
               ]),
             ),
-            const Divider(height: 1, color: AppColors.borderStrong),
+            Divider(height: 1, color: AppColors.borderStrong),
             if (rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(32),
+              Padding(
+                padding: const EdgeInsets.all(32),
                 child: Text(
                   'No tools yet. Register the store’s tools with Add New '
                   'Tool.',
@@ -210,7 +211,7 @@ class _ToolTable extends StatelessWidget {
               ),
             for (final tool in rows) ...[
               _toolRow(context, tool),
-              const Divider(height: 1, color: AppColors.borderStrong),
+              Divider(height: 1, color: AppColors.borderStrong),
             ],
             ColoredBox(color: AppColors.inventoryTableBand, child: footer),
           ],
@@ -309,7 +310,10 @@ class _ToolTable extends StatelessWidget {
       IconButton(
         tooltip: 'QR label for ${tool.toolCode}',
         onPressed: () => showQrLabelDialog(context, QrLabel.tool(tool)),
-        icon: SvgPicture.asset('assets/icons/inventory_qr.svg'),
+        icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
+          'assets/icons/inventory_qr.svg',
+        ),
       ),
       Wrap(
         alignment: WrapAlignment.end,
@@ -328,11 +332,7 @@ class _ToolTable extends StatelessWidget {
     tooltip: 'Delete ${tool.name}',
     visualDensity: VisualDensity.compact,
     onPressed: () => showDeleteToolDialog(context, tool),
-    icon: const Icon(
-      Icons.delete_outline,
-      size: 20,
-      color: AppColors.inventoryLabel,
-    ),
+    icon: Icon(Icons.delete_outline, size: 20, color: AppColors.inventoryLabel),
   );
 
   /// Since 2026-11-16 neither button moves the tool: Check Out asks a
@@ -457,7 +457,12 @@ class _TableFooter extends StatelessWidget {
                   border: Border.all(color: AppColors.borderStrong),
                   borderRadius: BorderRadius.circular(2),
                 ),
-                child: SvgPicture.asset(asset, width: 12, height: 12),
+                child: SvgPicture.asset(
+                  colorMapper: themedSvgColors,
+                  asset,
+                  width: 12,
+                  height: 12,
+                ),
               ),
             ),
           ),

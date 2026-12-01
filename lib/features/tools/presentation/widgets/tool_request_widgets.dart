@@ -181,8 +181,7 @@ class ToolRequestsPanel extends ConsumerWidget {
           child: Column(
             children: [
               for (final (i, request) in requests.indexed) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.borderStrong),
+                if (i > 0) Divider(height: 1, color: AppColors.borderStrong),
                 _OpenRequestRow(
                   request: request,
                   technician: names[request.personnelId] ?? 'A technician',

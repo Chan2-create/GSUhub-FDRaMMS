@@ -10,9 +10,11 @@ import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../../core/widgets/themed_svg.dart';
 import '../../../facilities/data/models/building.dart';
 import '../../../facilities/presentation/facility_directory.dart';
 import '../report_providers.dart';
+import 'report_table_tools.dart';
 
 /// Damage Type / Priority / Status filters and "Clear all filters"
 /// (Figma `198:2794`).
@@ -43,7 +45,7 @@ class ReportFilterBar extends ConsumerWidget {
     final controller = ref.read(reportsViewProvider.notifier);
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(
           top: BorderSide(color: AppColors.borderStrong),
@@ -51,7 +53,7 @@ class ReportFilterBar extends ConsumerWidget {
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 13),
       child: Wrap(
@@ -63,16 +65,17 @@ class ReportFilterBar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SvgPicture.asset(
+                colorMapper: themedSvgColors,
                 'assets/icons/filter_list.svg',
                 width: 18,
                 height: 12,
-                colorFilter: const ColorFilter.mode(
+                colorFilter: ColorFilter.mode(
                   AppColors.textSecondary,
                   BlendMode.srcIn,
                 ),
               ),
               const SizedBox(width: 12),
-              const Text('Filters:', style: AppTextStyles.filterLabel),
+              Text('Filters:', style: AppTextStyles.filterLabel),
             ],
           ),
           FilterSelect<DamageCategory>(
@@ -141,10 +144,7 @@ class ReportFilterBar extends ConsumerWidget {
             ),
           TextButton(
             onPressed: view.hasFilters ? controller.clearFilters : null,
-            child: const Text(
-              'Clear all filters',
-              style: AppTextStyles.linkText,
-            ),
+            child: Text('Clear all filters', style: AppTextStyles.linkText),
           ),
           // The archive (2026-11-08): finished reports taken out of the
           // list. Reports are archived, never deleted.
@@ -165,6 +165,9 @@ class ReportFilterBar extends ConsumerWidget {
             selected: view.stuckOnly,
             onSelected: (stuck) => controller.setStuckOnly(stuckOnly: stuck),
           ),
+          // Kept per administrator, in the database (2026-12-02).
+          const SavedFiltersMenu(),
+          const ReportColumnsMenu(),
         ],
       ),
     );

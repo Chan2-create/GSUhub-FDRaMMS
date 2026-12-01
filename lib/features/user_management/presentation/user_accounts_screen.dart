@@ -14,6 +14,7 @@ import '../../../core/widgets/filter_select.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/scroll_when_narrow.dart';
 import '../../../core/widgets/table_pagination.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../data/models/app_user.dart';
 import 'accounts_providers.dart';
 import 'widgets/account_dialogs.dart';
@@ -69,7 +70,7 @@ class _RoleTabs extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderStrong)),
       ),
       // The tabs scroll sideways where they do not fit.
@@ -188,10 +189,11 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
                     prefixIcon: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 11, 0),
                       child: SvgPicture.asset(
+                        colorMapper: themedSvgColors,
                         'assets/icons/search.svg',
                         width: 18,
                         height: 18,
-                        colorFilter: const ColorFilter.mode(
+                        colorFilter: ColorFilter.mode(
                           AppColors.iconMuted,
                           BlendMode.srcIn,
                         ),
@@ -221,12 +223,12 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
           FilledButton.icon(
             onPressed: () => showCreateAccountDialog(context),
             icon: const Icon(Icons.add, size: 14),
-            label: const Text(
+            label: Text(
               'Create utility account',
               style: AppTextStyles.accountsButton,
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.primaryFill,
               foregroundColor: AppColors.textOnDark,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -241,7 +243,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
 
   static final OutlineInputBorder _border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(4),
-    borderSide: const BorderSide(color: AppColors.borderStrong),
+    borderSide: BorderSide(color: AppColors.borderStrong),
   );
 }
 
@@ -366,7 +368,7 @@ class _AccountRow extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: inactive ? AppColors.inactiveRowBackground : AppColors.surface,
-        border: const Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -532,7 +534,7 @@ class _RowMenu extends ConsumerWidget {
     final pending = person.accountStatus == AccountStatus.pending;
     return PopupMenuButton<_RowAction>(
       tooltip: 'Account actions',
-      icon: const Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+      icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
       onSelected: (action) => switch (action) {
         _RowAction.edit => showEditAccountDialog(
           context,
@@ -601,7 +603,7 @@ class _RoleLegend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ROLE LEGEND', style: AppTextStyles.legendTitle),
+        Text('ROLE LEGEND', style: AppTextStyles.legendTitle),
         const SizedBox(height: 16),
         Wrap(
           spacing: 64,
@@ -609,7 +611,7 @@ class _RoleLegend extends StatelessWidget {
           children: [
             for (final role in UserRole.values)
               _LegendItem(color: _dotFor(role), label: role.label),
-            const _LegendItem(
+            _LegendItem(
               color: AppColors.accountInactiveDot,
               label: 'Inactive account',
               muted: true,

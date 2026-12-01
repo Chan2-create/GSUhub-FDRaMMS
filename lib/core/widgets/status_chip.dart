@@ -24,57 +24,57 @@ class StatusLook {
 
   /// A damage report's lifecycle status: each its own colour.
   static StatusLook of(ReportStatus status) => switch (status) {
-    ReportStatus.submitted => const StatusLook(
+    ReportStatus.submitted => StatusLook(
       fill: AppColors.statusSubmittedFill,
       ink: AppColors.statusSubmittedInk,
       icon: Icons.schedule_rounded,
     ),
-    ReportStatus.underReview => const StatusLook(
+    ReportStatus.underReview => StatusLook(
       fill: AppColors.statusUnderReviewFill,
       ink: AppColors.statusUnderReviewInk,
       icon: Icons.rate_review_outlined,
     ),
-    ReportStatus.approved => const StatusLook(
+    ReportStatus.approved => StatusLook(
       fill: AppColors.statusApprovedFill,
       ink: AppColors.statusApprovedInk,
       icon: Icons.thumb_up_alt_outlined,
     ),
-    ReportStatus.assigned => const StatusLook(
+    ReportStatus.assigned => StatusLook(
       fill: AppColors.statusAssignedFill,
       ink: AppColors.statusAssignedInk,
       icon: Icons.assignment_ind_outlined,
     ),
-    ReportStatus.inProgress => const StatusLook(
+    ReportStatus.inProgress => StatusLook(
       fill: AppColors.statusWorkingFill,
       ink: AppColors.statusWorkingInk,
       icon: Icons.construction_rounded,
     ),
-    ReportStatus.forReview => const StatusLook(
+    ReportStatus.forReview => StatusLook(
       fill: AppColors.statusForReviewFill,
       ink: AppColors.statusForReviewInk,
       icon: Icons.fact_check_outlined,
     ),
-    ReportStatus.completed => const StatusLook(
+    ReportStatus.completed => StatusLook(
       fill: AppColors.statusCompletedFill,
       ink: AppColors.statusCompletedInk,
       icon: Icons.check_circle_outline_rounded,
     ),
-    ReportStatus.closed => const StatusLook(
+    ReportStatus.closed => StatusLook(
       fill: AppColors.statusClosedFill,
       ink: AppColors.statusClosedInk,
       icon: Icons.task_alt_rounded,
     ),
-    ReportStatus.rejected => const StatusLook(
+    ReportStatus.rejected => StatusLook(
       fill: AppColors.statusRejectedFill,
       ink: AppColors.statusRejectedInk,
       icon: Icons.block_rounded,
     ),
-    ReportStatus.merged => const StatusLook(
+    ReportStatus.merged => StatusLook(
       fill: AppColors.statusEndedFill,
       ink: AppColors.statusEndedInk,
       icon: Icons.call_merge_rounded,
     ),
-    ReportStatus.archived => const StatusLook(
+    ReportStatus.archived => StatusLook(
       fill: AppColors.statusEndedFill,
       ink: AppColors.statusEndedInk,
       icon: Icons.archive_outlined,
@@ -99,7 +99,7 @@ class StatusLook {
     bool rescheduled = false,
   }) {
     if (rescheduled && status == ReportStatus.approved) {
-      return const StatusLook(
+      return StatusLook(
         fill: AppColors.statusApprovedFill,
         ink: AppColors.statusApprovedInk,
         icon: Icons.event_outlined,
@@ -132,7 +132,7 @@ class StatusChip extends StatelessWidget {
   const StatusChip._({
     required this.label,
     required this.look,
-    this.style = AppTextStyles.statusChip,
+    this.style,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     this.radius = 2,
     this.iconSize = 12,
@@ -172,7 +172,7 @@ class StatusChip extends StatelessWidget {
 
   final String label;
   final StatusLook look;
-  final TextStyle style;
+  final TextStyle? style;
   final EdgeInsets padding;
   final double radius;
   final double iconSize;
@@ -224,7 +224,9 @@ class StatusChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: style.copyWith(color: look.ink),
+              style: (style ?? AppTextStyles.statusChip).copyWith(
+                color: look.ink,
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),

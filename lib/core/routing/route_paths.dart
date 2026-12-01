@@ -98,6 +98,9 @@ abstract final class RoutePaths {
   /// account menu (2026-11-13).
   static const String adminProfile = '/admin/profile';
 
+  /// Help for administrators (2026-12-02), from the header's account menu.
+  static const String adminHelp = '/admin/help';
+
   // --- Requestor (Faculty/Staff, mobile) — WBS Objective 3 ---
 
   /// Faculty and staff sign-in (Objective 3.A, Figma `193:310`).

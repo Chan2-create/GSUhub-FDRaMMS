@@ -10,6 +10,7 @@ import '../../../../core/enums/date_range_filter.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../../core/widgets/themed_svg.dart';
 import '../work_order_providers.dart';
 
 /// Search, status, priority, date range, and the Table/Kanban toggle
@@ -90,10 +91,11 @@ class _WorkOrderFilterBarState extends ConsumerState<WorkOrderFilterBar> {
                 prefixIcon: Padding(
                   padding: const EdgeInsets.all(10),
                   child: SvgPicture.asset(
+                    colorMapper: themedSvgColors,
                     'assets/icons/search.svg',
                     width: 18,
                     height: 18,
-                    colorFilter: const ColorFilter.mode(
+                    colorFilter: ColorFilter.mode(
                       AppColors.textSecondary,
                       BlendMode.srcIn,
                     ),
@@ -109,11 +111,11 @@ class _WorkOrderFilterBarState extends ConsumerState<WorkOrderFilterBar> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.borderStrong),
+                  borderSide: BorderSide(color: AppColors.borderStrong),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.borderStrong),
+                  borderSide: BorderSide(color: AppColors.borderStrong),
                 ),
               ),
             ),
@@ -196,10 +198,11 @@ class _DateRangeSelect extends StatelessWidget {
         children: [
           Expanded(child: Text(value.label, style: AppTextStyles.inputText)),
           SvgPicture.asset(
+            colorMapper: themedSvgColors,
             'assets/icons/date_range.svg',
             width: 18,
             height: 20,
-            colorFilter: const ColorFilter.mode(
+            colorFilter: ColorFilter.mode(
               AppColors.textSecondary,
               BlendMode.srcIn,
             ),
@@ -259,8 +262,10 @@ class _ToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On the fixed amber, a fixed dark ink: the olive lightens in the dark
+    // theme (2026-12-02).
     final foreground = selected
-        ? AppColors.accentOlive
+        ? AppColors.ctaAmberForeground
         : AppColors.textSecondary;
 
     return Semantics(
@@ -279,6 +284,7 @@ class _ToggleButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SvgPicture.asset(
+                colorMapper: themedSvgColors,
                 asset,
                 width: 13.5,
                 height: 13.5,

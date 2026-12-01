@@ -169,7 +169,7 @@ class _DepartmentRowState extends ConsumerState<_DepartmentRow> {
     final department = widget.department;
     final repository = ref.read(departmentRepositoryProvider);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Padding(
@@ -192,7 +192,7 @@ class _DepartmentRowState extends ConsumerState<_DepartmentRow> {
                     ),
                   ),
                   if (!department.isActive)
-                    const TextSpan(
+                    TextSpan(
                       text: '  · retired',
                       style: AppTextStyles.bodySmall,
                     ),

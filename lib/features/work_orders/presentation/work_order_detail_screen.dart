@@ -614,7 +614,7 @@ class _RescheduleWorkOrderDialogState
                   ),
                 ],
               ),
-              const Text(
+              Text(
                 'Weekdays only; Saturdays, Sundays and the holidays in '
                 'Settings cannot be picked.',
                 style: AppTextStyles.bodySmall,
@@ -966,7 +966,7 @@ class _AddTaskFormState extends ConsumerState<_AddTaskForm>
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text('ADD A TASK', style: AppTextStyles.fieldLabel),
+      Text('ADD A TASK', style: AppTextStyles.fieldLabel),
       const SizedBox(height: 8),
       TextField(
         controller: _title,
@@ -1045,10 +1045,10 @@ class _UsedCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (open) ...[
-            const Text('RECORDED SO FAR', style: AppTextStyles.fieldLabel),
+            Text('RECORDED SO FAR', style: AppTextStyles.fieldLabel),
             const SizedBox(height: 6),
             if (recorded.isEmpty)
-              const Text('None.', style: AppTextStyles.bodySmall)
+              Text('None.', style: AppTextStyles.bodySmall)
             else
               for (final material in recorded)
                 Text(
@@ -1059,10 +1059,10 @@ class _UsedCard extends ConsumerWidget {
                 ),
             const SizedBox(height: 16),
           ],
-          const Text('TOOLS', style: AppTextStyles.fieldLabel),
+          Text('TOOLS', style: AppTextStyles.fieldLabel),
           const SizedBox(height: 6),
           if (loans.isEmpty)
-            const Text('None borrowed for it.', style: AppTextStyles.bodySmall)
+            Text('None borrowed for it.', style: AppTextStyles.bodySmall)
           else
             for (final loan in loans)
               Padding(
@@ -1198,10 +1198,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ),
         ],
         const SizedBox(height: 12),
-        const Text('MATERIALS USED', style: AppTextStyles.fieldLabel),
+        Text('MATERIALS USED', style: AppTextStyles.fieldLabel),
         const SizedBox(height: 4),
         if (report.materialsUsed.isEmpty)
-          const Text('None.', style: AppTextStyles.bodySmall)
+          Text('None.', style: AppTextStyles.bodySmall)
         else ...[
           for (final material in report.materialsUsed)
             Text(
@@ -1210,7 +1210,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               style: AppTextStyles.fieldValue,
             ),
           if (report.inventoryDeducted)
-            const Text(
+            Text(
               'Taken off stock when the report was filed.',
               style: AppTextStyles.bodySmall,
             ),

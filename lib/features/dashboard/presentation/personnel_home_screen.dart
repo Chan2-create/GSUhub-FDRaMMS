@@ -54,7 +54,7 @@ class PersonnelHomeScreen extends ConsumerWidget {
             style: AppTextStyles.personnelGreeting,
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             "Ready to tackle today's maintenance?",
             style: AppTextStyles.personnelSubtitle,
           ),

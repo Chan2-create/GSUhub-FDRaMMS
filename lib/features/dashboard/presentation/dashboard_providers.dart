@@ -12,6 +12,8 @@ import '../../../core/widgets/category_donut.dart';
 import '../../audit/data/models/audit_log_entry.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
+import '../../facilities/data/models/building.dart';
+import '../../facilities/presentation/facility_directory.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_directory_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
@@ -507,3 +509,77 @@ void refreshDashboard(WidgetRef ref) {
 /// category subtitle read identically.
 String categoryLabel(DamageCategory? category) =>
     category?.label ?? 'Unclassified';
+
+/// Open reports in one building, for the dashboard's building list
+/// (2026-12-02). [buildingId] is null for reports whose room is in no
+/// known building.
+class BuildingLoad {
+  const BuildingLoad({
+    required this.buildingId,
+    required this.name,
+    required this.open,
+  });
+
+  final String? buildingId;
+  final String name;
+  final int open;
+}
+
+/// The open reports among [counted], by building, most first; ties by
+/// name. [buildingOf] gives a room's building id, [nameOf] a building's
+/// name.
+List<BuildingLoad> buildingLoadsOf(
+  Iterable<DamageReport> counted, {
+  required String? Function(String? facilityId) buildingOf,
+  required String? Function(String buildingId) nameOf,
+}) {
+  final open = <String?, int>{};
+  for (final report in counted) {
+    if (!report.status.isOpen) continue;
+    final building = buildingOf(report.facilityId);
+    open[building] = (open[building] ?? 0) + 1;
+  }
+  return [
+    for (final MapEntry(key: id, value: count) in open.entries)
+      BuildingLoad(
+        buildingId: id,
+        name: id == null ? 'No building on record' : nameOf(id) ?? 'Building',
+        open: count,
+      ),
+  ]..sort((a, b) {
+    final byCount = b.open.compareTo(a.open);
+    if (byCount != 0) return byCount;
+    // Unplaced reports last among equals.
+    if ((a.buildingId == null) != (b.buildingId == null)) {
+      return a.buildingId == null ? 1 : -1;
+    }
+    return a.name.compareTo(b.name);
+  });
+}
+
+/// The open reports filed in the dashboard's period, by building
+/// (2026-12-02).
+final buildingLoadsProvider = Provider<AsyncValue<Result<List<BuildingLoad>>>>((
+  ref,
+) {
+  final rooms = ref.watch(roomBuildingsProvider);
+  final names = {
+    for (final building in switch (ref.watch(buildingsProvider)) {
+      AsyncData(value: Success(:final value)) => value,
+      _ => const <Building>[],
+    })
+      building.id: building.name,
+  };
+  return ref
+      .watch(dashboardReportsProvider)
+      .whenData(
+        (result) => result.map(
+          (reports) => buildingLoadsOf(
+            reports.counted,
+            buildingOf: (facilityId) =>
+                facilityId == null ? null : rooms[facilityId],
+            nameOf: (id) => names[id],
+          ),
+        ),
+      );
+});

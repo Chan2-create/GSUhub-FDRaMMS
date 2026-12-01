@@ -104,6 +104,7 @@ Database              supabase/migrations/                      tables, access r
 | What | Where |
 |---|---|
 | Admin dashboard (Total card, a count for every status, closed out, recent reports, overdue, workload, category and priority charts, activity); which reports every count reads: `DashboardScope` | [`dashboard_screen.dart`](lib/features/dashboard/presentation/dashboard_screen.dart), [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart), [`widgets/`](lib/features/dashboard/presentation/widgets/) |
+| Edit dashboard (hide, show, reorder, reset; saved per administrator) and open reports by building | [`dashboard_layout.dart`](lib/features/dashboard/presentation/dashboard_layout.dart), [`dashboard_edit_panel.dart`](lib/features/dashboard/presentation/dashboard_edit_panel.dart); `buildingLoadsProvider` in [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart) |
 | Faculty and staff home | [`requestor_home_screen.dart`](lib/features/dashboard/presentation/requestor_home_screen.dart) |
 | Maintenance personnel home | [`personnel_home_screen.dart`](lib/features/dashboard/presentation/personnel_home_screen.dart) |
 | Analytics page | [`analytics_screen.dart`](lib/features/analytics/presentation/analytics_screen.dart), charts in [`widgets/`](lib/features/analytics/presentation/widgets/) |
@@ -144,6 +145,7 @@ live in one feature.
 | Photo evidence | [`submission/widgets/photo_evidence_card.dart`](lib/features/damage_reports/presentation/submission/widgets/photo_evidence_card.dart); upload in [`supabase_storage_service.dart`](lib/core/services/supabase/supabase_storage_service.dart) |
 | My Reports and live tracking (faculty and staff) | [`my_reports/my_reports_screen.dart`](lib/features/damage_reports/presentation/my_reports/my_reports_screen.dart), [`my_reports/my_report_detail_screen.dart`](lib/features/damage_reports/presentation/my_reports/my_report_detail_screen.dart), [`my_reports/report_timeline.dart`](lib/features/damage_reports/presentation/my_reports/report_timeline.dart) |
 | Damage Reports page (admin list by priority, filters, archive, the campus map) — the same order as Work Order Management: [`core/utils/priority_order.dart`](lib/core/utils/priority_order.dart) | [`reports_screen.dart`](lib/features/damage_reports/presentation/reports_screen.dart), [`widgets/report_filter_bar.dart`](lib/features/damage_reports/presentation/widgets/report_filter_bar.dart), [`widgets/report_archive.dart`](lib/features/damage_reports/presentation/widgets/report_archive.dart) |
+| The table's photo column, saved filters and chosen columns, kept per administrator in the database | [`widgets/report_table_tools.dart`](lib/features/damage_reports/presentation/widgets/report_table_tools.dart), [`report_columns.dart`](lib/features/damage_reports/presentation/report_columns.dart); preferences in [`lib/features/preferences/`](lib/features/preferences/) and [`20261202110000_admin_preferences_and_saved_filters.sql`](supabase/migrations/20261202110000_admin_preferences_and_saved_filters.sql) |
 | One report in the console, start to finish (review, approve, reject, then assign or reschedule) | [`report_detail_screen.dart`](lib/features/damage_reports/presentation/report_detail_screen.dart), [`report_review_controller.dart`](lib/features/damage_reports/presentation/report_review_controller.dart), [`widgets/report_assignment_section.dart`](lib/features/damage_reports/presentation/widgets/report_assignment_section.dart) |
 | The report record and its status steps | [`damage_report.dart`](lib/features/damage_reports/data/models/damage_report.dart), [`status_change.dart`](lib/features/damage_reports/data/models/status_change.dart), [`damage_report_repository_impl.dart`](lib/features/damage_reports/data/repositories/damage_report_repository_impl.dart) |
 | The report lifecycle (Pending → Closed) | [`lib/core/enums/report_status.dart`](lib/core/enums/report_status.dart) |
@@ -237,6 +239,9 @@ rooms and equipment) and is unique; see
 | What | Where |
 |---|---|
 | Help for faculty and staff (sending a report, the statuses, scanning a QR code, contacting GSU), opened from the header's question mark at `/staff/help` | [`requestor_help_screen.dart`](lib/features/help/presentation/requestor_help_screen.dart) |
+| Help for administrators (review, assign, reschedule, inventory, buildings, export), from the account menu at `/admin/help` | [`admin_help_screen.dart`](lib/features/help/presentation/admin_help_screen.dart); both pages' cards and steps in [`widgets/help_parts.dart`](lib/features/help/presentation/widgets/help_parts.dart) |
+| Weekly summary email (per administrator, in Settings; the figures in the database, the email built by an Edge Function; sending waits for an email service) | [`weekly_summary_settings_section.dart`](lib/features/settings/presentation/weekly_summary_settings_section.dart), [`supabase/functions/weekly-summary/`](supabase/functions/weekly-summary/), [`20261202120000_weekly_summary.sql`](supabase/migrations/20261202120000_weekly_summary.sql), setup in [`docs/weekly_summary.md`](docs/weekly_summary.md) |
+| Support contact (office, phone, email), set in Settings and shown in the footer and both Help pages | [`support_settings_section.dart`](lib/features/settings/presentation/support_settings_section.dart), [`support_providers.dart`](lib/features/settings/presentation/support_providers.dart), [`20261202100000_support_contact.sql`](supabase/migrations/20261202100000_support_contact.sql) |
 
 ### Feedback and ratings
 
@@ -329,7 +334,10 @@ Reports page
 | What | Where |
 |---|---|
 | Admin console frame: sidebar, header, gold rule | [`lib/shells/admin/admin_shell.dart`](lib/shells/admin/admin_shell.dart), [`widgets/admin_sidebar.dart`](lib/shells/admin/widgets/admin_sidebar.dart), [`widgets/admin_top_bar.dart`](lib/shells/admin/widgets/admin_top_bar.dart), [`widgets/admin_nav_items.dart`](lib/shells/admin/widgets/admin_nav_items.dart) (the sidebar's items) |
-| Header account menu (My Profile, Logout) | [`widgets/admin_profile_menu.dart`](lib/shells/admin/widgets/admin_profile_menu.dart) |
+| Header account menu (My Profile, Change password, Settings, Help, Logout) | [`widgets/admin_profile_menu.dart`](lib/shells/admin/widgets/admin_profile_menu.dart) |
+| First-time tour (six steps, shown once per administrator, saved as `tourSeenAt`; Replay tour on Help) | [`onboarding_tour.dart`](lib/shells/admin/onboarding_tour.dart) |
+| Command palette (Ctrl+K / ⌘K: pages, actions, records) and keyboard shortcuts (/, g d, g r, g w, ?) | [`command_palette.dart`](lib/shells/admin/command_palette.dart), [`console_shortcuts.dart`](lib/shells/admin/console_shortcuts.dart) |
+| Footer (version, university, support contact) and the browser tab's title per page (`AdminShell.tabTitleFor`) | [`widgets/admin_footer.dart`](lib/shells/admin/widgets/admin_footer.dart), [`admin_shell.dart`](lib/shells/admin/admin_shell.dart) |
 | Faculty and staff app frame and its four tabs (Home, Reports, Notifications, Profile) | [`lib/shells/requestor/`](lib/shells/requestor/) |
 | Maintenance app frame and its four tabs | [`lib/shells/personnel/personnel_shell.dart`](lib/shells/personnel/personnel_shell.dart) |
 | Pieces both phone apps share: header (bell, or Help in the faculty app), bottom bar, title row | [`lib/shells/mobile/`](lib/shells/mobile/) |
@@ -353,14 +361,22 @@ Reports page
 | Skeletons in place of spinners while content loads | [`skeleton.dart`](lib/core/widgets/skeleton.dart), the `loading:` of [`async_value_view.dart`](lib/core/widgets/async_value_view.dart) |
 | Press feedback on the phone's buttons | [`press_scale.dart`](lib/core/widgets/press_scale.dart) |
 | Page transitions that step aside under reduced motion | [`reduced_motion_transitions.dart`](lib/core/widgets/reduced_motion_transitions.dart) |
+| Motion: `motionDuration` (none under reduced motion), the thin `LoadingBar`, and `QuickFadePages` (every console page, and the phone apps' tabs, fade in under 200 ms) | [`motion.dart`](lib/core/widgets/motion.dart) |
 | Category donut chart | [`category_donut.dart`](lib/core/widgets/category_donut.dart) |
 | Initials avatar | [`person_avatar.dart`](lib/core/widgets/person_avatar.dart) |
 | A photo shown small (decoded at its drawn size) and opened large | [`photo_thumbnail.dart`](lib/core/widgets/photo_thumbnail.dart) |
-| Offline banner, startup error page | [`offline_banner.dart`](lib/core/widgets/offline_banner.dart), [`startup_error_screen.dart`](lib/core/widgets/startup_error_screen.dart) |
+| Offline banner (on the console also when live updates are down a while), startup error page | [`offline_banner.dart`](lib/core/widgets/offline_banner.dart), [`startup_error_screen.dart`](lib/core/widgets/startup_error_screen.dart) |
+| The console's thin bar while a page's first data loads (`LiveSync.firstReads`) | [`lib/shells/admin/widgets/first_load_bar.dart`](lib/shells/admin/widgets/first_load_bar.dart) |
 
 ### Colors, text styles and screen sizes
 
-[`app_colors.dart`](lib/core/constants/app_colors.dart),
+[`app_colors.dart`](lib/core/constants/app_colors.dart) (light and dark: a
+token the console uses answers for `AppColors.brightness`; brand colours
+and the phone apps' tokens are fixed),
+[`lib/core/theme/theme_choice.dart`](lib/core/theme/theme_choice.dart)
+(Light / Dark / System from the account menu, remembered per browser),
+[`themed_svg.dart`](lib/core/widgets/themed_svg.dart) (icons' baked colours
+in the dark),
 [`app_text_styles.dart`](lib/core/constants/app_text_styles.dart),
 [`app_spacing.dart`](lib/core/constants/app_spacing.dart) (the spacing,
 radius and shadow steps),

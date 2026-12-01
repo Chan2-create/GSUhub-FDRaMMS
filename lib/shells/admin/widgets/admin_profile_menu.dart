@@ -6,8 +6,10 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/theme/theme_choice.dart';
 import '../../../core/utils/initials.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
 import 'change_password_dialog.dart';
@@ -59,6 +61,8 @@ class AdminProfileMenu extends ConsumerWidget {
     // gets the generic figure rather than the initials of an address.
     final initials = profile == null ? null : initialsOf(profile.fullName);
 
+    final themeChoice = ref.watch(themeChoiceProvider);
+
     return PopupMenuButton<_Action>(
       tooltip: 'Account',
       position: PopupMenuPosition.under,
@@ -69,14 +73,16 @@ class AdminProfileMenu extends ConsumerWidget {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
-      popUpAnimationStyle: const AnimationStyle(
-        duration: Duration(milliseconds: 180),
-        reverseDuration: Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-      ),
+      popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: Duration(milliseconds: 180),
+              reverseDuration: Duration(milliseconds: 120),
+              curve: Curves.easeOutCubic,
+            ),
       borderRadius: BorderRadius.circular(size),
       onSelected: (action) async {
         switch (action) {
@@ -86,8 +92,16 @@ class AdminProfileMenu extends ConsumerWidget {
             await showChangePasswordDialog(context);
           case _Action.settings:
             context.go(RoutePaths.adminSettings);
+          case _Action.help:
+            context.go(RoutePaths.adminHelp);
           case _Action.signOut:
             if (await confirmSignOut(context)) await onSignOut();
+          case _Action.themeLight:
+            ref.read(themeChoiceProvider.notifier).choose(ThemeChoice.light);
+          case _Action.themeDark:
+            ref.read(themeChoiceProvider.notifier).choose(ThemeChoice.dark);
+          case _Action.themeSystem:
+            ref.read(themeChoiceProvider.notifier).choose(ThemeChoice.system);
         }
       },
       itemBuilder: (context) => [
@@ -140,8 +154,29 @@ class AdminProfileMenu extends ConsumerWidget {
           value: _Action.settings,
           child: _Entry(icon: Icons.settings_outlined, label: 'Settings'),
         ),
-        const PopupMenuDivider(height: 1),
         const PopupMenuItem(
+          value: _Action.help,
+          child: _Entry(icon: Icons.help_outline_rounded, label: 'Help'),
+        ),
+        // Light, dark or as the computer is set (2026-12-02).
+        const PopupMenuDivider(height: 1),
+        PopupMenuItem(
+          enabled: false,
+          height: 32,
+          child: Text('Theme', style: AppTextStyles.bodySmall),
+        ),
+        for (final (choice, action) in const [
+          (ThemeChoice.light, _Action.themeLight),
+          (ThemeChoice.dark, _Action.themeDark),
+          (ThemeChoice.system, _Action.themeSystem),
+        ])
+          CheckedPopupMenuItem(
+            value: action,
+            checked: themeChoice == choice,
+            child: Text(choice.label, style: AppTextStyles.fieldValue),
+          ),
+        const PopupMenuDivider(height: 1),
+        PopupMenuItem(
           value: _Action.signOut,
           child: _Entry(
             icon: Icons.logout,
@@ -155,27 +190,35 @@ class AdminProfileMenu extends ConsumerWidget {
   }
 }
 
-enum _Action { profile, password, settings, signOut }
+enum _Action {
+  profile,
+  password,
+  settings,
+  help,
+  signOut,
+  themeLight,
+  themeDark,
+  themeSystem,
+}
 
 class _Entry extends StatelessWidget {
-  const _Entry({
-    required this.icon,
-    required this.label,
-    this.color = AppColors.textPrimary,
-  });
+  const _Entry({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 20, color: color),
-      const SizedBox(width: 12),
-      Text(label, style: AppTextStyles.fieldValue.copyWith(color: color)),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final ink = color ?? AppColors.textPrimary;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: ink),
+        const SizedBox(width: 12),
+        Text(label, style: AppTextStyles.fieldValue.copyWith(color: ink)),
+      ],
+    );
+  }
 }
 
 /// The role, as a small pill in the menu's heading.
@@ -259,7 +302,7 @@ class _AccountButtonState extends State<_AccountButton> {
     onEnter: (_) => setState(() => _hovered = true),
     onExit: (_) => setState(() => _hovered = false),
     child: AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
       // A touch target wider than the circle, and room for the tint.
       padding: EdgeInsets.fromLTRB(4, 4, widget.chevron ? 6 : 4, 4),
       decoration: BoxDecoration(

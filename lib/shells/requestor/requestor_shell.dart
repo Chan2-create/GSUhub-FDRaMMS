@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/utils/result.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
 import '../mobile/mobile_bottom_bar.dart';
@@ -59,7 +60,9 @@ class RequestorShell extends ConsumerWidget {
           Expanded(
             child: Semantics(
               container: true,
-              child: PageRefreshFrame(child: child),
+              child: PageRefreshFrame(
+                child: QuickFadePages(fadeAll: false, child: child),
+              ),
             ),
           ),
         ],

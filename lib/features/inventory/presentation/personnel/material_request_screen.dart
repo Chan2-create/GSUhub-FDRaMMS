@@ -188,7 +188,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
           data: (materials) => PersonnelCard(
             edge: AppColors.accentGold,
             child: materials.isEmpty
-                ? const Text(
+                ? Text(
                     'Nothing pre-assigned yet. Ask for what you need below.',
                     style: AppTextStyles.personnelCardBody,
                   )
@@ -226,7 +226,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
           ),
           const SizedBox(height: 8),
           if (_needed.isEmpty)
-            const PersonnelCard(
+            PersonnelCard(
               child: Text(
                 'Add the materials this job still needs.',
                 style: AppTextStyles.personnelCardBody,
@@ -267,10 +267,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                         ],
                       ),
                     ),
-                    const Text(
-                      'Pending',
-                      style: AppTextStyles.personnelCardBody,
-                    ),
+                    Text('Pending', style: AppTextStyles.personnelCardBody),
                   ],
                 ),
               ),
@@ -302,7 +299,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
           onRetry: () =>
               ref.invalidate(myMaterialRequestsProvider(widget.workOrderId)),
           data: (requests) => requests.isEmpty
-              ? const PersonnelCard(
+              ? PersonnelCard(
                   child: Text(
                     'No requests for this job yet.',
                     style: AppTextStyles.personnelCardBody,
@@ -570,10 +567,7 @@ class _AddMaterialSheetState extends ConsumerState<_AddMaterialSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Add a material',
-                style: AppTextStyles.personnelSection,
-              ),
+              Text('Add a material', style: AppTextStyles.personnelSection),
               const SizedBox(height: 12),
               if (item == null) ...[
                 TextField(

@@ -8,6 +8,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../../features/notifications/data/models/app_notification.dart';
 import '../../../features/notifications/presentation/admin_notifications_screen.dart';
 import '../../../features/notifications/presentation/notification_providers.dart';
@@ -36,14 +37,14 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
     return MenuAnchor(
       controller: _menu,
       alignmentOffset: const Offset(-320, 6),
-      style: const MenuStyle(
-        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+      style: MenuStyle(
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
         backgroundColor: WidgetStatePropertyAll(AppColors.surface),
-        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-        elevation: WidgetStatePropertyAll(8),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(8),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
             side: BorderSide(color: AppColors.border),
           ),
         ),
@@ -58,10 +59,11 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
                 : '$unread unread notification${unread == 1 ? '' : 's'}',
             onPressed: () => _menu.isOpen ? _menu.close() : _menu.open(),
             icon: SvgPicture.asset(
+              colorMapper: themedSvgColors,
               'assets/icons/topbar_bell.svg',
               width: 16,
               height: 20,
-              colorFilter: const ColorFilter.mode(
+              colorFilter: ColorFilter.mode(
                 AppColors.textMuted,
                 BlendMode.srcIn,
               ),
@@ -141,7 +143,7 @@ class _BellPanel extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Notifications',
                     style: AppTextStyles.sectionTitle,
@@ -159,8 +161,8 @@ class _BellPanel extends ConsumerWidget {
           const Divider(height: 1),
           switch (notices) {
             AsyncData(value: Success(:final value)) when value.isEmpty =>
-              const Padding(
-                padding: EdgeInsets.all(24),
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Text(
                   'No notifications yet. New reports, work and requests will '
                   'show here.',
@@ -181,8 +183,8 @@ class _BellPanel extends ConsumerWidget {
                   ),
               ],
             ),
-            AsyncData(value: Error()) || AsyncError() => const Padding(
-              padding: EdgeInsets.all(24),
+            AsyncData(value: Error()) || AsyncError() => Padding(
+              padding: const EdgeInsets.all(24),
               child: Text(
                 'Could not load notifications. Check the connection and '
                 'open the bell again.',

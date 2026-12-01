@@ -74,7 +74,7 @@ class CategoryDonut extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('$_total', style: AppTextStyles.donutCenterValue),
-                const Text('TOTAL', style: AppTextStyles.chartAxisLabel),
+                Text('TOTAL', style: AppTextStyles.chartAxisLabel),
               ],
             ),
           ],
@@ -118,7 +118,7 @@ class CategoryDonut extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('$total', style: AppTextStyles.chartCenterValue),
-                  const Text('TOTAL', style: AppTextStyles.captionUpper),
+                  Text('TOTAL', style: AppTextStyles.captionUpper),
                 ],
               ),
             ],

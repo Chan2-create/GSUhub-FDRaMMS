@@ -124,7 +124,7 @@ class GeoTagMapPreview extends ConsumerWidget {
             ),
             children: [ref.watch(mapTileLayerProvider), const OsmAttribution()],
           ),
-          const IgnorePointer(child: ColoredBox(color: AppColors.mapWash)),
+          IgnorePointer(child: ColoredBox(color: AppColors.mapWash)),
           const _CenterPin(),
         ],
       ),

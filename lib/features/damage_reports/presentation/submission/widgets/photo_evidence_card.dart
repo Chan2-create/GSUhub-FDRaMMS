@@ -133,7 +133,7 @@ class _DropZone extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Tap to take photo or upload from gallery',
                   style: AppTextStyles.dropZonePrompt,
                   textAlign: TextAlign.center,
@@ -185,9 +185,9 @@ class _Thumbnail extends StatelessWidget {
               cacheWidth: 240,
               gaplessPlayback: true,
               semanticLabel: 'Photo ${photo.id + 1}',
-              errorBuilder: (_, _, _) => const ColoredBox(
+              errorBuilder: (_, _, _) => ColoredBox(
                 color: AppColors.surfaceMuted,
-                child: Icon(Icons.broken_image_outlined),
+                child: const Icon(Icons.broken_image_outlined),
               ),
             ),
           ),

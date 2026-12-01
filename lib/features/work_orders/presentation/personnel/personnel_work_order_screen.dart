@@ -341,7 +341,7 @@ class _PlaceCard extends ConsumerWidget {
             ],
           ),
           const Divider(height: 28),
-          const Text('DAMAGE DESCRIPTION', style: AppTextStyles.personnelChip),
+          Text('DAMAGE DESCRIPTION', style: AppTextStyles.personnelChip),
           const SizedBox(height: 6),
           Text(
             workOrder.description,
@@ -352,10 +352,7 @@ class _PlaceCard extends ConsumerWidget {
           ),
           if (report != null && report.photoUrls.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text(
-              'PHOTOS FROM THE REPORT',
-              style: AppTextStyles.personnelChip,
-            ),
+            Text('PHOTOS FROM THE REPORT', style: AppTextStyles.personnelChip),
             const SizedBox(height: 8),
             ProofThumbnails(urls: report.photoUrls),
           ],
@@ -451,7 +448,7 @@ class _TasksCard extends ConsumerWidget {
       icon: Icons.checklist_rounded,
       child: switch (tasks) {
         null => const LinearProgressIndicator(minHeight: 2),
-        [] => const Text(
+        [] => Text(
           'No tasks on this work order.',
           style: AppTextStyles.personnelCardBody,
         ),
@@ -531,7 +528,7 @@ class _MaterialsCard extends ConsumerWidget {
         title: 'Materials Used',
         icon: Icons.inventory_2_outlined,
         child: used.isEmpty
-            ? const Text(
+            ? Text(
                 'No materials were recorded.',
                 style: AppTextStyles.personnelCardBody,
               )
@@ -712,7 +709,7 @@ class _ToolsCard extends ConsumerWidget {
           : null,
       child: switch (loans) {
         null => const LinearProgressIndicator(minHeight: 2),
-        [] => const Text(
+        [] => Text(
           'None borrowed for this work order.',
           style: AppTextStyles.personnelCardBody,
         ),

@@ -43,10 +43,7 @@ class PersonnelTasksScreen extends ConsumerWidget {
             const SizedBox(width: 8),
             Semantics(
               header: true,
-              child: const Text(
-                'Tasks',
-                style: AppTextStyles.personnelGreeting,
-              ),
+              child: Text('Tasks', style: AppTextStyles.personnelGreeting),
             ),
           ],
         ),
@@ -79,7 +76,7 @@ class PersonnelTasksScreen extends ConsumerWidget {
                 const PersonnelSectionTitle('Today'),
                 const SizedBox(height: 12),
                 if (work.today.isEmpty)
-                  const PersonnelCard(
+                  PersonnelCard(
                     child: Text(
                       'Nothing is due today.',
                       style: AppTextStyles.personnelCardBody,
@@ -132,10 +129,7 @@ class _Progress extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Tasks Completed',
-              style: AppTextStyles.personnelTileLabel,
-            ),
+            Text('Tasks Completed', style: AppTextStyles.personnelTileLabel),
             const SizedBox(height: 2),
             Row(
               children: [

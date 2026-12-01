@@ -71,8 +71,8 @@ class MyReportsScreen extends ConsumerWidget {
                 data: (list) {
                   final shown = list.where(view.matches).toList();
                   if (shown.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Text(
                         'No reports match your search or filter.',
                         textAlign: TextAlign.center,

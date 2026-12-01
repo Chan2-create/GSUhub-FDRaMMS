@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
+import 'themed_svg.dart';
 
 /// A KPI's change against the previous period, as the chip in the corner
 /// of an Analytics tile shows it (Figma `85:3654`).
@@ -185,9 +186,7 @@ class StatCard extends StatelessWidget {
         color: alerting ? AppColors.statusWorkingFill : AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: alerting
-              ? AppColors.statusWorkingInk
-              : const Color(0x66000000),
+          color: alerting ? AppColors.statusWorkingInk : AppColors.cardOutline,
           width: alerting ? 1.5 : 1,
         ),
         boxShadow: AppShadows.card,
@@ -218,7 +217,7 @@ class StatCard extends StatelessWidget {
                           ),
                         ),
                         if (alerting)
-                          const ExcludeSemantics(
+                          ExcludeSemantics(
                             child: Icon(
                               Icons.warning_amber_rounded,
                               size: 22,
@@ -314,7 +313,7 @@ class StatCard extends StatelessWidget {
                   child: _value(AppTextStyles.metricValue, spinnerSize: 40),
                 ),
               ),
-              SvgPicture.asset(iconAsset!),
+              SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
             ],
           ),
         ],
@@ -343,7 +342,7 @@ class StatCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SvgPicture.asset(iconAsset!),
+              SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
               const Spacer(),
               if (trendChip != null && !isLoading && !hasError)
                 _TrendChip(trend: trendChip),
@@ -438,6 +437,7 @@ class _TrendChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SvgPicture.asset(
+            colorMapper: themedSvgColors,
             trend.isIncrease
                 ? 'assets/icons/trend_up.svg'
                 : 'assets/icons/trend_down.svg',

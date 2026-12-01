@@ -99,7 +99,7 @@ class SettingsSaveBar extends StatelessWidget {
                 FilledButton(
                   onPressed: canSave ? onSave : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.primaryFill,
                     foregroundColor: AppColors.textOnDark,
                   ),
                   child: Text(saving ? 'Saving…' : 'Save changes'),
@@ -164,11 +164,7 @@ class SettingsNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline,
-            size: 18,
-            color: AppColors.textSecondary,
-          ),
+          Icon(Icons.info_outline, size: 18, color: AppColors.textSecondary),
           const SizedBox(width: 12),
           Expanded(child: Text(message, style: AppTextStyles.bodySmall)),
         ],

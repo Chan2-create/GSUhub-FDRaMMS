@@ -157,7 +157,7 @@ class _MobileAuthLayoutState extends State<MobileAuthLayout> {
                           children: [
                             AuthGap(widget.logoTop),
                             const _Mark(),
-                            const Text(
+                            Text(
                               'DAVAO ORIENTAL STATE UNIVERSITY',
                               textAlign: TextAlign.center,
                               style: AppTextStyles.authUniversity,

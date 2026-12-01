@@ -7,6 +7,7 @@ import 'package:gsuhub/features/classification/data/models/duplicate_detection_c
 import 'package:gsuhub/features/classification/data/models/prioritization_config.dart';
 import 'package:gsuhub/features/classification/data/models/stuck_report_limits.dart';
 import 'package:gsuhub/features/classification/data/repositories/config_repository.dart';
+import 'package:gsuhub/features/settings/data/models/support_contact.dart';
 
 /// The three `config/*` documents, held in memory (Objectives 4.A–4.C).
 ///
@@ -89,6 +90,22 @@ class FakeConfigRepository implements ConfigRepository {
     if (saveFailure case final failure?) return Result.failure(failure);
     savedStuckLimits.add(limits);
     stuckLimits = limits;
+    return const Result.success(null);
+  }
+
+  /// The support contact (2026-12-02), and every one saved.
+  SupportContact supportContact = SupportContact.empty;
+  final savedSupportContacts = <SupportContact>[];
+
+  @override
+  Stream<Result<SupportContact>> watchSupportContact() =>
+      Stream.value(Result.success(supportContact));
+
+  @override
+  Future<Result<void>> updateSupportContact(SupportContact contact) async {
+    if (saveFailure case final failure?) return Result.failure(failure);
+    savedSupportContacts.add(contact);
+    supportContact = contact;
     return const Result.success(null);
   }
 

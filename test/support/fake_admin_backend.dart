@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:gsuhub/app.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/di/repository_providers.dart';
@@ -30,11 +31,13 @@ import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
 import 'package:gsuhub/features/feedback/data/repositories/feedback_repository.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/features/notifications/data/repositories/notification_repository.dart';
+import 'package:gsuhub/features/settings/presentation/support_providers.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/user_management/data/repositories/user_repository.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/features/work_orders/data/repositories/work_order_repository.dart';
 
+import 'fake_admin_preferences.dart';
 import 'fake_config_repository.dart';
 import 'fake_departments.dart';
 import 'fake_holidays.dart';
@@ -93,8 +96,21 @@ ProviderScope fakeAdminScope({
   InactivityMonitor? monitor,
   bool useEmulator = false,
   String? startLocation,
+  // The version the footer shows (2026-12-02); none by default, as in a
+  // test the platform cannot be asked.
+  String? appVersion,
+  // The administrator's own preferences and saved filters (2026-12-02).
+  FakeAdminPreferencesRepository? preferences,
+  // Anything else a test needs in place.
+  List<Override> extraOverrides = const [],
 }) => ProviderScope(
   overrides: [
+    adminPreferencesRepositoryProvider.overrideWithValue(
+      preferences ?? FakeAdminPreferencesRepository(),
+    ),
+    if (appVersion != null)
+      appVersionProvider.overrideWith((ref) async => appVersion),
+    ...extraOverrides,
     // The real LiveSync, over a channel that needs no server (2026-11-25).
     changeChannelOpenerProvider.overrideWithValue(openFakeChangeChannel),
     signedInCheckProvider.overrideWithValue(() => true),

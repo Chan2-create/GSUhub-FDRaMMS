@@ -389,8 +389,8 @@ class _Divider extends StatelessWidget {
   const _Divider();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 20),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 20),
     child: Divider(height: 1, color: AppColors.border),
   );
 }
@@ -408,7 +408,7 @@ class _ReporterType extends StatelessWidget {
     spacing: 8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text("Reporter's choice:", style: AppTextStyles.bodySmall),
+      Text("Reporter's choice:", style: AppTextStyles.bodySmall),
       Container(
         key: const ValueKey('reporter-type'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -715,13 +715,13 @@ class _ScoreLine extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Recommended', style: AppTextStyles.bodySmall),
+                  Text('Recommended', style: AppTextStyles.bodySmall),
                   const SizedBox(width: 8),
                   PriorityChip(level: level),
                 ],
               )
             else
-              const Text(
+              Text(
                 'Rate all four criteria to compute the score.',
                 style: AppTextStyles.bodySmall,
               ),

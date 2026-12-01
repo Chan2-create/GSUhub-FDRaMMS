@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../facilities/data/models/building.dart';
 import 'widgets/geo_tag_map.dart';
@@ -233,6 +234,7 @@ class _Pin extends StatelessWidget {
     final pinHeight = selected ? 44.0 : 34.0;
     final pinWidth = pinHeight * 24 / 30;
     Widget pin(Color color, double grow) => SvgPicture.asset(
+      colorMapper: themedSvgColors,
       'assets/icons/map_pin.svg',
       width: pinWidth + grow,
       height: pinHeight + grow,
@@ -300,7 +302,7 @@ class _BuildingPin extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
         ),
         alignment: Alignment.center,
-        child: const Icon(Icons.apartment, size: 16, color: AppColors.primary),
+        child: Icon(Icons.apartment, size: 16, color: AppColors.primary),
       ),
     ),
   );
@@ -331,25 +333,19 @@ class _MapControls extends StatelessWidget {
         IconButton(
           tooltip: 'Zoom in',
           onPressed: onZoomIn,
-          icon: const Icon(Icons.add, color: AppColors.textSecondary),
+          icon: Icon(Icons.add, color: AppColors.textSecondary),
         ),
-        const SizedBox(
-          width: 28,
-          child: Divider(height: 1, color: AppColors.border),
-        ),
+        SizedBox(width: 28, child: Divider(height: 1, color: AppColors.border)),
         IconButton(
           tooltip: 'Zoom out',
           onPressed: onZoomOut,
-          icon: const Icon(Icons.remove, color: AppColors.textSecondary),
+          icon: Icon(Icons.remove, color: AppColors.textSecondary),
         ),
-        const SizedBox(
-          width: 28,
-          child: Divider(height: 1, color: AppColors.border),
-        ),
+        SizedBox(width: 28, child: Divider(height: 1, color: AppColors.border)),
         IconButton(
           tooltip: 'Show every pin',
           onPressed: onShowAll,
-          icon: const Icon(
+          icon: Icon(
             Icons.zoom_out_map,
             size: 20,
             color: AppColors.textSecondary,
