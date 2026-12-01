@@ -43,7 +43,7 @@ class PersonnelScreen extends ConsumerWidget {
               'Manage and monitor GSU maintenance staff availability and '
               'workloads.',
           action: PageActionButton(
-            label: 'Add Personnel',
+            label: 'Add personnel',
             icon: SvgPicture.asset('assets/icons/personnel_add.svg'),
             onPressed: () => showCreateAccountDialog(context),
           ),
@@ -185,12 +185,12 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
       children: [
         const Text('AVAILABILITY:', style: AppTextStyles.metricLabel),
         FilterSelect<StaffStatus>(
-          placeholder: 'All Statuses',
+          placeholder: 'All statuses',
           style: FilterSelectStyle.large,
           value: view.status,
           onChanged: controller.setStatus,
           options: [
-            const FilterOption(value: null, label: 'All Statuses'),
+            const FilterOption(value: null, label: 'All statuses'),
             for (final status in StaffStatus.values)
               FilterOption(value: status, label: status.label),
           ],
@@ -341,7 +341,7 @@ class _StaffTable extends ConsumerWidget {
                   isEmpty: (people) => people.isEmpty,
                   emptyIcon: Icons.engineering_outlined,
                   emptyMessage: filtering
-                      ? 'No personnel match these filters.'
+                      ? 'No personnel match these filters. Clear a filter to see more.'
                       : 'No utility personnel yet. Use Add Personnel to '
                             'create the first account.',
                   onRetry: () => ref.invalidate(personnelStreamProvider),
@@ -570,7 +570,7 @@ class _Actions extends ConsumerWidget {
               ),
             ),
             child: const Text(
-              'Assign Task',
+              'Assign task',
               style: AppTextStyles.assignTaskLabel,
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/audit_action.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
+import 'package:gsuhub/features/audit/data/models/audit_page.dart';
 import 'package:gsuhub/features/audit/data/repositories/audit_log_repository.dart';
 
 import '../../../../core/data/firestore_records.dart';
@@ -20,6 +21,11 @@ class FirestoreAuditLogRepository extends FirestoreRepository
   const FirestoreAuditLogRepository({required super.db, required super.guard});
 
   static const String _path = TableNames.auditLogs;
+
+  /// The console's Audit Log reads the trail from Supabase only.
+  @override
+  Stream<Result<AuditPage>> watchPage(AuditPageQuery query) =>
+      throw UnimplementedError('The Audit Log reads from Supabase.');
 
   @override
   Future<Result<String>> record(AuditLogEntry entry) =>

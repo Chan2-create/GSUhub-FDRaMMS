@@ -367,6 +367,12 @@ class _FakeAuthService implements AuthService {
   }
 
   @override
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => const Result.success(null);
+
+  @override
   Future<Result<void>> register({
     required String email,
     required String password,

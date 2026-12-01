@@ -66,7 +66,8 @@ class _StatRow extends ConsumerWidget {
     // leaving it out.
     final cards = <Widget>[
       StatCard(
-        label: 'TOTAL ORDERS',
+        label: 'Total orders',
+        icon: Icons.build_outlined,
         value: resolved?.total,
         accent: AppColors.statAccentTotal,
         definition: 'Every work order ever raised.',
@@ -74,7 +75,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'IN PROGRESS',
+        label: 'In progress',
+        icon: Icons.construction_rounded,
         value: resolved?.inProgress,
         accent: AppColors.statAccentInProgress,
         definition: 'Work orders personnel are actively working.',
@@ -82,7 +84,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'OVERDUE',
+        label: 'Overdue',
+        icon: Icons.event_busy_outlined,
         value: resolved?.overdue,
         accent: AppColors.statAccentNeedsReview,
         definition: WorkOrderStats.overdueDefinition,
@@ -90,7 +93,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'COMPLETED TODAY',
+        label: 'Completed today',
+        icon: Icons.task_alt_rounded,
         value: resolved?.completedToday,
         accent: AppColors.statAccentCompleted,
         definition: 'Work orders completed since midnight.',

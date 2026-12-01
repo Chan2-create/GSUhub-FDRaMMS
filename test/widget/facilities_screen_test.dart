@@ -48,7 +48,7 @@ void main() {
   testWidgets('Add Room registers one with a code from its id', (tester) async {
     final app = await console(tester);
 
-    await tester.tap(find.text('Add Room'));
+    await tester.tap(find.text('Add room'));
     await tester.pumpAndSettle();
     // The building is chosen from the list, not typed (2026-11-26).
     await tester.tap(find.byKey(const ValueKey('room-building')));
@@ -63,7 +63,7 @@ void main() {
       find.widgetWithText(TextField, 'Floor (optional)'),
       '3rd floor',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Add room'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add room').last);
     await tester.pumpAndSettle();
 
     final rooms = await app.data.firestore

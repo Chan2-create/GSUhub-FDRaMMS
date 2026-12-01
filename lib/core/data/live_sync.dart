@@ -1,6 +1,40 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
+
+/// What the dashboard says of the live connection (2026-12-01): whether
+/// changes are arriving, and when the screens last read the database.
+@immutable
+class LiveSyncStatus {
+  const LiveSyncStatus({
+    this.connected = false,
+    this.everConnected = false,
+    this.lastReadAt,
+  });
+
+  /// The change channel is joined.
+  final bool connected;
+
+  /// It has been joined at least once: a lost channel is then
+  /// "reconnecting", and one not yet joined is still connecting.
+  final bool everConnected;
+
+  /// The last time any screen's read succeeded.
+  final DateTime? lastReadAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiveSyncStatus &&
+      other.connected == connected &&
+      other.everConnected == everConnected &&
+      other.lastReadAt == lastReadAt;
+
+  @override
+  int get hashCode => Object.hash(connected, everConnected, lastReadAt);
+}
+
 /// Rows as the database returns them.
 typedef LiveRows = List<Map<String, dynamic>>;
 
@@ -117,7 +151,37 @@ class LiveSync {
 
   /// Whether the change channel is joined. For tests and diagnostics.
   bool get isLive => _subscribed;
-  bool _subscribed = false;
+  bool _isSubscribed = false;
+  bool _everJoined = false;
+  DateTime? _lastReadAt;
+  bool get _subscribed => _isSubscribed;
+  set _subscribed(bool value) {
+    if (value == _isSubscribed) return;
+    _isSubscribed = value;
+    if (value) _everJoined = true;
+    _publish();
+  }
+
+  /// The connection and the last successful read, for the dashboard's
+  /// "Updated 2 min ago" line (2026-12-01).
+  final ValueNotifier<LiveSyncStatus> status = ValueNotifier(
+    const LiveSyncStatus(),
+  );
+
+  void _publish() {
+    if (_disposed) return;
+    status.value = LiveSyncStatus(
+      connected: _isSubscribed,
+      everConnected: _everJoined,
+      lastReadAt: _lastReadAt,
+    );
+  }
+
+  /// A screen's read succeeded.
+  void _noteRead() {
+    _lastReadAt = clock.now();
+    _publish();
+  }
 
   /// How many queries are being watched. For tests and diagnostics.
   int get watchedQueries => _queries.length;
@@ -214,6 +278,7 @@ class LiveSync {
       query.close();
     }
     _queries.clear();
+    status.dispose();
   }
 
   void _add(_LiveQuery query) {
@@ -464,6 +529,7 @@ class _LiveQuery {
 
   void _succeeded(LiveRows rows) {
     lastReadFailed = false;
+    _sync._noteRead();
     if (!_listening || _controller.isClosed) return;
     _failures = 0;
     final encoded = _encode(rows);

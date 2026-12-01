@@ -12,6 +12,7 @@ class AppTableColumn<T> {
     this.flex = 1,
     this.width,
     this.alignment = Alignment.centerLeft,
+    this.sortKey,
   });
 
   /// Header text. Rendered uppercase with the design's tracking.
@@ -28,6 +29,36 @@ class AppTableColumn<T> {
   final double? width;
 
   final Alignment alignment;
+
+  /// What the table sorts by when this header is pressed (2026-12-01);
+  /// null for a column that does not sort.
+  final Object? sortKey;
+}
+
+/// Which rows can be ticked, which are, and what ticking does
+/// (2026-12-01): a checkbox column first, and select-all in the header for
+/// the rows shown.
+class AppTableSelection<T> {
+  const AppTableSelection({
+    required this.keyOf,
+    required this.selected,
+    required this.canSelect,
+    required this.onChanged,
+    this.reasonUnselectable,
+  });
+
+  /// The row's identity in [selected].
+  final Object Function(T row) keyOf;
+
+  final Set<Object> selected;
+
+  final bool Function(T row) canSelect;
+
+  /// The new selection, after a tick, an untick or select-all.
+  final ValueChanged<Set<Object>> onChanged;
+
+  /// Why a row cannot be ticked, as its checkbox's tooltip.
+  final String? Function(T row)? reasonUnselectable;
 }
 
 /// Bordered table matching the dashboard's Recent Reports styling
@@ -44,6 +75,10 @@ class AppTableColumn<T> {
 /// Narrower than its columns need (a tablet or a phone), the table keeps
 /// its columns and scrolls sideways inside its card, so no cell is
 /// clipped and the page itself never scrolls sideways.
+///
+/// Since 2026-12-01 a table may also sort by its headers ([sortKey],
+/// [onSort]), open a row when it is pressed ([onRowTap]: the row lights
+/// under the pointer, with a hand cursor), and tick rows ([selection]).
 class AppDataTable<T> extends StatelessWidget {
   const AppDataTable({
     required this.columns,
@@ -51,6 +86,12 @@ class AppDataTable<T> extends StatelessWidget {
     super.key,
     this.rowPadding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
     this.scrollable = true,
+    this.sortKey,
+    this.ascending = true,
+    this.onSort,
+    this.onRowTap,
+    this.rowLabel,
+    this.selection,
   });
 
   final List<AppTableColumn<T>> columns;
@@ -62,12 +103,32 @@ class AppDataTable<T> extends StatelessWidget {
   /// to scroll when narrow, cannot report an intrinsic height.
   final bool scrollable;
 
+  /// The column sorted by, and which way: its header shows an arrow.
+  final Object? sortKey;
+  final bool ascending;
+
+  /// A sortable header was pressed.
+  final ValueChanged<Object>? onSort;
+
+  /// A row was pressed.
+  final ValueChanged<T>? onRowTap;
+
+  /// What a screen reader says a pressable row opens ("Open report
+  /// #DR-0012").
+  final String Function(T row)? rowLabel;
+
+  final AppTableSelection<T>? selection;
+
   /// The least a stretching column is given (per unit of flex) before the
   /// table scrolls. Small enough that every table fits as drawn at the
   /// design's 1440 width.
   static const double minFlexibleWidth = 64;
 
-  double get _minWidth => minWidthOf(columns, rowPadding: rowPadding);
+  static const double _checkboxWidth = 44;
+
+  double get _minWidth =>
+      minWidthOf(columns, rowPadding: rowPadding) +
+      (selection == null ? 0 : _checkboxWidth);
 
   /// The least width [columns] fit in before the table scrolls: for a
   /// caller choosing which columns to show (the dashboard's Recent
@@ -104,38 +165,154 @@ class AppDataTable<T> extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
     child: Row(
       children: [
+        if (selection case final selection?) _selectAll(selection),
         for (final column in columns)
           _sized(
             column,
-            Align(
-              alignment: column.alignment,
-              child: Text(
-                column.label.toUpperCase(),
-                style: AppTextStyles.tableHeader,
-              ),
-            ),
+            Align(alignment: column.alignment, child: _headerCell(column)),
           ),
       ],
     ),
   );
 
-  Widget _row(T row, {required bool isFirst}) => Container(
-    decoration: BoxDecoration(
-      border: isFirst
-          ? null
-          : const Border(top: BorderSide(color: AppColors.borderSubtle)),
-    ),
-    padding: rowPadding,
-    child: Row(
-      children: [
-        for (final column in columns)
-          _sized(
-            column,
-            Align(alignment: column.alignment, child: column.cell(row)),
+  Widget _headerCell(AppTableColumn<T> column) {
+    final label = Text(
+      column.label.toUpperCase(),
+      style: AppTextStyles.tableHeader,
+    );
+    final key = column.sortKey;
+    final sort = onSort;
+    if (key == null || sort == null) return label;
+    final active = key == sortKey;
+    final direction = ascending ? 'ascending' : 'descending';
+    return Semantics(
+      button: true,
+      label:
+          'Sort by ${column.label}'
+          '${active ? ', sorted $direction' : ''}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => sort(key),
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: label),
+              const SizedBox(width: 4),
+              Icon(
+                active
+                    ? (ascending
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded)
+                    : Icons.unfold_more_rounded,
+                size: 14,
+                color: active ? AppColors.textPrimary : AppColors.textMuted,
+              ),
+            ],
           ),
-      ],
-    ),
-  );
+        ),
+      ),
+    );
+  }
+
+  Widget _selectAll(AppTableSelection<T> selection) {
+    final selectable = rows.where(selection.canSelect).toList();
+    final ticked = selectable
+        .where((row) => selection.selected.contains(selection.keyOf(row)))
+        .length;
+    final value = ticked == 0
+        ? false
+        : ticked == selectable.length
+        ? true
+        : null;
+    return SizedBox(
+      width: _checkboxWidth,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Checkbox(
+          tristate: true,
+          value: value,
+          semanticLabel: 'Select every row on this page that can be selected',
+          onChanged: selectable.isEmpty
+              ? null
+              : (_) {
+                  final keys = {...selection.selected};
+                  final pageKeys = selectable.map(selection.keyOf);
+                  if (value == true) {
+                    keys.removeAll(pageKeys);
+                  } else {
+                    keys.addAll(pageKeys);
+                  }
+                  selection.onChanged(keys);
+                },
+        ),
+      ),
+    );
+  }
+
+  Widget _checkbox(AppTableSelection<T> selection, T row) {
+    final key = selection.keyOf(row);
+    final allowed = selection.canSelect(row);
+    final box = Checkbox(
+      value: selection.selected.contains(key),
+      semanticLabel: rowLabel == null
+          ? 'Select row'
+          : 'Select ${rowLabel!(row)}',
+      onChanged: allowed
+          ? (ticked) {
+              final keys = {...selection.selected};
+              ticked == true ? keys.add(key) : keys.remove(key);
+              selection.onChanged(keys);
+            }
+          : null,
+    );
+    final reason = allowed ? null : selection.reasonUnselectable?.call(row);
+    return SizedBox(
+      width: _checkboxWidth,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: reason == null ? box : Tooltip(message: reason, child: box),
+      ),
+    );
+  }
+
+  Widget _row(T row, {required bool isFirst}) {
+    final content = Container(
+      decoration: BoxDecoration(
+        border: isFirst
+            ? null
+            : const Border(top: BorderSide(color: AppColors.borderSubtle)),
+      ),
+      padding: rowPadding,
+      child: Row(
+        children: [
+          if (selection case final selection?) _checkbox(selection, row),
+          for (final column in columns)
+            _sized(
+              column,
+              Align(alignment: column.alignment, child: column.cell(row)),
+            ),
+        ],
+      ),
+    );
+    final tap = onRowTap;
+    if (tap == null) return content;
+    return Semantics(
+      button: true,
+      label: rowLabel?.call(row),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => tap(row),
+          mouseCursor: SystemMouseCursors.click,
+          hoverColor: AppColors.surfaceMuted,
+          child: content,
+        ),
+      ),
+    );
+  }
 
   Widget _sized(AppTableColumn<T> column, Widget child) => column.width != null
       ? SizedBox(width: column.width, child: child)

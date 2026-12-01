@@ -10,6 +10,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/enums/notification_type.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
@@ -157,8 +158,9 @@ class _AdminNotificationsScreenState
             AsyncData(value: Error(:final failure)) => _Message(
               'The notifications could not be loaded. ${failure.message}',
             ),
-            AsyncError(:final error) => _Message(
-              'The notifications could not be loaded. $error',
+            AsyncError() => const _Message(
+              'The notifications could not be loaded. '
+              '${UnknownFailure.defaultMessage}',
             ),
             _ => const Padding(
               padding: EdgeInsets.all(48),
@@ -382,7 +384,7 @@ class _List extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'View Older Notifications',
+                  'View older notifications',
                   style: AppTextStyles.notificationOlder,
                 ),
               ),
@@ -486,31 +488,8 @@ class _NoticeRow extends ConsumerWidget {
     };
   }
 
-  void _open(BuildContext context, WidgetRef ref) {
-    if (!notice.isRead) {
-      ref.read(notificationActionsProvider).markRead(notice.id);
-    }
-    final id = notice.relatedEntityId;
-    final router = GoRouter.of(context);
-    switch (notice.relatedEntityType) {
-      case TableNames.damageReports when id != null:
-        router.go(RoutePaths.adminReportDetailFor(id));
-      case TableNames.workOrders when id != null:
-        router.go(RoutePaths.adminWorkOrderDetailFor(id));
-      // A request waits on the Requests tab; a low-stock notice is about a
-      // material, so the page opens on Materials as it does by default.
-      case TableNames.materialRequests:
-        router.go(RoutePaths.adminInventoryTab(InventoryTab.requests.param));
-      case TableNames.inventoryItems:
-        router.go(RoutePaths.adminInventory);
-      // A tool request, or a return nobody asked for: the Tools tab, where
-      // open requests and the tools are.
-      case TableNames.toolRequests || TableNames.toolLoans:
-        router.go(RoutePaths.adminInventoryTab(InventoryTab.tools.param));
-      case TableNames.users:
-        router.go(RoutePaths.adminUsers);
-    }
-  }
+  void _open(BuildContext context, WidgetRef ref) =>
+      openAdminNotice(GoRouter.of(context), ref, notice);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -716,4 +695,31 @@ class _Tag extends StatelessWidget {
       style: AppTextStyles.notificationTag.copyWith(color: foreground),
     ),
   );
+}
+
+/// Marks [notice] read and opens what it is about: the Notifications
+/// page's rows and the header's bell menu (2026-12-01) open the same.
+void openAdminNotice(GoRouter router, WidgetRef ref, AppNotification notice) {
+  if (!notice.isRead) {
+    ref.read(notificationActionsProvider).markRead(notice.id);
+  }
+  final id = notice.relatedEntityId;
+  switch (notice.relatedEntityType) {
+    case TableNames.damageReports when id != null:
+      router.go(RoutePaths.adminReportDetailFor(id));
+    case TableNames.workOrders when id != null:
+      router.go(RoutePaths.adminWorkOrderDetailFor(id));
+    // A request waits on the Requests tab; a low-stock notice is about a
+    // material, so the page opens on Materials as it does by default.
+    case TableNames.materialRequests:
+      router.go(RoutePaths.adminInventoryTab(InventoryTab.requests.param));
+    case TableNames.inventoryItems:
+      router.go(RoutePaths.adminInventory);
+    // A tool request, or a return nobody asked for: the Tools tab, where
+    // open requests and the tools are.
+    case TableNames.toolRequests || TableNames.toolLoans:
+      router.go(RoutePaths.adminInventoryTab(InventoryTab.tools.param));
+    case TableNames.users:
+      router.go(RoutePaths.adminUsers);
+  }
 }

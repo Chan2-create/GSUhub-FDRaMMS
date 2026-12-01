@@ -153,7 +153,9 @@ void main() {
       await pump(tester, []);
 
       expect(
-        find.text('No damage reports have been submitted yet.'),
+        find.text(
+          'No damage reports have been submitted yet. They arrive here from the faculty and staff app.',
+        ),
         findsOneWidget,
       );
     });
@@ -225,7 +227,12 @@ void main() {
 
       // Different wording from "none have been submitted": the database is
       // not empty, the filter is just narrow.
-      expect(find.text('No reports match these filters.'), findsOneWidget);
+      expect(
+        find.text(
+          'No reports match these filters. Clear a filter to see more.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Clear all filters restores every row', (tester) async {
@@ -263,7 +270,7 @@ void main() {
     testWidgets('splits the list into pages of ten', (tester) async {
       await pump(tester, many(12));
 
-      expect(find.text('Showing 1 to 10 of 12 results'), findsOneWidget);
+      expect(find.text('Showing 1 to 10 of 12 reports'), findsOneWidget);
       expect(find.text('#REP-1'), findsOneWidget);
       expect(find.text('#REP-11'), findsNothing);
     });
@@ -274,7 +281,7 @@ void main() {
       await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Showing 11 to 12 of 12 results'), findsOneWidget);
+      expect(find.text('Showing 11 to 12 of 12 reports'), findsOneWidget);
       expect(find.text('#REP-11'), findsOneWidget);
       expect(find.text('#REP-1'), findsNothing);
     });
@@ -293,11 +300,11 @@ void main() {
 
       await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
-      expect(find.text('Showing 11 to 13 of 13 results'), findsOneWidget);
+      expect(find.text('Showing 11 to 13 of 13 reports'), findsOneWidget);
 
       await choose(tester, 'Damage Type', 'Plumbing');
 
-      expect(find.text('Showing 1 to 1 of 1 results'), findsOneWidget);
+      expect(find.text('Showing 1 to 1 of 1 report'), findsOneWidget);
       expect(find.text('#REP-PLUMB'), findsOneWidget);
     });
   });
@@ -339,8 +346,8 @@ void main() {
       );
     });
 
-    testWidgets('an approved report with its priority confirmed can be '
-        'assigned, not archived', (tester) async {
+    testWidgets('an approved report offers Open and Assign or schedule, not '
+        'Archive', (tester) async {
       await pump(tester, [
         report(
           id: 'rep-1',
@@ -351,16 +358,20 @@ void main() {
       ]);
       await openMenu(tester, '#REP-1');
 
-      expect(enabled(tester, 'Assign'), isTrue);
+      expect(enabled(tester, 'Open'), isTrue);
+      expect(enabled(tester, 'Assign or schedule'), isTrue);
       expect(enabled(tester, 'Archive'), isFalse);
       expect(
         find.text('Only a closed, merged or rejected report can be archived.'),
         findsOneWidget,
       );
+      // Rules of 2026-12-01: no Delete, no status shortcut.
+      expect(find.textContaining('Delete'), findsNothing);
+      expect(find.textContaining('status'), findsNothing);
     });
 
-    testWidgets('until its priority is confirmed, Assign says what to do '
-        'first', (tester) async {
+    testWidgets('Assign or schedule is offered whenever that step comes '
+        'next; the report page says what it needs', (tester) async {
       await pump(tester, [
         report(
           id: 'rep-1',
@@ -370,13 +381,7 @@ void main() {
       ]);
       await openMenu(tester, '#REP-1');
 
-      expect(enabled(tester, 'Assign'), isFalse);
-      expect(
-        find.textContaining(
-          'Confirm the damage type and official priority on the report page',
-        ),
-        findsOneWidget,
-      );
+      expect(enabled(tester, 'Assign or schedule'), isTrue);
     });
 
     testWidgets('a submitted report has no Assign; a closed one archives', (
@@ -388,7 +393,7 @@ void main() {
       ]);
 
       await openMenu(tester, '#REP-1');
-      expect(find.text('Assign'), findsNothing);
+      expect(find.text('Assign or schedule'), findsNothing);
       expect(enabled(tester, 'Archive'), isFalse);
       await closeMenu(tester);
 

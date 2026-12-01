@@ -10,6 +10,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/category_chip.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -494,25 +495,11 @@ class _Photos extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final url in urls.take(_shown))
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              url,
-              width: 120,
-              height: 90,
-              fit: BoxFit.cover,
-              semanticLabel: 'Photo evidence',
-              errorBuilder: (context, error, stack) => Container(
-                width: 120,
-                height: 90,
-                color: AppColors.surfaceMuted,
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.broken_image_outlined,
-                  color: AppColors.textFaint,
-                ),
-              ),
-            ),
+          PhotoThumbnail(
+            url: url,
+            width: 120,
+            height: 90,
+            semanticLabel: 'Photo evidence',
           ),
         if (more > 0) Text('+$more more', style: AppTextStyles.bodySmall),
       ],

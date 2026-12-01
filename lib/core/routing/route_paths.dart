@@ -16,6 +16,13 @@ abstract final class RoutePaths {
   /// Damage-report management — built in 2.B.
   static const String adminReports = '/admin/reports';
 
+  /// Damage Reports with filters in its address (2026-12-01): see
+  /// `ReportsView.toQuery`.
+  static String adminReportsWith(Map<String, String> query) => Uri(
+    path: adminReports,
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
+
   /// One report, read-only in 2.B: the controls for confirming category
   /// and priority arrive in 4.C.
   static const String adminReportDetail = '/admin/reports/:reportId';
@@ -23,6 +30,11 @@ abstract final class RoutePaths {
   /// Link to [adminReportDetail] for a given report.
   static String adminReportDetailFor(String reportId) =>
       '/admin/reports/$reportId';
+
+  /// A report's page, opened at its assignment section (2026-12-01): the
+  /// reports table's "Assign or schedule".
+  static String adminReportAssignmentFor(String reportId) =>
+      '/admin/reports/$reportId?section=assignment';
 
   /// Work-order management and Kanban board — built in 2.B.
   static const String adminWorkOrders = '/admin/work-orders';
@@ -78,6 +90,9 @@ abstract final class RoutePaths {
 
   /// Settings: the classification keywords (Objective 4.A).
   static const String adminSettings = '/admin/settings';
+
+  /// The Audit Log (2026-12-01): the audit trail, read-only.
+  static const String adminAudit = '/admin/audit';
 
   /// The signed-in administrator's own account, from the header's
   /// account menu (2026-11-13).

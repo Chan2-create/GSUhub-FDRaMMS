@@ -21,10 +21,13 @@ import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
+import 'package:gsuhub/features/audit/data/models/audit_page.dart';
 import 'package:gsuhub/features/audit/data/repositories/audit_log_repository.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_assessment.dart';
 import 'package:gsuhub/features/damage_reports/data/repositories/damage_report_repository.dart';
+import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
+import 'package:gsuhub/features/feedback/data/repositories/feedback_repository.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/features/notifications/data/repositories/notification_repository.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
@@ -84,6 +87,8 @@ ProviderScope fakeAdminScope({
   FakeSessionRepository? sessions,
   FakeDepartmentRepository? departments,
   FakeHolidayRepository? holidays,
+  // The ratings Analytics reads for its period (2026-12-01).
+  List<ServiceFeedback> feedback = const [],
   // A monitor with a clock the test controls, for the session's expiry.
   InactivityMonitor? monitor,
   bool useEmulator = false,
@@ -104,6 +109,7 @@ ProviderScope fakeAdminScope({
     ),
     // None by default: only Saturdays and Sundays are left out of the
     // date pickers (2026-11-26).
+    feedbackRepositoryProvider.overrideWithValue(RatingsInRange(feedback)),
     holidayRepositoryProvider.overrideWithValue(
       holidays ?? FakeHolidayRepository(),
     ),
@@ -181,6 +187,21 @@ class FakeAuthService implements AuthService {
   @override
   Future<Result<void>> sendPasswordResetEmail({required String email}) async =>
       const Result.success(null);
+
+  /// What [changePassword] answers (2026-12-01).
+  Result<void> changePasswordResult = const Result.success(null);
+
+  /// The password changes asked for: (current, new).
+  final passwordChanges = <(String, String)>[];
+
+  @override
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    passwordChanges.add((currentPassword, newPassword));
+    return changePasswordResult;
+  }
 
   /// What [register] returns; a profile write that fails wins over it.
   Result<void> registerResult = const Result.success(null);
@@ -279,6 +300,33 @@ class FakeDamageReportRepository implements DamageReportRepository {
   void _put(DamageReport report) {
     _store[report.id] = report;
     _changes.add(null);
+  }
+
+  /// Reports archived through [setArchived], in order (2026-12-01).
+  final archived = <String>[];
+
+  /// Archives a finished report, as the database does; refuses one that
+  /// is not closed, merged or rejected.
+  @override
+  Future<Result<void>> setArchived({
+    required String reportId,
+    required bool archived,
+    required AuditActor actor,
+  }) async {
+    final report = _store[reportId];
+    if (report == null) return const Result.failure(NotFoundFailure('gone'));
+    if (archived &&
+        !{
+          ReportStatus.closed,
+          ReportStatus.merged,
+          ReportStatus.rejected,
+          ReportStatus.archived,
+        }.contains(report.status)) {
+      return const Result.failure(ValidationFailure('not finished'));
+    }
+    if (archived) this.archived.add(reportId);
+    _put(report.copyWith(archivedAt: DateTime.now().toUtc()));
+    return const Result.success(null);
   }
 
   /// Whose reports the faculty and staff screens asked for.
@@ -450,6 +498,11 @@ class FakeAuditLogRepository implements AuditLogRepository {
     DateTime? to,
     int limit = 100,
   }) async => _entries;
+
+  /// Paged as the database pages it.
+  @override
+  Stream<Result<AuditPage>> watchPage(AuditPageQuery query) =>
+      Stream.value(_entries.map(query.pageOf));
 
   /// The same entries, whichever record is asked about.
   @override
@@ -709,4 +762,21 @@ class FakeFileDownloadService implements FileDownloadService {
     savedBytes.add((fileName: fileName, bytes: bytes, mimeType: mimeType));
     return const Result.success(null);
   }
+}
+
+/// Ratings for Analytics (2026-12-01): every one given, whatever range is
+/// asked for.
+class RatingsInRange implements FeedbackRepository {
+  RatingsInRange(this.ratings);
+
+  final List<ServiceFeedback> ratings;
+
+  @override
+  Future<Result<List<ServiceFeedback>>> getInRange({
+    required DateTime from,
+    required DateTime to,
+  }) async => Result.success(ratings);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

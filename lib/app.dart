@@ -85,7 +85,7 @@ class GsuhubApp extends ConsumerWidget {
     return MaterialApp.router(
       title: config.appName,
       debugShowCheckedModeBanner: false,
-      theme: _theme(),
+      theme: theme(),
       routerConfig: router,
       builder: (context, child) => _EmulatorBanner(
         enabled: config.useEmulator,
@@ -109,7 +109,9 @@ class GsuhubApp extends ConsumerWidget {
     );
   }
 
-  static ThemeData _theme() {
+  /// The app's theme; public so tests can check what it sets.
+  @visibleForTesting
+  static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
       colorSchemeSeed: AppColors.primary,
@@ -161,8 +163,28 @@ class GsuhubApp extends ConsumerWidget {
         space: 1,
         thickness: 1,
       ),
+      // Keyboard focus, visible on every control (2026-12-01): Material's
+      // own focus layer is a faint tint. Buttons gain a 2px ring while
+      // focused; rows, tiles and links a stronger tint.
+      focusColor: AppColors.primary.withValues(alpha: 0.16),
+      textButtonTheme: TextButtonThemeData(style: _focusRing()),
+      filledButtonTheme: FilledButtonThemeData(style: _focusRing()),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: _focusRing()),
+      iconButtonTheme: IconButtonThemeData(style: _focusRing()),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _focusRing(normal: BorderSide(color: base.colorScheme.outline)),
+      ),
     );
   }
+
+  /// A 2px primary ring while focused, [normal] otherwise.
+  static ButtonStyle _focusRing({BorderSide? normal}) => ButtonStyle(
+    side: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? const BorderSide(color: AppColors.primary, width: 2)
+          : normal,
+    ),
+  );
 }
 
 /// Marks the UI unmistakably when the app is talking to the local Auth

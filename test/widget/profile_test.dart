@@ -80,15 +80,17 @@ void main() {
         size: const Size(1536, 900),
       );
 
-      expect(find.text('My Profile'), findsWidgets);
-      expect(find.text('Ramon Dela Cruz'), findsOneWidget);
+      expect(find.text('My profile'), findsWidgets);
+      // The page's, and the sidebar footer's since 2026-12-01.
+      final name = find.text('Ramon Dela Cruz').last;
+      expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));
       expect(find.text('GSU Administrator'), findsWidgets);
       expect(find.text('Contact'), findsOneWidget);
       expect(find.text('Account'), findsOneWidget);
       // On a wide window the sections sit beside the header card.
       expect(
         tester.getTopLeft(find.text('Contact')).dx,
-        greaterThan(tester.getTopRight(find.text('Ramon Dela Cruz')).dx),
+        greaterThan(tester.getTopRight(name).dx),
       );
     },
   );

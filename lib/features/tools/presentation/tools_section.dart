@@ -97,7 +97,7 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
           const SizedBox(height: 40),
         ],
         InventorySectionHeader(
-          title: 'Tool Assets & Tracking',
+          title: 'Tool assets & tracking',
           actions: [
             InventoryOutlineButton(
               label: 'Scan QR',
@@ -105,7 +105,7 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
               onPressed: _scan,
             ),
             InventoryTonalButton(
-              label: 'Add New Tool',
+              label: 'Add new tool',
               onPressed: () => showToolFormDialog(context),
             ),
           ],
@@ -347,7 +347,7 @@ class _ToolTable extends StatelessWidget {
     ToolRequest? request,
   ) => switch (tool.status) {
     ToolStatus.available => InventoryNavyButton(
-      label: 'Check Out',
+      label: 'Check out',
       onPressed: () => showCheckOutDialog(context, tool),
     ),
     ToolStatus.reserved => Consumer(
@@ -365,7 +365,7 @@ class _ToolTable extends StatelessWidget {
                   technicianName: holderName,
                 ),
           child: Text(
-            'Cancel Request',
+            'Cancel request',
             style: AppTextStyles.inventoryCellStrong.copyWith(
               color: AppColors.inventoryHeading,
             ),
@@ -400,7 +400,7 @@ class _ToolTable extends StatelessWidget {
               holderName: holderName,
             ),
       child: Text(
-        'Check In',
+        'Check in',
         style: AppTextStyles.inventoryCellStrong.copyWith(
           color: AppColors.inventoryHeading,
         ),

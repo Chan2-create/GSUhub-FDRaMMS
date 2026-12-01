@@ -68,7 +68,7 @@ class InventoryAnalyticsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(analyticsRangeProvider).label.toLowerCase();
     return SectionCard(
-      title: 'Most Used Materials',
+      title: 'Most used materials',
       subtitle:
           'Materials deducted on accomplishment reports in the $period, '
           'by how many jobs used them.',

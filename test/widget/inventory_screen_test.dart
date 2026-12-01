@@ -65,20 +65,20 @@ void main() {
       final app = await console(tester);
       await pump(app, tester);
 
-      expect(find.text('Consumable Materials'), findsOneWidget);
-      expect(find.text('Material Requests'), findsNothing);
-      expect(find.text('Tool Assets & Tracking'), findsNothing);
+      expect(find.text('Consumable materials'), findsOneWidget);
+      expect(find.text('Material requests'), findsNothing);
+      expect(find.text('Tool assets & tracking'), findsNothing);
       // The cards sum the whole store, whichever tab is open.
-      expect(find.text('Total Stock Value'), findsOneWidget);
+      expect(find.text('Total stock value'), findsOneWidget);
 
       await openTab(tester, 'Tools');
-      expect(find.text('Tool Assets & Tracking'), findsOneWidget);
+      expect(find.text('Tool assets & tracking'), findsOneWidget);
       expect(find.text('TL-0001'), findsOneWidget);
-      expect(find.text('Consumable Materials'), findsNothing);
-      expect(find.text('Total Stock Value'), findsOneWidget);
+      expect(find.text('Consumable materials'), findsNothing);
+      expect(find.text('Total stock value'), findsOneWidget);
 
       await openTab(tester, 'Requests');
-      expect(find.text('Material Requests'), findsOneWidget);
+      expect(find.text('Material requests'), findsOneWidget);
       expect(
         find.textContaining('No material has been requested yet.'),
         findsOneWidget,
@@ -110,15 +110,15 @@ void main() {
       final app = await console(tester);
       await pump(app, tester, start: RoutePaths.adminInventoryTab('tools'));
 
-      expect(find.text('Tool Assets & Tracking'), findsOneWidget);
-      expect(find.text('Consumable Materials'), findsNothing);
+      expect(find.text('Tool assets & tracking'), findsOneWidget);
+      expect(find.text('Consumable materials'), findsNothing);
     });
 
     testWidgets('an unknown tab name opens Materials', (tester) async {
       final app = await console(tester);
       await pump(app, tester, start: RoutePaths.adminInventoryTab('loans'));
 
-      expect(find.text('Consumable Materials'), findsOneWidget);
+      expect(find.text('Consumable materials'), findsOneWidget);
     });
 
     testWidgets('a "Materials requested" notice lands on Requests', (
@@ -146,8 +146,8 @@ void main() {
       await tester.tap(find.text('Materials requested'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Material Requests'), findsOneWidget);
-      expect(find.text('Consumable Materials'), findsNothing);
+      expect(find.text('Material requests'), findsOneWidget);
+      expect(find.text('Consumable materials'), findsNothing);
     });
   });
 
@@ -157,11 +157,11 @@ void main() {
     final app = await console(tester);
     await pump(app, tester);
 
-    expect(find.text('Total Stock Value'), findsOneWidget);
+    expect(find.text('Total stock value'), findsOneWidget);
     // 40 × ₱100 + 2 × ₱50.
     expect(find.text('₱4,100'), findsOneWidget);
     expect(find.text('Across 2 materials'), findsOneWidget);
-    expect(find.text('Low Stock Alerts'), findsOneWidget);
+    expect(find.text('Low stock alerts'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Action required soon'), findsOneWidget);
     expect(find.text('Of 1 tools in total'), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
     final app = await console(tester);
     await pump(app, tester);
 
-    await tester.tap(find.text('Add Material'));
+    await tester.tap(find.text('Add material'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Name'),
@@ -217,7 +217,7 @@ void main() {
       find.widgetWithText(TextField, 'Opening stock'),
       '20',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Add material'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add material').last);
     await tester.pumpAndSettle();
 
     final items = await app.data.firestore
@@ -317,8 +317,8 @@ void main() {
             .id;
 
     Future<void> checkOut(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Check Out'));
-      await tester.tap(find.text('Check Out'));
+      await tester.ensureVisible(find.text('Check out'));
+      await tester.tap(find.text('Check out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Technician'));
       await tester.pumpAndSettle();
@@ -352,7 +352,7 @@ void main() {
       expect(find.text('to collect'), findsOneWidget);
       expect(find.text('Waiting for a Technician'), findsOneWidget);
       expect(find.text('PENDING CONFIRMATION'), findsOneWidget);
-      expect(find.text('Cancel Request'), findsOneWidget);
+      expect(find.text('Cancel request'), findsOneWidget);
       expect(find.bySemanticsLabel('Tools (1)'), findsOneWidget);
 
       // The technician scans the tool and confirms.
@@ -367,8 +367,8 @@ void main() {
       expect(find.text('BORROWED'), findsOneWidget);
       expect(find.text('Waiting for a Technician'), findsNothing);
 
-      await tester.ensureVisible(find.text('Check In'));
-      await tester.tap(find.text('Check In'));
+      await tester.ensureVisible(find.text('Check in'));
+      await tester.tap(find.text('Check in'));
       await tester.pumpAndSettle();
       expect(find.text('Check in Fluke Multimeter'), findsOneWidget);
       expect(find.text('Marcus Wright'), findsWidgets);
@@ -419,8 +419,8 @@ void main() {
       await openTab(tester, 'Tools');
       await checkOut(tester);
 
-      await tester.ensureVisible(find.text('Cancel Request'));
-      await tester.tap(find.text('Cancel Request'));
+      await tester.ensureVisible(find.text('Cancel request'));
+      await tester.tap(find.text('Cancel request'));
       await tester.pumpAndSettle();
       expect(
         find.text('Cancel the checkout of Fluke Multimeter?'),
@@ -440,7 +440,7 @@ void main() {
         ))['status'],
         'cancelled',
       );
-      expect(find.text('Check Out'), findsOneWidget);
+      expect(find.text('Check out'), findsOneWidget);
     });
 
     testWidgets('the form asks what the tool is for', (tester) async {
@@ -448,8 +448,8 @@ void main() {
       await pump(app, tester);
       await openTab(tester, 'Tools');
 
-      await tester.ensureVisible(find.text('Check Out'));
-      await tester.tap(find.text('Check Out'));
+      await tester.ensureVisible(find.text('Check out'));
+      await tester.tap(find.text('Check out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Technician'));
       await tester.pumpAndSettle();
@@ -497,7 +497,7 @@ void main() {
     // The Requests tab counts what waits, before it is opened.
     expect(find.bySemanticsLabel('Requests (1)'), findsOneWidget);
     await openTab(tester, 'Requests');
-    expect(find.text('Material Requests'), findsOneWidget);
+    expect(find.text('Material requests'), findsOneWidget);
     expect(find.text('4 units of LED Bulbs'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
     await tester.pumpAndSettle();

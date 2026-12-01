@@ -25,6 +25,7 @@ import '../data/models/building.dart';
 import '../data/models/facility.dart';
 import '../data/models/facility_draft.dart';
 import 'facility_directory.dart';
+import 'maintenance_history.dart';
 
 /// Every room, inactive ones included, by building then room.
 final facilitiesProvider = StreamProvider.autoDispose<Result<List<Facility>>>(
@@ -117,7 +118,7 @@ class FacilitiesScreen extends ConsumerWidget {
                   ? null
                   : () => showBuildingFormDialog(context, buildings: buildings),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Building'),
+              label: const Text('Add building'),
               style: _consoleButton,
             ),
             contentPadding: EdgeInsets.zero,
@@ -152,7 +153,7 @@ class FacilitiesScreen extends ConsumerWidget {
                       key: const ValueKey('add-room'),
                       onPressed: null,
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add Room'),
+                      label: const Text('Add room'),
                       style: _consoleButton,
                     ),
                   )
@@ -161,7 +162,7 @@ class FacilitiesScreen extends ConsumerWidget {
                     onPressed: () =>
                         showFacilityFormDialog(context, buildings: buildings),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add Room'),
+                    label: const Text('Add room'),
                     style: _consoleButton,
                   ),
             contentPadding: EdgeInsets.zero,
@@ -194,7 +195,7 @@ class FacilitiesScreen extends ConsumerWidget {
                   ? null
                   : () => showAssetFormDialog(context, rooms: rooms),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Equipment'),
+              label: const Text('Add equipment'),
               style: _consoleButton,
             ),
             contentPadding: EdgeInsets.zero,
@@ -339,11 +340,17 @@ class _RoomsTable extends ConsumerWidget {
       ),
       AppTableColumn(
         label: 'Actions',
-        flex: 3,
+        width: 248,
         alignment: Alignment.centerRight,
         cell: (room) => _RowActions(
           name: [room.buildingName, ?room.roomIdentifier].join(', '),
           active: room.isActive,
+          onHistory: () => showMaintenanceHistory(
+            context,
+            scope: HistoryScope.room,
+            id: room.id,
+            name: [room.buildingName, ?room.roomIdentifier].join(', '),
+          ),
           onEdit: () =>
               showFacilityFormDialog(context, room: room, buildings: buildings),
           onLabel: () => showQrLabelDialog(context, QrLabel.facility(room)),
@@ -419,10 +426,16 @@ class _EquipmentTable extends ConsumerWidget {
         ),
         AppTableColumn(
           label: 'Actions',
-          flex: 3,
+          width: 248,
           alignment: Alignment.centerRight,
           cell: (asset) => _RowActions(
             name: asset.name,
+            onHistory: () => showMaintenanceHistory(
+              context,
+              scope: HistoryScope.asset,
+              id: asset.id,
+              name: asset.name,
+            ),
             active: asset.isActive,
             onEdit: () =>
                 showAssetFormDialog(context, rooms: rooms, asset: asset),
@@ -452,6 +465,7 @@ class _RowActions extends StatelessWidget {
   const _RowActions({
     required this.name,
     required this.active,
+    required this.onHistory,
     required this.onEdit,
     required this.onLabel,
     required this.onActive,
@@ -460,6 +474,9 @@ class _RowActions extends StatelessWidget {
 
   final String name;
   final bool active;
+
+  /// Its maintenance history (2026-12-01).
+  final VoidCallback onHistory;
   final VoidCallback onEdit;
   final VoidCallback onLabel;
   final Future<Result<void>> Function(bool active) onActive;
@@ -469,6 +486,11 @@ class _RowActions extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
+      IconButton(
+        tooltip: 'Maintenance history of $name',
+        onPressed: onHistory,
+        icon: const Icon(Icons.history_rounded, size: 20),
+      ),
       IconButton(
         tooltip: 'Edit $name',
         onPressed: onEdit,
@@ -569,11 +591,21 @@ class _BuildingsTable extends ConsumerWidget {
         ),
         AppTableColumn(
           label: 'Actions',
-          flex: 2,
+          width: 152,
           alignment: Alignment.centerRight,
           cell: (building) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              IconButton(
+                tooltip: 'Maintenance history of ${building.name}',
+                onPressed: () => showMaintenanceHistory(
+                  context,
+                  scope: HistoryScope.building,
+                  id: building.id,
+                  name: building.name,
+                ),
+                icon: const Icon(Icons.history_rounded, size: 20),
+              ),
               IconButton(
                 tooltip: 'Edit ${building.name}',
                 onPressed: () => showBuildingFormDialog(

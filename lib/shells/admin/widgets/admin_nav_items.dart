@@ -130,6 +130,14 @@ const List<AdminNavGroup> adminNavGroups = [
       ),
       // No Notifications item since 2026-11-26: each item counts its own
       // unread notices, and the header's bell opens the whole list.
+      // The audit trail, read-only (2026-12-01).
+      AdminNavItem(
+        label: 'Audit Log',
+        iconAsset: null,
+        fallbackIcon: Icons.history_rounded,
+        path: RoutePaths.adminAudit,
+        isEnabled: true,
+      ),
       AdminNavItem(
         label: 'Settings',
         iconAsset: 'assets/icons/nav_settings.svg',

@@ -43,15 +43,40 @@ void main() {
       await pumpDashboard(tester);
 
       expect(
-        find.text('No damage reports have been submitted yet.'),
+        find.text(
+          'No damage reports in this period. Choose a longer period above.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('No reports to categorize yet.'), findsOneWidget);
-      expect(find.text('No recorded activity yet.'), findsOneWidget);
-      expect(find.text('No report to count yet.'), findsOneWidget);
+      expect(
+        find.text(
+          'No reports to chart in this period. Choose a longer period above.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'No recorded activity yet. Actions on reports and work orders show here.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'No reports to count in this period. Choose a longer period above.',
+        ),
+        findsOneWidget,
+      );
       // The cards under Recent Reports (2026-12-01).
-      expect(find.text('No overdue reports.'), findsOneWidget);
-      expect(find.text('No active utility personnel.'), findsOneWidget);
+      expect(
+        find.text('No overdue reports. Every open job is on schedule.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'No active utility personnel. Approve their accounts in User Accounts.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('stat cards read zero, not a dash', (tester) async {
@@ -59,9 +84,9 @@ void main() {
 
       // Zero reports is a fact about the database. A dash would say "we
       // could not read this", which is a different claim.
-      // One Total card since 2026-12-01; the statuses are tiles below it.
+      // Total, Needs review and Stuck since 2026-12-01; statuses are tiles.
       final cards = tester.widgetList<StatCard>(find.byType(StatCard));
-      expect(cards, hasLength(1));
+      expect(cards, hasLength(3));
       for (final card in cards) {
         expect(card.value, 0, reason: '${card.label} did not read zero');
         expect(card.hasError, isFalse);

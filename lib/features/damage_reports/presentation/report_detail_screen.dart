@@ -15,6 +15,8 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -45,9 +47,13 @@ import 'widgets/report_assignment_section.dart';
 /// Completed. Task Assignment and Work Orders stay, for reassigning and
 /// following the work later, and are no longer a required step.
 class ReportDetailScreen extends ConsumerWidget {
-  const ReportDetailScreen({required this.reportId, super.key});
+  const ReportDetailScreen({required this.reportId, super.key, this.section});
 
   final String reportId;
+
+  /// "assignment" opens the page scrolled to its assignment section
+  /// (2026-12-01): the reports table's "Assign or schedule".
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
@@ -55,15 +61,46 @@ class ReportDetailScreen extends ConsumerWidget {
     child: AsyncValueView<DamageReport>(
       value: ref.watch(reportByIdProvider(reportId)),
       onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
-      data: (report) => _Detail(report: report),
+      data: (report) => _Detail(report: report, section: section),
     ),
   );
 }
 
+/// Scrolls its child into view once, when first laid out.
+class _ScrollIntoView extends StatefulWidget {
+  const _ScrollIntoView({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ScrollIntoView> createState() => _ScrollIntoViewState();
+}
+
+class _ScrollIntoViewState extends State<_ScrollIntoView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _Detail extends ConsumerWidget {
-  const _Detail({required this.report});
+  const _Detail({required this.report, this.section});
 
   final DamageReport report;
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,14 +109,10 @@ class _Detail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextButton.icon(
-          onPressed: () => context.go(RoutePaths.adminReports),
-          icon: const Icon(Icons.arrow_back, size: 16),
-          label: const Text(
-            'All damage reports',
-            style: AppTextStyles.linkText,
-          ),
-        ),
+        Breadcrumbs([
+          const Crumb('Damage Reports', RoutePaths.adminReports),
+          Crumb(DisplayId.report(report.id)),
+        ]),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,7 +152,10 @@ class _Detail extends ConsumerWidget {
         // Approved: the assignment comes next, right here.
         if (report.awaitsAssignment) ...[
           const SizedBox(height: 24),
-          ReportAssignmentSection(report: report),
+          if (section == 'assignment')
+            _ScrollIntoView(child: ReportAssignmentSection(report: report))
+          else
+            ReportAssignmentSection(report: report),
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: 24),
           _AssignedNotice(report: report, workOrderId: workOrderId),
@@ -320,7 +356,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
                 : Icons.archive_outlined,
             size: 18,
           ),
-          label: Text(report.isArchived ? 'Restore from archive' : 'Archive'),
+          label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
         ),
     ];
 
@@ -535,6 +571,7 @@ class _RejectDialogState extends State<_RejectDialog> {
     title: const Text('Reject this report'),
     content: Form(
       key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: TextFormField(
         controller: _controller,
         autofocus: true,
@@ -899,27 +936,12 @@ class _PhotoEvidence extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              for (final url in report.photoUrls)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    url,
-                    width: 160,
-                    height: 120,
-                    fit: BoxFit.cover,
-                    // Storage can refuse or the file can be gone; a broken
-                    // image icon says more than a blank rectangle.
-                    errorBuilder: (context, error, stack) => Container(
-                      width: 160,
-                      height: 120,
-                      color: AppColors.surfaceMuted,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.broken_image_outlined,
-                        color: AppColors.textFaint,
-                      ),
-                    ),
-                  ),
+              for (final (i, url) in report.photoUrls.indexed)
+                PhotoThumbnail(
+                  url: url,
+                  width: 160,
+                  height: 120,
+                  semanticLabel: 'Photo ${i + 1} of the damage',
                 ),
             ],
           ),

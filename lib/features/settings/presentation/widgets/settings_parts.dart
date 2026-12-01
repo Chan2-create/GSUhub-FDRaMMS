@@ -48,9 +48,10 @@ class SettingsSaveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, text) = switch (state) {
+      // Readable amber, not gold: gold is for accents (2026-12-01).
       SettingsSaveState.unsaved => (
         Icons.edit_outlined,
-        AppColors.accentGold,
+        AppColors.statusWorkingInk,
         ['Unsaved changes.', ?unsavedNote].join(' '),
       ),
       SettingsSaveState.saved => (

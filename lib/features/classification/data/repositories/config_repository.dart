@@ -2,6 +2,7 @@ import '../../../../core/utils/result.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
+import '../models/stuck_report_limits.dart';
 
 /// Abstract contract for the three `config/*` documents that parameterize
 /// the rule-based engine: classification keywords, prioritization weights,
@@ -47,4 +48,11 @@ abstract interface class ConfigRepository {
   Future<Result<void>> updateDuplicateDetection(
     DuplicateDetectionConfig config,
   );
+
+  /// How long a report may wait before it is called stuck (2026-12-01).
+  /// Missing until the migration that adds it has run; the console then
+  /// uses [StuckReportLimits.defaults].
+  Stream<Result<StuckReportLimits>> watchStuckReportLimits();
+
+  Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits);
 }

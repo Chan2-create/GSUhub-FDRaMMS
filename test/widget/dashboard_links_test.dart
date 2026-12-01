@@ -42,7 +42,7 @@ void main() {
 
     // Recent Reports' View All; Utility Personnel Workload has one too,
     // further down (2026-12-01).
-    final viewAll = find.widgetWithText(TextButton, 'View All').first;
+    final viewAll = find.widgetWithText(TextButton, 'View all').first;
     await tester.ensureVisible(viewAll);
     await tester.pumpAndSettle();
     await tester.tap(viewAll);

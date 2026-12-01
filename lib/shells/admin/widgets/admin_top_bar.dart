@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';
 import '../../../features/analytics/presentation/analytics_providers.dart';
+import 'admin_bell_menu.dart';
+import 'admin_global_search.dart';
 import 'admin_profile_menu.dart';
 
 /// The console's header (Figma `196:743`, refined 2026-11-15): one white
@@ -168,9 +168,12 @@ class AdminTopBar extends StatelessWidget {
             children: [
               // No Report New Damage (removed 2026-11-25): reports are
               // filed by faculty and staff from the phone app.
+              // The console's search (2026-12-01).
+              const AdminGlobalSearch(),
+              const SizedBox(width: 12),
               const _ExportDataButton(),
               const SizedBox(width: 8),
-              _NotificationBell(unreadCount: unreadNotifications),
+              AdminBellMenu(unreadCount: unreadNotifications),
               const _HelpButton(),
             ],
           ),
@@ -212,8 +215,9 @@ class AdminTopBar extends StatelessWidget {
                 controls,
                 const SizedBox(width: 4),
               ],
+              const AdminGlobalSearch(iconOnly: true),
               const _ExportDataButton(iconOnly: true),
-              _NotificationBell(unreadCount: unreadNotifications),
+              AdminBellMenu(unreadCount: unreadNotifications),
               // On a phone the account menu, with Logout, is here: the
               // bar has no room for it outside. Beside the logo it is
               // not, since the account button stands at the right already.
@@ -299,111 +303,79 @@ class _ExportDataButton extends ConsumerStatefulWidget {
 
 class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
   bool _busy = false;
+  final _menu = MenuController();
 
   @override
   Widget build(BuildContext context) {
     final range = ref.watch(analyticsRangeProvider);
     final message =
         'Download reports for the Analytics period '
-        '(${range.label.toLowerCase()}) as a CSV file';
-    if (widget.iconOnly) {
-      return IconButton(
-        tooltip:
-            'Export Data: ${message[0].toLowerCase()}${message.substring(1)}',
-        onPressed: _busy ? null : _export,
-        icon: SvgPicture.asset(
-          'assets/icons/topbar_export.svg',
-          width: 14,
-          height: 14,
-          colorFilter: const ColorFilter.mode(
-            AppColors.primary,
-            BlendMode.srcIn,
-          ),
-        ),
-      );
-    }
-    return Tooltip(
-      message: message,
-      child: OutlinedButton.icon(
-        onPressed: _busy ? null : _export,
-        icon: SvgPicture.asset(
-          'assets/icons/topbar_export.svg',
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(
-            AppColors.primary,
-            BlendMode.srcIn,
-          ),
-        ),
-        label: const Text('Export Data', style: AppTextStyles.buttonLabel),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        ),
-      ),
+        '(${range.label.toLowerCase()}) as CSV, Excel or PDF';
+    void toggle() => _menu.isOpen ? _menu.close() : _menu.open();
+    final icon = SvgPicture.asset(
+      'assets/icons/topbar_export.svg',
+      width: widget.iconOnly ? 14 : 12,
+      height: widget.iconOnly ? 14 : 12,
+      colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
     );
-  }
-
-  Future<void> _export() async {
-    setState(() => _busy = true);
-    await ref.read(analyticsExportControllerProvider).export(context);
-    if (mounted) setState(() => _busy = false);
-  }
-}
-
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.unreadCount});
-
-  final int unreadCount;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: unreadCount == 0
-        ? 'No unread notifications'
-        : '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
-    child: Stack(
-      alignment: Alignment.topRight,
-      children: [
-        IconButton(
-          // The notification centre (Objective 7.A, Figma 202:5608).
-          onPressed: () => context.go(RoutePaths.adminNotifications),
-          icon: SvgPicture.asset(
-            'assets/icons/topbar_bell.svg',
-            width: 16,
-            height: 20,
-            colorFilter: const ColorFilter.mode(
-              AppColors.textMuted,
-              BlendMode.srcIn,
-            ),
+    // One button, three formats (2026-12-01): the same rows in each.
+    return MenuAnchor(
+      controller: _menu,
+      menuChildren: [
+        for (final format in ExportFormat.values)
+          MenuItemButton(
+            onPressed: () => _export(format),
+            leadingIcon: Icon(switch (format) {
+              ExportFormat.csv => Icons.table_rows_outlined,
+              ExportFormat.xlsx => Icons.grid_on_outlined,
+              ExportFormat.pdf => Icons.picture_as_pdf_outlined,
+            }, size: 18),
+            child: Text('${format.label} (.${format.extension})'),
           ),
-        ),
-        // A number since 2026-11-26, as on the sidebar's items.
-        if (unreadCount > 0)
-          Positioned(
-            top: 2,
-            right: 0,
-            child: IgnorePointer(
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppColors.notificationBadge,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: AppColors.surface),
+      ],
+      child: widget.iconOnly
+          ? IconButton(
+              tooltip:
+                  'Export Data: ${message[0].toLowerCase()}${message.substring(1)}',
+              onPressed: _busy ? null : toggle,
+              icon: icon,
+            )
+          : Tooltip(
+              message: message,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : toggle,
+                icon: icon,
+                label: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Export data', style: AppTextStyles.buttonLabel),
+                    SizedBox(width: 4),
+                    Icon(Icons.arrow_drop_down_rounded, size: 18),
+                  ],
                 ),
-                child: Text(
-                  unreadCount > 99 ? '99+' : '$unreadCount',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.badgeText.copyWith(color: Colors.white),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 17,
+                    vertical: 9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+    );
+  }
+
+  Future<void> _export(ExportFormat format) async {
+    setState(() => _busy = true);
+    await ref
+        .read(analyticsExportControllerProvider)
+        .export(context, format: format);
+    if (mounted) setState(() => _busy = false);
+  }
 }
 
 class _HelpButton extends StatelessWidget {

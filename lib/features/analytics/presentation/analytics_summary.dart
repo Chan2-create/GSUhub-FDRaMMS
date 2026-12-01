@@ -72,6 +72,7 @@ class AnalyticsSummary {
     required this.byBuilding,
     required this.resolutionByMonth,
     required this.topIssues,
+    this.weeklyVolume = const [],
   });
 
   factory AnalyticsSummary.compute({
@@ -122,6 +123,7 @@ class AnalyticsSummary {
           ? null
           : _pendingOrOverdueAt(start, reports, workOrders),
       monthlyVolume: _monthlyVolume(reports, now),
+      weeklyVolume: _weeklyVolume(reports, now),
       byCategory: _byCategory(current),
       byBuilding: _byBuilding(current),
       resolutionByMonth: _resolutionByMonth(workOrders, submittedAt, now),
@@ -150,6 +152,13 @@ class AnalyticsSummary {
 
   /// Reports per calendar month, the last six, oldest first.
   final List<MonthlyValue<int>> monthlyVolume;
+
+  /// Reports per week, the last eight, oldest first; each week starts on
+  /// a Monday ([MonthlyValue.month] is that Monday) (2026-12-01).
+  final List<MonthlyValue<int>> weeklyVolume;
+
+  /// How many weeks [weeklyVolume] covers.
+  static const int trendWeeks = 8;
   final List<CategorySlice> byCategory;
 
   /// The five busiest locations, busiest first.
@@ -258,6 +267,36 @@ class AnalyticsSummary {
       if (workOrder.isOverdueAt(moment)) count++;
     }
     return count;
+  }
+
+  static List<MonthlyValue<int>> _weeklyVolume(
+    List<DamageReport> reports,
+    DateTime now,
+  ) {
+    final today = now.toLocal();
+    final thisMonday = DateTime(
+      today.year,
+      today.month,
+      today.day - (today.weekday - DateTime.monday),
+    );
+    return [
+      for (var i = trendWeeks - 1; i >= 0; i--)
+        () {
+          final start = DateTime(
+            thisMonday.year,
+            thisMonday.month,
+            thisMonday.day - 7 * i,
+          );
+          final end = DateTime(start.year, start.month, start.day + 7);
+          return MonthlyValue(
+            month: start,
+            value: reports.where((r) {
+              final filed = r.submittedAt.toLocal();
+              return !filed.isBefore(start) && filed.isBefore(end);
+            }).length,
+          );
+        }(),
+    ];
   }
 
   static List<DateTime> _lastMonths(DateTime now) {

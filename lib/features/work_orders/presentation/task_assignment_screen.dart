@@ -368,7 +368,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Personnel Availability',
+                    'Personnel availability',
                     style: AppTextStyles.panelTitle,
                   ),
                 ),
@@ -406,7 +406,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
               value: ref.watch(personnelStreamProvider),
               isEmpty: (people) => people.isEmpty,
               emptyIcon: Icons.people_outline,
-              emptyMessage: 'No utility personnel accounts exist yet.',
+              emptyMessage: 'No utility personnel accounts exist yet. Add them on the Personnel page.',
               onRetry: () => ref.invalidate(personnelStreamProvider),
               data: (people) {
                 // A report picked: its trade only (Table 3.3), as on the
@@ -452,7 +452,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
               child: TextButton(
                 onPressed: () => context.go(RoutePaths.adminPersonnel),
                 child: Text(
-                  'View All Personnel',
+                  'View all personnel',
                   style: AppTextStyles.badgeText.copyWith(
                     color: AppColors.primary,
                   ),
@@ -616,7 +616,7 @@ class _PersonnelHeaderRow extends StatelessWidget {
           child: Text('Name', style: AppTextStyles.panelHeaderCell),
         ),
         Expanded(
-          child: Text('Current Tasks', style: AppTextStyles.panelHeaderCell),
+          child: Text('Current tasks', style: AppTextStyles.panelHeaderCell),
         ),
         Expanded(child: Text('Status', style: AppTextStyles.panelHeaderCell)),
         SizedBox(

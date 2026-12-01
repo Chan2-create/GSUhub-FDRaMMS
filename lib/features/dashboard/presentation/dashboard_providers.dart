@@ -6,6 +6,7 @@ import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/audit_action.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/enums/report_status.dart';
+import '../../../core/enums/work_order_status.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/category_donut.dart';
 import '../../audit/data/models/audit_log_entry.dart';
@@ -16,6 +17,7 @@ import '../../user_management/presentation/personnel_directory_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/widgets/personnel_assignment.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
+import 'dashboard_period.dart';
 
 /// Which reports the dashboard counts: one rule, read by every count on
 /// the page (2026-12-01).
@@ -43,6 +45,12 @@ abstract final class DashboardScope {
     ReportStatus.forReview,
     ReportStatus.completed,
     ReportStatus.closed,
+  ];
+
+  /// What waits for the administrator: the "Needs review" card.
+  static const List<ReportStatus> needsReview = [
+    ReportStatus.submitted,
+    ReportStatus.underReview,
   ];
 
   /// Whether [report] is in the dashboard's count.
@@ -78,31 +86,87 @@ enum ClosedOut {
 /// Every report, split by [DashboardScope]: the ones the dashboard counts,
 /// and how many left the count each way.
 class DashboardReports {
-  const DashboardReports({required this.counted, required this.closedOut});
+  const DashboardReports({
+    required this.counted,
+    required this.closedOut,
+    this.previousTotal,
+    this.previousNeedsReview,
+  });
 
-  factory DashboardReports.from(List<DamageReport> reports) {
+  /// [reports] split by [DashboardScope], those filed within [period]
+  /// (every report when it is null), with the period before it counted
+  /// for the trends (2026-12-01).
+  factory DashboardReports.from(
+    List<DamageReport> reports, {
+    DashboardPeriod? period,
+    DateTime? now,
+  }) {
+    final at = now ?? dashboardNow();
     final counted = <DamageReport>[];
     final closedOut = {for (final way in ClosedOut.values) way: 0};
+    var previousTotal = 0;
+    var previousNeedsReview = 0;
+    final previousEnd = period?.startOf(at);
     for (final report in reports) {
-      switch (DashboardScope.closedOutOf(report)) {
+      final way = DashboardScope.closedOutOf(report);
+      if (period != null && !period.includes(report.submittedAt, at)) {
+        if (way == null && period.includesPrevious(report.submittedAt, at)) {
+          previousTotal++;
+          if (_awaitingReviewAt(report, previousEnd!)) previousNeedsReview++;
+        }
+        continue;
+      }
+      switch (way) {
         case null:
           counted.add(report);
         case final way:
           closedOut[way] = closedOut[way]! + 1;
       }
     }
-    return DashboardReports(counted: counted, closedOut: closedOut);
+    return DashboardReports(
+      counted: counted,
+      closedOut: closedOut,
+      previousTotal: period == null ? null : previousTotal,
+      previousNeedsReview: period == null ? null : previousNeedsReview,
+    );
+  }
+
+  /// Whether [report] was still waiting for an administrator's review at
+  /// [moment]: Pending or Under Review then, as Analytics reads it.
+  static bool _awaitingReviewAt(DamageReport report, DateTime moment) {
+    final reviewed = report.reviewedAt;
+    return reviewed == null
+        ? DashboardScope.needsReview.contains(report.status)
+        : reviewed.isAfter(moment);
   }
 
   final List<DamageReport> counted;
   final Map<ClosedOut, int> closedOut;
+
+  /// Reports counted in the period before this one; null with no period.
+  final int? previousTotal;
+
+  /// Of those, how many still waited for review when that period ended.
+  final int? previousNeedsReview;
 }
 
-/// The one split every dashboard count reads.
+/// The one split every dashboard count reads: the reports filed in the
+/// dashboard's period ([dashboardPeriodProvider]).
 final dashboardReportsProvider = Provider<AsyncValue<Result<DashboardReports>>>(
-  (ref) => ref
-      .watch(reportsStreamProvider)
-      .whenData((result) => result.map(DashboardReports.from)),
+  (ref) {
+    final period = ref.watch(dashboardPeriodProvider);
+    return ref
+        .watch(reportsStreamProvider)
+        .whenData(
+          (result) => result.map(
+            (reports) => DashboardReports.from(
+              reports,
+              period: period,
+              now: dashboardNow(),
+            ),
+          ),
+        );
+  },
 );
 
 /// The Total card, the count for every status, and the closed-out counts.
@@ -111,6 +175,8 @@ class DashboardCounts {
     required this.byStatus,
     required this.scheduled,
     required this.closedOut,
+    this.previousTotal,
+    this.previousNeedsReview,
   });
 
   factory DashboardCounts.from(DashboardReports reports) {
@@ -124,8 +190,22 @@ class DashboardCounts {
       byStatus: byStatus,
       scheduled: scheduled,
       closedOut: reports.closedOut,
+      previousTotal: reports.previousTotal,
+      previousNeedsReview: reports.previousNeedsReview,
     );
   }
+
+  /// The Total in the period before this one, for its trend.
+  final int? previousTotal;
+
+  /// Needs review in the period before this one, for its trend.
+  final int? previousNeedsReview;
+
+  /// Pending and Under Review: what waits for the administrator.
+  int get needsReview => DashboardScope.needsReview.fold(
+    0,
+    (sum, status) => sum + byStatus[status]!,
+  );
 
   /// Every status in [DashboardScope.counted], zeros included.
   final Map<ReportStatus, int> byStatus;
@@ -146,19 +226,30 @@ final dashboardCountsProvider = Provider<AsyncValue<Result<DashboardCounts>>>(
       .whenData((result) => result.map(DashboardCounts.from)),
 );
 
-/// The five most recent reports, for the Recent Reports table. Archived
-/// ones are out of the console's lists (2026-11-08). A list, not a count:
-/// a report rejected this morning is still recent news.
-final recentReportsProvider = Provider<AsyncValue<Result<List<DamageReport>>>>(
-  (ref) => ref
+/// The five most recent reports filed in the dashboard's period, for the
+/// Recent Reports table. Archived ones are out of the console's lists
+/// (2026-11-08). A list, not a count: a report rejected this morning is
+/// still recent news.
+final recentReportsProvider = Provider<AsyncValue<Result<List<DamageReport>>>>((
+  ref,
+) {
+  final period = ref.watch(dashboardPeriodProvider);
+  return ref
       .watch(reportsStreamProvider)
       .whenData(
-        (result) => result.map(
-          (reports) =>
-              reports.where((report) => !report.isArchived).take(5).toList(),
-        ),
-      ),
-);
+        (result) => result.map((reports) {
+          final now = dashboardNow();
+          return reports
+              .where(
+                (report) =>
+                    !report.isArchived &&
+                    period.includes(report.submittedAt, now),
+              )
+              .take(5)
+              .toList();
+        }),
+      );
+});
 
 /// The counted reports per damage category; the shares are of the same
 /// total as the Total card.
@@ -282,12 +373,20 @@ final overdueWorkOrdersProvider = Provider<AsyncValue<Result<List<WorkOrder>>>>(
       ),
 );
 
-/// A utility person and the work orders they hold now.
+/// A utility person, the work orders they hold now, and how many they
+/// finished in the dashboard's period.
 class StaffLoad {
-  const StaffLoad({required this.person, required this.held});
+  const StaffLoad({
+    required this.person,
+    required this.held,
+    this.completedInPeriod = 0,
+  });
 
   final AppUser person;
   final List<WorkOrder> held;
+
+  /// Signed off within the dashboard's period (2026-12-01).
+  final int completedInPeriod;
 
   AssignmentAvailability get availability =>
       AssignmentAvailability.of(person, held: held.length);
@@ -313,13 +412,33 @@ final staffWorkloadProvider = Provider<AsyncValue<Result<List<StaffLoad>>>>((
     default:
   }
   final held = ref.watch(personnelWorkloadProvider);
+  final period = ref.watch(dashboardPeriodProvider);
+  final now = dashboardNow();
+  final completed = <String, int>{};
+  for (final workOrder
+      in workOrders.value?.fold((list) => list, (_) => const <WorkOrder>[]) ??
+          const <WorkOrder>[]) {
+    final at = workOrder.completedAt;
+    if (workOrder.status != WorkOrderStatus.completed ||
+        at == null ||
+        !period.includes(at, now)) {
+      continue;
+    }
+    for (final id in workOrder.assignedPersonnelIds) {
+      completed[id] = (completed[id] ?? 0) + 1;
+    }
+  }
   return ref
       .watch(activeStaffProvider)
       .whenData(
         (result) => result.map((people) {
           final loads = [
             for (final person in people)
-              StaffLoad(person: person, held: held[person.id] ?? const []),
+              StaffLoad(
+                person: person,
+                held: held[person.id] ?? const [],
+                completedInPeriod: completed[person.id] ?? 0,
+              ),
           ];
           int rank(StaffLoad load) => switch (load.availability) {
             AssignmentAvailability.available => 0,

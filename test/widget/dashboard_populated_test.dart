@@ -165,8 +165,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpDashboard(tester, width: 1440, extra: closedOut);
 
-    final total = tester.widget<StatCard>(find.byType(StatCard));
-    expect(total.label, 'Total Reports');
+    final total = tester.widgetList<StatCard>(find.byType(StatCard)).first;
+    expect(total.label, 'Total reports');
     expect(total.value, 4);
 
     // Pending, Under Review, Approved, Assigned, In Progress, For Review,
@@ -175,10 +175,22 @@ void main() {
       find.text('0 + 1 + 0 + 1 + 1 + 0 + 1 + 0 = 4 reports'),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('Under review: 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Assigned: 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('For review: 0'), findsOneWidget);
-    expect(find.bySemanticsLabel('Closed: 0'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Under review: 1. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Assigned: 1. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('For review: 0. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Closed: 0. Opens these reports.'),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 
@@ -196,7 +208,7 @@ void main() {
     }
     expect(find.textContaining('left out of the total'), findsOneWidget);
     // Three more Plumbing reports, none counted: still a quarter each.
-    expect(find.text('Plumbing (25%)'), findsOneWidget);
+    expect(find.text('Plumbing — 1 (25%)'), findsOneWidget);
     expect(find.text('The 4 reports in the total.'), findsOneWidget);
   });
 
@@ -255,10 +267,10 @@ void main() {
     // This asserts the label *text*, not that it fits: `TextOverflow
     // .ellipsis` clips at paint time and leaves the widget's data intact,
     // so a visually truncated "Air Conditioni..." still matches here.
-    expect(find.text('Air Conditioning (25%)'), findsOneWidget);
-    expect(find.text('Plumbing (25%)'), findsOneWidget);
-    expect(find.text('Electrical (25%)'), findsOneWidget);
-    expect(find.text('Structural (25%)'), findsOneWidget);
+    expect(find.text('Air Conditioning — 1 (25%)'), findsOneWidget);
+    expect(find.text('Plumbing — 1 (25%)'), findsOneWidget);
+    expect(find.text('Electrical — 1 (25%)'), findsOneWidget);
+    expect(find.text('Structural — 1 (25%)'), findsOneWidget);
   });
 
   group('under Recent Reports', () {
@@ -273,7 +285,7 @@ void main() {
         ],
       );
 
-      expect(find.text('Overdue Reports'), findsOneWidget);
+      expect(find.text('Overdue reports'), findsOneWidget);
       expect(find.text('5 days late'), findsOneWidget);
       expect(find.text('2 days late'), findsOneWidget);
       // Four listed, the fifth counted.
@@ -293,11 +305,14 @@ void main() {
         ],
       );
 
-      expect(find.text('Utility Personnel Workload'), findsOneWidget);
+      expect(find.text('Utility personnel workload'), findsOneWidget);
       final free = tester.getTopLeft(find.text('Carl Free')).dy;
       final busy = tester.getTopLeft(find.text('Ana Busy')).dy;
       expect(free, lessThan(busy));
-      expect(find.text('No overdue reports.'), findsOneWidget);
+      expect(
+        find.text('No overdue reports. Every open job is on schedule.'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -305,7 +320,7 @@ void main() {
     await pumpDashboard(tester, width: 900, extra: closedOut);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(StatCard), findsOneWidget);
+    expect(find.byType(StatCard), findsNWidgets(3));
   });
 
   // "Reports by Priority" (§35): the same reports as the total since
@@ -317,7 +332,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpDashboard(tester, width: 1440, extra: closedOut);
 
-      expect(find.text('Reports by Priority'), findsOneWidget);
+      expect(find.text('Reports by priority'), findsOneWidget);
       expect(find.text('Monthly Report Volume by Building'), findsNothing);
       // rep-0002 is High, confirmed; rep-0001 and rep-0003 are Medium by
       // the requestor's choice; rep-0004 is Medium too, and completed.
@@ -349,7 +364,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Reports by Priority'), findsOneWidget);
+      expect(find.text('Reports by priority'), findsOneWidget);
     });
   });
 }

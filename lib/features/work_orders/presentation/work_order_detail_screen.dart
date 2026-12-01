@@ -13,6 +13,8 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -77,11 +79,10 @@ class _Detail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextButton.icon(
-          onPressed: () => context.go(RoutePaths.adminWorkOrders),
-          icon: const Icon(Icons.arrow_back, size: 18),
-          label: const Text('Work order management'),
-        ),
+        Breadcrumbs([
+          const Crumb('Work Order Management', RoutePaths.adminWorkOrders),
+          Crumb(DisplayId.workOrder(workOrder.id)),
+        ]),
         const SizedBox(height: 8),
         Text(
           DisplayId.workOrder(workOrder.id),
@@ -854,9 +855,12 @@ class _TaskRow extends ConsumerWidget {
           TaskStatus.inProgress => Icons.timelapse_rounded,
           TaskStatus.completed => Icons.check_circle_rounded,
         },
-        color: task.status == TaskStatus.completed
-            ? AppColors.progressCompleted
-            : AppColors.accentGold,
+        // The status colours, not gold (2026-12-01).
+        color: switch (task.status) {
+          TaskStatus.completed => AppColors.statusCompletedInk,
+          TaskStatus.inProgress => AppColors.statusWorkingInk,
+          TaskStatus.pending => AppColors.textMuted,
+        },
       ),
       title: Text(
         task.title,
@@ -1184,29 +1188,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             runSpacing: 8,
             children: [
               for (final url in report.photoUrls)
-                InkWell(
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => Dialog(
-                      child: InteractiveViewer(child: Image.network(url)),
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.network(
-                      url,
-                      width: 120,
-                      height: 90,
-                      fit: BoxFit.cover,
-                      semanticLabel: 'Photo of the finished work',
-                      errorBuilder: (context, error, stackTrace) =>
-                          const SizedBox(
-                            width: 120,
-                            height: 90,
-                            child: Icon(Icons.broken_image_outlined),
-                          ),
-                    ),
-                  ),
+                PhotoThumbnail(
+                  url: url,
+                  width: 120,
+                  height: 90,
+                  semanticLabel: 'Photo of the finished work',
                 ),
             ],
           ),

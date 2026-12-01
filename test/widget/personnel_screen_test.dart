@@ -115,7 +115,7 @@ void main() {
 
       final buttons = tester
           .widgetList<FilledButton>(
-            find.widgetWithText(FilledButton, 'Assign Task'),
+            find.widgetWithText(FilledButton, 'Assign task'),
           )
           .toList();
       expect(buttons, hasLength(3));
@@ -137,7 +137,7 @@ void main() {
     testWidgets('availability narrows to one status and back', (tester) async {
       await pump(tester);
 
-      await tester.tap(find.text('All Statuses'));
+      await tester.tap(find.text('All statuses'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Busy').last);
       await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
       // The "all" option clears the filter again.
       await tester.tap(find.text('Busy').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('All Statuses').last);
+      await tester.tap(find.text('All statuses').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Juan Luna'), findsOneWidget);
@@ -157,7 +157,7 @@ void main() {
 
   group('adding personnel', () {
     Future<void> fillForm(WidgetTester tester) async {
-      await tester.tap(find.text('Add Personnel'));
+      await tester.tap(find.text('Add personnel'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Full name'),
@@ -219,7 +219,7 @@ void main() {
     testWidgets('requires a trade before creating', (tester) async {
       final users = await pump(tester);
 
-      await tester.tap(find.text('Add Personnel'));
+      await tester.tap(find.text('Add personnel'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Full name'),

@@ -11,6 +11,7 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_providers.dart';
 import '../../features/notifications/presentation/nav_badges.dart';
 import '../page_refresh.dart';
+import 'sidebar_collapse.dart';
 import 'widgets/admin_nav_items.dart';
 import 'widgets/admin_sidebar.dart';
 import 'widgets/admin_top_bar.dart';
@@ -49,11 +50,18 @@ class AdminShell extends ConsumerWidget {
     // small laptop; a drawer behind the top bar's menu button on a phone.
     final width = Breakpoints.widthOf(context);
     final drawer = width < Breakpoints.compact;
-    final rail = !drawer && width < Breakpoints.expanded;
+    // Where the full sidebar fits, the administrator may fold it to its
+    // icons (2026-12-01), remembered per browser.
+    final roomy = width >= Breakpoints.expanded;
+    final collapsed = ref.watch(sidebarCollapsedProvider);
+    final rail = !drawer && (!roomy || collapsed);
     AdminSidebar sidebar({bool rail = false}) => AdminSidebar(
       currentLocation: location,
       user: user,
       rail: rail,
+      onToggleCollapsed: roomy && !drawer
+          ? ref.read(sidebarCollapsedProvider.notifier).toggle
+          : null,
       // Each item's unread notices, as a number; opening it reads them
       // (2026-11-26).
       badges: badgeCountsOf(unreadNoticesOf(ref), adminSectionOf),
@@ -148,7 +156,7 @@ class AdminShell extends ConsumerWidget {
     }
     // Reached from the account menu and the header's bell, not the
     // sidebar.
-    if (location.startsWith(RoutePaths.adminProfile)) return 'My Profile';
+    if (location.startsWith(RoutePaths.adminProfile)) return 'My profile';
     if (location.startsWith(RoutePaths.adminNotifications)) {
       return 'Notifications';
     }

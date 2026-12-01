@@ -1,6 +1,7 @@
 import '../../../../core/enums/audit_action.dart';
 import '../../../../core/utils/result.dart';
 import '../models/audit_log_entry.dart';
+import '../models/audit_page.dart';
 
 /// Abstract contract for the append-only `audit_logs` collection
 /// (manuscript §3.4, Auditability).
@@ -36,4 +37,8 @@ abstract interface class AuditLogRepository {
     DateTime? to,
     int limit = 100,
   });
+
+  /// One page of the trail for the Audit Log, newest first, with how many
+  /// entries match, read again as entries are added (2026-12-01).
+  Stream<Result<AuditPage>> watchPage(AuditPageQuery query);
 }

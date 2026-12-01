@@ -51,7 +51,13 @@ final class ValidationFailure extends Failure {
 }
 
 final class UnknownFailure extends Failure {
-  const UnknownFailure(super.message);
+  const UnknownFailure([super.message = defaultMessage]);
+
+  /// What is shown for an error nobody anticipated (2026-12-01): what to
+  /// do next, not the raw exception, which goes to the debug log instead.
+  static const String defaultMessage =
+      'Something went wrong. Try again in a moment. If it keeps happening, '
+      'sign out and sign in again.';
 }
 
 /// The sign-in ended, and the database said so (PT401): idle for longer

@@ -159,6 +159,12 @@ class ScriptedAuthService implements AuthService {
   Future<Result<void>> sendPasswordResetEmail({required String email}) async =>
       const Result.success(null);
 
+  @override
+  Future<Result<void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => const Result.success(null);
+
   Future<void> dispose() => _changes.close();
 }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:firebase_core/firebase_core.dart';
 
@@ -27,7 +28,9 @@ abstract final class FirebaseErrorMapper {
     if (error is FirebaseException) {
       return _fromFirebaseException(error);
     }
-    return UnknownFailure('Something went wrong. ($error)');
+    // The detail is for whoever is debugging, not the screen (2026-12-01).
+    developer.log('Unmapped error: $error', name: 'gsuhub.errors');
+    return const UnknownFailure();
   }
 
   /// Whether a failed operation is worth retrying.

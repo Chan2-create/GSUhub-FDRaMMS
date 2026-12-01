@@ -5,6 +5,7 @@ import '../../../../core/utils/result.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
+import '../models/stuck_report_limits.dart';
 import 'config_repository.dart';
 
 /// Supabase-backed [ConfigRepository] for the three settings documents
@@ -24,6 +25,7 @@ class ConfigRepositoryImpl extends SupabaseRepository
   static const String classificationRulesId = 'classification_rules';
   static const String prioritizationId = 'prioritization';
   static const String duplicateDetectionId = 'duplicate_detection';
+  static const String stuckReportsId = 'stuck_reports';
 
   @override
   Future<Result<ClassificationRulesConfig>> getClassificationRules() =>
@@ -62,6 +64,14 @@ class ConfigRepositoryImpl extends SupabaseRepository
   Future<Result<void>> updateDuplicateDetection(
     DuplicateDetectionConfig config,
   ) => _save(duplicateDetectionId, config.toFields());
+
+  @override
+  Stream<Result<StuckReportLimits>> watchStuckReportLimits() =>
+      _watch(stuckReportsId, StuckReportLimits.fromRecord);
+
+  @override
+  Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits) =>
+      _save(stuckReportsId, limits.toFields());
 
   Future<Result<T>> _get<T>(String id, T Function(DataRecord) convert) =>
       guard.call(() async {

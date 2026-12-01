@@ -14,20 +14,27 @@ import '../analytics_summary.dart';
 /// strength and earlier months lighter, echoing how the design's labels
 /// already set the current month apart.
 class MonthlyVolumeChart extends StatelessWidget {
-  const MonthlyVolumeChart({required this.months, super.key});
+  const MonthlyVolumeChart({
+    required this.months,
+    super.key,
+    this.weekly = false,
+  });
 
   final List<MonthlyValue<int>> months;
+
+  /// The bars are weeks, each named by its Monday (2026-12-01).
+  final bool weekly;
 
   static const double _plotHeight = 146;
 
   @override
   Widget build(BuildContext context) {
     final peak = months.fold<int>(0, (max, m) => m.value > max ? m.value : max);
-    final label = DateFormat('MMM');
+    final label = DateFormat(weekly ? 'MMM d' : 'MMM');
 
     return Semantics(
       label:
-          'Reports per month: '
+          'Reports per ${weekly ? 'week' : 'month'}: '
           '${months.map((m) => '${label.format(m.month)} ${m.value}').join(', ')}',
       child: SizedBox(
         height: 192,
@@ -90,9 +97,15 @@ class _Bar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          label,
-          style: AppTextStyles.chartAxisLabel.copyWith(color: emphasis),
+        // One line, smaller if it must be: a week's "NOV 24" is wider
+        // than a month's "NOV" (2026-12-01).
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: AppTextStyles.chartAxisLabel.copyWith(color: emphasis),
+          ),
         ),
       ],
     );

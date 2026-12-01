@@ -106,7 +106,7 @@ void main() {
     expect(find.text('Juan Luna'), findsNothing);
     // One filter drawn twice: the select now names the same role.
     expect(find.text('Faculty'), findsWidgets);
-    expect(find.text('All Roles'), findsNothing);
+    expect(find.text('All roles'), findsNothing);
   });
 
   testWidgets('search matches a name or an email', (tester) async {

@@ -5,6 +5,7 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/classification/data/models/classification_rules_config.dart';
 import 'package:gsuhub/features/classification/data/models/duplicate_detection_config.dart';
 import 'package:gsuhub/features/classification/data/models/prioritization_config.dart';
+import 'package:gsuhub/features/classification/data/models/stuck_report_limits.dart';
 import 'package:gsuhub/features/classification/data/repositories/config_repository.dart';
 
 /// The three `config/*` documents, held in memory (Objectives 4.A–4.C).
@@ -74,6 +75,22 @@ class FakeConfigRepository implements ConfigRepository {
   /// (Objective 7.A).
   final savedPrioritizations = <PrioritizationConfig>[];
   final savedDuplicateSettings = <DuplicateDetectionConfig>[];
+
+  /// The stuck-report limits (2026-12-01), and every set saved.
+  StuckReportLimits stuckLimits = StuckReportLimits.defaults;
+  final savedStuckLimits = <StuckReportLimits>[];
+
+  @override
+  Stream<Result<StuckReportLimits>> watchStuckReportLimits() =>
+      Stream.value(Result.success(stuckLimits));
+
+  @override
+  Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits) async {
+    if (saveFailure case final failure?) return Result.failure(failure);
+    savedStuckLimits.add(limits);
+    stuckLimits = limits;
+    return const Result.success(null);
+  }
 
   final _keywordChanges =
       StreamController<Result<ClassificationRulesConfig>>.broadcast();

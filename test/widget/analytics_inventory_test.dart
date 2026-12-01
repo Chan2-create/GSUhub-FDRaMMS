@@ -41,7 +41,7 @@ void main() {
       size: const Size(1440, 2400),
     );
 
-    expect(find.text('Most Used Materials'), findsOneWidget);
+    expect(find.text('Most used materials'), findsOneWidget);
     final tape = tester.getTopLeft(find.text('INSULATION TAPE'));
     final bulbs = tester.getTopLeft(find.text('LED BULBS'));
     // The tape went on two jobs, the bulbs on one.
