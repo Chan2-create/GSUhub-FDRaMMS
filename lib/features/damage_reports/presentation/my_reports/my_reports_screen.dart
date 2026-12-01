@@ -183,12 +183,12 @@ class _Filters extends StatelessWidget {
           const SizedBox(width: 8),
           _FilterChip(
             label: progress.label,
-            color: switch (progress) {
-              ReportProgress.pending => AppColors.progressPending,
-              ReportProgress.inProgress => AppColors.progressInProgress,
-              ReportProgress.completed ||
-              ReportProgress.closedOut => AppColors.progressCompleted,
-            },
+            // The stage's colour on every chip and pill (2026-12-01).
+            color: StatusLook.ofProgress(
+              progress == ReportProgress.closedOut
+                  ? ReportProgress.completed
+                  : progress,
+            ).ink,
             selected: selected == progress,
             onTap: () => onSelected(progress),
           ),

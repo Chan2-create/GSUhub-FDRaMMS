@@ -166,22 +166,17 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = status.progress;
     final label = StatusChip.requestorLabelOf(status, rescheduled: rescheduled);
-    final icon = switch (progress) {
-      _ when rescheduled && status == ReportStatus.approved =>
-        Icons.event_repeat_outlined,
-      ReportProgress.pending ||
-      ReportProgress.inProgress => Icons.pending_actions,
-      ReportProgress.completed => Icons.task_alt,
-      ReportProgress.closedOut => Icons.do_not_disturb_on_outlined,
-    };
+    // The colour and icon of the word, as on its chip (2026-12-01); white
+    // on the ink, which every status keeps at 4.5:1 or more.
+    final look = StatusLook.ofRequestor(status, rescheduled: rescheduled);
+    final icon = look.icon;
 
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: look.ink,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(

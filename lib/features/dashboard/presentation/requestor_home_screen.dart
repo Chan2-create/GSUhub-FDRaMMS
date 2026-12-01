@@ -195,7 +195,10 @@ class _RecentReportRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = shownCategoryOf(report);
-    final accent = StatusChip.requestorColorOf(report.status);
+    final accent = StatusChip.requestorColorOf(
+      report.status,
+      rescheduled: report.isRescheduled,
+    );
 
     return Material(
       color: Colors.white,

@@ -5,8 +5,125 @@ import '../constants/app_text_styles.dart';
 import '../enums/report_status.dart';
 import '../enums/work_order_status.dart';
 
-/// Coloured status pill used in the Recent Reports table and, later, the
-/// damage-report and work-order screens.
+/// How a status looks: a pale [fill], a dark [ink] for its words and
+/// icon, and an [icon] of its own, so a status is never told by colour
+/// alone (2026-12-01).
+///
+/// The one map from status to colour. Every place a status shows reads
+/// it: the console's chips, the faculty app's chips and status pill, the
+/// utility app's work-order status, the dashboard's breakdown. The same
+/// word is the same colour everywhere: the faculty app's "In Progress"
+/// is IN PROGRESS's amber, a work order's "Pending" is PENDING's slate.
+@immutable
+class StatusLook {
+  const StatusLook({required this.fill, required this.ink, required this.icon});
+
+  final Color fill;
+  final Color ink;
+  final IconData icon;
+
+  /// A damage report's lifecycle status: each its own colour.
+  static StatusLook of(ReportStatus status) => switch (status) {
+    ReportStatus.submitted => const StatusLook(
+      fill: AppColors.statusSubmittedFill,
+      ink: AppColors.statusSubmittedInk,
+      icon: Icons.schedule_rounded,
+    ),
+    ReportStatus.underReview => const StatusLook(
+      fill: AppColors.statusUnderReviewFill,
+      ink: AppColors.statusUnderReviewInk,
+      icon: Icons.rate_review_outlined,
+    ),
+    ReportStatus.approved => const StatusLook(
+      fill: AppColors.statusApprovedFill,
+      ink: AppColors.statusApprovedInk,
+      icon: Icons.thumb_up_alt_outlined,
+    ),
+    ReportStatus.assigned => const StatusLook(
+      fill: AppColors.statusAssignedFill,
+      ink: AppColors.statusAssignedInk,
+      icon: Icons.assignment_ind_outlined,
+    ),
+    ReportStatus.inProgress => const StatusLook(
+      fill: AppColors.statusWorkingFill,
+      ink: AppColors.statusWorkingInk,
+      icon: Icons.construction_rounded,
+    ),
+    ReportStatus.forReview => const StatusLook(
+      fill: AppColors.statusForReviewFill,
+      ink: AppColors.statusForReviewInk,
+      icon: Icons.fact_check_outlined,
+    ),
+    ReportStatus.completed => const StatusLook(
+      fill: AppColors.statusCompletedFill,
+      ink: AppColors.statusCompletedInk,
+      icon: Icons.check_circle_outline_rounded,
+    ),
+    ReportStatus.closed => const StatusLook(
+      fill: AppColors.statusClosedFill,
+      ink: AppColors.statusClosedInk,
+      icon: Icons.task_alt_rounded,
+    ),
+    ReportStatus.rejected => const StatusLook(
+      fill: AppColors.statusRejectedFill,
+      ink: AppColors.statusRejectedInk,
+      icon: Icons.block_rounded,
+    ),
+    ReportStatus.merged => const StatusLook(
+      fill: AppColors.statusEndedFill,
+      ink: AppColors.statusEndedInk,
+      icon: Icons.call_merge_rounded,
+    ),
+    ReportStatus.archived => const StatusLook(
+      fill: AppColors.statusEndedFill,
+      ink: AppColors.statusEndedInk,
+      icon: Icons.archive_outlined,
+    ),
+  };
+
+  /// A work order's status, in the colour of the report status of the
+  /// same name; "Pending" is a work order nobody has started.
+  static StatusLook ofWorkOrder(WorkOrderStatus status) => switch (status) {
+    WorkOrderStatus.pending => of(ReportStatus.submitted),
+    WorkOrderStatus.inProgress => of(ReportStatus.inProgress),
+    WorkOrderStatus.forReview => of(ReportStatus.forReview),
+    WorkOrderStatus.completed => of(ReportStatus.completed),
+  };
+
+  /// What the faculty and staff app shows for [status]
+  /// ([StatusChip.requestorLabelOf]), in the colour of that word:
+  /// Scheduled in APPROVED's teal with a calendar, its "In Progress" in
+  /// IN PROGRESS's amber, its "Completed" in COMPLETED's green.
+  static StatusLook ofRequestor(
+    ReportStatus status, {
+    bool rescheduled = false,
+  }) {
+    if (rescheduled && status == ReportStatus.approved) {
+      return const StatusLook(
+        fill: AppColors.statusApprovedFill,
+        ink: AppColors.statusApprovedInk,
+        icon: Icons.event_outlined,
+      );
+    }
+    return switch (status.progress) {
+      ReportProgress.pending => of(status),
+      ReportProgress.inProgress => of(ReportStatus.inProgress),
+      ReportProgress.completed => of(ReportStatus.completed),
+      ReportProgress.closedOut => of(status),
+    };
+  }
+
+  /// The faculty app's filter for a [progress] stage.
+  static StatusLook ofProgress(ReportProgress progress) => switch (progress) {
+    ReportProgress.pending => of(ReportStatus.submitted),
+    ReportProgress.inProgress => of(ReportStatus.inProgress),
+    ReportProgress.completed => of(ReportStatus.completed),
+    ReportProgress.closedOut => of(ReportStatus.rejected),
+  };
+}
+
+/// Coloured status pill: the console's tables, the report and work-order
+/// pages, and the faculty app's lists. Its icon says the status too.
 ///
 /// Takes a typed enum rather than a string: the Shared Backend Contract
 /// (1.A, rule 4) requires status to travel as `ReportStatus`, and a widget
@@ -14,28 +131,22 @@ import '../enums/work_order_status.dart';
 class StatusChip extends StatelessWidget {
   const StatusChip._({
     required this.label,
-    required this.background,
-    required this.foreground,
+    required this.look,
     this.style = AppTextStyles.statusChip,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     this.radius = 2,
+    this.iconSize = 12,
   });
 
   /// Chip for a damage report's lifecycle status.
-  factory StatusChip.report(ReportStatus status) {
-    final (background, foreground) = _reportPalette(status);
-    return StatusChip._(
-      label: status.label,
-      background: background,
-      foreground: foreground,
-    );
-  }
+  factory StatusChip.report(ReportStatus status) =>
+      StatusChip._(label: status.label, look: StatusLook.of(status));
 
-  /// Chip for a report in the faculty and staff app (Objective 3.A): its
-  /// [ReportProgress] stage, white on the home screen's colours (Figma
-  /// `170:2050`). [large] is My Reports' size (`169:1251`); the default is
-  /// the home screen's. [rescheduled] for an approved report moved to a
-  /// later date ([DamageReport.isRescheduled]).
+  /// Chip for a report in the faculty and staff app (Objective 3.A): what
+  /// it calls the status ([requestorLabelOf]), in that word's colour.
+  /// [large] is My Reports' size (`169:1251`); the default is the home
+  /// screen's. [rescheduled] for an approved report moved to a later date
+  /// ([DamageReport.isRescheduled]).
   factory StatusChip.requestor(
     ReportStatus status, {
     bool large = false,
@@ -43,8 +154,7 @@ class StatusChip extends StatelessWidget {
   }) {
     return StatusChip._(
       label: requestorLabelOf(status, rescheduled: rescheduled),
-      background: requestorColorOf(status),
-      foreground: Colors.white,
+      look: StatusLook.ofRequestor(status, rescheduled: rescheduled),
       style: large
           ? AppTextStyles.requestorChipLarge
           : AppTextStyles.requestorChip,
@@ -52,48 +162,27 @@ class StatusChip extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
           : const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       radius: large ? 16 : 11,
+      iconSize: large ? 14 : 12,
     );
   }
 
-  /// Chip for a work order's Kanban status.
-  factory StatusChip.workOrder(WorkOrderStatus status) {
-    final (background, foreground) = switch (status) {
-      WorkOrderStatus.pending => (
-        AppColors.statusPendingBackground,
-        AppColors.statusPendingForeground,
-      ),
-      WorkOrderStatus.inProgress || WorkOrderStatus.forReview => (
-        AppColors.statusInProgressBackground,
-        AppColors.statusInProgressForeground,
-      ),
-      WorkOrderStatus.completed => (
-        AppColors.statusResolvedBackground,
-        AppColors.statusResolvedForeground,
-      ),
-    };
-    return StatusChip._(
-      label: status.label,
-      background: background,
-      foreground: foreground,
-    );
-  }
+  /// Chip for a work order's status.
+  factory StatusChip.workOrder(WorkOrderStatus status) =>
+      StatusChip._(label: status.label, look: StatusLook.ofWorkOrder(status));
 
   final String label;
-  final Color background;
-  final Color foreground;
+  final StatusLook look;
   final TextStyle style;
   final EdgeInsets padding;
   final double radius;
+  final double iconSize;
 
-  /// The faculty and staff app's colour for [status]'s stage — its chip,
-  /// and the rule beside a report on the home screen.
-  static Color requestorColorOf(ReportStatus status) =>
-      switch (status.progress) {
-        ReportProgress.pending => AppColors.progressPending,
-        ReportProgress.inProgress => AppColors.progressInProgress,
-        ReportProgress.completed => AppColors.progressCompleted,
-        ReportProgress.closedOut => AppColors.statusNeutralForeground,
-      };
+  /// The faculty and staff app's colour for [status] — the rule beside a
+  /// report on the home screen. The ink of the word its chip shows.
+  static Color requestorColorOf(
+    ReportStatus status, {
+    bool rescheduled = false,
+  }) => StatusLook.ofRequestor(status, rescheduled: rescheduled).ink;
 
   static String _sentenceCase(String text) =>
       text[0] + text.substring(1).toLowerCase();
@@ -115,45 +204,32 @@ class StatusChip extends StatelessWidget {
         : progress.label;
   }
 
-  /// The design shows only three chip treatments (red / blue / green), but
-  /// `ReportStatus` has eleven values. They collapse by meaning: anything
-  /// awaiting an administrator is "pending" red, anything actively moving
-  /// is blue, anything finished is green, and the terminal
-  /// merged/rejected/archived states are neutral grey — they are outcomes,
-  /// not work.
-  static (Color, Color) _reportPalette(ReportStatus status) =>
-      status == ReportStatus.underReview
-      // Under review, in its own amber: in PENDING's red it read as not
-      // yet started (2026-11-26).
-      ? (AppColors.statusReviewBackground, AppColors.statusReviewForeground)
-      : switch (status.progress) {
-          ReportProgress.pending => (
-            AppColors.statusPendingBackground,
-            AppColors.statusPendingForeground,
-          ),
-          ReportProgress.inProgress => (
-            AppColors.statusInProgressBackground,
-            AppColors.statusInProgressForeground,
-          ),
-          ReportProgress.completed => (
-            AppColors.statusResolvedBackground,
-            AppColors.statusResolvedForeground,
-          ),
-          ReportProgress.closedOut => (
-            AppColors.statusNeutralBackground,
-            AppColors.statusNeutralForeground,
-          ),
-        };
-
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: background,
+      color: look.fill,
       borderRadius: BorderRadius.circular(radius),
     ),
     child: Padding(
       padding: padding,
-      child: Text(label, style: style.copyWith(color: foreground)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The words already name the status; the icon is decoration
+          // for screen readers.
+          ExcludeSemantics(
+            child: Icon(look.icon, size: iconSize, color: look.ink),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              style: style.copyWith(color: look.ink),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
