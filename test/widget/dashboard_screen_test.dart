@@ -48,7 +48,10 @@ void main() {
       );
       expect(find.text('No reports to categorize yet.'), findsOneWidget);
       expect(find.text('No recorded activity yet.'), findsOneWidget);
-      expect(find.text('No report is open right now.'), findsOneWidget);
+      expect(find.text('No report to count yet.'), findsOneWidget);
+      // The cards under Recent Reports (2026-12-01).
+      expect(find.text('No overdue reports.'), findsOneWidget);
+      expect(find.text('No active utility personnel.'), findsOneWidget);
     });
 
     testWidgets('stat cards read zero, not a dash', (tester) async {
@@ -56,8 +59,9 @@ void main() {
 
       // Zero reports is a fact about the database. A dash would say "we
       // could not read this", which is a different claim.
+      // One Total card since 2026-12-01; the statuses are tiles below it.
       final cards = tester.widgetList<StatCard>(find.byType(StatCard));
-      expect(cards, hasLength(4));
+      expect(cards, hasLength(1));
       for (final card in cards) {
         expect(card.value, 0, reason: '${card.label} did not read zero');
         expect(card.hasError, isFalse);

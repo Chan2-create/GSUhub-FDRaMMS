@@ -158,6 +158,20 @@ class WorkOrder {
     return moment.toLocal().isAfter(endOfTargetDay);
   }
 
+  /// Whole days between the target day and [moment]'s day: 1 the day after
+  /// it was due. Zero when there is no target date or it is not yet past.
+  int daysOverdueAt(DateTime moment) {
+    final target = scheduledFor?.toLocal();
+    if (target == null) return 0;
+    final now = moment.toLocal();
+    final days = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(target.year, target.month, target.day)).inDays;
+    return days < 0 ? 0 : days;
+  }
+
   Map<String, dynamic> toFields() => {
     'reportIds': reportIds,
     'title': title,

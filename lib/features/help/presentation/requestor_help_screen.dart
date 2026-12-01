@@ -86,54 +86,54 @@ class RequestorHelpScreen extends StatelessWidget {
               children: [
                 _Status(
                   name: 'Pending',
-                  color: AppColors.progressPending,
+                  color: AppColors.statusSubmittedInk,
                   meaning:
                       'GSU has received your report and has not opened it '
                       'yet.',
                 ),
                 _Status(
                   name: 'Under Review',
-                  color: AppColors.statusReviewForeground,
+                  color: AppColors.statusUnderReviewInk,
                   meaning:
                       'GSU is checking it: confirming the damage type and '
                       'how urgent it is.',
                 ),
                 _Status(
                   name: 'Approved',
-                  color: AppColors.progressInProgress,
+                  color: AppColors.statusApprovedInk,
                   meaning:
                       'GSU has accepted it, and the repair is being '
                       'planned.',
                 ),
                 _Status(
                   name: 'Scheduled',
-                  color: AppColors.progressInProgress,
+                  color: AppColors.statusApprovedInk,
                   meaning:
                       'GSU has set a date for the work. The report shows the '
                       'date and why.',
                 ),
                 _Status(
                   name: 'Assigned',
-                  color: AppColors.progressInProgress,
+                  color: AppColors.statusAssignedInk,
                   meaning: 'Maintenance staff have been given the job.',
                 ),
                 _Status(
                   name: 'In Progress',
-                  color: AppColors.progressInProgress,
+                  color: AppColors.statusWorkingInk,
                   meaning:
                       'The staff are working on it. When they finish, GSU '
                       'checks the work.',
                 ),
                 _Status(
                   name: 'Completed',
-                  color: AppColors.progressCompleted,
+                  color: AppColors.statusCompletedInk,
                   meaning:
                       'The repair is done and checked. You can rate the '
                       'service on the report.',
                 ),
                 _Status(
                   name: 'Rejected',
-                  color: AppColors.statusNeutralForeground,
+                  color: AppColors.statusRejectedInk,
                   meaning:
                       'GSU did not accept the report, for example because '
                       'it was already reported. The report shows the '

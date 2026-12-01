@@ -14,6 +14,7 @@ import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/status_chip.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../../accomplishment/data/models/accomplishment_report.dart';
 import '../../../accomplishment/data/models/material_usage.dart';
@@ -156,24 +157,10 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
   Widget build(BuildContext context) {
     final workOrder = widget.workOrder;
     final when = DateFormat('MMM d, h:mm a');
-    final (icon, color) = switch (workOrder.status) {
-      WorkOrderStatus.pending => (
-        Icons.schedule_rounded,
-        AppColors.personnelWorkOrderCard,
-      ),
-      WorkOrderStatus.inProgress => (
-        Icons.timelapse_rounded,
-        AppColors.personnelStatusPill,
-      ),
-      WorkOrderStatus.forReview => (
-        Icons.hourglass_top_rounded,
-        AppColors.progressInProgress,
-      ),
-      WorkOrderStatus.completed => (
-        Icons.check_circle_rounded,
-        AppColors.progressCompleted,
-      ),
-    };
+    // The status's own colour and icon, as on its chip in the console
+    // (2026-12-01); white on the ink.
+    final look = StatusLook.ofWorkOrder(workOrder.status);
+    final (icon, color) = (look.icon, look.ink);
     final detail = switch (workOrder.status) {
       WorkOrderStatus.pending =>
         'Assigned ${when.format(workOrder.createdAt.toLocal())}'

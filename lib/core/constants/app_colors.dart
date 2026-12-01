@@ -97,6 +97,55 @@ abstract final class AppColors {
   static const Color statusNeutralBackground = Color(0xFFF1F5F9);
   static const Color statusNeutralForeground = Color(0xFF475569);
 
+  // --- one colour per report status (2026-12-01) ---
+  // Read through `StatusLook` in core/widgets/status_chip.dart: the
+  // console's chips, the faculty app's chips and pills, the utility app's
+  // work-order status, the dashboard's breakdown. Each chip carries an
+  // icon as well, so no status rests on colour alone. Ink on its fill,
+  // and white on the ink, are both at least 4.5:1 (WCAG AA); checked in
+  // test/unit/core/status_look_test.dart.
+
+  /// PENDING (submitted): slate.
+  static const Color statusSubmittedFill = Color(0xFFF1F5F9);
+  static const Color statusSubmittedInk = Color(0xFF475569);
+
+  /// UNDER REVIEW: blue.
+  static const Color statusUnderReviewFill = Color(0xFFDBEAFE);
+  static const Color statusUnderReviewInk = Color(0xFF1D4ED8);
+
+  /// APPROVED (and the faculty app's Scheduled): teal.
+  static const Color statusApprovedFill = Color(0xFFCCFBF1);
+  static const Color statusApprovedInk = Color(0xFF0F766E);
+
+  /// ASSIGNED: indigo.
+  static const Color statusAssignedFill = Color(0xFFE0E7FF);
+  static const Color statusAssignedInk = Color(0xFF4338CA);
+
+  /// IN PROGRESS: amber.
+  static const Color statusWorkingFill = Color(0xFFFEF3C7);
+  static const Color statusWorkingInk = Color(0xFF92400E);
+
+  /// FOR REVIEW (work done, awaiting sign-off): purple.
+  static const Color statusForReviewFill = Color(0xFFF3E8FF);
+  static const Color statusForReviewInk = Color(0xFF7E22CE);
+
+  /// COMPLETED: green.
+  static const Color statusCompletedFill = Color(0xFFDCFCE7);
+  static const Color statusCompletedInk = Color(0xFF166534);
+
+  /// CLOSED (completed, and rated or closed out): a deeper emerald, with
+  /// its own icon, so it reads as finished and apart from COMPLETED.
+  static const Color statusClosedFill = Color(0xFFCCEFE3);
+  static const Color statusClosedInk = Color(0xFF064E3B);
+
+  /// REJECTED: red.
+  static const Color statusRejectedFill = Color(0xFFFEE2E2);
+  static const Color statusRejectedInk = Color(0xFFB91C1C);
+
+  /// MERGED and ARCHIVED: a warm neutral, apart from PENDING's slate.
+  static const Color statusEndedFill = Color(0xFFF5F5F4);
+  static const Color statusEndedInk = Color(0xFF57534E);
+
   // --- stat card accents ---
   // The four coloured left-edge rules on the dashboard stat cards, in the
   // order the design places them.

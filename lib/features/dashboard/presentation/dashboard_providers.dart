@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/damage_categories.dart';
@@ -10,79 +11,144 @@ import '../../../core/widgets/category_donut.dart';
 import '../../audit/data/models/audit_log_entry.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
+import '../../user_management/data/models/app_user.dart';
+import '../../user_management/presentation/personnel_directory_providers.dart';
+import '../../work_orders/data/models/work_order.dart';
+import '../../work_orders/presentation/widgets/personnel_assignment.dart';
+import '../../work_orders/presentation/work_order_providers.dart';
 
-/// The four summary counts shown on the stat cards.
+/// Which reports the dashboard counts: one rule, read by every count on
+/// the page (2026-12-01).
 ///
-/// Statuses are grouped by what an administrator does about them, not by
-/// enum order: anything awaiting a decision is one number, anything being
-/// worked is another.
-class DashboardCounts {
-  const DashboardCounts({
-    required this.total,
-    required this.needsReview,
-    required this.inProgress,
-    required this.completed,
-  });
+/// The stat cards used to leave out merged, rejected and archived
+/// reports while the category donut counted all of them, so the page
+/// said 10 in one place and 11 in another. Now the cards, the status
+/// breakdown, the donut and the priority chart all count
+/// [DashboardReports.counted], so they cannot drift apart again.
+///
+/// Counted: every report still in the lifecycle or finished through it,
+/// PENDING to CLOSED. Not counted: reports that ended without the work
+/// being done (rejected, merged into another) or were archived, whether
+/// by the ARCHIVED status or by an administrator's Archive. Those are
+/// shown apart, as "closed out" ([ClosedOut]).
+abstract final class DashboardScope {
+  /// The statuses the dashboard counts, in lifecycle order: the status
+  /// breakdown, one tile each.
+  static const List<ReportStatus> counted = [
+    ReportStatus.submitted,
+    ReportStatus.underReview,
+    ReportStatus.approved,
+    ReportStatus.assigned,
+    ReportStatus.inProgress,
+    ReportStatus.forReview,
+    ReportStatus.completed,
+    ReportStatus.closed,
+  ];
 
-  factory DashboardCounts.from(List<DamageReport> reports) {
-    var needsReview = 0;
-    var inProgress = 0;
-    var completed = 0;
-    var total = 0;
+  /// Whether [report] is in the dashboard's count.
+  static bool counts(DamageReport report) => closedOutOf(report) == null;
 
+  /// How [report] left the count, or null when it is counted. An
+  /// archived report counts as archived whatever its status was.
+  static ClosedOut? closedOutOf(DamageReport report) {
+    if (report.isArchived || report.status == ReportStatus.archived) {
+      return ClosedOut.archived;
+    }
+    return switch (report.status) {
+      ReportStatus.rejected => ClosedOut.rejected,
+      ReportStatus.merged => ClosedOut.merged,
+      _ => null,
+    };
+  }
+}
+
+/// A way a report leaves the dashboard's count.
+enum ClosedOut {
+  rejected(ReportStatus.rejected, 'Rejected'),
+  merged(ReportStatus.merged, 'Merged'),
+  archived(ReportStatus.archived, 'Archived');
+
+  const ClosedOut(this.status, this.label);
+
+  /// The status whose colour and icon it wears.
+  final ReportStatus status;
+  final String label;
+}
+
+/// Every report, split by [DashboardScope]: the ones the dashboard counts,
+/// and how many left the count each way.
+class DashboardReports {
+  const DashboardReports({required this.counted, required this.closedOut});
+
+  factory DashboardReports.from(List<DamageReport> reports) {
+    final counted = <DamageReport>[];
+    final closedOut = {for (final way in ClosedOut.values) way: 0};
     for (final report in reports) {
-      switch (report.status) {
-        case ReportStatus.submitted:
-        case ReportStatus.underReview:
-          needsReview++;
-          total++;
-        case ReportStatus.approved:
-        case ReportStatus.assigned:
-        case ReportStatus.inProgress:
-        case ReportStatus.forReview:
-          inProgress++;
-          total++;
-        case ReportStatus.completed:
-        case ReportStatus.closed:
-          completed++;
-          total++;
-        case ReportStatus.merged:
-        case ReportStatus.rejected:
-        case ReportStatus.archived:
-          break;
+      switch (DashboardScope.closedOutOf(report)) {
+        case null:
+          counted.add(report);
+        case final way:
+          closedOut[way] = closedOut[way]! + 1;
       }
     }
+    return DashboardReports(counted: counted, closedOut: closedOut);
+  }
 
+  final List<DamageReport> counted;
+  final Map<ClosedOut, int> closedOut;
+}
+
+/// The one split every dashboard count reads.
+final dashboardReportsProvider = Provider<AsyncValue<Result<DashboardReports>>>(
+  (ref) => ref
+      .watch(reportsStreamProvider)
+      .whenData((result) => result.map(DashboardReports.from)),
+);
+
+/// The Total card, the count for every status, and the closed-out counts.
+class DashboardCounts {
+  const DashboardCounts({
+    required this.byStatus,
+    required this.scheduled,
+    required this.closedOut,
+  });
+
+  factory DashboardCounts.from(DashboardReports reports) {
+    final byStatus = {for (final status in DashboardScope.counted) status: 0};
+    var scheduled = 0;
+    for (final report in reports.counted) {
+      byStatus[report.status] = byStatus[report.status]! + 1;
+      if (report.isRescheduled) scheduled++;
+    }
     return DashboardCounts(
-      total: total,
-      needsReview: needsReview,
-      inProgress: inProgress,
-      completed: completed,
+      byStatus: byStatus,
+      scheduled: scheduled,
+      closedOut: reports.closedOut,
     );
   }
 
-  /// Every active report — excludes merged, rejected and archived, which
-  /// are outcomes rather than work.
-  final int total;
+  /// Every status in [DashboardScope.counted], zeros included.
+  final Map<ReportStatus, int> byStatus;
 
-  /// `submitted` + `underReview` — the administrator's action queue.
-  final int needsReview;
+  /// APPROVED reports given a date because nobody was free (the faculty
+  /// app's "Scheduled"). A part of the APPROVED count, not a status.
+  final int scheduled;
 
-  /// `approved` + `assigned` + `inProgress` + `forReview`.
-  final int inProgress;
+  final Map<ClosedOut, int> closedOut;
 
-  /// `completed` + `closed`.
-  final int completed;
+  /// The sum of [byStatus]: the dashboard's total, by construction.
+  int get total => byStatus.values.fold(0, (sum, n) => sum + n);
 }
 
 final dashboardCountsProvider = Provider<AsyncValue<Result<DashboardCounts>>>(
   (ref) => ref
-      .watch(reportsStreamProvider)
+      .watch(dashboardReportsProvider)
       .whenData((result) => result.map(DashboardCounts.from)),
 );
 
 /// The five most recent reports, for the Recent Reports table. Archived
-/// ones are out of the console's lists (2026-11-08).
+/// ones are out of the console's lists (2026-11-08). A list, not a count:
+/// a report rejected this morning is still recent news.
 final recentReportsProvider = Provider<AsyncValue<Result<List<DamageReport>>>>(
   (ref) => ref
       .watch(reportsStreamProvider)
@@ -94,7 +160,8 @@ final recentReportsProvider = Provider<AsyncValue<Result<List<DamageReport>>>>(
       ),
 );
 
-/// Report counts per damage category.
+/// The counted reports per damage category; the shares are of the same
+/// total as the Total card.
 ///
 /// Unclassified reports are counted under "Unclassified" rather than
 /// dropped: manuscript §3.4 routes anything the keyword matcher cannot
@@ -103,9 +170,10 @@ final recentReportsProvider = Provider<AsyncValue<Result<List<DamageReport>>>>(
 final reportsByCategoryProvider =
     Provider<AsyncValue<Result<List<CategorySlice>>>>(
       (ref) => ref
-          .watch(reportsStreamProvider)
+          .watch(dashboardReportsProvider)
           .whenData(
-            (result) => result.map((reports) {
+            (result) => result.map((split) {
+              final reports = split.counted;
               if (reports.isEmpty) return const <CategorySlice>[];
 
               final counts = <String, int>{};
@@ -129,12 +197,13 @@ final reportsByCategoryProvider =
           ),
     );
 
-/// One bar in "Open Reports by Priority".
+/// One bar in "Reports by Priority".
 class PriorityCount {
   const PriorityCount({
     required this.level,
     required this.confirmed,
     required this.unconfirmed,
+    this.finished = 0,
   });
 
   final PriorityLevel level;
@@ -147,29 +216,36 @@ class PriorityCount {
   /// requestor's own choice, with no official priority yet.
   final int unconfirmed;
 
-  int get total => confirmed + unconfirmed;
+  /// Completed or closed reports at [level]: counted, as in the total,
+  /// and drawn apart so what is still open shows.
+  final int finished;
+
+  /// Still open at [level].
+  int get open => confirmed + unconfirmed;
+
+  int get total => open + finished;
 }
 
-/// Open reports at each priority level, Critical first (§35).
+/// The counted reports at each priority level, Critical first (§35).
 ///
-/// Counted from the same live stream as the stat cards, so the four bars
-/// add up to the Damage Reports page's TOTAL OPEN and move the moment a
-/// report does. Counted here rather than by a database aggregate because
-/// the level in force is `effectivePriority`, the administrator's decision
+/// Counted from the same split as the stat cards, so the four bars add up
+/// to the Total card (2026-12-01) and move the moment a report does. The
+/// level in force is `effectivePriority`, the administrator's decision
 /// falling back to the recommendation and then to the requestor's choice,
-/// which the model resolves in one place (§18); the stream is the whole
-/// table, not a page of it, so nothing is missed.
-final openReportsByPriorityProvider =
+/// which the model resolves in one place (§18).
+final reportsByPriorityProvider =
     Provider<AsyncValue<Result<List<PriorityCount>>>>(
       (ref) => ref
-          .watch(reportsStreamProvider)
+          .watch(dashboardReportsProvider)
           .whenData(
-            (result) => result.map((reports) {
+            (result) => result.map((split) {
               final confirmed = <PriorityLevel, int>{};
               final unconfirmed = <PriorityLevel, int>{};
-              for (final report in reports) {
-                if (!report.status.isOpen) continue;
-                final tally = report.isPriorityConfirmed
+              final finished = <PriorityLevel, int>{};
+              for (final report in split.counted) {
+                final tally = !report.status.isOpen
+                    ? finished
+                    : report.isPriorityConfirmed
                     ? confirmed
                     : unconfirmed;
                 final level = report.effectivePriority;
@@ -181,11 +257,86 @@ final openReportsByPriorityProvider =
                     level: level,
                     confirmed: confirmed[level] ?? 0,
                     unconfirmed: unconfirmed[level] ?? 0,
+                    finished: finished[level] ?? 0,
                   ),
               ];
             }),
           ),
     );
+
+/// Open work orders past their target date, the latest first: the same
+/// rule Analytics counts as overdue ([WorkOrder.isOverdueAt]). Archived
+/// work orders are out of the console's lists.
+final overdueWorkOrdersProvider = Provider<AsyncValue<Result<List<WorkOrder>>>>(
+  (ref) => ref
+      .watch(workOrdersStreamProvider)
+      .whenData(
+        (result) => result.map((workOrders) {
+          final now = clock.now();
+          return [
+            for (final workOrder in workOrders)
+              if (!workOrder.isArchived && workOrder.isOverdueAt(now))
+                workOrder,
+          ]..sort((a, b) => a.scheduledFor!.compareTo(b.scheduledFor!));
+        }),
+      ),
+);
+
+/// A utility person and the work orders they hold now.
+class StaffLoad {
+  const StaffLoad({required this.person, required this.held});
+
+  final AppUser person;
+  final List<WorkOrder> held;
+
+  AssignmentAvailability get availability =>
+      AssignmentAvailability.of(person, held: held.length);
+}
+
+/// Every active utility person with what they hold now, the freest
+/// first: who can take the next job. The counts are the assignment
+/// panels' own ([personnelWorkloadProvider]), so the dashboard and
+/// "Assign" never disagree about who is busy.
+final staffWorkloadProvider = Provider<AsyncValue<Result<List<StaffLoad>>>>((
+  ref,
+) {
+  final workOrders = ref.watch(workOrdersStreamProvider);
+  // The workload map reads the work orders' stream but shows nothing
+  // while it loads or fails; this card says which.
+  switch (workOrders) {
+    case AsyncError(:final error, :final stackTrace):
+      return AsyncError(error, stackTrace);
+    case AsyncValue(hasValue: false):
+      return const AsyncLoading();
+    case AsyncValue(value: Error(:final failure)):
+      return AsyncData(Result.failure(failure));
+    default:
+  }
+  final held = ref.watch(personnelWorkloadProvider);
+  return ref
+      .watch(activeStaffProvider)
+      .whenData(
+        (result) => result.map((people) {
+          final loads = [
+            for (final person in people)
+              StaffLoad(person: person, held: held[person.id] ?? const []),
+          ];
+          int rank(StaffLoad load) => switch (load.availability) {
+            AssignmentAvailability.available => 0,
+            AssignmentAvailability.busy => 1,
+            _ => 2,
+          };
+          loads.sort((a, b) {
+            final byRank = rank(a).compareTo(rank(b));
+            if (byRank != 0) return byRank;
+            final byLoad = a.held.length.compareTo(b.held.length);
+            if (byLoad != 0) return byLoad;
+            return a.person.fullName.compareTo(b.person.fullName);
+          });
+          return loads;
+        }),
+      );
+});
 
 /// Recent activity feed.
 ///
@@ -229,6 +380,7 @@ final unreadNotificationCountProvider =
 void refreshDashboard(WidgetRef ref) {
   ref
     ..invalidate(reportsStreamProvider)
+    ..invalidate(workOrdersStreamProvider)
     ..invalidate(recentActivityProvider);
 }
 

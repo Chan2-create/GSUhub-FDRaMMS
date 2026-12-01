@@ -10,6 +10,7 @@ import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/initials.dart';
 import '../../../../core/widgets/priority_chip.dart';
+import '../../../../core/widgets/status_chip.dart';
 import '../../../user_management/presentation/personnel_providers.dart';
 import '../../data/models/work_order.dart';
 import '../work_order_controller.dart';
@@ -140,17 +141,9 @@ class _CountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = switch (status) {
-      WorkOrderStatus.inProgress => (
-        AppColors.highlightAmber,
-        AppColors.accentOlive,
-      ),
-      WorkOrderStatus.completed => (
-        AppColors.statusInProgressBackground,
-        AppColors.primary,
-      ),
-      _ => (AppColors.badgeNeutral, AppColors.textSecondary),
-    };
+    // The column's status colour, as on its cards' chips (2026-12-01).
+    final look = StatusLook.ofWorkOrder(status);
+    final (background, foreground) = (look.fill, look.ink);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

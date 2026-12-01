@@ -3,14 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/core/widgets/priority_chip.dart';
 import 'package:gsuhub/core/widgets/stat_card.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:gsuhub/features/user_management/data/models/app_user.dart';
+import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 
 import '../support/fake_admin_backend.dart';
 
-/// The dashboard with data in it (Objective 2.A).
+/// The dashboard with data in it (Objective 2.A; reworked 2026-12-01).
 ///
 /// `dashboard_screen_test.dart` covers the empty and failed states, which
 /// meant every chart rendered its placeholder and the populated widgets —
@@ -77,18 +81,65 @@ void main() {
     ),
   ];
 
+  // Closed out: in the database, not in the total (2026-12-01).
+  final closedOut = [
+    report(
+      id: 'rep-0005',
+      title: 'Duplicate leak',
+      category: DamageCategory.plumbing,
+      status: ReportStatus.merged,
+      facility: 'Science Building',
+    ),
+    report(
+      id: 'rep-0006',
+      title: 'Not GSU work',
+      category: DamageCategory.plumbing,
+      status: ReportStatus.rejected,
+      facility: 'Science Building',
+    ),
+    report(
+      id: 'rep-0007',
+      title: 'Old request',
+      category: DamageCategory.plumbing,
+      status: ReportStatus.archived,
+      facility: 'Science Building',
+    ),
+  ];
+
+  final now = DateTime.now();
+  WorkOrder workOrder(String id, {required int dueInDays}) => WorkOrder(
+    id: id,
+    reportIds: ['rep-$id'],
+    title: 'Repair $id',
+    description: 'Seeded for test.',
+    category: DamageCategory.electrical,
+    priority: PriorityLevel.medium,
+    status: WorkOrderStatus.inProgress,
+    assignedPersonnelIds: const ['p-1'],
+    facilityName: 'Main Library',
+    scheduledFor: DateTime(now.year, now.month, now.day + dueInDays).toUtc(),
+    createdBy: 'admin-1',
+    createdAt: now.subtract(const Duration(days: 20)).toUtc(),
+    updatedAt: now.toUtc(),
+  );
+
   Future<void> pumpDashboard(
     WidgetTester tester, {
     required double width,
+    List<DamageReport> extra = const [],
+    List<WorkOrder> workOrders = const [],
+    List<AppUser> personnel = const [],
   }) async {
     tester.view
-      ..physicalSize = Size(width, 1400)
+      ..physicalSize = Size(width, 2400)
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       fakeAdminScope(
-        reports: Result.success(reports),
+        reports: Result.success([...reports, ...extra]),
+        workOrders: Result.success(workOrders),
+        personnel: Result.success(personnel),
         child: const MaterialApp(home: Scaffold(body: DashboardScreen())),
       ),
     );
@@ -98,27 +149,55 @@ void main() {
   testWidgets('renders the populated dashboard without exceptions', (
     tester,
   ) async {
-    // Above 1100px the screen switches to the two-column layout and wraps
-    // it in an IntrinsicHeight, which is the arrangement that broke.
-    await pumpDashboard(tester, width: 1440);
+    await pumpDashboard(
+      tester,
+      width: 1440,
+      extra: closedOut,
+      workOrders: [workOrder('late', dueInDays: -2)],
+      personnel: [fakePersonnel(id: 'p-1', fullName: 'Ana Busy')],
+    );
 
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('counts reports by what the admin does about them', (
-    tester,
-  ) async {
-    await pumpDashboard(tester, width: 1440);
+  testWidgets('one Total card, and a count for every status adding up to '
+      'it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDashboard(tester, width: 1440, extra: closedOut);
 
-    final byLabel = {
-      for (final card in tester.widgetList<StatCard>(find.byType(StatCard)))
-        card.label: card.value,
-    };
+    final total = tester.widget<StatCard>(find.byType(StatCard));
+    expect(total.label, 'Total Reports');
+    expect(total.value, 4);
 
-    expect(byLabel['Total Reports'], 4);
-    expect(byLabel['Needs Review'], 1); // underReview
-    expect(byLabel['In Progress'], 2); // assigned + inProgress
-    expect(byLabel['Completed'], 1);
+    // Pending, Under Review, Approved, Assigned, In Progress, For Review,
+    // Completed, Closed, in that order.
+    expect(
+      find.text('0 + 1 + 0 + 1 + 1 + 0 + 1 + 0 = 4 reports'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Under review: 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Assigned: 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('For review: 0'), findsOneWidget);
+    expect(find.bySemanticsLabel('Closed: 0'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('rejected, merged and archived are shown apart, out of the '
+      'total and the donut', (tester) async {
+    await pumpDashboard(tester, width: 1440, extra: closedOut);
+
+    for (final way in ['rejected', 'merged', 'archived']) {
+      final row = find.byKey(ValueKey('closed-out-$way'));
+      expect(
+        find.descendant(of: row, matching: find.text('1')),
+        findsOneWidget,
+        reason: way,
+      );
+    }
+    expect(find.textContaining('left out of the total'), findsOneWidget);
+    // Three more Plumbing reports, none counted: still a quarter each.
+    expect(find.text('Plumbing (25%)'), findsOneWidget);
+    expect(find.text('The 4 reports in the total.'), findsOneWidget);
   });
 
   testWidgets('shows each report in the table', (tester) async {
@@ -129,6 +208,45 @@ void main() {
     }
   });
 
+  testWidgets('Recent Reports has Priority, Date Submitted and Reporter, '
+      'like Damage Reports', (tester) async {
+    await pumpDashboard(tester, width: 1800);
+
+    for (final header in [
+      'REPORT ID',
+      'FACILITY / ISSUE',
+      'LOCATION',
+      'REPORTER',
+      'PRIORITY',
+      'STATUS',
+      'DATE SUBMITTED',
+    ]) {
+      expect(find.text(header), findsOneWidget, reason: header);
+    }
+    expect(find.byType(PriorityChip), findsWidgets);
+    expect(find.text('Maria Santos'), findsWidgets);
+  });
+
+  test('narrower, Reporter goes first, then Location, then the date', () {
+    List<String> at(double width) => [
+      for (final c in RecentReportsColumns.fitting(width, onOpen: (_) {}))
+        c.label,
+    ];
+    expect(at(2000), contains('Reporter'));
+    expect(at(950), isNot(contains('Reporter')));
+    expect(at(950), contains('Location'));
+    expect(at(850), isNot(contains('Location')));
+    expect(at(850), contains('Date Submitted'));
+    expect(at(650), isNot(contains('Date Submitted')));
+    expect(at(400), [
+      'Report ID',
+      'Facility / Issue',
+      'Priority',
+      'Status',
+      'Actions',
+    ]);
+  });
+
   testWidgets('legend labels every category with its share', (tester) async {
     await pumpDashboard(tester, width: 1440);
 
@@ -137,51 +255,101 @@ void main() {
     // This asserts the label *text*, not that it fits: `TextOverflow
     // .ellipsis` clips at paint time and leaves the widget's data intact,
     // so a visually truncated "Air Conditioni..." still matches here.
-    // Whether the longest label fits the two-column card is a layout
-    // question this cannot answer.
     expect(find.text('Air Conditioning (25%)'), findsOneWidget);
     expect(find.text('Plumbing (25%)'), findsOneWidget);
     expect(find.text('Electrical (25%)'), findsOneWidget);
     expect(find.text('Structural (25%)'), findsOneWidget);
   });
 
-  testWidgets('stacks below 1100px without exceptions', (tester) async {
-    await pumpDashboard(tester, width: 900);
+  group('under Recent Reports', () {
+    testWidgets('overdue work orders: the count, the latest few, each to '
+        'its report', (tester) async {
+      await pumpDashboard(
+        tester,
+        width: 1440,
+        workOrders: [
+          for (var i = 1; i <= 5; i++) workOrder('late$i', dueInDays: -i),
+          workOrder('soon', dueInDays: 2),
+        ],
+      );
 
-    expect(tester.takeException(), isNull);
-    expect(find.byType(StatCard), findsNWidgets(4));
+      expect(find.text('Overdue Reports'), findsOneWidget);
+      expect(find.text('5 days late'), findsOneWidget);
+      expect(find.text('2 days late'), findsOneWidget);
+      // Four listed, the fifth counted.
+      expect(find.text('1 day late'), findsNothing);
+      expect(find.text('and 1 more'), findsOneWidget);
+      expect(find.text('Repair soon'), findsNothing);
+    });
+
+    testWidgets('workload: who is free, first', (tester) async {
+      await pumpDashboard(
+        tester,
+        width: 1440,
+        workOrders: [workOrder('a', dueInDays: 3)],
+        personnel: [
+          fakePersonnel(id: 'p-1', fullName: 'Ana Busy'),
+          fakePersonnel(id: 'p-2', fullName: 'Carl Free'),
+        ],
+      );
+
+      expect(find.text('Utility Personnel Workload'), findsOneWidget);
+      final free = tester.getTopLeft(find.text('Carl Free')).dy;
+      final busy = tester.getTopLeft(find.text('Ana Busy')).dy;
+      expect(free, lessThan(busy));
+      expect(find.text('No overdue reports.'), findsOneWidget);
+    });
   });
 
-  // "Open Reports by Priority" (§35): counted from the same reports as the
-  // cards, open ones only, confirmed levels apart from recommended ones.
-  group('open reports by priority', () {
-    testWidgets('counts each level from the open reports', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpDashboard(tester, width: 1440);
+  testWidgets('stacks below 1100px without exceptions', (tester) async {
+    await pumpDashboard(tester, width: 900, extra: closedOut);
 
-      expect(find.text('Open Reports by Priority'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(StatCard), findsOneWidget);
+  });
+
+  // "Reports by Priority" (§35): the same reports as the total since
+  // 2026-12-01, open ones confirmed or not, finished ones apart.
+  group('reports by priority', () {
+    testWidgets('counts each level from the reports in the total', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpDashboard(tester, width: 1440, extra: closedOut);
+
+      expect(find.text('Reports by Priority'), findsOneWidget);
       expect(find.text('Monthly Report Volume by Building'), findsNothing);
       // rep-0002 is High, confirmed; rep-0001 and rep-0003 are Medium by
-      // the requestor's choice; rep-0004 is completed, so not open.
-      expect(find.bySemanticsLabel('Critical: 0 open reports'), findsOneWidget);
-      expect(find.bySemanticsLabel('High: 1 open report'), findsOneWidget);
+      // the requestor's choice; rep-0004 is Medium too, and completed.
+      expect(
+        find.bySemanticsLabel('Critical: 0 reports, 0 open'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('High: 1 report, 1 open'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          'Medium: 2 open reports, 2 awaiting confirmation',
+          'Medium: 3 reports, 2 open, 2 awaiting confirmation, 1 finished',
         ),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('Low: 0 open reports'), findsOneWidget);
+      expect(find.bySemanticsLabel('Low: 0 reports, 0 open'), findsOneWidget);
       expect(find.text('CONFIRMED'), findsOneWidget);
       expect(find.text('AWAITING CONFIRMATION'), findsOneWidget);
+      expect(find.text('FINISHED'), findsOneWidget);
       semantics.dispose();
     });
 
     testWidgets('fits a phone', (tester) async {
-      await pumpDashboard(tester, width: 360);
+      await pumpDashboard(
+        tester,
+        width: 360,
+        extra: closedOut,
+        workOrders: [workOrder('x', dueInDays: -3)],
+        personnel: [fakePersonnel(id: 'p-1', fullName: 'Ana Busy')],
+      );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Open Reports by Priority'), findsOneWidget);
+      expect(find.text('Reports by Priority'), findsOneWidget);
     });
   });
 }

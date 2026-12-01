@@ -138,7 +138,8 @@ void main() {
     expect(backend.reports.transitions.single.to, ReportStatus.underReview);
     expect(find.text('PENDING'), findsNothing);
     expect(find.text('UNDER REVIEW'), findsOneWidget);
-    // In its own colour: PENDING's red made it read as not started.
+    // In its own colour, apart from PENDING's (2026-11-26; each status its
+    // own since 2026-12-01).
     final chip = tester.widget<DecoratedBox>(
       find
           .ancestor(
@@ -149,7 +150,11 @@ void main() {
     );
     expect(
       (chip.decoration as BoxDecoration).color,
-      AppColors.statusReviewBackground,
+      AppColors.statusUnderReviewFill,
+    );
+    expect(
+      (chip.decoration as BoxDecoration).color,
+      isNot(AppColors.statusSubmittedFill),
     );
     // The review of the type and priority is open, on the same page.
     expect(find.text('Classification and priority'), findsOneWidget);

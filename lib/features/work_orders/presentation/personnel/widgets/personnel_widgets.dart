@@ -8,6 +8,7 @@ import '../../../../../core/enums/priority_level.dart';
 import '../../../../../core/enums/work_order_status.dart';
 import '../../../../../core/services/photo_picker_service.dart';
 import '../../../../../core/utils/result.dart';
+import '../../../../../core/widgets/status_chip.dart';
 
 /// Building blocks the personnel pages share (Objective 5; Figures 24–25).
 
@@ -112,13 +113,10 @@ String workStatusLabel(WorkOrderStatus status) => switch (status) {
   WorkOrderStatus.completed => 'Completed',
 };
 
-/// The dot colour for a work order's status.
-Color workStatusColor(WorkOrderStatus status) => switch (status) {
-  WorkOrderStatus.pending => AppColors.personnelTile,
-  WorkOrderStatus.inProgress => AppColors.personnelHighlight,
-  WorkOrderStatus.forReview => AppColors.progressInProgress,
-  WorkOrderStatus.completed => AppColors.progressCompleted,
-};
+/// The dot colour for a work order's status: the status's own colour,
+/// the same as its chip in the console (2026-12-01).
+Color workStatusColor(WorkOrderStatus status) =>
+    StatusLook.ofWorkOrder(status).ink;
 
 /// "Upload Proof" — the outlined gold button on a task (Figure 24).
 class UploadProofButton extends StatelessWidget {
