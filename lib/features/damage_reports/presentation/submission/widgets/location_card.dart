@@ -312,9 +312,7 @@ class _GpsRow extends StatelessWidget {
     children: [
       SvgPicture.asset('assets/icons/report_gps.svg', width: 16, height: 20),
       const SizedBox(width: 8),
-      const Expanded(
-        child: Text('GPS LOCATION', style: AppTextStyles.gpsLabel),
-      ),
+      Expanded(child: Text('GPS LOCATION', style: AppTextStyles.gpsLabel)),
       Semantics(
         toggled: enabled,
         label: 'Auto-capture GPS location',
@@ -323,7 +321,7 @@ class _GpsRow extends StatelessWidget {
           onTap: onChanged == null ? null : () => onChanged!(!enabled),
           child: Row(
             children: [
-              const Text('AUTO-CAPTURE', style: AppTextStyles.autoCaptureLabel),
+              Text('AUTO-CAPTURE', style: AppTextStyles.autoCaptureLabel),
               const SizedBox(width: 8),
               _Toggle(on: enabled),
             ],

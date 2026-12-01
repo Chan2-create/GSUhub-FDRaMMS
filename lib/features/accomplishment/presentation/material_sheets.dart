@@ -125,12 +125,12 @@ class _RecordMaterialSheetState extends ConsumerState<_RecordMaterialSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Record material used',
                 style: AppTextStyles.personnelSection,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Taken off stock when you submit the accomplishment report.',
                 style: AppTextStyles.personnelCardBody,
               ),
@@ -337,7 +337,7 @@ class _WorkOrderPicker extends ConsumerWidget {
       _ => const <WorkOrder>[],
     };
     if (open.isEmpty) {
-      return const Text(
+      return Text(
         'You have no open work order to record it on.',
         style: AppTextStyles.personnelCardBody,
       );

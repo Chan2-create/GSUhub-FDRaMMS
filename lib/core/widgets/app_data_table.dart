@@ -158,7 +158,7 @@ class AppDataTable<T> extends StatelessWidget {
   }
 
   Widget _header() => Container(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surfaceMuted,
       border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
     ),
@@ -283,7 +283,7 @@ class AppDataTable<T> extends StatelessWidget {
       decoration: BoxDecoration(
         border: isFirst
             ? null
-            : const Border(top: BorderSide(color: AppColors.borderSubtle)),
+            : Border(top: BorderSide(color: AppColors.borderSubtle)),
       ),
       padding: rowPadding,
       child: Row(

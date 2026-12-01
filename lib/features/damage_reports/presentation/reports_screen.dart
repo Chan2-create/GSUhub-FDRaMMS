@@ -20,6 +20,7 @@ import '../../../core/widgets/row_menu.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/table_pagination.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
@@ -133,6 +134,7 @@ class _Header extends StatelessWidget {
       child: PageActionButton(
         label: 'Create report',
         icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
           'assets/icons/create_add.svg',
           width: 12,
           height: 12,
@@ -252,14 +254,14 @@ class _ReportsTableCard extends ConsumerWidget {
     final selected = ref.watch(_selectedReportsProvider);
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(
           left: BorderSide(color: AppColors.borderStrong),
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
       ),
       child: Column(
         children: [
@@ -509,7 +511,7 @@ class _ReportIdCell extends ConsumerWidget {
                 '${candidates.map((c) => DisplayId.report(c.report.id)).join(', ')}',
             child: Semantics(
               label: 'Possible duplicate',
-              child: const Icon(
+              child: Icon(
                 Icons.content_copy_outlined,
                 size: 16,
                 color: AppColors.duplicateFlag,

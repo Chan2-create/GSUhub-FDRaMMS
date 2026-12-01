@@ -97,9 +97,9 @@ class _Bar extends StatelessWidget {
                       if (count.finished > 0)
                         Flexible(
                           flex: count.finished,
-                          child: const ColoredBox(
+                          child: ColoredBox(
                             color: _finished,
-                            child: SizedBox.expand(),
+                            child: const SizedBox.expand(),
                           ),
                         ),
                       // The rest of the track, so a quiet level's bar is
@@ -140,12 +140,12 @@ class PriorityChartLegend extends StatelessWidget {
     spacing: 8,
     runSpacing: 4,
     children: [
-      const _LegendKey(color: AppColors.textPrimary, label: 'CONFIRMED'),
+      _LegendKey(color: AppColors.textPrimary, label: 'CONFIRMED'),
       _LegendKey(
         color: AppColors.textPrimary.withValues(alpha: 0.35),
         label: 'AWAITING CONFIRMATION',
       ),
-      const _LegendKey(color: _finished, label: 'FINISHED'),
+      _LegendKey(color: _finished, label: 'FINISHED'),
     ],
   );
 }
@@ -173,4 +173,4 @@ class _LegendKey extends StatelessWidget {
 
 /// Finished reports' part of a bar: a muted green, apart from every
 /// priority colour and from the pale "awaiting confirmation".
-const Color _finished = Color(0x8C166534);
+Color get _finished => AppColors.statusCompletedInk.withValues(alpha: 0.55);

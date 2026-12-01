@@ -57,7 +57,7 @@ class ReportAssignmentSection extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
           if (!report.isAssignable)
-            const Text(
+            Text(
               'Confirm the damage type and the official priority in the '
               'review above before assigning the work.',
               style: AppTextStyles.bodySmall,
@@ -82,7 +82,7 @@ class ReportAssignmentSection extends ConsumerWidget {
                   children: [
                     for (final (index, person) in matching.indexed) ...[
                       if (index > 0)
-                        const Divider(height: 1, color: AppColors.borderSubtle),
+                        Divider(height: 1, color: AppColors.borderSubtle),
                       PersonnelAssignRow(person: person, report: report),
                     ],
                   ],
@@ -114,8 +114,8 @@ class ScheduledNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
           child: Icon(
             Icons.event_repeat_outlined,
             size: 18,
@@ -241,7 +241,7 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'For when no personnel or equipment is available yet. The '
               'report stays approved, waiting for the date; the requestor '
               'sees the date and the reason. Weekdays only: Saturdays, '

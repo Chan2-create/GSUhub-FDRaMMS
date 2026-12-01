@@ -97,8 +97,8 @@ class _HistoryDialog extends ConsumerWidget {
           roomBuildings: rooms,
         );
         if (entries.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
               'No damage reports about it yet. Reports filed for it, and the '
               'work done on them, will be listed here.',
@@ -121,7 +121,7 @@ class _HistoryDialog extends ConsumerWidget {
         'try again.',
         style: AppTextStyles.bodySmall,
       ),
-      AsyncError() => const Text(
+      AsyncError() => Text(
         'Could not load the history. Close this and try again.',
         style: AppTextStyles.bodySmall,
       ),

@@ -297,7 +297,7 @@ class _RatingFormState extends ConsumerState<_RatingForm>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'How would you rate the service?',
           textAlign: TextAlign.center,
           style: AppTextStyles.ratingQuestion,
@@ -331,7 +331,7 @@ class _RatingFormState extends ConsumerState<_RatingForm>
           ),
         ],
         const SizedBox(height: 28),
-        const Text('Comments', style: AppTextStyles.ratingCommentsLabel),
+        Text('Comments', style: AppTextStyles.ratingCommentsLabel),
         const SizedBox(height: 8),
         TextField(
           controller: _comments,
@@ -386,7 +386,7 @@ class _RatingFormState extends ConsumerState<_RatingForm>
                     color: Colors.white,
                   ),
                 )
-              : const Text('Submit Rating', style: AppTextStyles.ratingSubmit),
+              : Text('Submit Rating', style: AppTextStyles.ratingSubmit),
         ),
         if (!state.isComplete) ...[
           const SizedBox(height: 6),
@@ -403,7 +403,7 @@ class _RatingFormState extends ConsumerState<_RatingForm>
           child: TextButton(
             onPressed: state.isSubmitting ? null : widget.onSkip,
             style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-            child: const Text('Skip', style: AppTextStyles.ratingSkip),
+            child: Text('Skip', style: AppTextStyles.ratingSkip),
           ),
         ),
       ],
@@ -422,7 +422,7 @@ class _AlreadyRated extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      Text(
         'You rated this service',
         textAlign: TextAlign.center,
         style: AppTextStyles.ratingQuestion,
@@ -434,7 +434,7 @@ class _AlreadyRated extends StatelessWidget {
         child: TextButton(
           onPressed: onLeave,
           style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-          child: const Text('Back', style: AppTextStyles.ratingSkip),
+          child: Text('Back', style: AppTextStyles.ratingSkip),
         ),
       ),
     ],
@@ -462,7 +462,7 @@ class _NotYet extends StatelessWidget {
       TextButton(
         onPressed: onLeave,
         style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-        child: const Text('Back', style: AppTextStyles.ratingSkip),
+        child: Text('Back', style: AppTextStyles.ratingSkip),
       ),
     ],
   );

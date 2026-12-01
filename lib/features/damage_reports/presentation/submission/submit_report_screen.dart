@@ -258,7 +258,7 @@ class _TitleRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Text(
               'Report Damage',
               style: AppTextStyles.mobileScreenTitle,
@@ -323,13 +323,13 @@ class _DetailsCard extends StatelessWidget {
             textInputAction: TextInputAction.next,
             style: AppTextStyles.formTitleInput,
             cursorColor: AppColors.textOnDark,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'e.g., Broken Ceiling Fan',
               hintStyle: AppTextStyles.formTitlePlaceholder,
               border: InputBorder.none,
               counterText: '',
               isDense: true,
-              contentPadding: EdgeInsets.symmetric(
+              contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 18.5,
               ),
@@ -376,7 +376,7 @@ class _DetailsCard extends StatelessWidget {
                   : Container(
                       width: 12,
                       height: 12,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.accentOlive,
                         shape: BoxShape.circle,
                       ),

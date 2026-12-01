@@ -215,7 +215,7 @@ class FacilitiesScreen extends ConsumerWidget {
 
 /// The console's primary button, as Personnel's Add Personnel draws it.
 final ButtonStyle _consoleButton = FilledButton.styleFrom(
-  backgroundColor: AppColors.primary,
+  backgroundColor: AppColors.primaryFill,
   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
 );
@@ -235,18 +235,18 @@ class _DatabaseUpdateNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.system_update_alt, color: AppColors.accountPending),
+        Icon(Icons.system_update_alt, color: AppColors.accountPending),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Buildings are not set up on this system yet',
                 style: AppTextStyles.fieldValue,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'They need the latest database update, which has not been '
                 'applied here. Until it is, buildings cannot be listed or '
                 'added, and rooms cannot be added to them. The system '

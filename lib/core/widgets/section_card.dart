@@ -17,7 +17,7 @@ class SectionCard extends StatelessWidget {
     this.contentPadding = const EdgeInsets.all(24),
     this.headerPadding = const EdgeInsets.fromLTRB(24, 16, 24, 17),
     this.dividerUnderHeader = false,
-    this.titleStyle = AppTextStyles.sectionTitle,
+    this.titleStyle,
     this.headerColor,
   });
 
@@ -36,7 +36,7 @@ class SectionCard extends StatelessWidget {
   final bool dividerUnderHeader;
 
   /// Analytics sets its chart titles lighter and larger (Figma `85:4030`).
-  final TextStyle titleStyle;
+  final TextStyle? titleStyle;
 
   /// A tinted title strip, as on Analytics' "Top Reported Issues".
   final Color? headerColor;
@@ -68,9 +68,7 @@ class SectionCard extends StatelessWidget {
                 ? null
                 : const BorderRadius.vertical(top: Radius.circular(8)),
             border: dividerUnderHeader
-                ? const Border(
-                    bottom: BorderSide(color: AppColors.borderSubtle),
-                  )
+                ? Border(bottom: BorderSide(color: AppColors.borderSubtle))
                 : null,
           ),
           // On a phone the header's control goes under the title rather
@@ -101,7 +99,7 @@ class SectionCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(title, style: titleStyle),
+      Text(title, style: titleStyle ?? AppTextStyles.sectionTitle),
       if (subtitle != null) ...[
         const SizedBox(height: 4),
         Text(subtitle!, style: AppTextStyles.bodySmall),

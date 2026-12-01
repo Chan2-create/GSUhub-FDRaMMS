@@ -365,7 +365,13 @@ Reports page
 
 ### Colors, text styles and screen sizes
 
-[`app_colors.dart`](lib/core/constants/app_colors.dart),
+[`app_colors.dart`](lib/core/constants/app_colors.dart) (light and dark: a
+token the console uses answers for `AppColors.brightness`; brand colours
+and the phone apps' tokens are fixed),
+[`lib/core/theme/theme_choice.dart`](lib/core/theme/theme_choice.dart)
+(Light / Dark / System from the account menu, remembered per browser),
+[`themed_svg.dart`](lib/core/widgets/themed_svg.dart) (icons' baked colours
+in the dark),
 [`app_text_styles.dart`](lib/core/constants/app_text_styles.dart),
 [`app_spacing.dart`](lib/core/constants/app_spacing.dart) (the spacing,
 radius and shadow steps),

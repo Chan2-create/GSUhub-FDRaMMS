@@ -38,9 +38,9 @@ class HelpSection extends StatelessWidget {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border(
+          border: const Border(
             left: BorderSide(color: AppColors.accentGold, width: 4),
           ),
         ),
@@ -91,8 +91,8 @@ class HelpStep extends StatelessWidget {
           width: 24,
           height: 24,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.primary,
+          decoration: BoxDecoration(
+            color: AppColors.primaryFill,
             shape: BoxShape.circle,
           ),
           child: Text(

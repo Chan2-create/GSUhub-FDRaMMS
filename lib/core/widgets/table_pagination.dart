@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import 'themed_svg.dart';
 
 /// Which of the designs' pagination strips to draw.
 enum TablePaginationStyle {
@@ -82,10 +83,10 @@ class TablePagination extends StatelessWidget {
     // Wrap sizes to its content, so without this the strip would sit as
     // a narrow island in the middle of the card instead of spanning it.
     width: double.infinity,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surfaceTint,
       border: Border(top: BorderSide(color: AppColors.borderStrong)),
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
     ),
     padding: const EdgeInsets.fromLTRB(24, 25, 24, 24),
     child: Wrap(
@@ -118,7 +119,7 @@ class TablePagination extends StatelessWidget {
 
   Widget _arrows() => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.tableStripe,
       border: Border(top: BorderSide(color: AppColors.borderStrong)),
     ),
@@ -147,10 +148,10 @@ class TablePagination extends StatelessWidget {
     final onSize = onPageSizeChanged;
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.borderStrong)),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
       child: Wrap(
@@ -165,10 +166,7 @@ class TablePagination extends StatelessWidget {
               Text(_summary, style: AppTextStyles.tableFooterText),
               if (onSize != null) ...[
                 const SizedBox(width: 24),
-                const Text(
-                  'Rows per page:',
-                  style: AppTextStyles.tableFooterText,
-                ),
+                Text('Rows per page:', style: AppTextStyles.tableFooterText),
                 const SizedBox(width: 8),
                 _PageSizePicker(
                   value: pageSize,
@@ -216,8 +214,8 @@ class TablePagination extends StatelessWidget {
   List<Widget> _pageButtons({required double spacing, bool square = false}) => [
     for (final entry in pageWindow(page, pageCount)) ...[
       if (entry == null)
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text('...', style: AppTextStyles.pageSubtitle),
         )
       else
@@ -327,7 +325,12 @@ class _ArrowButton extends StatelessWidget {
             border: Border.all(color: AppColors.borderStrong),
             borderRadius: BorderRadius.circular(2),
           ),
-          child: SvgPicture.asset(asset, width: 7.4, height: 12),
+          child: SvgPicture.asset(
+            colorMapper: themedSvgColors,
+            asset,
+            width: 7.4,
+            height: 12,
+          ),
         ),
       ),
     ),
@@ -398,7 +401,7 @@ class _PageSizePicker extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(Icons.expand_more, size: 20, color: AppColors.iconMuted),
+          Icon(Icons.expand_more, size: 20, color: AppColors.iconMuted),
         ],
       ),
     ),

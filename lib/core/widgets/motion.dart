@@ -14,12 +14,12 @@ Duration motionDuration(BuildContext context, Duration normal) =>
 class LoadingBar extends StatelessWidget {
   const LoadingBar({
     super.key,
-    this.color = AppColors.primary,
+    this.color,
     this.height = 3,
     this.label = 'Loading',
   });
 
-  final Color color;
+  final Color? color;
   final double height;
 
   /// What a screen reader says.
@@ -28,6 +28,7 @@ class LoadingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
+    final color = this.color ?? AppColors.primary;
     return Semantics(
       label: label,
       liveRegion: true,

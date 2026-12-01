@@ -443,7 +443,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!_isEdit) ...[
-                  const Text(
+                  Text(
                     'They will be emailed a link to set their own password.',
                     style: AppTextStyles.bodySmall,
                   ),
@@ -553,11 +553,8 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                     onChanged: _busy
                         ? null
                         : (value) => setState(() => _onLeave = value),
-                    title: const Text(
-                      'On leave',
-                      style: AppTextStyles.fieldValue,
-                    ),
-                    subtitle: const Text(
+                    title: Text('On leave', style: AppTextStyles.fieldValue),
+                    subtitle: Text(
                       'Shown as on leave in the personnel directory.',
                       style: AppTextStyles.bodySmall,
                     ),

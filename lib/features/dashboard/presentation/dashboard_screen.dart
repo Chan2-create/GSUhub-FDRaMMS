@@ -25,6 +25,7 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../damage_reports/presentation/stuck_providers.dart';
@@ -396,7 +397,7 @@ class _StatusTile extends ConsumerWidget {
               Text(note!, style: AppTextStyles.tableCellCaption)
             else
               // Keeps the tiles in a row level with one that has a note.
-              const Text(' ', style: AppTextStyles.tableCellCaption),
+              Text(' ', style: AppTextStyles.tableCellCaption),
           ],
         ),
       ),
@@ -476,7 +477,7 @@ class _ClosedOutList extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
       ],
-      const Text(
+      Text(
         'These ended without the work being done, or were archived, so '
         'they are left out of the total and the charts.',
         style: AppTextStyles.tableCellCaption,
@@ -645,13 +646,11 @@ abstract final class RecentReportsColumns {
         tooltip: 'Open the report',
         onPressed: () => onOpen(report),
         icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
           'assets/icons/action_view.svg',
           width: 22,
           height: 15,
-          colorFilter: const ColorFilter.mode(
-            AppColors.textMuted,
-            BlendMode.srcIn,
-          ),
+          colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
         ),
       ),
     ),

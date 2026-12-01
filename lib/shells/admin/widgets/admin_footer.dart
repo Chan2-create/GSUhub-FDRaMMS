@@ -21,10 +21,10 @@ class AdminFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
     final contact = ref.watch(supportContactProvider);
-    const style = AppTextStyles.bodySmall;
+    final style = AppTextStyles.bodySmall;
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -42,7 +42,7 @@ class AdminFooter extends ConsumerWidget {
               version == null ? 'GSUhub Admin' : 'GSUhub Admin v$version',
               style: style,
             ),
-            const Text(owner, style: style),
+            Text(owner, style: style),
             if (contact.isEmpty)
               // A setting not yet made, said plainly, with the way to it.
               TextButton(

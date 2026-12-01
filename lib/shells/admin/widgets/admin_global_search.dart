@@ -131,7 +131,7 @@ class _AdminGlobalSearchState extends ConsumerState<AdminGlobalSearch> {
     builder: (context, controller) => widget.iconOnly
         ? IconButton(
             tooltip: 'Search',
-            icon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
+            icon: Icon(Icons.search_rounded, color: AppColors.textMuted),
             onPressed: controller.openView,
           )
         : SizedBox(
@@ -142,12 +142,8 @@ class _AdminGlobalSearchState extends ConsumerState<AdminGlobalSearch> {
               hintText: 'Search the console',
               leading: const Icon(Icons.search_rounded, size: 20),
               elevation: const WidgetStatePropertyAll(0),
-              backgroundColor: const WidgetStatePropertyAll(
-                AppColors.surfaceMuted,
-              ),
-              side: const WidgetStatePropertyAll(
-                BorderSide(color: AppColors.border),
-              ),
+              backgroundColor: WidgetStatePropertyAll(AppColors.surfaceMuted),
+              side: WidgetStatePropertyAll(BorderSide(color: AppColors.border)),
               onTap: controller.openView,
               onChanged: (_) => controller.openView(),
             ),

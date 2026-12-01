@@ -811,7 +811,7 @@ class _MaterialDetails extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const Text('STOCK HISTORY', style: AppTextStyles.inventoryCaption),
+        Text('STOCK HISTORY', style: AppTextStyles.inventoryCaption),
         const SizedBox(height: 8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 280),
@@ -820,8 +820,8 @@ class _MaterialDetails extends ConsumerWidget {
             loadingHeight: 120,
             onRetry: () => ref.invalidate(itemHistoryProvider(item.id)),
             data: (entries) => entries.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       'Nothing has moved yet.',
                       style: AppTextStyles.inventoryStatNote,

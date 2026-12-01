@@ -361,7 +361,7 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
             ),
           ],
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'A work order is created and the report moves to Assigned. The '
             'technician and the requestor are notified.',
             style: AppTextStyles.bodySmall,

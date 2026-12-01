@@ -532,7 +532,7 @@ class _StaffCard extends StatelessWidget {
 
     return _PlainCard(
       children: [
-        const Text(
+        Text(
           'Assigned Utility Personnel',
           style: AppTextStyles.trackingCardLabel,
         ),
@@ -601,10 +601,10 @@ class _UpdatesTimeline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.history, size: 20, color: AppColors.accentGold),
-            SizedBox(width: 8),
+            const Icon(Icons.history, size: 20, color: AppColors.accentGold),
+            const SizedBox(width: 8),
             Text('Updates Timeline', style: AppTextStyles.trackingSectionTitle),
           ],
         ),
@@ -756,14 +756,14 @@ class _ReviewCard extends StatelessWidget {
 
     return _GoldEdgeCard(
       children: [
-        const Text("GSU's review", style: AppTextStyles.trackingSectionTitle),
+        Text("GSU's review", style: AppTextStyles.trackingSectionTitle),
         const SizedBox(height: 12),
         _Field(
           label: 'OFFICIAL DAMAGE TYPE',
           value: category?.label ?? pending,
         ),
         _Field(label: 'OFFICIAL PRIORITY', value: priority?.title ?? pending),
-        const Text(
+        Text(
           'Set by a GSU administrator. What you reported above stays as you '
           'gave it.',
           style: AppTextStyles.signUpLabel,
@@ -789,10 +789,7 @@ class _SubmittedCard extends StatelessWidget {
 
     return _GoldEdgeCard(
       children: [
-        const Text(
-          'What you reported',
-          style: AppTextStyles.trackingSectionTitle,
-        ),
+        Text('What you reported', style: AppTextStyles.trackingSectionTitle),
         const SizedBox(height: 12),
         _Field(
           label: 'SUBMITTED',
@@ -813,7 +810,7 @@ class _SubmittedCard extends StatelessWidget {
                 'Long: ${coordinates.longitude.toStringAsFixed(4)}',
           ),
         if (report.photoUrls.isNotEmpty) ...[
-          const Text('PHOTO EVIDENCE', style: AppTextStyles.signUpLabel),
+          Text('PHOTO EVIDENCE', style: AppTextStyles.signUpLabel),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -869,10 +866,7 @@ class _RatingSection extends ConsumerWidget {
         padding: const EdgeInsets.only(top: 24),
         child: _GoldEdgeCard(
           children: [
-            const Text(
-              'Your rating',
-              style: AppTextStyles.trackingSectionTitle,
-            ),
+            Text('Your rating', style: AppTextStyles.trackingSectionTitle),
             const SizedBox(height: 12),
             RatingSummary(rating: rating),
           ],
@@ -915,10 +909,7 @@ class _RateButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: const Icon(Icons.star_border, size: 22),
-      label: const Text(
-        'Rate this Service',
-        style: AppTextStyles.trackingAction,
-      ),
+      label: Text('Rate this Service', style: AppTextStyles.trackingAction),
     ),
   );
 }

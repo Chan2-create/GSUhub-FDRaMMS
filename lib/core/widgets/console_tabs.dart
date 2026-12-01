@@ -43,7 +43,7 @@ class ConsoleTabBar<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: AppColors.border)),
     ),
     // Scrolls sideways on a phone rather than squeezing the names.

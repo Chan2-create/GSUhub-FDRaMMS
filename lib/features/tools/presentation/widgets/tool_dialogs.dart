@@ -373,7 +373,7 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'The technician is told, and the tool is reserved for them. '
                 'It becomes theirs when they scan its QR code in GSUhub and '
                 'confirm they have it.',
@@ -660,7 +660,7 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
                   ].join(' · '),
                 ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'They are told, and the tool stays theirs until they scan '
                 'its QR code in GSUhub and confirm the return, saying what '
                 'condition it is in.',
@@ -1078,7 +1078,7 @@ class _ToolDetails extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const Text('REQUESTS', style: AppTextStyles.inventoryCaption),
+        Text('REQUESTS', style: AppTextStyles.inventoryCaption),
         const SizedBox(height: 8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 260),
@@ -1087,7 +1087,7 @@ class _ToolDetails extends ConsumerWidget {
             loadingHeight: 100,
             onRetry: () => ref.invalidate(toolRequestHistoryProvider(tool.id)),
             data: (requests) => requests.isEmpty
-                ? const Text(
+                ? Text(
                     'No checkout or return has been requested.',
                     style: AppTextStyles.inventoryStatNote,
                   )
@@ -1103,7 +1103,7 @@ class _ToolDetails extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 20),
-        const Text('LOANS', style: AppTextStyles.inventoryCaption),
+        Text('LOANS', style: AppTextStyles.inventoryCaption),
         const SizedBox(height: 8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 240),
@@ -1112,7 +1112,7 @@ class _ToolDetails extends ConsumerWidget {
             loadingHeight: 100,
             onRetry: () => ref.invalidate(toolLoanHistoryProvider(tool.id)),
             data: (loans) => loans.isEmpty
-                ? const Text(
+                ? Text(
                     'Never checked out.',
                     style: AppTextStyles.inventoryStatNote,
                   )

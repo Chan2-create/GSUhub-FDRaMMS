@@ -11,6 +11,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/console_tabs.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../tools/presentation/tool_providers.dart';
 import '../../tools/presentation/tools_section.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
@@ -310,7 +311,7 @@ class _StatCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                SvgPicture.asset(iconAsset),
+                SvgPicture.asset(colorMapper: themedSvgColors, iconAsset),
               ],
             ),
             const SizedBox(height: 4),
@@ -478,6 +479,7 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
                   suffixIcon: Padding(
                     padding: const EdgeInsets.all(12),
                     child: SvgPicture.asset(
+                      colorMapper: themedSvgColors,
                       'assets/icons/inventory_search_filter.svg',
                     ),
                   ),
@@ -554,9 +556,8 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
     );
   }
 
-  static const _outline = OutlineInputBorder(
-    borderSide: BorderSide(color: AppColors.borderStrong),
-  );
+  static OutlineInputBorder get _outline =>
+      OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderStrong));
 }
 
 /// "Category: All", as Figure 15 draws it.
@@ -596,7 +597,10 @@ class _CategorySelect extends StatelessWidget {
             style: AppTextStyles.inventoryControl,
           ),
           const SizedBox(width: 12),
-          SvgPicture.asset('assets/icons/inventory_select_chevron.svg'),
+          SvgPicture.asset(
+            colorMapper: themedSvgColors,
+            'assets/icons/inventory_select_chevron.svg',
+          ),
         ],
       ),
     ),
@@ -620,7 +624,7 @@ class _MaterialCard extends StatelessWidget {
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.borderStrong),
+          side: BorderSide(color: AppColors.borderStrong),
           borderRadius: BorderRadius.circular(4),
         ),
         clipBehavior: Clip.antiAlias,
@@ -637,7 +641,7 @@ class _MaterialCard extends StatelessWidget {
                     ColoredBox(
                       color: AppColors.inventoryPhotoFill,
                       child: photo == null
-                          ? const Icon(
+                          ? Icon(
                               Icons.inventory_2_outlined,
                               size: 56,
                               color: AppColors.inventoryHeading,
@@ -646,7 +650,7 @@ class _MaterialCard extends StatelessWidget {
                               photo,
                               fit: BoxFit.cover,
                               semanticLabel: 'Photo of ${item.name}',
-                              errorBuilder: (_, _, _) => const Icon(
+                              errorBuilder: (_, _, _) => Icon(
                                 Icons.inventory_2_outlined,
                                 size: 56,
                                 color: AppColors.inventoryHeading,
@@ -671,7 +675,7 @@ class _MaterialCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           onPressed: () =>
                               showDeleteMaterialDialog(context, item),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
                             size: 18,
                             color: AppColors.inventoryLabel,
@@ -740,6 +744,7 @@ class _MaterialCard extends StatelessWidget {
                           onPressed: () =>
                               showMaterialFormDialog(context, item: item),
                           icon: SvgPicture.asset(
+                            colorMapper: themedSvgColors,
                             'assets/icons/inventory_edit.svg',
                           ),
                         ),
@@ -763,6 +768,7 @@ class _MaterialCard extends StatelessWidget {
                             visualDensity: VisualDensity.compact,
                             onPressed: () => showDeliveryDialog(context, item),
                             icon: SvgPicture.asset(
+                              colorMapper: themedSvgColors,
                               'assets/icons/inventory_cart.svg',
                             ),
                           ),

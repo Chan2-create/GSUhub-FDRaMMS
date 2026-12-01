@@ -35,8 +35,8 @@ class RequestorHelpScreen extends StatelessWidget {
             14,
             requestorBottomInset(context),
           ),
-          children: const [
-            HelpSection(
+          children: [
+            const HelpSection(
               icon: Icons.add_circle_outline_rounded,
               title: 'Sending a damage report',
               children: [
@@ -80,7 +80,7 @@ class RequestorHelpScreen extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             HelpSection(
               icon: Icons.flag_outlined,
               title: 'What each status means',
@@ -140,7 +140,7 @@ class RequestorHelpScreen extends StatelessWidget {
                       'it was already reported. The report shows the '
                       'reason.',
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'On the Reports list, Approved and Assigned reports show '
                   'as In Progress. Open a report to see each step on its '
@@ -149,8 +149,8 @@ class RequestorHelpScreen extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 16),
-            HelpSection(
+            const SizedBox(height: 16),
+            const HelpSection(
               icon: Icons.qr_code_scanner,
               title: 'Scanning a QR code',
               children: [
@@ -181,8 +181,8 @@ class RequestorHelpScreen extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 16),
-            HelpSection(
+            const SizedBox(height: 16),
+            const HelpSection(
               icon: Icons.support_agent_rounded,
               title: 'Contacting GSU',
               children: [

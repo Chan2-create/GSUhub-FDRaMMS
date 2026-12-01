@@ -89,18 +89,18 @@ class _SessionWarning extends StatelessWidget {
                             Container(
                               width: 40,
                               height: 40,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: AppColors.surfaceSunken,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.timer_outlined,
                                 color: AppColors.primary,
                                 size: 22,
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Still there?',
                                 style: AppTextStyles.sectionTitle,
@@ -165,7 +165,7 @@ class _SessionWarning extends StatelessWidget {
                             FilledButton(
                               onPressed: onStay,
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
+                                backgroundColor: AppColors.primaryFill,
                                 foregroundColor: AppColors.textOnDark,
                               ),
                               child: const Text('Stay signed in'),

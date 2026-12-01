@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
 import '../../page_refresh.dart';
 import 'admin_nav_items.dart';
@@ -65,7 +66,7 @@ class AdminSidebar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 27, 8, 0),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'GSU Administration',
                       style: AppTextStyles.sidebarTitle,
@@ -341,6 +342,7 @@ class _NavTile extends StatelessWidget {
       );
     }
     return SvgPicture.asset(
+      colorMapper: themedSvgColors,
       asset,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
@@ -371,9 +373,9 @@ class _UserFooter extends ConsumerWidget {
     if (rail) {
       return Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border(top: BorderSide(color: Color(0xB8000000))),
+          border: const Border(top: BorderSide(color: Color(0xB8000000))),
         ),
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Center(
@@ -401,9 +403,9 @@ class _UserFooter extends ConsumerWidget {
 
     return Container(
       height: 67,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: Color(0xB8000000))),
+        border: const Border(top: BorderSide(color: Color(0xB8000000))),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 21),
       child: Row(
@@ -437,7 +439,7 @@ class _UserFooter extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const Text(
+                  Text(
                     'System Administrator',
                     style: AppTextStyles.sidebarFooterRole,
                   ),

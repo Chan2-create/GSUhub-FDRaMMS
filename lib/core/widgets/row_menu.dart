@@ -18,13 +18,13 @@ class RowViewButton extends StatelessWidget {
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
       foregroundColor: AppColors.accentOlive,
-      side: const BorderSide(color: AppColors.accentOlive),
+      side: BorderSide(color: AppColors.accentOlive),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       minimumSize: Size.zero,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
     ),
-    child: const Text('View', style: AppTextStyles.rowActionText),
+    child: Text('View', style: AppTextStyles.rowActionText),
   );
 }
 
@@ -45,7 +45,7 @@ class RowMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
     tooltip: tooltip,
-    icon: const Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+    icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
     position: PopupMenuPosition.under,
     // Sized to the row, not to a 48 px touch target that would make
     // every row taller than its text.

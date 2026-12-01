@@ -98,7 +98,7 @@ class PageActionButton extends StatelessWidget {
     if (outlined) {
       final style = OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary),
+        side: BorderSide(color: AppColors.primary),
         padding: _padding,
         shape: shape,
       );
@@ -112,7 +112,7 @@ class PageActionButton extends StatelessWidget {
             );
     }
     final style = FilledButton.styleFrom(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.primaryFill,
       foregroundColor: AppColors.textOnDark,
       padding: _padding,
       shape: shape,

@@ -10,6 +10,13 @@ import 'package:flutter/material.dart';
 /// it happened to appear first — so that a future palette change is a
 /// one-file edit rather than a hunt for `#241597` across the codebase.
 abstract final class AppColors {
+  /// Which palette the themed colours answer with (2026-12-02): set by
+  /// the app from the console's Light / Dark / System choice before
+  /// anything is drawn. The phone apps stay light.
+  static Brightness brightness = Brightness.light;
+
+  static bool get _dark => brightness == Brightness.dark;
+
   // --- brand ---
 
   /// Sidebar and login background. Deep indigo.
@@ -20,7 +27,20 @@ abstract final class AppColors {
   static const Color accentGold = Color(0xFFC8960C);
 
   /// Primary action colour — outlined buttons, links, chart series.
-  static const Color primary = Color(0xFF00236F);
+  static Color get primary =>
+      _dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F);
+
+  /// [primary] where it fills a button or a badge under white text
+  /// (2026-12-02): the same navy in the light theme; in the dark, a blue
+  /// white still reads on, where [primary] is light enough to read as
+  /// text.
+  static Color get primaryFill =>
+      _dark ? const Color(0xFF3451C6) : const Color(0xFF00236F);
+
+  /// A card's outline (2026-12-02): a soft black in the light theme, which
+  /// would vanish in the dark.
+  static Color get cardOutline =>
+      _dark ? const Color(0xFF3A4459) : const Color(0x66000000);
 
   /// Call-to-action fill (the "Report New Damage" button).
   static const Color ctaAmber = Color(0xFFFDCC14);
@@ -33,44 +53,56 @@ abstract final class AppColors {
 
   // --- surfaces ---
 
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color pageBackground = Color(0xFFFFFFFF);
+  static Color get surface =>
+      _dark ? const Color(0xFF161C2A) : const Color(0xFFFFFFFF);
+  static Color get pageBackground =>
+      _dark ? const Color(0xFF0F1420) : const Color(0xFFFFFFFF);
 
   /// Table header fill.
-  static const Color surfaceMuted = Color(0xFFF8FAFC);
+  static Color get surfaceMuted =>
+      _dark ? const Color(0xFF1B2232) : const Color(0xFFF8FAFC);
 
   /// Card and panel borders.
-  static const Color border = Color(0xFFE2E8F0);
+  static Color get border =>
+      _dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0);
 
   /// Hairline rules inside tables.
-  static const Color borderSubtle = Color(0xFFF1F5F9);
+  static Color get borderSubtle =>
+      _dark ? const Color(0xFF222A3B) : const Color(0xFFF1F5F9);
 
   /// The faint shadow under the top bar's white card (Figma 196:743),
   /// the only edge it shows against the white header.
-  static const Color topBarShadow = Color(0x1F0F172A);
+  static Color get topBarShadow =>
+      _dark ? const Color(0x66000000) : const Color(0x1F0F172A);
 
   /// Track behind a progress bar.
-  static const Color trackBackground = Color(0xFFF1F5F9);
+  static Color get trackBackground =>
+      _dark ? const Color(0xFF222A3B) : const Color(0xFFF1F5F9);
 
   /// Filled portion of a "previous period" bar.
-  static const Color trackComparison = Color(0xFFE2E8F0);
+  static Color get trackComparison =>
+      _dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0);
 
   // --- text ---
 
   /// Headings and primary values.
-  static const Color textPrimary = Color(0xFF0B1C30);
+  static Color get textPrimary =>
+      _dark ? const Color(0xFFE6EAF2) : const Color(0xFF0B1C30);
 
   /// Body copy and table cells.
-  static const Color textSecondary = Color(0xFF475569);
+  static Color get textSecondary =>
+      _dark ? const Color(0xFFC1C8D6) : const Color(0xFF475569);
 
   /// Supporting copy, column headers.
-  static const Color textMuted = Color(0xFF64748B);
+  static Color get textMuted =>
+      _dark ? const Color(0xFFA8B2C3) : const Color(0xFF64748B);
 
   /// Timestamps, unit labels, de-emphasised captions.
   /// Was #94A3B8, 2.6:1 on white (2026-12-01): too light for the category
   /// under a report's title or "4 DAYS AGO". Now 4.75:1 on white and 4.5:1
   /// on [surfaceMuted], WCAG AA; checked in text_contrast_test.dart.
-  static const Color textFaint = Color(0xFF667489);
+  static Color get textFaint =>
+      _dark ? const Color(0xFF9AA5B8) : const Color(0xFF667489);
 
   static const Color textOnDark = Color(0xFFFFFFFF);
 
@@ -82,23 +114,33 @@ abstract final class AppColors {
   // ReportStatus in core/enums/report_status.dart by
   // core/widgets/status_chip.dart.
 
-  static const Color statusPendingBackground = Color(0xFFFEE2E2);
-  static const Color statusPendingForeground = Color(0xFFB91C1C);
+  static Color get statusPendingBackground =>
+      _dark ? const Color(0xFF45191C) : const Color(0xFFFEE2E2);
+  static Color get statusPendingForeground =>
+      _dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
 
   /// UNDER REVIEW, set apart from PENDING (2026-11-26): the adviser read
   /// a report under review, in PENDING's red, as still pending. Also the
   /// note a rescheduled report carries. Amber on cream, 7.0:1.
-  static const Color statusReviewBackground = Color(0xFFFEF3C7);
-  static const Color statusReviewForeground = Color(0xFF92400E);
+  static Color get statusReviewBackground =>
+      _dark ? const Color(0xFF3D2E10) : const Color(0xFFFEF3C7);
+  static Color get statusReviewForeground =>
+      _dark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
 
-  static const Color statusInProgressBackground = Color(0xFFDBEAFE);
-  static const Color statusInProgressForeground = Color(0xFF1D4ED8);
+  static Color get statusInProgressBackground =>
+      _dark ? const Color(0xFF1E2F55) : const Color(0xFFDBEAFE);
+  static Color get statusInProgressForeground =>
+      _dark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
 
-  static const Color statusResolvedBackground = Color(0xFFDCFCE7);
-  static const Color statusResolvedForeground = Color(0xFF15803D);
+  static Color get statusResolvedBackground =>
+      _dark ? const Color(0xFF143524) : const Color(0xFFDCFCE7);
+  static Color get statusResolvedForeground =>
+      _dark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
 
-  static const Color statusNeutralBackground = Color(0xFFF1F5F9);
-  static const Color statusNeutralForeground = Color(0xFF475569);
+  static Color get statusNeutralBackground =>
+      _dark ? const Color(0xFF273041) : const Color(0xFFF1F5F9);
+  static Color get statusNeutralForeground =>
+      _dark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
 
   // --- one colour per report status (2026-12-01) ---
   // Read through `StatusLook` in core/widgets/status_chip.dart: the
@@ -109,77 +151,115 @@ abstract final class AppColors {
   // test/unit/core/status_look_test.dart.
 
   /// PENDING (submitted): slate.
-  static const Color statusSubmittedFill = Color(0xFFF1F5F9);
-  static const Color statusSubmittedInk = Color(0xFF475569);
+  static Color get statusSubmittedFill =>
+      _dark ? const Color(0xFF273041) : const Color(0xFFF1F5F9);
+  static Color get statusSubmittedInk =>
+      _dark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
 
   /// UNDER REVIEW: blue.
-  static const Color statusUnderReviewFill = Color(0xFFDBEAFE);
-  static const Color statusUnderReviewInk = Color(0xFF1D4ED8);
+  static Color get statusUnderReviewFill =>
+      _dark ? const Color(0xFF1E2F55) : const Color(0xFFDBEAFE);
+  static Color get statusUnderReviewInk =>
+      _dark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
 
   /// APPROVED (and the faculty app's Scheduled): teal.
-  static const Color statusApprovedFill = Color(0xFFCCFBF1);
-  static const Color statusApprovedInk = Color(0xFF0F766E);
+  static Color get statusApprovedFill =>
+      _dark ? const Color(0xFF123A37) : const Color(0xFFCCFBF1);
+  static Color get statusApprovedInk =>
+      _dark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E);
 
   /// ASSIGNED: indigo.
-  static const Color statusAssignedFill = Color(0xFFE0E7FF);
-  static const Color statusAssignedInk = Color(0xFF4338CA);
+  static Color get statusAssignedFill =>
+      _dark ? const Color(0xFF262A5A) : const Color(0xFFE0E7FF);
+  static Color get statusAssignedInk =>
+      _dark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA);
 
   /// IN PROGRESS: amber.
-  static const Color statusWorkingFill = Color(0xFFFEF3C7);
-  static const Color statusWorkingInk = Color(0xFF92400E);
+  static Color get statusWorkingFill =>
+      _dark ? const Color(0xFF3D2E10) : const Color(0xFFFEF3C7);
+  static Color get statusWorkingInk =>
+      _dark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
 
   /// FOR REVIEW (work done, awaiting sign-off): purple.
-  static const Color statusForReviewFill = Color(0xFFF3E8FF);
-  static const Color statusForReviewInk = Color(0xFF7E22CE);
+  static Color get statusForReviewFill =>
+      _dark ? const Color(0xFF35204F) : const Color(0xFFF3E8FF);
+  static Color get statusForReviewInk =>
+      _dark ? const Color(0xFFD8B4FE) : const Color(0xFF7E22CE);
 
   /// COMPLETED: green.
-  static const Color statusCompletedFill = Color(0xFFDCFCE7);
-  static const Color statusCompletedInk = Color(0xFF166534);
+  static Color get statusCompletedFill =>
+      _dark ? const Color(0xFF143524) : const Color(0xFFDCFCE7);
+  static Color get statusCompletedInk =>
+      _dark ? const Color(0xFF86EFAC) : const Color(0xFF166534);
 
   /// CLOSED (completed, and rated or closed out): a deeper emerald, with
   /// its own icon, so it reads as finished and apart from COMPLETED.
-  static const Color statusClosedFill = Color(0xFFCCEFE3);
-  static const Color statusClosedInk = Color(0xFF064E3B);
+  static Color get statusClosedFill =>
+      _dark ? const Color(0xFF0F2F2A) : const Color(0xFFCCEFE3);
+  static Color get statusClosedInk =>
+      _dark ? const Color(0xFF6EE7B7) : const Color(0xFF064E3B);
 
   /// REJECTED: red.
-  static const Color statusRejectedFill = Color(0xFFFEE2E2);
-  static const Color statusRejectedInk = Color(0xFFB91C1C);
+  static Color get statusRejectedFill =>
+      _dark ? const Color(0xFF45191C) : const Color(0xFFFEE2E2);
+  static Color get statusRejectedInk =>
+      _dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
 
   /// MERGED and ARCHIVED: a warm neutral, apart from PENDING's slate.
-  static const Color statusEndedFill = Color(0xFFF5F5F4);
-  static const Color statusEndedInk = Color(0xFF57534E);
+  static Color get statusEndedFill =>
+      _dark ? const Color(0xFF2B2927) : const Color(0xFFF5F5F4);
+  static Color get statusEndedInk =>
+      _dark ? const Color(0xFFD6D3D1) : const Color(0xFF57534E);
 
   // --- stat card accents ---
   // The four coloured left-edge rules on the dashboard stat cards, in the
   // order the design places them.
 
-  static const Color statAccentTotal = Color(0xFF00236F);
-  static const Color statAccentNeedsReview = Color(0xFFDC2626);
-  static const Color statAccentInProgress = Color(0xFFC8960C);
-  static const Color statAccentCompleted = Color(0xFF16A34A);
+  static Color get statAccentTotal =>
+      _dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F);
+  static Color get statAccentNeedsReview =>
+      _dark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+  static Color get statAccentInProgress =>
+      _dark ? const Color(0xFFE0B23A) : const Color(0xFFC8960C);
+  static Color get statAccentCompleted =>
+      _dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
 
   // --- charts ---
 
   /// Category donut series, in legend order.
-  static const List<Color> categorySeries = [
-    Color(0xFF00236F),
-    Color(0xFFFDCC14),
-    Color(0xFF722A00),
-    Color(0xFF15803D),
-    Color(0xFF1D4ED8),
-    Color(0xFFB91C1C),
-    Color(0xFF64748B),
-  ];
+  static List<Color> get categorySeries => _dark
+      // Lighter on the dark surfaces, each still its own hue.
+      ? const [
+          Color(0xFFA5B4FC),
+          Color(0xFFFDCC14),
+          Color(0xFFD08A5C),
+          Color(0xFF4ADE80),
+          Color(0xFF60A5FA),
+          Color(0xFFF87171),
+          Color(0xFF94A3B8),
+        ]
+      : const [
+          Color(0xFF00236F),
+          Color(0xFFFDCC14),
+          Color(0xFF722A00),
+          Color(0xFF15803D),
+          Color(0xFF1D4ED8),
+          Color(0xFFB91C1C),
+          Color(0xFF64748B),
+        ];
 
   /// Fill for the "Others" slice and any category beyond
   /// [categorySeries].
-  static const Color categoryOther = Color(0xFFCBD5E1);
+  static Color get categoryOther =>
+      _dark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
 
   // --- activity feed dots ---
 
   static const Color activityPositive = Color(0xFF22C55E);
-  static const Color activityInfo = Color(0xFF00236F);
-  static const Color activityNeutral = Color(0xFF94A3B8);
+  static Color get activityInfo =>
+      _dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F);
+  static Color get activityNeutral =>
+      _dark ? const Color(0xFF7B8799) : const Color(0xFF94A3B8);
 
   // --- Objective 2.B: management screens ---
   // Read from nodes 196:1371 (Damage Reports), 61:4970 (Task Assignment)
@@ -189,52 +269,69 @@ abstract final class AppColors {
   // than minting a near-duplicate here.
 
   /// Stronger control borders: filter pills, inputs, pagination buttons.
-  static const Color borderStrong = Color(0xFFC4C5D3);
+  static Color get borderStrong =>
+      _dark ? const Color(0xFF3A4459) : const Color(0xFFC4C5D3);
 
   /// Filter pills and the pagination strip — a barely-blue white.
-  static const Color surfaceTint = Color(0xFFF8F9FF);
+  static Color get surfaceTint =>
+      _dark ? const Color(0xFF18203A) : const Color(0xFFF8F9FF);
 
   /// Recessed panels: the work-order filter bar and Kanban columns.
-  static const Color surfaceSunken = Color(0xFFF1F4FB);
+  static Color get surfaceSunken =>
+      _dark ? const Color(0xFF121826) : const Color(0xFFF1F4FB);
 
   /// Segmented-toggle track and the work-order assignee avatar.
-  static const Color surfaceControl = Color(0xFFEBEEF5);
+  static Color get surfaceControl =>
+      _dark ? const Color(0xFF232B3D) : const Color(0xFFEBEEF5);
 
   /// Neutral count badge on the Pending and For Review columns.
-  static const Color badgeNeutral = Color(0xFFDFE2E9);
+  static Color get badgeNeutral =>
+      _dark ? const Color(0xFF2C3548) : const Color(0xFFDFE2E9);
 
   /// Soft amber: the active view toggle and the In Progress count badge.
   static const Color highlightAmber = Color(0xFFFED65B);
 
   /// Olive text and borders paired with [highlightAmber], and the outlined
   /// "View" row action.
-  static const Color accentOlive = Color(0xFF745B00);
+  static Color get accentOlive =>
+      _dark ? const Color(0xFFE3C35A) : const Color(0xFF745B00);
 
   /// Row-action icons in the reports table.
-  static const Color iconMuted = Color(0xFF757683);
+  static Color get iconMuted =>
+      _dark ? const Color(0xFF939DB0) : const Color(0xFF757683);
 
   /// The left edge on the report card currently selected for assignment.
-  static const Color cardSelectedAccent = Color(0xFFEF4444);
+  static Color get cardSelectedAccent =>
+      _dark ? const Color(0xFFF87171) : const Color(0xFFEF4444);
 
   /// Initials tile behind an active person's avatar.
-  static const Color avatarBackground = Color(0xFFEFF6FF);
+  static Color get avatarBackground =>
+      _dark ? const Color(0xFF1E2A44) : const Color(0xFFEFF6FF);
 
   /// Personnel status: dot and label for an active account…
   static const Color presenceActive = Color(0xFF10B981);
-  static const Color presenceActiveText = Color(0xFF047857);
+  static Color get presenceActiveText =>
+      _dark ? const Color(0xFF4ADE80) : const Color(0xFF047857);
 
   /// …and for an inactive one.
-  static const Color presenceInactive = Color(0xFFCBD5E1);
+  static Color get presenceInactive =>
+      _dark ? const Color(0xFF4B5563) : const Color(0xFFCBD5E1);
 
   // Priority chips (node 196:1371). The design shows three levels; CRITICAL
   // reuses HIGH's red as a solid fill, the one treatment not drawn in any
   // frame, so the most severe level reads as the most severe.
-  static const Color priorityLowBackground = Color(0xFFD3E4FE);
-  static const Color priorityLowForeground = Color(0xFF444652);
-  static const Color priorityMediumBackground = Color(0xFFFFE08B);
-  static const Color priorityMediumForeground = Color(0xFF241A00);
-  static const Color priorityHighBackground = Color(0xFFFFDAD6);
-  static const Color priorityHighForeground = Color(0xFF93000A);
+  static Color get priorityLowBackground =>
+      _dark ? const Color(0xFF1F2F4D) : const Color(0xFFD3E4FE);
+  static Color get priorityLowForeground =>
+      _dark ? const Color(0xFFBFD3FA) : const Color(0xFF444652);
+  static Color get priorityMediumBackground =>
+      _dark ? const Color(0xFF3D3210) : const Color(0xFFFFE08B);
+  static Color get priorityMediumForeground =>
+      _dark ? const Color(0xFFFFE08B) : const Color(0xFF241A00);
+  static Color get priorityHighBackground =>
+      _dark ? const Color(0xFF4A1C1A) : const Color(0xFFFFDAD6);
+  static Color get priorityHighForeground =>
+      _dark ? const Color(0xFFFFB4AB) : const Color(0xFF93000A);
   static const Color priorityCriticalBackground = Color(0xFF93000A);
   static const Color priorityCriticalForeground = Color(0xFFFFFFFF);
 
@@ -246,65 +343,83 @@ abstract final class AppColors {
   static const Color presenceBusy = ctaAmber;
 
   /// The personnel search-and-filter strip, and its square filter button.
-  static const Color filterBarBackground = Color(0xFFE5EEFF);
-  static const Color filterButtonBackground = Color(0xFFD3E4FE);
+  static Color get filterBarBackground =>
+      _dark ? const Color(0xFF1B2547) : const Color(0xFFE5EEFF);
+  static Color get filterButtonBackground =>
+      _dark ? const Color(0xFF1F2F4D) : const Color(0xFFD3E4FE);
 
   /// Table header rows and the alternate-row stripe (nodes 200:4316 and
   /// 89:4626 share the value).
-  static const Color tableStripe = Color(0xFFEFF4FF);
+  static Color get tableStripe =>
+      _dark ? const Color(0xFF1A2236) : const Color(0xFFEFF4FF);
 
   /// Analytics KPI trend chips (node 85:3649). The design draws only the
   /// favourable case; the unfavourable one mirrors it in red.
-  static const Color trendGoodBackground = Color(0xFFF0FDF4);
-  static const Color trendGoodForeground = statAccentCompleted;
-  static const Color trendBadBackground = Color(0xFFFEF2F2);
-  static const Color trendBadForeground = statAccentNeedsReview;
+  static Color get trendGoodBackground =>
+      _dark ? const Color(0xFF12301F) : const Color(0xFFF0FDF4);
+  static Color get trendGoodForeground => statAccentCompleted;
+  static Color get trendBadBackground =>
+      _dark ? const Color(0xFF3A1719) : const Color(0xFFFEF2F2);
+  static Color get trendBadForeground => statAccentNeedsReview;
 
   /// Completion-rate progress fill.
   static const Color progressFill = activityPositive;
 
   /// Resolution-time line and its points (node 85:4146).
-  static const Color chartLine = Color(0xFF1A3A8F);
+  static Color get chartLine =>
+      _dark ? const Color(0xFF8FA8FF) : const Color(0xFF1A3A8F);
 
   /// The "Top Reported Issues" card's title strip.
-  static const Color tableTitleBar = Color(0xFFFBFCFD);
+  static Color get tableTitleBar =>
+      _dark ? const Color(0xFF182033) : const Color(0xFFFBFCFD);
 
   /// Arrow colours in the issues table's TREND column.
-  static const Color trendUp = error;
+  static Color get trendUp => error;
   static const Color trendDown = activityPositive;
-  static const Color trendFlat = textFaint;
+  static Color get trendFlat => textFaint;
 
   /// User account role chips and legend dots (node 89:4626).
-  static const Color roleRequestorBackground = Color(0xFFDBEAFE);
-  static const Color roleRequestorForeground = Color(0xFF1D4ED8);
+  static Color get roleRequestorBackground =>
+      _dark ? const Color(0xFF1E2F55) : const Color(0xFFDBEAFE);
+  static Color get roleRequestorForeground =>
+      _dark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
   static const Color roleRequestorDot = Color(0xFF3B82F6);
-  static const Color roleMaintenanceBackground = Color(0xFFFFEDD5);
-  static const Color roleMaintenanceForeground = Color(0xFFC2410C);
+  static Color get roleMaintenanceBackground =>
+      _dark ? const Color(0xFF3B2412) : const Color(0xFFFFEDD5);
+  static Color get roleMaintenanceForeground =>
+      _dark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
   static const Color roleMaintenanceDot = Color(0xFFF97316);
-  static const Color roleAdminBackground = Color(0xFFF3E8FF);
-  static const Color roleAdminForeground = Color(0xFF7E22CE);
+  static Color get roleAdminBackground =>
+      _dark ? const Color(0xFF35204F) : const Color(0xFFF3E8FF);
+  static Color get roleAdminForeground =>
+      _dark ? const Color(0xFFD8B4FE) : const Color(0xFF7E22CE);
   static const Color roleAdminDot = Color(0xFFA855F7);
 
   /// An inactive account's row, chip and status (node 89:4843).
-  static const Color inactiveRowBackground = Color(0xFFF7F9FB);
-  static const Color inactiveChipBackground = Color(0xFFEEF1F6);
-  static const Color inactiveForeground = Color(0xFFA2ACB9);
+  static Color get inactiveRowBackground =>
+      _dark ? const Color(0xFF141A26) : const Color(0xFFF7F9FB);
+  static Color get inactiveChipBackground =>
+      _dark ? const Color(0xFF232B3D) : const Color(0xFFEEF1F6);
+  static Color get inactiveForeground =>
+      _dark ? const Color(0xFF7D879A) : const Color(0xFFA2ACB9);
 
   /// Account status: ACTIVE in green, the legend's inactive dot in slate.
-  static const Color accountActive = statAccentCompleted;
+  static Color get accountActive => statAccentCompleted;
 
   /// PENDING: someone who signed themselves up and awaits approval (3.A).
   /// Amber, as the console's other "needs a decision" states are.
-  static const Color accountPending = Color(0xFFB45309);
+  static Color get accountPending =>
+      _dark ? const Color(0xFFF5A35C) : const Color(0xFFB45309);
 
   /// The mark on a report the duplicate rules flag (Objective 4.C): the
   /// same amber, since it too waits on an administrator's decision.
-  static const Color duplicateFlag = accountPending;
-  static const Color accountInactiveDot = presenceInactive;
+  static Color get duplicateFlag => accountPending;
+  static Color get accountInactiveDot => presenceInactive;
 
   // --- feedback ---
 
-  static const Color error = Color(0xFFBA1A1A);
+  static Color get error =>
+      _dark ? const Color(0xFFFF8A80) : const Color(0xFFBA1A1A);
 
   /// Notification badge on the top bar bell.
   static const Color notificationBadge = Color(0xFFBA1A1A);
@@ -325,13 +440,15 @@ abstract final class AppColors {
   static const Color textStrong = Color(0xB8000000);
 
   /// The photo drop zone's fill (`rgba(255,255,255,.5)`).
-  static const Color dropZoneFill = Color(0x80FFFFFF);
+  static Color get dropZoneFill =>
+      _dark ? const Color(0x26FFFFFF) : const Color(0x80FFFFFF);
 
   /// The circle behind the camera glyph (`rgba(26,58,143,.1)`).
   static const Color cameraCircle = Color(0x1A1A3A8F);
 
   /// The navy wash over the map preview (`rgba(0,35,111,.05)`).
-  static const Color mapWash = Color(0x0D00236F);
+  static Color get mapWash =>
+      _dark ? const Color(0x149DB4FF) : const Color(0x0D00236F);
 
   /// "Tap to adjust location on map" underline (`rgba(0,35,111,.4)`).
   static const Color mapLinkUnderline = Color(0x6600236F);
@@ -347,7 +464,7 @@ abstract final class AppColors {
 
   /// Switched off. The design draws only the on state; this is the
   /// border grey, so the track still reads as a control.
-  static const Color toggleOffTrack = borderStrong;
+  static Color get toggleOffTrack => borderStrong;
 
   /// Validation messages, one per background they sit on — the design has
   /// no error state, and the admin console's red is unreadable on navy and
@@ -538,65 +655,87 @@ abstract final class AppColors {
   // --- Inventory Management (Objective 6, Figma 200:4032 / Figure 15) ---
 
   /// Card captions, column headings, units.
-  static const Color inventoryLabel = Color(0xFF444652);
+  static Color get inventoryLabel =>
+      _dark ? const Color(0xFFB8C0D0) : const Color(0xFF444652);
 
   /// Section headings and in-stock quantities.
-  static const Color inventoryHeading = Color(0xFF00236F);
+  static Color get inventoryHeading =>
+      _dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F);
 
   /// A low quantity's number.
-  static const Color inventoryLowQuantity = Color(0xFF745B00);
+  static Color get inventoryLowQuantity =>
+      _dark ? const Color(0xFFE3C35A) : const Color(0xFF745B00);
 
   /// "IN STOCK" and "AVAILABLE".
-  static const Color inventoryInStockFill = Color(0xFFDCFCE7);
-  static const Color inventoryInStockText = Color(0xFF166534);
+  static Color get inventoryInStockFill =>
+      _dark ? const Color(0xFF143524) : const Color(0xFFDCFCE7);
+  static Color get inventoryInStockText =>
+      _dark ? const Color(0xFF86EFAC) : const Color(0xFF166534);
 
   /// "LOW STOCK", and the gold avatar.
   static const Color inventoryLowStockFill = Color(0xFFFDCC14);
   static const Color inventoryLowStockText = Color(0xFF6E5700);
 
   /// "BORROWED".
-  static const Color inventoryBorrowedFill = Color(0xFFDBEAFE);
-  static const Color inventoryBorrowedText = Color(0xFF1E40AF);
+  static Color get inventoryBorrowedFill =>
+      _dark ? const Color(0xFF1E2F55) : const Color(0xFFDBEAFE);
+  static Color get inventoryBorrowedText =>
+      _dark ? const Color(0xFF93C5FD) : const Color(0xFF1E40AF);
 
   /// "IN REPAIR", and "OUT OF STOCK" (DERIVED: the design shows no empty
   /// material; the alert colours stand for it).
-  static const Color inventoryRepairFill = Color(0xFFFFDAD6);
-  static const Color inventoryRepairText = Color(0xFF93000A);
+  static Color get inventoryRepairFill =>
+      _dark ? const Color(0xFF4A1C1A) : const Color(0xFFFFDAD6);
+  static Color get inventoryRepairText =>
+      _dark ? const Color(0xFFFFB4AB) : const Color(0xFF93000A);
 
   /// The photo area of a material card.
-  static const Color inventoryPhotoFill = Color(0xFFE5EEFF);
+  static Color get inventoryPhotoFill =>
+      _dark ? const Color(0xFF1E2A44) : const Color(0xFFE5EEFF);
 
   /// "Add New Tool".
-  static const Color inventoryAddFill = Color(0xFFDCE9FF);
+  static Color get inventoryAddFill =>
+      _dark ? const Color(0xFF1E2A44) : const Color(0xFFDCE9FF);
 
   /// "Search materials..." placeholder.
-  static const Color inventoryPlaceholder = Color(0xFF6B7280);
+  static Color get inventoryPlaceholder =>
+      _dark ? const Color(0xFF9AA3B2) : const Color(0xFF6B7280);
 
   /// The navy avatar in Current User.
   static const Color inventoryAvatarFill = Color(0xFF1A3A8F);
   static const Color inventoryAvatarText = Color(0xFF91A9FF);
 
   /// The table's header row and footer.
-  static const Color inventoryTableBand = Color(0xFFEFF4FF);
+  static Color get inventoryTableBand =>
+      _dark ? const Color(0xFF1A2236) : const Color(0xFFEFF4FF);
 
   // --- console Notifications (Objective 7.A, Figma 202:5608) ---
 
   /// An unread notice's fill, and the navy of its left edge, its record
   /// number and its bell tile.
-  static const Color notificationUnreadFill = Color(0xFFEEF2FF);
-  static const Color notificationAccent = Color(0xFF1A3A8F);
+  static Color get notificationUnreadFill =>
+      _dark ? const Color(0xFF1B2547) : const Color(0xFFEEF2FF);
+  static Color get notificationAccent =>
+      _dark ? const Color(0xFF9DB4FF) : const Color(0xFF1A3A8F);
 
   /// The words of an unread notice.
-  static const Color notificationBody = Color(0xFF444652);
+  static Color get notificationBody =>
+      _dark ? const Color(0xFFB8C0D0) : const Color(0xFF444652);
 
   /// The icon tiles: green for work done or under way, blue for a request,
   /// orange for an account, red for stock.
-  static const Color notificationTileGreen = Color(0xFFDCFCE7);
-  static const Color notificationTileBlue = Color(0xFFDBEAFE);
-  static const Color notificationTileOrange = Color(0xFFFFEDD5);
-  static const Color notificationTileRed = Color(0xFFFEE2E2);
+  static Color get notificationTileGreen =>
+      _dark ? const Color(0xFF143524) : const Color(0xFFDCFCE7);
+  static Color get notificationTileBlue =>
+      _dark ? const Color(0xFF1E2F55) : const Color(0xFFDBEAFE);
+  static Color get notificationTileOrange =>
+      _dark ? const Color(0xFF3B2412) : const Color(0xFFFFEDD5);
+  static Color get notificationTileRed =>
+      _dark ? const Color(0xFF45191C) : const Color(0xFFFEE2E2);
 
   /// "HIGH PRIORITY" on a notice.
-  static const Color notificationPriorityFill = Color(0xFFFEE2E2);
-  static const Color notificationPriorityText = Color(0xFFB91C1C);
+  static Color get notificationPriorityFill =>
+      _dark ? const Color(0xFF45191C) : const Color(0xFFFEE2E2);
+  static Color get notificationPriorityText =>
+      _dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
 }

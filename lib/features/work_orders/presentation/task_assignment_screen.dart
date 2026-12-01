@@ -14,6 +14,7 @@ import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/person_avatar.dart';
 import '../../../core/widgets/priority_chip.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../user_management/data/models/app_user.dart';
@@ -113,7 +114,7 @@ class _UnassignedQueue extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'UNASSIGNED REPORTS',
                 style: AppTextStyles.sectionOverline,
@@ -233,10 +234,11 @@ class _QueueCard extends ConsumerWidget {
                       Row(
                         children: [
                           SvgPicture.asset(
+                            colorMapper: themedSvgColors,
                             'assets/icons/location_pin.svg',
                             width: 9.33,
                             height: 11.67,
-                            colorFilter: const ColorFilter.mode(
+                            colorFilter: ColorFilter.mode(
                               AppColors.textMuted,
                               BlendMode.srcIn,
                             ),
@@ -359,14 +361,14 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
       child: Column(
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
             ),
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 17),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Personnel availability',
                     style: AppTextStyles.panelTitle,
@@ -386,6 +388,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
                       ),
                   ],
                   child: SvgPicture.asset(
+                    colorMapper: themedSvgColors,
                     'assets/icons/filter_list.svg',
                     width: 18,
                     height: 12,
@@ -443,9 +446,11 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
           ),
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(12),
+              ),
             ),
             padding: const EdgeInsets.all(16),
             child: Center(
@@ -570,7 +575,7 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Assign',
                     style: AppTextStyles.outlineButtonSmall,
                   ),
@@ -605,12 +610,12 @@ class _PersonnelHeaderRow extends StatelessWidget {
   const _PersonnelHeaderRow();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(bottom: 16),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
     child: Row(
       children: [
         // Clears the avatar so the headings sit over their columns.
-        SizedBox(width: 52),
+        const SizedBox(width: 52),
         Expanded(
           flex: 3,
           child: Text('Name', style: AppTextStyles.panelHeaderCell),

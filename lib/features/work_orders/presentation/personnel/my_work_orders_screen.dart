@@ -48,7 +48,7 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
             ),
             Semantics(
               header: true,
-              child: const Text(
+              child: Text(
                 'My Work Orders',
                 style: AppTextStyles.personnelGreeting,
               ),
@@ -235,7 +235,7 @@ class _Column extends StatelessWidget {
         const SizedBox(height: 12),
         Expanded(
           child: orders.isEmpty
-              ? const Text('None.', style: AppTextStyles.personnelCardBody)
+              ? Text('None.', style: AppTextStyles.personnelCardBody)
               : ListView.separated(
                   itemCount: orders.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),

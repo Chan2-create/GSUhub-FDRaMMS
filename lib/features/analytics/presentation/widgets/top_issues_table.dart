@@ -37,29 +37,26 @@ class TopIssuesTable extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 13),
         child: Row(
           children: [
-            _cell(0, const Text('RANK', style: AppTextStyles.kpiLabel)),
-            _cell(1, const Text('ISSUE TYPE', style: AppTextStyles.kpiLabel)),
-            _cell(2, const Text('BUILDING', style: AppTextStyles.kpiLabel)),
+            _cell(0, Text('RANK', style: AppTextStyles.kpiLabel)),
+            _cell(1, Text('ISSUE TYPE', style: AppTextStyles.kpiLabel)),
+            _cell(2, Text('BUILDING', style: AppTextStyles.kpiLabel)),
             _cell(
               3,
-              const Text('REPORTS', style: AppTextStyles.kpiLabel),
+              Text('REPORTS', style: AppTextStyles.kpiLabel),
               center: true,
             ),
-            _cell(
-              4,
-              const Text('AVG RESOLUTION', style: AppTextStyles.kpiLabel),
-            ),
+            _cell(4, Text('AVG RESOLUTION', style: AppTextStyles.kpiLabel)),
             _cell(
               5,
-              const Text('TREND', style: AppTextStyles.kpiLabel),
+              Text('TREND', style: AppTextStyles.kpiLabel),
               center: true,
             ),
           ],
         ),
       ),
       if (issues.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
           child: Text(
             'No reports have been submitted this month yet.',
             style: AppTextStyles.bodySmall,
@@ -70,16 +67,16 @@ class TopIssuesTable extends StatelessWidget {
           _IssueRow(rank: i + 1, issue: issues[i]),
       Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           border: Border(top: BorderSide(color: AppColors.border)),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
         child: TextButton(
           onPressed: () => context.go(RoutePaths.adminReports),
-          child: const Text(
+          child: Text(
             'VIEW DETAILED REPORT',
             style: AppTextStyles.viewReportLink,
           ),
@@ -114,7 +111,7 @@ class _IssueRow extends StatelessWidget {
     return Container(
       height: 65,
       padding: const EdgeInsets.symmetric(horizontal: 13),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.borderSubtle)),
       ),
       child: Row(

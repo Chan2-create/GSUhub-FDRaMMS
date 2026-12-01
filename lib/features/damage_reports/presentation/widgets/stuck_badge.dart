@@ -20,7 +20,7 @@ class StuckBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const ExcludeSemantics(
+          ExcludeSemantics(
             child: Icon(
               Icons.hourglass_bottom_rounded,
               size: 12,

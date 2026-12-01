@@ -11,6 +11,7 @@ import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/initials.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/themed_svg.dart';
 import '../../../user_management/presentation/personnel_providers.dart';
 import '../../data/models/work_order.dart';
 import '../work_order_controller.dart';
@@ -261,6 +262,7 @@ class WorkOrderCard extends ConsumerWidget {
             Row(
               children: [
                 SvgPicture.asset(
+                  colorMapper: themedSvgColors,
                   'assets/icons/location_pin.svg',
                   width: 9.33,
                   height: 11.67,
@@ -289,10 +291,11 @@ class WorkOrderCard extends ConsumerWidget {
               children: [
                 if (assignees.isEmpty)
                   SvgPicture.asset(
+                    colorMapper: themedSvgColors,
                     'assets/icons/unassigned.svg',
                     width: 12.83,
                     height: 9.33,
-                    colorFilter: const ColorFilter.mode(
+                    colorFilter: ColorFilter.mode(
                       AppColors.textFaint,
                       BlendMode.srcIn,
                     ),
@@ -302,7 +305,7 @@ class WorkOrderCard extends ConsumerWidget {
                     width: 24,
                     height: 24,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.surfaceControl,
                       shape: BoxShape.circle,
                     ),

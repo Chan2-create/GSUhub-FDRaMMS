@@ -140,12 +140,12 @@ class _StatusBadge extends StatelessWidget {
       background: AppColors.inventoryLowStockFill,
       foreground: AppColors.inventoryLowStockText,
     ),
-    MaterialRequestStatus.approved => const InventoryBadge(
+    MaterialRequestStatus.approved => InventoryBadge(
       label: 'APPROVED',
       background: AppColors.inventoryInStockFill,
       foreground: AppColors.inventoryInStockText,
     ),
-    MaterialRequestStatus.declined => const InventoryBadge(
+    MaterialRequestStatus.declined => InventoryBadge(
       label: 'DECLINED',
       background: AppColors.inventoryRepairFill,
       foreground: AppColors.inventoryRepairText,

@@ -16,6 +16,7 @@ import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/priority_chip.dart';
+import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../inventory/presentation/inventory_screen.dart';
@@ -182,7 +183,10 @@ class _MarkAllReadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageActionButton(
     outlined: true,
-    icon: SvgPicture.asset('assets/icons/notification_mark_all_read.svg'),
+    icon: SvgPicture.asset(
+      colorMapper: themedSvgColors,
+      'assets/icons/notification_mark_all_read.svg',
+    ),
     label: 'Mark All as Read',
     onPressed: onPressed,
   );
@@ -236,14 +240,14 @@ class _FilterBar extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
+            Text(
               'FILTER BY DATE',
               style: AppTextStyles.notificationFilterLabel,
             ),
             Material(
               color: AppColors.surfaceMuted,
               shape: RoundedRectangleBorder(
-                side: const BorderSide(color: AppColors.borderStrong),
+                side: BorderSide(color: AppColors.borderStrong),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: InkWell(
@@ -258,6 +262,7 @@ class _FilterBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SvgPicture.asset(
+                        colorMapper: themedSvgColors,
                         'assets/icons/notification_calendar.svg',
                       ),
                       const SizedBox(width: 8),
@@ -374,7 +379,7 @@ class _List extends StatelessWidget {
                 onPressed: onLoadOlder,
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.surface,
-                  side: const BorderSide(color: AppColors.borderStrong),
+                  side: BorderSide(color: AppColors.borderStrong),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -383,7 +388,7 @@ class _List extends StatelessWidget {
                     vertical: 16,
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'View older notifications',
                   style: AppTextStyles.notificationOlder,
                 ),
@@ -509,6 +514,7 @@ class _NoticeRow extends ConsumerWidget {
           ),
           alignment: Alignment.center,
           child: SvgPicture.asset(
+            colorMapper: themedSvgColors,
             icon,
             colorFilter: iconColor == null
                 ? null
@@ -560,7 +566,7 @@ class _NoticeRow extends ConsumerWidget {
                           background: PriorityChip.paletteFor(level).$1,
                           foreground: PriorityChip.paletteFor(level).$2,
                         ),
-                      const _Tag(
+                      _Tag(
                         'UNREAD',
                         background: AppColors.surface,
                         foreground: AppColors.notificationBody,
@@ -626,7 +632,7 @@ class _NoticeRow extends ConsumerWidget {
           : Material(
               color: AppColors.surface,
               shape: RoundedRectangleBorder(
-                side: const BorderSide(color: AppColors.borderStrong),
+                side: BorderSide(color: AppColors.borderStrong),
                 borderRadius: radius,
               ),
               child: InkWell(
