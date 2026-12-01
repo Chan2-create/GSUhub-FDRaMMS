@@ -20,4 +20,7 @@ abstract interface class AdminPreferencesRepository {
   Future<Result<String>> saveFilter(String name, Map<String, String> query);
 
   Future<Result<void>> removeFilter(String id);
+
+  /// What this week's summary email would say (2026-12-02).
+  Future<Result<WeeklySummary>> weeklySummaryPreview();
 }

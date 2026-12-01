@@ -179,6 +179,7 @@ void main() {
     });
     await preferences.saveFilter('Critical', {'priority': 'critical'});
     await preferences.removeFilter('sf-1');
+    await preferences.weeklySummaryPreview();
 
     final holidays = HolidayRepositoryImpl(client: client, guard: guard);
     await holidays.add(DateTime(2026, 11, 30), 'Bonifacio Day');
@@ -539,7 +540,7 @@ void main() {
   test('every write calls a database function that exists, with the '
       'parameters it takes', () async {
     await exerciseEveryWrite();
-    expect(calls, hasLength(74));
+    expect(calls, hasLength(75));
     for (final (function, params) in calls) {
       final signature = signatures[function];
       expect(
@@ -564,7 +565,14 @@ void main() {
     await exerciseEveryWrite();
     // Kept only to tell an app not yet updated what to do (2026-11-16):
     // they refuse, saying the tool is now scanned.
-    const retired = {'borrow_tool', 'return_tool'};
+    // And (2026-12-02) the weekly summary's two for the Edge Function,
+    // under the service role: never the app's.
+    const retired = {
+      'borrow_tool',
+      'return_tool',
+      'weekly_summary',
+      'weekly_summary_recipients',
+    };
     expect(
       signatures.keys
           .toSet()

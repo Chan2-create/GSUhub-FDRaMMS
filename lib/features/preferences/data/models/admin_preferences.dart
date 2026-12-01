@@ -92,3 +92,86 @@ class SavedReportFilter {
 
   static const int maxName = 80;
 }
+
+/// The days the weekly summary can come on, Monday first.
+const List<String> weeklySummaryDays = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+/// One administrator's weekly summary email (2026-12-02): whether they
+/// want it, and on which day.
+class WeeklySummarySettings {
+  const WeeklySummarySettings({this.enabled = false, this.day = 'monday'});
+
+  factory WeeklySummarySettings.of(AdminPreferences preferences) {
+    final stored = preferences.weeklySummary;
+    final day = (stored?['day'] as String?)?.toLowerCase();
+    return WeeklySummarySettings(
+      enabled: stored?['enabled'] == true,
+      day: weeklySummaryDays.contains(day) ? day! : 'monday',
+    );
+  }
+
+  final bool enabled;
+  final String day;
+
+  Map<String, Object> toPreference() => {'enabled': enabled, 'day': day};
+
+  WeeklySummarySettings copyWith({bool? enabled, String? day}) =>
+      WeeklySummarySettings(
+        enabled: enabled ?? this.enabled,
+        day: day ?? this.day,
+      );
+}
+
+/// What a week's summary says (2026-12-02; public.weekly_summary_preview):
+/// the email's figures, for the preview in Settings.
+class WeeklySummary {
+  const WeeklySummary({
+    required this.newReports,
+    required this.completed,
+    required this.overdue,
+    required this.stuck,
+    this.lowStock = const [],
+    this.topBuildings = const [],
+  });
+
+  factory WeeklySummary.fromJson(Map<String, dynamic> json) {
+    int count(String key) => (json[key] as num?)?.toInt() ?? 0;
+    List<Map<String, dynamic>> rows(String key) => [
+      for (final row in (json[key] as List<dynamic>?) ?? const [])
+        if (row is Map<String, dynamic>) row,
+    ];
+    return WeeklySummary(
+      newReports: count('newReports'),
+      completed: count('completed'),
+      overdue: count('overdue'),
+      stuck: count('stuck'),
+      lowStock: [
+        for (final row in rows('lowStock'))
+          '${row['name']}: ${row['quantity']} ${row['unit']} left',
+      ],
+      topBuildings: [
+        for (final row in rows('topBuildings'))
+          '${row['building']}: ${row['open']} open',
+      ],
+    );
+  }
+
+  final int newReports;
+  final int completed;
+  final int overdue;
+  final int stuck;
+
+  /// "LED Bulbs: 2 units left", the lowest first.
+  final List<String> lowStock;
+
+  /// "Science Building: 4 open", the most first.
+  final List<String> topBuildings;
+}

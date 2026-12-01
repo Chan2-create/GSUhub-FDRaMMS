@@ -240,6 +240,7 @@ rooms and equipment) and is unique; see
 |---|---|
 | Help for faculty and staff (sending a report, the statuses, scanning a QR code, contacting GSU), opened from the header's question mark at `/staff/help` | [`requestor_help_screen.dart`](lib/features/help/presentation/requestor_help_screen.dart) |
 | Help for administrators (review, assign, reschedule, inventory, buildings, export), from the account menu at `/admin/help` | [`admin_help_screen.dart`](lib/features/help/presentation/admin_help_screen.dart); both pages' cards and steps in [`widgets/help_parts.dart`](lib/features/help/presentation/widgets/help_parts.dart) |
+| Weekly summary email (per administrator, in Settings; the figures in the database, the email built by an Edge Function; sending waits for an email service) | [`weekly_summary_settings_section.dart`](lib/features/settings/presentation/weekly_summary_settings_section.dart), [`supabase/functions/weekly-summary/`](supabase/functions/weekly-summary/), [`20261202120000_weekly_summary.sql`](supabase/migrations/20261202120000_weekly_summary.sql), setup in [`docs/weekly_summary.md`](docs/weekly_summary.md) |
 | Support contact (office, phone, email), set in Settings and shown in the footer and both Help pages | [`support_settings_section.dart`](lib/features/settings/presentation/support_settings_section.dart), [`support_providers.dart`](lib/features/settings/presentation/support_providers.dart), [`20261202100000_support_contact.sql`](supabase/migrations/20261202100000_support_contact.sql) |
 
 ### Feedback and ratings

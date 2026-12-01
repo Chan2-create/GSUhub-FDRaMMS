@@ -98,6 +98,14 @@ class FakeAdminPreferencesRepository implements AdminPreferencesRepository {
     return Result.success(id);
   }
 
+  /// What the preview answers with.
+  Result<WeeklySummary> preview = const Result.success(
+    WeeklySummary(newReports: 0, completed: 0, overdue: 0, stuck: 0),
+  );
+
+  @override
+  Future<Result<WeeklySummary>> weeklySummaryPreview() async => preview;
+
   @override
   Future<Result<void>> removeFilter(String id) async {
     if (failure case final failure?) return Result.failure(failure);

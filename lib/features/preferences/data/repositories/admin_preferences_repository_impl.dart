@@ -47,4 +47,13 @@ class AdminPreferencesRepositoryImpl extends SupabaseRepository
   @override
   Future<Result<void>> removeFilter(String id) =>
       rpc('remove_report_filter', {'id': id});
+
+  @override
+  Future<Result<WeeklySummary>> weeklySummaryPreview() => guard.call(() async {
+    final json = await client.rpc<Map<String, dynamic>>(
+      'weekly_summary_preview',
+      params: const <String, Object?>{},
+    );
+    return WeeklySummary.fromJson(json);
+  });
 }

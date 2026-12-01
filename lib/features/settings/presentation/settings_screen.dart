@@ -10,6 +10,7 @@ import '../../user_management/presentation/departments_settings_section.dart';
 import 'holidays_settings_section.dart';
 import 'stuck_settings_section.dart';
 import 'support_settings_section.dart';
+import 'weekly_summary_settings_section.dart';
 
 /// The things Settings holds, one tab each.
 enum SettingsTab {
@@ -27,7 +28,10 @@ enum SettingsTab {
   stuck('Stuck reports', 760),
 
   /// Who to ask for help with GSUhub (2026-12-02).
-  support('Support contact', 760);
+  support('Support contact', 760),
+
+  /// The administrator's own weekly summary email (2026-12-02).
+  weeklySummary('Weekly summary', 760);
 
   const SettingsTab(this.label, this.maxWidth);
 
@@ -97,6 +101,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     SettingsTab.support => SupportSettingsSection(
       onUnsavedChanged: (unsaved) => _report(tab, unsaved: unsaved),
     ),
+    // Saved at once: never anything unsaved to mark.
+    SettingsTab.weeklySummary => const WeeklySummarySettingsSection(),
   };
 
   @override
