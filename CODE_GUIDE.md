@@ -237,6 +237,8 @@ rooms and equipment) and is unique; see
 | What | Where |
 |---|---|
 | Help for faculty and staff (sending a report, the statuses, scanning a QR code, contacting GSU), opened from the header's question mark at `/staff/help` | [`requestor_help_screen.dart`](lib/features/help/presentation/requestor_help_screen.dart) |
+| Help for administrators (review, assign, reschedule, inventory, buildings, export), from the account menu at `/admin/help` | [`admin_help_screen.dart`](lib/features/help/presentation/admin_help_screen.dart); both pages' cards and steps in [`widgets/help_parts.dart`](lib/features/help/presentation/widgets/help_parts.dart) |
+| Support contact (office, phone, email), set in Settings and shown in the footer and both Help pages | [`support_settings_section.dart`](lib/features/settings/presentation/support_settings_section.dart), [`support_providers.dart`](lib/features/settings/presentation/support_providers.dart), [`20261202100000_support_contact.sql`](supabase/migrations/20261202100000_support_contact.sql) |
 
 ### Feedback and ratings
 
@@ -329,7 +331,8 @@ Reports page
 | What | Where |
 |---|---|
 | Admin console frame: sidebar, header, gold rule | [`lib/shells/admin/admin_shell.dart`](lib/shells/admin/admin_shell.dart), [`widgets/admin_sidebar.dart`](lib/shells/admin/widgets/admin_sidebar.dart), [`widgets/admin_top_bar.dart`](lib/shells/admin/widgets/admin_top_bar.dart), [`widgets/admin_nav_items.dart`](lib/shells/admin/widgets/admin_nav_items.dart) (the sidebar's items) |
-| Header account menu (My Profile, Logout) | [`widgets/admin_profile_menu.dart`](lib/shells/admin/widgets/admin_profile_menu.dart) |
+| Header account menu (My Profile, Change password, Settings, Help, Logout) | [`widgets/admin_profile_menu.dart`](lib/shells/admin/widgets/admin_profile_menu.dart) |
+| Footer (version, university, support contact) and the browser tab's title per page (`AdminShell.tabTitleFor`) | [`widgets/admin_footer.dart`](lib/shells/admin/widgets/admin_footer.dart), [`admin_shell.dart`](lib/shells/admin/admin_shell.dart) |
 | Faculty and staff app frame and its four tabs (Home, Reports, Notifications, Profile) | [`lib/shells/requestor/`](lib/shells/requestor/) |
 | Maintenance app frame and its four tabs | [`lib/shells/personnel/personnel_shell.dart`](lib/shells/personnel/personnel_shell.dart) |
 | Pieces both phone apps share: header (bell, or Help in the faculty app), bottom bar, title row | [`lib/shells/mobile/`](lib/shells/mobile/) |

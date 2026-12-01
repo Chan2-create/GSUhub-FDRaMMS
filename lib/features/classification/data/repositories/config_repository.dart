@@ -1,4 +1,5 @@
 import '../../../../core/utils/result.dart';
+import '../../../settings/data/models/support_contact.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
@@ -55,4 +56,10 @@ abstract interface class ConfigRepository {
   Stream<Result<StuckReportLimits>> watchStuckReportLimits();
 
   Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits);
+
+  /// Who to ask for help with GSUhub (2026-12-02). Missing until the
+  /// migration that adds it has run; the screens then treat it as empty.
+  Stream<Result<SupportContact>> watchSupportContact();
+
+  Future<Result<void>> updateSupportContact(SupportContact contact);
 }

@@ -35,9 +35,7 @@ void main() {
     expect((image.image as ResizeImage).width, 320);
   });
 
-  testWidgets('is a labelled button that opens the full photo', (
-    tester,
-  ) async {
+  testWidgets('is a labelled button that opens the full photo', (tester) async {
     await pump(tester);
     expect(find.bySemanticsLabel('Photo 1 of the damage'), findsOneWidget);
     expect(find.byTooltip('Open the full photo'), findsOneWidget);

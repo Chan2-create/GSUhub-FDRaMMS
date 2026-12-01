@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/breakpoints.dart';
+import '../../../core/widgets/page_header.dart';
+import 'widgets/help_parts.dart';
+
+/// Help for administrators (2026-12-02), from the header's account menu:
+/// the console's everyday jobs, step by step, in the words its buttons
+/// use. Plain text kept here, like the faculty app's Help: it changes
+/// with the console, so check it when a button's name changes.
+class AdminHelpScreen extends StatelessWidget {
+  const AdminHelpScreen({super.key, this.extra = const []});
+
+  /// More sections under the guides, such as the tour's replay.
+  final List<Widget> extra;
+
+  static const double _maxWidth = 820;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.all(Breakpoints.gutter(context)),
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageHeader(
+              title: 'Help',
+              subtitle: 'Short guides to the jobs you do most in the console.',
+            ),
+            const SizedBox(height: PageHeader.gapBelow),
+            ..._guides,
+            for (final section in extra) ...[
+              const SizedBox(height: 16),
+              section,
+            ],
+            const SizedBox(height: 16),
+            const HelpSection(
+              icon: Icons.support_agent_rounded,
+              title: 'Getting help',
+              children: [
+                HelpParagraph(
+                  'Something not working as described here? Note the '
+                  'report or work order number and what you pressed, and '
+                  'tell the support contact below.',
+                ),
+                SupportContactDetails(),
+                HelpParagraph(
+                  'No contact shown? Add one in Settings, on the Support '
+                  'contact tab.',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  static const List<Widget> _guides = [
+    HelpSection(
+      icon: Icons.fact_check_outlined,
+      title: 'Reviewing and approving a report',
+      children: [
+        HelpStep(
+          number: 1,
+          text:
+              'Open Damage Reports and press a Pending report, or its View '
+              'button.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'Press Start review. The report becomes Under Review, and the '
+              'person who filed it is told.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'Check the damage type and priority GSUhub suggested. Change '
+              'them if needed, then press Confirm type and priority.',
+        ),
+        HelpStep(
+          number: 4,
+          text:
+              'Press Approve, or Reject and give a reason. A report that '
+              'repeats an earlier one can be merged into it instead.',
+        ),
+        HelpParagraph(
+          'The steps at the top of the report page show which one is next.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.assignment_ind_outlined,
+      title: 'Assigning or scheduling the work',
+      children: [
+        HelpStep(
+          number: 1,
+          text:
+              'On an approved report, go to the assignment section at the '
+              'bottom. From Damage Reports, the row menu\'s Assign or '
+              'schedule opens it directly.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'To start now, pick a Utility person and press Assign. A work '
+              'order is made and they are told.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'To do it later, press Schedule and pick a working day. '
+              'Saturdays, Sundays and the holidays in Settings cannot be '
+              'picked.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.event_repeat_outlined,
+      title: 'Rescheduling or reassigning a work order',
+      children: [
+        HelpStep(
+          number: 1,
+          text: 'Open Work Order Management and press the work order.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'Press Reschedule to move it to another working day, or '
+              'Reassign staff to give it to someone else.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'When the work is done, read the accomplishment report, then '
+              'press Approve and sign off, or Send back for rework.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.inventory_2_outlined,
+      title: 'Managing materials and tools',
+      children: [
+        HelpStep(
+          number: 1,
+          text:
+              'Open Inventory Management. Materials, Requests and Tools '
+              'each have a tab.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'On Materials, press Add material for a new item, or Record '
+              'delivery when stock arrives. Items at or below their alert '
+              'level are marked low.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'On Requests, approve or decline what Utility personnel asked '
+              'for.',
+        ),
+        HelpStep(
+          number: 4,
+          text:
+              'On Tools, press Add new tool. Each tool gets a QR label to '
+              'print; staff scan it to borrow and return the tool.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.apartment_outlined,
+      title: 'Adding buildings and rooms',
+      children: [
+        HelpStep(number: 1, text: 'Open Facilities & Equipment.'),
+        HelpStep(
+          number: 2,
+          text:
+              'Press Add building first, then Add room for each room in it. '
+              'Faculty choose from these when they file a report.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'Press Add equipment for an air conditioner, a pump or '
+              'anything else worth tracking. Each room and item has a QR '
+              'label that fills in the report form when scanned.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.download_outlined,
+      title: 'Exporting reports',
+      children: [
+        HelpStep(
+          number: 1,
+          text: 'Open Analytics and choose the period at the top.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'Press Export data and pick CSV, Excel or PDF. The file holds '
+              'the figures and the reports of that period.',
+        ),
+      ],
+    ),
+  ];
+}

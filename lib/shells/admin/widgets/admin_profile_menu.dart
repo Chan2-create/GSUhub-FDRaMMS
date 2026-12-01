@@ -86,6 +86,8 @@ class AdminProfileMenu extends ConsumerWidget {
             await showChangePasswordDialog(context);
           case _Action.settings:
             context.go(RoutePaths.adminSettings);
+          case _Action.help:
+            context.go(RoutePaths.adminHelp);
           case _Action.signOut:
             if (await confirmSignOut(context)) await onSignOut();
         }
@@ -140,6 +142,10 @@ class AdminProfileMenu extends ConsumerWidget {
           value: _Action.settings,
           child: _Entry(icon: Icons.settings_outlined, label: 'Settings'),
         ),
+        const PopupMenuItem(
+          value: _Action.help,
+          child: _Entry(icon: Icons.help_outline_rounded, label: 'Help'),
+        ),
         const PopupMenuDivider(height: 1),
         const PopupMenuItem(
           value: _Action.signOut,
@@ -155,7 +161,7 @@ class AdminProfileMenu extends ConsumerWidget {
   }
 }
 
-enum _Action { profile, password, settings, signOut }
+enum _Action { profile, password, settings, help, signOut }
 
 class _Entry extends StatelessWidget {
   const _Entry({

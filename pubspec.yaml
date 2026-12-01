@@ -67,6 +67,9 @@ dependencies:
   # The Analytics Excel export (2026-12-01): an .xlsx is a zip of XML. Pure
   # Dart, small, and already in the lock file through pdf.
   archive: ^4.0.0
+  # The version in the console's footer (2026-12-02), read from what the
+  # build writes from this file. Already in the lock file through Firebase.
+  package_info_plus: ^10.2.1
   barcode_widget: ^2.0.4
   # Application data, photos and live updates (Objective 1): Postgres,
   # Storage and Realtime on Supabase. Sign-in stays with Firebase Auth. The
