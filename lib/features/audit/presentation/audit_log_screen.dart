@@ -21,7 +21,10 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/table_pagination.dart';
+import '../../user_management/data/models/app_user.dart';
+import '../../user_management/presentation/accounts_providers.dart';
 import '../data/models/audit_log_entry.dart';
+import '../data/models/audit_page.dart';
 
 /// How an action reads in the Audit Log.
 String auditActionLabel(AuditAction action) => switch (action) {
@@ -51,9 +54,10 @@ String auditRecordLabel(String entityType) => switch (entityType) {
               entityType.substring(1).replaceAll('_', ' '),
 };
 
-/// What the Audit Log is showing: the filters the database applies (the
-/// period, the action) and those applied to what it returns (the person,
-/// the search), and the page.
+/// What the Audit Log is showing: the filters and the page. All of them
+/// are applied by the database (2026-12-01), which returns one page and
+/// how many entries match, so the whole trail is within reach however
+/// long it grows.
 class AuditLogView {
   const AuditLogView({
     this.range = DateRangeFilter.last30,
@@ -71,23 +75,23 @@ class AuditLogView {
 
   static const int pageSize = 25;
 
-  /// The most entries read for one period and action.
-  static const int readLimit = 500;
-
-  bool matches(AuditLogEntry entry, DateTime now) {
-    if (!range.includes(entry.timestamp, now)) return false;
-    if (action != null && entry.action != action) return false;
-    if (actorId != null && entry.actorId != actorId) return false;
-    final term = search.trim().toLowerCase();
-    if (term.isEmpty) return true;
-    return [
-      entry.actorName,
-      entry.description,
-      entry.entityId,
-      auditRecordLabel(entry.entityType),
-      _shownId(entry),
-    ].join('\n').toLowerCase().contains(term);
+  /// What to ask the database for. The period starts at midnight, so the
+  /// question stays the same all day rather than changing every time the
+  /// page is drawn.
+  AuditPageQuery query(DateTime now) {
+    final start = range.startOf(now);
+    return AuditPageQuery(
+      action: action,
+      actorId: actorId,
+      from: start == null ? null : DateTime(start.year, start.month, start.day),
+      search: search,
+      offset: page * pageSize,
+      limit: pageSize,
+    );
   }
+
+  /// Whether a filter beyond the period is set.
+  bool get narrowed => action != null || actorId != null || search.isNotEmpty;
 
   AuditLogView copyWith({
     DateRangeFilter? range,
@@ -128,26 +132,12 @@ final auditLogViewProvider =
       AuditLogViewController.new,
     );
 
-/// The entries for the period and action, newest first, read from the
-/// audit trail (2026-12-01). The trail is only ever added to.
-final auditLogEntriesProvider = FutureProvider.autoDispose
-    .family<Result<List<AuditLogEntry>>, (DateRangeFilter, AuditAction?)>((
-      ref,
-      key,
-    ) async {
-      final (range, action) = key;
-      final result = await ref
-          .watch(auditLogRepositoryProvider)
-          .query(
-            action: action,
-            from: range.startOf(clock.now()),
-            limit: AuditLogView.readLimit,
-          );
-      return result.map(
-        (entries) =>
-            [...entries]..sort((a, b) => b.timestamp.compareTo(a.timestamp)),
-      );
-    });
+/// One page of the trail, newest first, live: read again as entries are
+/// added (2026-12-01).
+final auditLogPageProvider = StreamProvider.autoDispose
+    .family<Result<AuditPage>, AuditPageQuery>(
+      (ref, query) => ref.watch(auditLogRepositoryProvider).watchPage(query),
+    );
 
 /// The Audit Log (2026-12-01): who did what, to which record, and when,
 /// from the audit trail every database function writes. Read-only: the
@@ -160,20 +150,24 @@ class AuditLogScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(auditLogViewProvider);
     final controller = ref.read(auditLogViewProvider.notifier);
-    final entries = ref.watch(
-      auditLogEntriesProvider((view.range, view.action)),
-    );
-    final all = entries.value?.fold((list) => list, (_) => null) ?? const [];
-    final now = clock.now();
-    final shown = [
-      for (final entry in all)
-        if (view.matches(entry, now)) entry,
-    ];
+    final pageValue = ref.watch(auditLogPageProvider(view.query(clock.now())));
+    final loaded = pageValue.value?.fold((page) => page, (_) => null);
+    final total = loaded?.total ?? 0;
+    // Everyone with an account, and anyone on this page who no longer has
+    // one: an entry keeps the name it was written under.
+    final accounts =
+        ref
+            .watch(allAccountsProvider)
+            .value
+            ?.fold((list) => list, (_) => null) ??
+        const <AppUser>[];
     final people = <String, String>{
-      for (final entry in all) entry.actorId: entry.actorName,
+      for (final person in accounts) person.id: person.fullName,
+      for (final entry in loaded?.entries ?? const <AuditLogEntry>[])
+        entry.actorId: entry.actorName,
+      if (view.actorId case final id? when !accounts.any((p) => p.id == id))
+        id: 'Selected person',
     };
-    final start = view.page * AuditLogView.pageSize;
-    final page = shown.skip(start).take(AuditLogView.pageSize).toList();
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(Breakpoints.gutter(context)),
@@ -252,23 +246,25 @@ class AuditLogScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 AsyncValueView<List<AuditLogEntry>>(
-                  value: entries.whenData((result) => result.map((_) => page)),
+                  value: pageValue.whenData(
+                    (result) => result.map((page) => page.entries),
+                  ),
                   loading: Skeleton.lines(lines: 6),
                   isEmpty: (list) => list.isEmpty,
                   emptyIcon: Icons.history_rounded,
-                  emptyMessage: all.isEmpty
-                      ? 'No activity in this period. Choose a longer period.'
-                      : 'No activity matches these filters. Clear the person '
-                            'or the search to see more.',
-                  onRetry: () => ref.invalidate(auditLogEntriesProvider),
+                  emptyMessage: view.narrowed
+                      ? 'No activity matches these filters. Clear the action, '
+                            'the person or the search to see more.'
+                      : 'No activity in this period. Choose a longer period.',
+                  onRetry: () => ref.invalidate(auditLogPageProvider),
                   data: (rows) => _AuditTable(entries: rows),
                 ),
-                if (shown.isNotEmpty)
+                if (total > 0)
                   TablePagination(
                     page: view.page,
                     pageSize: AuditLogView.pageSize,
-                    totalItems: shown.length,
-                    itemNoun: shown.length == 1 ? 'entry' : 'entries',
+                    totalItems: total,
+                    itemNoun: total == 1 ? 'entry' : 'entries',
                     onPageChanged: controller.setPage,
                   ),
               ],

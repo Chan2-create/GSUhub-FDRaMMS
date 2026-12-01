@@ -259,7 +259,11 @@ rooms and equipment) and is unique; see
 Every change made through a database function is recorded by `app.audit`
 in [`20261016145419_server_helpers.sql`](supabase/migrations/20261016145419_server_helpers.sql).
 The records can only be added to, never changed or deleted. The app's
-side: [`lib/features/audit/`](lib/features/audit/).
+side: [`lib/features/audit/`](lib/features/audit/). The console's Audit Log
+([`audit_log_screen.dart`](lib/features/audit/presentation/audit_log_screen.dart))
+reads one page at a time from the database, filters included
+([`audit_page.dart`](lib/features/audit/data/models/audit_page.dart),
+`watchPage`; architecture decision 50).
 
 ---
 
@@ -351,12 +355,15 @@ Reports page
 | Page transitions that step aside under reduced motion | [`reduced_motion_transitions.dart`](lib/core/widgets/reduced_motion_transitions.dart) |
 | Category donut chart | [`category_donut.dart`](lib/core/widgets/category_donut.dart) |
 | Initials avatar | [`person_avatar.dart`](lib/core/widgets/person_avatar.dart) |
+| A photo shown small (decoded at its drawn size) and opened large | [`photo_thumbnail.dart`](lib/core/widgets/photo_thumbnail.dart) |
 | Offline banner, startup error page | [`offline_banner.dart`](lib/core/widgets/offline_banner.dart), [`startup_error_screen.dart`](lib/core/widgets/startup_error_screen.dart) |
 
 ### Colors, text styles and screen sizes
 
 [`app_colors.dart`](lib/core/constants/app_colors.dart),
 [`app_text_styles.dart`](lib/core/constants/app_text_styles.dart),
+[`app_spacing.dart`](lib/core/constants/app_spacing.dart) (the spacing,
+radius and shadow steps),
 [`breakpoints.dart`](lib/core/constants/breakpoints.dart) (when the console
 switches between phone, tablet and full layouts).
 
@@ -401,6 +408,7 @@ Authentication** for sign-in and **Firebase Cloud Messaging** for push.
 | Table names used in code | [`lib/core/constants/table_names.dart`](lib/core/constants/table_names.dart) |
 | Photo storage | [`lib/core/services/supabase/supabase_storage_service.dart`](lib/core/services/supabase/supabase_storage_service.dart); its rules in [`20261016130014_storage_policies.sql`](supabase/migrations/20261016130014_storage_policies.sql) |
 | Every table, field and permission, described | [`docs/data_dictionary.md`](docs/data_dictionary.md) |
+| Backups and error monitoring for the live system (instructions, not set up) | [`docs/operations.md`](docs/operations.md) |
 
 ### The migrations
 

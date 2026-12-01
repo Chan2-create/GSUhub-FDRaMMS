@@ -21,6 +21,7 @@ import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
+import 'package:gsuhub/features/audit/data/models/audit_page.dart';
 import 'package:gsuhub/features/audit/data/repositories/audit_log_repository.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_assessment.dart';
@@ -497,6 +498,11 @@ class FakeAuditLogRepository implements AuditLogRepository {
     DateTime? to,
     int limit = 100,
   }) async => _entries;
+
+  /// Paged as the database pages it.
+  @override
+  Stream<Result<AuditPage>> watchPage(AuditPageQuery query) =>
+      Stream.value(_entries.map(query.pageOf));
 
   /// The same entries, whichever record is asked about.
   @override

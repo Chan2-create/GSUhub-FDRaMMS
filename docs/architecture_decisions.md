@@ -3580,3 +3580,67 @@ Tests:
 - `widget/dashboard_populated_test.dart` and `dashboard_screen_test.dart`:
   the tiles and the sum, Closed Out, the new columns and which go first,
   overdue and workload, a phone width.
+
+---
+
+## 50. Console improvements: paging the Audit Log in the database, photos decoded small, and why the big lists still load whole (2026-12-01)
+
+The 2026-12-01 console brief, Phase 7, asked for server-side pagination
+with `range()` on the big lists, keeping LiveSync, or a reason why not.
+
+**The Audit Log pages in the database.** It is the one list that only
+grows, and read a period's newest 500 rows and paged them on the
+device, so anything older in a long period could not be reached.
+`AuditLogRepository.watchPage(AuditPageQuery)` now sends the action, the
+person, the period and the search to PostgREST, and asks for one page
+with `range()` and an exact count, in one request. LiveSync reads it
+again when an entry is added (`watchRows` carries the rows and the count
+as one row). The search is matched with `ilike` on what was done, who did
+it, and the record id, including the id the console shows (`#DR-K3MPQ9`);
+`AuditPageQuery.term` drops the characters PostgREST's filter syntax
+reserves. The period starts at midnight, so the query stays the same all
+day. The Person list is everyone with an account, plus anyone on the page
+who no longer has one.
+
+**Damage Reports and Work Orders still load whole, on purpose.**
+
+- One read serves many screens. The same live list feeds the Damage
+  Reports table and its stat cards, the dashboard, Analytics, the map, the
+  stuck-report count and the header search. Paging the table would add a
+  second query, not replace the first.
+- What the table filters and sorts on is not all in the row. The search
+  matches the assignee's name and the building; the sort goes by
+  location, and Stuck needs working days with holidays. Doing these in the
+  database would need views or functions for each, rebuilt as the rules
+  change.
+- Work Orders is a Kanban board: every open order is on screen at once.
+- The size fits. One campus files reports by the hundreds, a few
+  thousand a year; the rows are small, and the slow part of a page is its
+  photos, not its rows.
+
+Revisit when a year's reports pass about 5,000, or the Damage Reports
+page takes over a second to show on a school computer. The way in would
+be a `damage_reports_page` view with the joined names, paged like the
+Audit Log, with the dashboard counts moved to a database function.
+Notifications already reads a page at a time ("View older notifications"
+raises the limit in the query).
+
+**Photos are decoded at the size they are drawn** (`PhotoThumbnail`:
+`cacheWidth` from the box and the screen's pixel ratio), with a grey box
+while loading. Pressed, a photo opens full size. The report page, a
+work order's completion photos and the map panel use it. The download is
+still the original file: Supabase's image transformations would shrink it
+but are a paid feature (`docs/operations.md` §3). Flutter's `Image`
+already defers loading during fast scrolls. **The charts were not made
+lazy:** they are `CustomPaint` over data the page already has, with no
+library to load, so deferring them would save nothing.
+
+**Backups and monitoring** are written up, not set up, as the brief
+said: `docs/operations.md`.
+
+Tests: `unit/presentation/audit_page_query_test.dart` (term, shown id,
+paging, filters, midnight), `unit/repositories/audit_page_repository_test.dart`
+(the request: filters, order, range, `or`, `count=exact`, the total read
+from `Content-Range`), `widget/photo_thumbnail_test.dart` (decoded at 2×
+the box on a 2× screen, labelled button, opens and closes),
+`widget/core_features_test.dart` (the Audit Log as before, now paged).

@@ -14,6 +14,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -1187,29 +1188,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             runSpacing: 8,
             children: [
               for (final url in report.photoUrls)
-                InkWell(
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => Dialog(
-                      child: InteractiveViewer(child: Image.network(url)),
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.network(
-                      url,
-                      width: 120,
-                      height: 90,
-                      fit: BoxFit.cover,
-                      semanticLabel: 'Photo of the finished work',
-                      errorBuilder: (context, error, stackTrace) =>
-                          const SizedBox(
-                            width: 120,
-                            height: 90,
-                            child: Icon(Icons.broken_image_outlined),
-                          ),
-                    ),
-                  ),
+                PhotoThumbnail(
+                  url: url,
+                  width: 120,
+                  height: 90,
+                  semanticLabel: 'Photo of the finished work',
                 ),
             ],
           ),

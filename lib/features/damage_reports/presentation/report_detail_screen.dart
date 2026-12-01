@@ -16,6 +16,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -935,27 +936,12 @@ class _PhotoEvidence extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              for (final url in report.photoUrls)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    url,
-                    width: 160,
-                    height: 120,
-                    fit: BoxFit.cover,
-                    // Storage can refuse or the file can be gone; a broken
-                    // image icon says more than a blank rectangle.
-                    errorBuilder: (context, error, stack) => Container(
-                      width: 160,
-                      height: 120,
-                      color: AppColors.surfaceMuted,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.broken_image_outlined,
-                        color: AppColors.textFaint,
-                      ),
-                    ),
-                  ),
+              for (final (i, url) in report.photoUrls.indexed)
+                PhotoThumbnail(
+                  url: url,
+                  width: 160,
+                  height: 120,
+                  semanticLabel: 'Photo ${i + 1} of the damage',
                 ),
             ],
           ),
