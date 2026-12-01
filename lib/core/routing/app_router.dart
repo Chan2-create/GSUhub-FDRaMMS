@@ -80,7 +80,8 @@ GoRouter buildAppRouter({
         ),
         GoRoute(
           path: RoutePaths.adminReports,
-          builder: (context, state) => const ReportsScreen(),
+          builder: (context, state) =>
+              ReportsScreen(query: state.uri.queryParameters),
         ),
         GoRoute(
           path: RoutePaths.adminReportDetail,

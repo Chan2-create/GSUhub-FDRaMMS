@@ -30,18 +30,61 @@ final reportByIdProvider = StreamProvider.family<Result<DamageReport>, String>(
 );
 
 /// What the Damage Reports table is currently showing.
+///
+/// Since 2026-12-01 it is also the page's address: [toQuery] and
+/// [ReportsView.fromQuery] turn it into `/admin/reports?status=…` and
+/// back, so a dashboard card opens the list already filtered, the link
+/// can be shared, and Back returns to the filters before.
 class ReportsView {
   const ReportsView({
     this.category,
     this.priority,
-    this.status,
+    this.statuses = const {},
+    this.submittedFrom,
+    this.submittedTo,
     this.archived = false,
     this.page = 0,
   });
 
+  /// The view a query string describes; anything unreadable is left out.
+  factory ReportsView.fromQuery(Map<String, String> query) {
+    T? pick<T extends Enum>(List<T> values, String? name) {
+      for (final value in values) {
+        if (value.name == name) return value;
+      }
+      return null;
+    }
+
+    DateTime? date(String? text) =>
+        text == null ? null : DateTime.tryParse(text);
+
+    return ReportsView(
+      category: pick(DamageCategory.values, query['category']),
+      priority: pick(PriorityLevel.values, query['priority']),
+      statuses: {
+        for (final name in (query['status'] ?? '').split(','))
+          ?pick(ReportStatus.values, name),
+      },
+      submittedFrom: date(query['from']),
+      submittedTo: date(query['to']),
+      archived: query['archived'] == '1',
+      page: ((int.tryParse(query['page'] ?? '') ?? 1) - 1).clamp(0, 9999),
+    );
+  }
+
   final DamageCategory? category;
   final PriorityLevel? priority;
-  final ReportStatus? status;
+
+  /// Any of these statuses; every status when empty. The Status filter
+  /// picks one; a dashboard card may ask for several ("Needs review" is
+  /// Pending and Under Review).
+  final Set<ReportStatus> statuses;
+
+  /// Filed at or after this moment, when set.
+  final DateTime? submittedFrom;
+
+  /// Filed before this moment, when set.
+  final DateTime? submittedTo;
 
   /// The archive instead of the working list (2026-11-08): archived
   /// reports only, or none of them.
@@ -52,16 +95,85 @@ class ReportsView {
 
   static const int pageSize = 10;
 
-  bool get hasFilters => category != null || priority != null || status != null;
+  /// The one status filtered on, for the Status dropdown; null for none,
+  /// or for several.
+  ReportStatus? get status => statuses.length == 1 ? statuses.first : null;
+
+  bool get hasFilters =>
+      category != null ||
+      priority != null ||
+      statuses.isNotEmpty ||
+      submittedFrom != null ||
+      submittedTo != null;
 
   /// Whether [report] survives the current filters.
   bool matches(DamageReport report) {
     if (report.isArchived != archived) return false;
     if (category != null && report.category != category) return false;
     if (priority != null && report.effectivePriority != priority) return false;
-    if (status != null && report.status != status) return false;
+    if (statuses.isNotEmpty && !statuses.contains(report.status)) return false;
+    final filed = report.submittedAt.toLocal();
+    if (submittedFrom != null && filed.isBefore(submittedFrom!)) return false;
+    if (submittedTo != null && !filed.isBefore(submittedTo!)) return false;
     return true;
   }
+
+  /// This view as a query string's parameters, leaving out the defaults.
+  Map<String, String> toQuery() => {
+    if (statuses.isNotEmpty)
+      'status': [
+        for (final status in ReportStatus.values)
+          if (statuses.contains(status)) status.name,
+      ].join(','),
+    if (category != null) 'category': category!.name,
+    if (priority != null) 'priority': priority!.name,
+    if (submittedFrom != null) 'from': _moment(submittedFrom!),
+    if (submittedTo != null) 'to': _moment(submittedTo!),
+    if (archived) 'archived': '1',
+    if (page > 0) 'page': '${page + 1}',
+  };
+
+  static String _moment(DateTime moment) =>
+      moment.toLocal().toIso8601String().split('.').first;
+
+  /// A copy with the given filters changed, back on the first page.
+  ReportsView refine({
+    Object? category = _keep,
+    Object? priority = _keep,
+    Set<ReportStatus>? statuses,
+    Object? submittedFrom = _keep,
+    Object? submittedTo = _keep,
+    bool? archived,
+  }) => ReportsView(
+    category: identical(category, _keep)
+        ? this.category
+        : category as DamageCategory?,
+    priority: identical(priority, _keep)
+        ? this.priority
+        : priority as PriorityLevel?,
+    statuses: statuses ?? this.statuses,
+    submittedFrom: identical(submittedFrom, _keep)
+        ? this.submittedFrom
+        : submittedFrom as DateTime?,
+    submittedTo: identical(submittedTo, _keep)
+        ? this.submittedTo
+        : submittedTo as DateTime?,
+    archived: archived ?? this.archived,
+  );
+
+  static const Object _keep = Object();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReportsView && _sameQuery(other.toQuery(), toQuery());
+
+  @override
+  int get hashCode => Object.hashAllUnordered(
+    toQuery().entries.map((e) => '${e.key}=${e.value}'),
+  );
+
+  static bool _sameQuery(Map<String, String> a, Map<String, String> b) =>
+      a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
 }
 
 /// Filters and page for the reports table, held together so that changing
@@ -71,44 +183,39 @@ class ReportsViewController extends Notifier<ReportsView> {
   @override
   ReportsView build() => const ReportsView();
 
-  void setCategory(DamageCategory? category) => state = ReportsView(
-    category: category,
-    priority: state.priority,
-    status: state.status,
-    archived: state.archived,
-  );
+  void setCategory(DamageCategory? category) =>
+      state = state.refine(category: category);
 
-  void setPriority(PriorityLevel? priority) => state = ReportsView(
-    category: state.category,
-    priority: priority,
-    status: state.status,
-    archived: state.archived,
-  );
+  void setPriority(PriorityLevel? priority) =>
+      state = state.refine(priority: priority);
 
-  void setStatus(ReportStatus? status) => state = ReportsView(
-    category: state.category,
-    priority: state.priority,
-    status: status,
-    archived: state.archived,
-  );
+  void setStatus(ReportStatus? status) =>
+      state = state.refine(statuses: {?status});
+
+  /// Takes away the filed-between filter a dashboard link brought.
+  void clearSubmitted() =>
+      state = state.refine(submittedFrom: null, submittedTo: null);
 
   void clearFilters() => state = ReportsView(archived: state.archived);
 
   /// Between the working list and the archive, on the first page.
-  void setArchived({required bool archived}) => state = ReportsView(
-    category: state.category,
-    priority: state.priority,
-    status: state.status,
-    archived: archived,
-  );
+  void setArchived({required bool archived}) =>
+      state = state.refine(archived: archived);
 
   void setPage(int page) => state = ReportsView(
     category: state.category,
     priority: state.priority,
-    status: state.status,
+    statuses: state.statuses,
+    submittedFrom: state.submittedFrom,
+    submittedTo: state.submittedTo,
     archived: state.archived,
     page: page,
   );
+
+  /// The view the page's address describes (a link, Back).
+  void show(ReportsView view) {
+    if (view != state) state = view;
+  }
 }
 
 final reportsViewProvider =

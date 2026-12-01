@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -18,6 +19,20 @@ import '../report_providers.dart';
 /// a filter offering a category no report can carry would never match.
 class ReportFilterBar extends ConsumerWidget {
   const ReportFilterBar({super.key});
+
+  /// "Nov 1 – Dec 1, 2026", "since Nov 1", "until Dec 1".
+  static String _period(ReportsView view) {
+    final day = DateFormat('MMM d, y');
+    final from = view.submittedFrom;
+    // The end is exclusive; the last day shown is the one before it.
+    final to = view.submittedTo?.subtract(const Duration(seconds: 1));
+    if (from != null && to != null) {
+      return '${day.format(from)} – ${day.format(to)}';
+    }
+    return from != null
+        ? 'since ${day.format(from)}'
+        : 'until ${day.format(to!)}';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,6 +102,24 @@ class ReportFilterBar extends ConsumerWidget {
                 FilterOption(value: status, label: status.label),
             ],
           ),
+          // What a dashboard card's link may ask for that the dropdowns
+          // cannot show (2026-12-01): several statuses, a filed-between
+          // period. Each is a chip that takes itself away.
+          if (view.statuses.length > 1)
+            InputChip(
+              label: Text(
+                'Status: ${[for (final status in ReportStatus.values)
+                  if (view.statuses.contains(status)) status.title].join(', ')}',
+              ),
+              onDeleted: () => controller.setStatus(null),
+              deleteButtonTooltipMessage: 'Remove the status filter',
+            ),
+          if (view.submittedFrom != null || view.submittedTo != null)
+            InputChip(
+              label: Text('Filed: ${_period(view)}'),
+              onDeleted: controller.clearSubmitted,
+              deleteButtonTooltipMessage: 'Remove the date filter',
+            ),
           TextButton(
             onPressed: view.hasFilters ? controller.clearFilters : null,
             child: const Text(

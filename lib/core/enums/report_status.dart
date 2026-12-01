@@ -106,6 +106,22 @@ enum ReportStatus {
     ReportStatus.archived => 'ARCHIVED',
   };
 
+  /// The status's one name in running text, filters and tooltips
+  /// (2026-12-01): "Under Review", where [label] is the chip's capitals.
+  String get title => switch (this) {
+    ReportStatus.submitted => 'Pending',
+    ReportStatus.underReview => 'Under Review',
+    ReportStatus.approved => 'Approved',
+    ReportStatus.assigned => 'Assigned',
+    ReportStatus.inProgress => 'In Progress',
+    ReportStatus.forReview => 'For Review',
+    ReportStatus.completed => 'Completed',
+    ReportStatus.closed => 'Closed',
+    ReportStatus.merged => 'Merged',
+    ReportStatus.rejected => 'Rejected',
+    ReportStatus.archived => 'Archived',
+  };
+
   /// How the faculty and staff app's progress timeline names this status
   /// (Objective 3.B): plain words for the person who filed the report,
   /// where [label] is the administrator's vocabulary. Wording agreed for

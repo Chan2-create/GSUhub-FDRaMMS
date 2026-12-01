@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,8 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
+import '../../../core/data/live_sync.dart';
+import '../../../core/di/service_providers.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
@@ -22,7 +26,9 @@ import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../damage_reports/data/models/damage_report.dart';
+import '../../damage_reports/presentation/report_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
+import 'dashboard_period.dart';
 import 'dashboard_providers.dart';
 import 'widgets/activity_feed.dart';
 import 'widgets/priority_chart.dart';
@@ -56,7 +62,9 @@ class DashboardScreen extends ConsumerWidget {
               title: 'Dashboard',
               subtitle: 'What needs attention across campus right now.',
             ),
-            const SizedBox(height: PageHeader.gapBelow),
+            const SizedBox(height: 16),
+            const _DashboardToolbar(),
+            const SizedBox(height: 24),
             const _StatusSummary(),
             const SizedBox(height: 32),
             if (isWide)
@@ -144,18 +152,56 @@ class _StatusSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final counts = ref.watch(dashboardCountsProvider);
+    final period = ref.watch(dashboardPeriodProvider);
     final resolved = counts.value?.fold((data) => data, (_) => null);
+    final loading = counts.isLoading;
+    final failed = counts.hasError || (counts.value?.isFailure ?? false);
+
+    Widget? trend(int? current, int? previous, {bool? upIsGood}) =>
+        current == null || previous == null
+        ? null
+        : TrendLine(
+            current: current,
+            previous: previous,
+            versus: period.previousLabel,
+            upIsGood: upIsGood,
+          );
 
     final total = StatCard(
       label: 'Total Reports',
       value: resolved?.total,
       accent: AppColors.statAccentTotal,
+      icon: Icons.assignment_outlined,
       definition:
-          'Every report from Pending to Closed: the same reports the '
-          'status breakdown, Reports by Category and Reports by Priority '
-          'count. Rejected, merged and archived reports are not counted.',
-      isLoading: counts.isLoading,
-      hasError: counts.hasError || (counts.value?.isFailure ?? false),
+          'Every report filed in the period, from Pending to Closed: the '
+          'same reports the status breakdown, Reports by Category and '
+          'Reports by Priority count. Rejected, merged and archived '
+          'reports are not counted. Opens them on Damage Reports.',
+      footer: trend(resolved?.total, resolved?.previousTotal),
+      onTap: () => openReports(context, ref, DashboardScope.counted.toSet()),
+      isLoading: loading,
+      hasError: failed,
+    );
+
+    final needsReview = resolved?.needsReview;
+    final review = StatCard(
+      label: 'Needs review',
+      value: needsReview,
+      accent: AppColors.statusUnderReviewInk,
+      icon: Icons.rate_review_outlined,
+      definition:
+          'Reports filed in the period that are Pending or Under Review: '
+          'waiting for an administrator. Opens them on Damage Reports.',
+      alert: (needsReview ?? 0) > 0 ? 'Action needed' : null,
+      footer: trend(
+        needsReview,
+        resolved?.previousNeedsReview,
+        upIsGood: false,
+      ),
+      onTap: () =>
+          openReports(context, ref, DashboardScope.needsReview.toSet()),
+      isLoading: loading,
+      hasError: failed,
     );
 
     final breakdown = SectionCard(
@@ -188,6 +234,8 @@ class _StatusSummary extends ConsumerWidget {
             children: [
               total,
               const SizedBox(height: 16),
+              review,
+              const SizedBox(height: 16),
               breakdown,
               const SizedBox(height: 16),
               closedOut,
@@ -201,7 +249,13 @@ class _StatusSummary extends ConsumerWidget {
               width: 280,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [total, const SizedBox(height: 16), closedOut],
+                children: [
+                  total,
+                  const SizedBox(height: 16),
+                  review,
+                  const SizedBox(height: 16),
+                  closedOut,
+                ],
               ),
             ),
             const SizedBox(width: 16),
@@ -280,7 +334,9 @@ class _StatusBreakdown extends StatelessWidget {
   }
 }
 
-class _StatusTile extends StatelessWidget {
+/// One status's count; pressed, it opens Damage Reports filtered to that
+/// status in the dashboard's period (2026-12-01).
+class _StatusTile extends ConsumerWidget {
   const _StatusTile({required this.status, required this.count, this.note});
 
   final ReportStatus status;
@@ -288,23 +344,36 @@ class _StatusTile extends StatelessWidget {
   final String? note;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context, WidgetRef ref) => Semantics(
     container: true,
-    label: '${_title(status)}: $count${note == null ? '' : ', $note'}',
+    button: true,
+    label:
+        '${_title(status)}: $count${note == null ? '' : ', $note'}. '
+        'Opens these reports.',
     excludeSemantics: true,
-    child: Column(
+    child: InkWell(
       key: ValueKey('status-tile-${status.id}'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StatusChip.report(status),
-        const SizedBox(height: 8),
-        Text('$count', style: AppTextStyles.statValue.copyWith(fontSize: 26)),
-        if (note != null)
-          Text(note!, style: AppTextStyles.tableCellCaption)
-        else
-          // Keeps the tiles in a row level with one that has a note.
-          const Text(' ', style: AppTextStyles.tableCellCaption),
-      ],
+      onTap: () => openReports(context, ref, {status}),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            StatusChip.report(status),
+            const SizedBox(height: 8),
+            Text(
+              '$count',
+              style: AppTextStyles.statValue.copyWith(fontSize: 26),
+            ),
+            if (note != null)
+              Text(note!, style: AppTextStyles.tableCellCaption)
+            else
+              // Keeps the tiles in a row level with one that has a note.
+              const Text(' ', style: AppTextStyles.tableCellCaption),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -348,28 +417,38 @@ class _StatusBar extends StatelessWidget {
 
 /// Rejected, merged and archived, each with its count, and why none of
 /// them is in the total.
-class _ClosedOutList extends StatelessWidget {
+class _ClosedOutList extends ConsumerWidget {
   const _ClosedOutList({required this.counts});
 
   final DashboardCounts counts;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final way in ClosedOut.values) ...[
-        Row(
-          key: ValueKey('closed-out-${way.name}'),
-          children: [
-            StatusChip.report(way.status),
-            const Spacer(),
-            Text(
-              '${counts.closedOut[way]}',
-              style: AppTextStyles.tableCellStrong,
+        InkWell(
+          // Archived reports are the archive's list; the others, a status.
+          onTap: () => way == ClosedOut.archived
+              ? openReports(context, ref, const {}, archived: true)
+              : openReports(context, ref, {way.status}),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+            child: Row(
+              key: ValueKey('closed-out-${way.name}'),
+              children: [
+                StatusChip.report(way.status),
+                const Spacer(),
+                Text(
+                  '${counts.closedOut[way]}',
+                  style: AppTextStyles.tableCellStrong,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
       ],
       const Text(
         'These ended without the work being done, or were archived, so '
@@ -566,7 +645,7 @@ class _OverdueCard extends ConsumerWidget {
     final count = overdue.value?.fold((list) => list.length, (_) => null);
     return SectionCard(
       title: 'Overdue Reports',
-      subtitle: 'Work orders past their target date.',
+      subtitle: 'Work orders past their target date now, whatever the period.',
       trailing: count == null || count == 0
           ? null
           : _CountBadge(count: count, alert: true),
@@ -672,7 +751,7 @@ class _WorkloadCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
     title: 'Utility Personnel Workload',
-    subtitle: 'Open work orders each person holds.',
+    subtitle: 'Open work orders each person holds now.',
     trailing: TextButton(
       onPressed: () => context.go(RoutePaths.adminPersonnel),
       child: Text(
@@ -710,7 +789,8 @@ class _WorkloadRow extends StatelessWidget {
       container: true,
       label:
           '${load.person.fullName}: ${availability.label}, '
-          '$held open work order${held == 1 ? '' : 's'}',
+          '$held open work order${held == 1 ? '' : 's'}, '
+          '${load.completedInPeriod} done in the period',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -739,11 +819,20 @@ class _WorkloadRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  // The period's own measure (2026-12-01): what they
+                  // finished in it. The badge is what they hold now.
+                  Text(
+                    '${load.completedInPeriod} done in the period',
+                    style: AppTextStyles.tableCellCaption,
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            _CountBadge(count: held),
+            Tooltip(
+              message: '$held open work order${held == 1 ? '' : 's'} now',
+              child: _CountBadge(count: held),
+            ),
           ],
         ),
       ),
@@ -845,4 +934,229 @@ class _PriorityCard extends ConsumerWidget {
       data: (counts) => PriorityChart(counts: counts),
     ),
   );
+}
+
+/// Opens Damage Reports showing [statuses] filed in the dashboard's
+/// period, through the address, so the link can be shared and Back
+/// returns here (2026-12-01). [archived] opens the archive instead.
+void openReports(
+  BuildContext context,
+  WidgetRef ref,
+  Set<ReportStatus> statuses, {
+  bool archived = false,
+}) {
+  final period = ref.read(dashboardPeriodProvider);
+  final now = dashboardNow();
+  final view = ReportsView(
+    statuses: statuses,
+    submittedFrom: period.startOf(now),
+    // Up to now for a rolling period; a picked range has its own end.
+    submittedTo: period.range == DashboardRange.custom
+        ? period.endOf(now)
+        : null,
+    archived: archived,
+  );
+  context.go(RoutePaths.adminReportsWith(view.toQuery()));
+}
+
+/// The period the dashboard counts, and how fresh what it shows is.
+class _DashboardToolbar extends StatelessWidget {
+  const _DashboardToolbar();
+
+  @override
+  Widget build(BuildContext context) => const Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 16,
+    runSpacing: 12,
+    children: [_PeriodChooser(), _SyncStatus()],
+  );
+}
+
+/// Today / 7 days / 30 days / Custom (2026-12-01). The whole dashboard
+/// counts the chosen period; the choice is remembered per browser.
+class _PeriodChooser extends ConsumerWidget {
+  const _PeriodChooser();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = ref.watch(dashboardPeriodProvider);
+    final controller = ref.read(dashboardPeriodProvider.notifier);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        // Smaller, never cut, on a phone-width window.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: _segments(context, period, controller),
+        ),
+        if (period.range == DashboardRange.custom)
+          Text(
+            period.describe(dashboardNow()),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _segments(
+    BuildContext context,
+    DashboardPeriod period,
+    DashboardPeriodController controller,
+  ) => SegmentedButton<DashboardRange>(
+    key: const ValueKey('dashboard-period'),
+    showSelectedIcon: false,
+    segments: [
+      for (final range in DashboardRange.values)
+        ButtonSegment(
+          value: range,
+          label: Text(range.label),
+          icon: range == DashboardRange.custom
+              ? const Icon(Icons.date_range_outlined, size: 18)
+              : null,
+        ),
+    ],
+    selected: {period.range},
+    onSelectionChanged: (choice) async {
+      final range = choice.single;
+      if (range != DashboardRange.custom) {
+        controller.set(DashboardPeriod(range));
+        return;
+      }
+      final now = dashboardNow();
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(now.year - 3),
+        lastDate: DateTime(now.year, now.month, now.day),
+        initialDateRange:
+            period.customDays ??
+            DateTimeRange(
+              start: DateTime(now.year, now.month, now.day - 29),
+              end: DateTime(now.year, now.month, now.day),
+            ),
+        helpText: 'Count reports filed between',
+      );
+      if (picked != null) {
+        controller.set(
+          DashboardPeriod(DashboardRange.custom, customDays: picked),
+        );
+      }
+    },
+  );
+}
+
+/// "Updated just now", "Updated 2 min ago", or "Reconnecting…" while the
+/// live connection is down, with Refresh to read everything again
+/// through LiveSync (2026-12-01).
+class _SyncStatus extends ConsumerStatefulWidget {
+  const _SyncStatus();
+
+  @override
+  ConsumerState<_SyncStatus> createState() => _SyncStatusState();
+}
+
+class _SyncStatusState extends ConsumerState<_SyncStatus> {
+  Timer? _tick;
+  bool _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // "2 min ago" moves on its own.
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _refreshing = true);
+    final sync = ref.read(liveSyncProvider);
+    ref.invalidate(recentActivityProvider);
+    final ok = await sync.refreshWatched();
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not refresh everything. Check the connection; the '
+            'dashboard keeps trying on its own.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sync = ref.watch(liveSyncProvider);
+    return ValueListenableBuilder<LiveSyncStatus>(
+      valueListenable: sync.status,
+      builder: (context, status, _) {
+        final reconnecting = status.everConnected && !status.connected;
+        final read = status.lastReadAt;
+        final text = reconnecting
+            ? 'Reconnecting…'
+            : read == null
+            ? 'Connecting…'
+            : 'Updated ${updatedAgo(read, clock.now())}';
+        final color = reconnecting
+            ? AppColors.statusWorkingInk
+            : AppColors.textSecondary;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              reconnecting ? Icons.sync_problem_rounded : Icons.wifi_rounded,
+              size: 16,
+              color: color,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  text,
+                  key: const ValueKey('dashboard-sync-status'),
+                  style: AppTextStyles.bodySmall.copyWith(color: color),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: _refreshing ? null : _refresh,
+              icon: _refreshing
+                  ? const SizedBox.square(
+                      dimension: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Refresh'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// "just now", "2 min ago", "at 3:05 PM", "on Nov 30, 3:05 PM".
+String updatedAgo(DateTime at, DateTime now) {
+  final elapsed = now.difference(at);
+  if (elapsed.inMinutes < 1) return 'just now';
+  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes} min ago';
+  final local = at.toLocal();
+  return DateUtils.isSameDay(local, now.toLocal())
+      ? 'at ${DateFormat('h:mm a').format(local)}'
+      : 'on ${DateFormat('MMM d, h:mm a').format(local)}';
 }

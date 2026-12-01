@@ -49,6 +49,10 @@ class StatCard extends StatelessWidget {
     this.definition,
     this.isLoading = false,
     this.hasError = false,
+    this.icon,
+    this.footer,
+    this.onTap,
+    this.alert,
   }) : _style = _StatCardStyle.dashboard,
        iconAsset = null,
        unit = null,
@@ -69,6 +73,10 @@ class StatCard extends StatelessWidget {
     this.isLoading = false,
     this.hasError = false,
   }) : _style = _StatCardStyle.metric,
+       icon = null,
+       footer = null,
+       onTap = null,
+       alert = null,
        valueText = null,
        unit = null,
        trend = null,
@@ -92,7 +100,11 @@ class StatCard extends StatelessWidget {
     this.isLoading = false,
     this.hasError = false,
   }) : _style = _StatCardStyle.kpi,
-       accent = null;
+       accent = null,
+       icon = null,
+       footer = null,
+       onTap = null,
+       alert = null;
 
   final _StatCardStyle _style;
 
@@ -136,6 +148,20 @@ class StatCard extends StatelessWidget {
   final bool isLoading;
   final bool hasError;
 
+  /// The dashboard tile's icon, beside its number (2026-12-01).
+  final IconData? icon;
+
+  /// A line under the dashboard tile's caption: its [TrendLine].
+  final Widget? footer;
+
+  /// Opens what the number counts (2026-12-01): the tile becomes a
+  /// button, with a hand cursor, hover and focus.
+  final VoidCallback? onTap;
+
+  /// When set, the tile asks for action: a warning fill and border, a
+  /// warning icon and this text ("Action needed"). Null draws it plainly.
+  final String? alert;
+
   @override
   Widget build(BuildContext context) {
     final card = switch (_style) {
@@ -149,50 +175,108 @@ class StatCard extends StatelessWidget {
 
   // --- dashboard (196:571) ---
 
-  Widget _dashboardCard() => Container(
-    height: 113,
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: const Color(0x66000000)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x40000000),
-          offset: Offset(0, 4),
-          blurRadius: 4,
+  Widget _dashboardCard() {
+    final alerting = alert != null && !isLoading && !hasError;
+    final rule = alerting ? AppColors.statusWorkingInk : accent;
+    final card = Container(
+      constraints: const BoxConstraints(minHeight: 113),
+      decoration: BoxDecoration(
+        color: alerting ? AppColors.statusWorkingFill : AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: alerting
+              ? AppColors.statusWorkingInk
+              : const Color(0x66000000),
+          width: alerting ? 1.5 : 1,
         ),
-      ],
-    ),
-    child: Row(
-      children: [
-        // The coloured left rule, inset so the card's rounded corner is
-        // not clipped by a square edge.
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 7),
-          child: Container(width: 5, color: accent),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _value(AppTextStyles.statValue, spinnerSize: 30),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: AppTextStyles.statLabel,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            offset: Offset(0, 4),
+            blurRadius: 4,
           ),
+        ],
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The coloured left rule, inset so the card's rounded corner
+            // is not clipped by a square edge.
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 7),
+              child: Container(width: 5, color: rule),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _value(
+                            AppTextStyles.statValue,
+                            spinnerSize: 30,
+                          ),
+                        ),
+                        if (alerting)
+                          const ExcludeSemantics(
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 22,
+                              color: AppColors.statusWorkingInk,
+                            ),
+                          )
+                        else if (icon != null)
+                          ExcludeSemantics(
+                            child: Icon(icon, size: 22, color: rule),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: AppTextStyles.statLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (alerting) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        alert!,
+                        style: AppTextStyles.statLabel.copyWith(
+                          color: AppColors.statusWorkingInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    if (footer != null && !isLoading && !hasError) ...[
+                      const SizedBox(height: 6),
+                      footer!,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(10),
+        child: card,
+      ),
+    );
+  }
 
   // --- metric (201:4684) ---
 
@@ -405,4 +489,70 @@ class _ProgressBar extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// "↑ 2 vs last week" under a dashboard tile (2026-12-01): the change in a
+/// count against the period before. The arrow and the words always say
+/// which way it went; the colour only adds to them, green or red where a
+/// rise is plainly good or bad ([upIsGood]), grey where it is neither.
+class TrendLine extends StatelessWidget {
+  const TrendLine({
+    required this.current,
+    required this.previous,
+    required this.versus,
+    this.upIsGood,
+    super.key,
+  });
+
+  final int current;
+  final int previous;
+
+  /// "last week".
+  final String versus;
+
+  /// True when more is good news, false when it is bad, null when it is
+  /// neither (more reports filed is not good or bad in itself).
+  final bool? upIsGood;
+
+  @override
+  Widget build(BuildContext context) {
+    final delta = current - previous;
+    final good = upIsGood;
+    final color = delta == 0 || good == null
+        ? AppColors.textSecondary
+        : (delta > 0) == good
+        ? AppColors.statusCompletedInk
+        : AppColors.statusRejectedInk;
+    final text = delta == 0
+        ? 'No change vs $versus'
+        : '${delta.abs()} vs $versus';
+    final arrow = delta > 0
+        ? Icons.arrow_upward_rounded
+        : delta < 0
+        ? Icons.arrow_downward_rounded
+        : Icons.remove_rounded;
+    final spoken = delta == 0
+        ? 'No change versus $versus'
+        : '${delta > 0 ? 'Up' : 'Down'} ${delta.abs()} versus $versus';
+    return Semantics(
+      label: spoken,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(arrow, size: 14, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              text,
+              style: AppTextStyles.statLabel.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

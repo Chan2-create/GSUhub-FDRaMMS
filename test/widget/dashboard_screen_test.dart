@@ -59,9 +59,9 @@ void main() {
 
       // Zero reports is a fact about the database. A dash would say "we
       // could not read this", which is a different claim.
-      // One Total card since 2026-12-01; the statuses are tiles below it.
+      // Total and Needs review since 2026-12-01; the statuses are tiles.
       final cards = tester.widgetList<StatCard>(find.byType(StatCard));
-      expect(cards, hasLength(1));
+      expect(cards, hasLength(2));
       for (final card in cards) {
         expect(card.value, 0, reason: '${card.label} did not read zero');
         expect(card.hasError, isFalse);

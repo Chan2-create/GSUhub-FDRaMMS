@@ -165,7 +165,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpDashboard(tester, width: 1440, extra: closedOut);
 
-    final total = tester.widget<StatCard>(find.byType(StatCard));
+    final total = tester.widgetList<StatCard>(find.byType(StatCard)).first;
     expect(total.label, 'Total Reports');
     expect(total.value, 4);
 
@@ -175,10 +175,22 @@ void main() {
       find.text('0 + 1 + 0 + 1 + 1 + 0 + 1 + 0 = 4 reports'),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('Under review: 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Assigned: 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('For review: 0'), findsOneWidget);
-    expect(find.bySemanticsLabel('Closed: 0'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Under review: 1. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Assigned: 1. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('For review: 0. Opens these reports.'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Closed: 0. Opens these reports.'),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 
@@ -196,7 +208,7 @@ void main() {
     }
     expect(find.textContaining('left out of the total'), findsOneWidget);
     // Three more Plumbing reports, none counted: still a quarter each.
-    expect(find.text('Plumbing (25%)'), findsOneWidget);
+    expect(find.text('Plumbing — 1 (25%)'), findsOneWidget);
     expect(find.text('The 4 reports in the total.'), findsOneWidget);
   });
 
@@ -255,10 +267,10 @@ void main() {
     // This asserts the label *text*, not that it fits: `TextOverflow
     // .ellipsis` clips at paint time and leaves the widget's data intact,
     // so a visually truncated "Air Conditioni..." still matches here.
-    expect(find.text('Air Conditioning (25%)'), findsOneWidget);
-    expect(find.text('Plumbing (25%)'), findsOneWidget);
-    expect(find.text('Electrical (25%)'), findsOneWidget);
-    expect(find.text('Structural (25%)'), findsOneWidget);
+    expect(find.text('Air Conditioning — 1 (25%)'), findsOneWidget);
+    expect(find.text('Plumbing — 1 (25%)'), findsOneWidget);
+    expect(find.text('Electrical — 1 (25%)'), findsOneWidget);
+    expect(find.text('Structural — 1 (25%)'), findsOneWidget);
   });
 
   group('under Recent Reports', () {
@@ -305,7 +317,7 @@ void main() {
     await pumpDashboard(tester, width: 900, extra: closedOut);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(StatCard), findsOneWidget);
+    expect(find.byType(StatCard), findsNWidgets(2));
   });
 
   // "Reports by Priority" (§35): the same reports as the total since

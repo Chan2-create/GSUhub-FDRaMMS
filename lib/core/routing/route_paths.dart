@@ -16,6 +16,13 @@ abstract final class RoutePaths {
   /// Damage-report management — built in 2.B.
   static const String adminReports = '/admin/reports';
 
+  /// Damage Reports with filters in its address (2026-12-01): see
+  /// `ReportsView.toQuery`.
+  static String adminReportsWith(Map<String, String> query) => Uri(
+    path: adminReports,
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
+
   /// One report, read-only in 2.B: the controls for confirming category
   /// and priority arrive in 4.C.
   static const String adminReportDetail = '/admin/reports/:reportId';

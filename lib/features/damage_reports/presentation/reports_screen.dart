@@ -34,27 +34,81 @@ import 'widgets/report_filter_bar.dart';
 /// The shell — sidebar, top bar — comes from 2.A; this is the content
 /// area only. Every number and row is read from Firestore; the mockup's
 /// 42 / 12 / 4.2h / 08 and its four sample rows appear nowhere here.
-class ReportsScreen extends ConsumerWidget {
-  const ReportsScreen({super.key});
+class ReportsScreen extends ConsumerStatefulWidget {
+  const ReportsScreen({super.key, this.query});
+
+  /// The address's query (2026-12-01): the filters a link or Back asks
+  /// for. Null where the screen is shown without a router (tests).
+  final Map<String, String>? query;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
-    padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Header(),
-        SizedBox(height: PageHeader.gapBelow),
-        _StatRow(),
-        SizedBox(height: 32),
-        ReportFilterBar(),
-        _ReportsTableCard(),
-        SizedBox(height: 32),
-        // The campus map, whole: zoomed, panned, a pin opening its report
-        // (2026-11-26; until then a still preview leading to Map View).
-        ReportMapPanel(),
-      ],
-    ),
+  ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+/// Keeps the filters and the address in step: the address sets the
+/// filters when it changes (a dashboard card's link, Back, a pasted URL),
+/// and a filter changed on the page is written into the address without
+/// adding a history entry for every click.
+class _ReportsScreenState extends ConsumerState<ReportsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _applyQuery();
+  }
+
+  @override
+  void didUpdateWidget(ReportsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _applyQuery();
+  }
+
+  void _applyQuery() {
+    final query = widget.query;
+    if (query == null) return;
+    final view = ReportsView.fromQuery(query);
+    // After the frame: the providers may not change while it builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(reportsViewProvider.notifier).show(view);
+    });
+  }
+
+  void _writeQuery(ReportsView view) {
+    if (widget.query == null || !mounted) return;
+    if (ReportsView.fromQuery(widget.query!) == view) return;
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final target = RoutePaths.adminReportsWith(view.toQuery());
+    Router.neglect(context, () => router.go(target));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(reportsViewProvider, (_, view) => _writeQuery(view));
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(Breakpoints.gutter(context)),
+      child: const _ReportsBody(),
+    );
+  }
+}
+
+class _ReportsBody extends StatelessWidget {
+  const _ReportsBody();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Header(),
+      SizedBox(height: PageHeader.gapBelow),
+      _StatRow(),
+      SizedBox(height: 32),
+      ReportFilterBar(),
+      _ReportsTableCard(),
+      SizedBox(height: 32),
+      // The campus map, whole: zoomed, panned, a pin opening its report
+      // (2026-11-26; until then a still preview leading to Map View).
+      ReportMapPanel(),
+    ],
   );
 }
 
