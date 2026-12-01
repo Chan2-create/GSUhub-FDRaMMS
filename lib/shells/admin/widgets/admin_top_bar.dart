@@ -303,56 +303,77 @@ class _ExportDataButton extends ConsumerStatefulWidget {
 
 class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
   bool _busy = false;
+  final _menu = MenuController();
 
   @override
   Widget build(BuildContext context) {
     final range = ref.watch(analyticsRangeProvider);
     final message =
         'Download reports for the Analytics period '
-        '(${range.label.toLowerCase()}) as a CSV file';
-    if (widget.iconOnly) {
-      return IconButton(
-        tooltip:
-            'Export Data: ${message[0].toLowerCase()}${message.substring(1)}',
-        onPressed: _busy ? null : _export,
-        icon: SvgPicture.asset(
-          'assets/icons/topbar_export.svg',
-          width: 14,
-          height: 14,
-          colorFilter: const ColorFilter.mode(
-            AppColors.primary,
-            BlendMode.srcIn,
+        '(${range.label.toLowerCase()}) as CSV, Excel or PDF';
+    void toggle() => _menu.isOpen ? _menu.close() : _menu.open();
+    final icon = SvgPicture.asset(
+      'assets/icons/topbar_export.svg',
+      width: widget.iconOnly ? 14 : 12,
+      height: widget.iconOnly ? 14 : 12,
+      colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+    );
+    // One button, three formats (2026-12-01): the same rows in each.
+    return MenuAnchor(
+      controller: _menu,
+      menuChildren: [
+        for (final format in ExportFormat.values)
+          MenuItemButton(
+            onPressed: () => _export(format),
+            leadingIcon: Icon(switch (format) {
+              ExportFormat.csv => Icons.table_rows_outlined,
+              ExportFormat.xlsx => Icons.grid_on_outlined,
+              ExportFormat.pdf => Icons.picture_as_pdf_outlined,
+            }, size: 18),
+            child: Text('${format.label} (.${format.extension})'),
           ),
-        ),
-      );
-    }
-    return Tooltip(
-      message: message,
-      child: OutlinedButton.icon(
-        onPressed: _busy ? null : _export,
-        icon: SvgPicture.asset(
-          'assets/icons/topbar_export.svg',
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(
-            AppColors.primary,
-            BlendMode.srcIn,
-          ),
-        ),
-        label: const Text('Export Data', style: AppTextStyles.buttonLabel),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        ),
-      ),
+      ],
+      child: widget.iconOnly
+          ? IconButton(
+              tooltip:
+                  'Export Data: ${message[0].toLowerCase()}${message.substring(1)}',
+              onPressed: _busy ? null : toggle,
+              icon: icon,
+            )
+          : Tooltip(
+              message: message,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : toggle,
+                icon: icon,
+                label: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Export Data', style: AppTextStyles.buttonLabel),
+                    SizedBox(width: 4),
+                    Icon(Icons.arrow_drop_down_rounded, size: 18),
+                  ],
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 17,
+                    vertical: 9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 
-  Future<void> _export() async {
+  Future<void> _export(ExportFormat format) async {
     setState(() => _busy = true);
-    await ref.read(analyticsExportControllerProvider).export(context);
+    await ref
+        .read(analyticsExportControllerProvider)
+        .export(context, format: format);
     if (mounted) setState(() => _busy = false);
   }
 }

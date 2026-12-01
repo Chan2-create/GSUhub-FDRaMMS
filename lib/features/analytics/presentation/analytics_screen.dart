@@ -12,6 +12,7 @@ import '../../damage_reports/presentation/report_providers.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
 import 'analytics_providers.dart';
 import 'analytics_summary.dart';
+import 'personnel_performance.dart';
 import 'widgets/analytics_kpi_row.dart';
 import 'widgets/building_bars.dart';
 import 'widgets/inventory_section.dart';
@@ -62,6 +63,9 @@ class AnalyticsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
+          // Each utility person's work in the period (2026-12-01).
+          const PersonnelPerformanceSection(),
+          const SizedBox(height: 24),
           // Objective 6.C: the inventory, on the same period.
           const InventoryAnalyticsSection(),
         ],
@@ -83,12 +87,10 @@ class _Charts extends StatelessWidget {
     final badge = ResolutionTrendChart.badgeFor(summary.resolutionByMonth);
     final period = summary.range.label.toLowerCase();
 
-    final monthly = SectionCard(
-      title: 'Monthly Report Volume',
-      titleStyle: AppTextStyles.chartTitle,
+    final monthly = _VolumeCard(
+      summary: summary,
       headerPadding: _header,
       contentPadding: _body,
-      child: MonthlyVolumeChart(months: summary.monthlyVolume),
     );
     final byType = SectionCard(
       title: 'Reports by Damage Type',
@@ -165,6 +167,49 @@ class _Charts extends StatelessWidget {
       },
     );
   }
+}
+
+/// Report volume, by month or, since 2026-12-01, by week.
+class _VolumeCard extends StatefulWidget {
+  const _VolumeCard({
+    required this.summary,
+    required this.headerPadding,
+    required this.contentPadding,
+  });
+
+  final AnalyticsSummary summary;
+  final EdgeInsets headerPadding;
+  final EdgeInsets contentPadding;
+
+  @override
+  State<_VolumeCard> createState() => _VolumeCardState();
+}
+
+class _VolumeCardState extends State<_VolumeCard> {
+  bool _weekly = false;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    title: _weekly ? 'Weekly Report Volume' : 'Monthly Report Volume',
+    titleStyle: AppTextStyles.chartTitle,
+    headerPadding: widget.headerPadding,
+    contentPadding: widget.contentPadding,
+    trailing: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, label: Text('Month')),
+        ButtonSegment(value: true, label: Text('Week')),
+      ],
+      selected: {_weekly},
+      onSelectionChanged: (choice) => setState(() => _weekly = choice.single),
+    ),
+    child: MonthlyVolumeChart(
+      months: _weekly
+          ? widget.summary.weeklyVolume
+          : widget.summary.monthlyVolume,
+      weekly: _weekly,
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {

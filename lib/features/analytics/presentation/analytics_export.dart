@@ -10,14 +10,33 @@ import '../../../core/enums/date_range_filter.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/utils/xlsx_writer.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
+import 'analytics_pdf.dart';
 import 'analytics_providers.dart';
 import 'analytics_summary.dart';
+
+/// The formats Export Data offers (2026-12-01).
+enum ExportFormat {
+  csv('CSV', 'csv', 'text/csv'),
+  xlsx(
+    'Excel',
+    'xlsx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ),
+  pdf('PDF', 'pdf', 'application/pdf');
+
+  const ExportFormat(this.label, this.extension, this.mimeType);
+
+  final String label;
+  final String extension;
+  final String mimeType;
+}
 
 /// The Export Data file: the Analytics summary for the selected period,
 /// then every report submitted in it with its work order.
@@ -28,10 +47,15 @@ import 'analytics_summary.dart';
 abstract final class AnalyticsExport {
   static final DateFormat _stamp = DateFormat('yyyy-MM-dd HH:mm');
 
-  /// `gsuhub-analytics-last-30-days-2026-09-25.csv`
-  static String fileName(DateRangeFilter range, DateTime now) {
+  /// `gsuhub-analytics-last-30-days-2026-09-25.csv` (or .xlsx, .pdf).
+  static String fileName(
+    DateRangeFilter range,
+    DateTime now, {
+    ExportFormat format = ExportFormat.csv,
+  }) {
     final slug = range.label.toLowerCase().replaceAll(' ', '-');
-    return 'gsuhub-analytics-$slug-${DateFormat('yyyy-MM-dd').format(now)}.csv';
+    return 'gsuhub-analytics-$slug-${DateFormat('yyyy-MM-dd').format(now)}'
+        '.${format.extension}';
   }
 
   static const List<String> reportColumns = [
@@ -51,6 +75,22 @@ abstract final class AnalyticsExport {
   ];
 
   static String buildCsv({
+    required AnalyticsSummary summary,
+    required List<DamageReport> reports,
+    required List<WorkOrder> workOrders,
+    required Map<String, String> personnelNames,
+    required DateTime now,
+  }) => buildRows(
+    summary: summary,
+    reports: reports,
+    workOrders: workOrders,
+    personnelNames: personnelNames,
+    now: now,
+  ).map((row) => row.map(escape).join(',')).join('\r\n');
+
+  /// The export's rows, the same in every format (2026-12-01): a title,
+  /// the period, the summary figures, then the reports of the period.
+  static List<List<String>> buildRows({
     required AnalyticsSummary summary,
     required List<DamageReport> reports,
     required List<WorkOrder> workOrders,
@@ -120,7 +160,7 @@ abstract final class AnalyticsExport {
       for (final report in inRange) rowFor(report),
     ];
 
-    return rows.map((row) => row.map(escape).join(',')).join('\r\n');
+    return rows;
   }
 
   /// One CSV field, quoted per RFC 4180 when it has to be, and defused
@@ -149,7 +189,12 @@ class AnalyticsExportController {
 
   final Ref _ref;
 
-  Future<void> export(BuildContext context) async {
+  /// Exports the Analytics period as [format] (2026-12-01: CSV, Excel
+  /// or PDF, the same rows in each).
+  Future<void> export(
+    BuildContext context, {
+    ExportFormat format = ExportFormat.csv,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
 
     final reports = await _latest(reportsStreamProvider);
@@ -174,7 +219,7 @@ class AnalyticsExportController {
       workOrders: workOrderList,
       context: DateFilterContext(range: range, now: now),
     );
-    final csv = AnalyticsExport.buildCsv(
+    final rows = AnalyticsExport.buildRows(
       summary: summary,
       reports: reportList,
       workOrders: workOrderList,
@@ -188,10 +233,26 @@ class AnalyticsExportController {
       now: now,
     );
 
-    final name = AnalyticsExport.fileName(range, now);
-    final saved = await _ref
-        .read(fileDownloadServiceProvider)
-        .saveText(fileName: name, contents: csv);
+    final name = AnalyticsExport.fileName(range, now, format: format);
+    final downloads = _ref.read(fileDownloadServiceProvider);
+    final saved = switch (format) {
+      ExportFormat.csv => await downloads.saveText(
+        fileName: name,
+        contents: rows
+            .map((row) => row.map(AnalyticsExport.escape).join(','))
+            .join('\r\n'),
+      ),
+      ExportFormat.xlsx => await downloads.saveBytes(
+        fileName: name,
+        bytes: buildXlsx(rows, sheetName: 'Analytics'),
+        mimeType: format.mimeType,
+      ),
+      ExportFormat.pdf => await downloads.saveBytes(
+        fileName: name,
+        bytes: await buildAnalyticsPdf(rows),
+        mimeType: format.mimeType,
+      ),
+    };
 
     saved.fold(
       (_) => messenger.showSnackBar(
