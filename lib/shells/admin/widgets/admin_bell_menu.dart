@@ -202,6 +202,7 @@ class _BellPanel extends ConsumerWidget {
           },
           const Divider(height: 1),
           TextButton(
+            key: const Key('bell-view-all'),
             onPressed: () {
               onDone();
               router.go(RoutePaths.adminNotifications);

@@ -180,7 +180,7 @@ class _StatRow extends ConsumerWidget {
 
     final cards = [
       _StatCard(
-        label: 'Total Stock Value',
+        label: 'Total stock value',
         iconAsset: 'assets/icons/inventory_stock_value.svg',
         value: value == null ? null : QuantityFormat.wholePesos(value),
         note: items == null
@@ -194,7 +194,7 @@ class _StatRow extends ConsumerWidget {
             'cost.',
       ),
       _StatCard(
-        label: 'Active Tool Loans',
+        label: 'Active tool loans',
         iconAsset: 'assets/icons/inventory_loans.svg',
         value: loans?.length.toString(),
         note: loans == null
@@ -209,7 +209,7 @@ class _StatRow extends ConsumerWidget {
             'return date is today.',
       ),
       _StatCard(
-        label: 'Low Stock Alerts',
+        label: 'Low stock alerts',
         iconAsset: 'assets/icons/inventory_low_stock.svg',
         // The design writes the count with two digits: "09".
         value: low?.toString().padLeft(2, '0'),
@@ -225,7 +225,7 @@ class _StatRow extends ConsumerWidget {
             'shows LOW STOCK and an ORDER button.',
       ),
       _StatCard(
-        label: 'Tools in Repair',
+        label: 'Tools in repair',
         iconAsset: 'assets/icons/inventory_repair.svg',
         value: inRepair?.toString(),
         note: tools == null ? null : 'Of ${tools.length} tools in total',
@@ -378,7 +378,7 @@ class _RequestsSectionState extends ConsumerState<_RequestsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InventorySectionHeader(
-          title: 'Material Requests',
+          title: 'Material requests',
           actions: [
             if (decided.isNotEmpty)
               TextButton(
@@ -458,7 +458,7 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InventorySectionHeader(
-          title: 'Consumable Materials',
+          title: 'Consumable materials',
           actions: [
             SizedBox(
               width: 256,
@@ -493,7 +493,7 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
               onChanged: (category) => setState(() => _category = category),
             ),
             InventoryTonalButton(
-              label: 'Add Material',
+              label: 'Add material',
               onPressed: () => showMaterialFormDialog(context),
             ),
           ],

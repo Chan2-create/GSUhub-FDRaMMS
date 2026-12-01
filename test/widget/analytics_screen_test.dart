@@ -97,9 +97,9 @@ void main() {
     expect(find.text('vs last month'), findsOneWidget);
     // Each chart is present and fed.
     expect(find.text('Monthly Report Volume'), findsOneWidget);
-    expect(find.text('Reports by Damage Type'), findsOneWidget);
+    expect(find.text('Reports by damage type'), findsOneWidget);
     expect(find.text('ENGINEERING BUILDING'), findsOneWidget);
-    expect(find.text('Top Reported Issues This Month'), findsOneWidget);
+    expect(find.text('Top reported issues this month'), findsOneWidget);
     expect(find.text('VIEW DETAILED REPORT'), findsOneWidget);
   });
 

@@ -167,7 +167,7 @@ class PersonnelPerformanceSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(analyticsRangeProvider);
     return SectionCard(
-      title: 'Utility Personnel Performance',
+      title: 'Utility personnel performance',
       subtitle:
           'Open work now, and work finished in the period '
           '(${range.label.toLowerCase()}): how long it took from the report '

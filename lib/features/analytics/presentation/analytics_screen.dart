@@ -93,7 +93,7 @@ class _Charts extends StatelessWidget {
       contentPadding: _body,
     );
     final byType = SectionCard(
-      title: 'Reports by Damage Type',
+      title: 'Reports by damage type',
       titleStyle: AppTextStyles.chartTitle,
       headerPadding: _header,
       contentPadding: _body,
@@ -102,7 +102,7 @@ class _Charts extends StatelessWidget {
           : CategoryDonut.besideLegend(slices: summary.byCategory),
     );
     final byBuilding = SectionCard(
-      title: 'Reports by Building',
+      title: 'Reports by building',
       titleStyle: AppTextStyles.chartTitle,
       headerPadding: _header,
       contentPadding: _body,
@@ -111,7 +111,7 @@ class _Charts extends StatelessWidget {
           : BuildingBars(buildings: summary.byBuilding),
     );
     final resolution = SectionCard(
-      title: 'Average Resolution Time by Month',
+      title: 'Average resolution time by month',
       titleStyle: AppTextStyles.chartTitle,
       headerPadding: _header,
       contentPadding: _body,
@@ -123,7 +123,7 @@ class _Charts extends StatelessWidget {
           : ResolutionTrendChart(months: summary.resolutionByMonth),
     );
     final issues = SectionCard(
-      title: 'Top Reported Issues This Month',
+      title: 'Top reported issues this month',
       titleStyle: AppTextStyles.chartTitle,
       headerPadding: const EdgeInsets.all(24),
       headerColor: AppColors.tableTitleBar,

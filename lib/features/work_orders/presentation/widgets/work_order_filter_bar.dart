@@ -119,25 +119,25 @@ class _WorkOrderFilterBarState extends ConsumerState<WorkOrderFilterBar> {
             ),
           ),
           FilterSelect<WorkOrderStatus>(
-            placeholder: 'All Statuses',
+            placeholder: 'All statuses',
             style: FilterSelectStyle.dense,
             width: 160,
             value: filters.status,
             onChanged: controller.setStatus,
             options: [
-              const FilterOption(value: null, label: 'All Statuses'),
+              const FilterOption(value: null, label: 'All statuses'),
               for (final status in WorkOrderStatus.values)
                 FilterOption(value: status, label: status.title),
             ],
           ),
           FilterSelect<PriorityLevel>(
-            placeholder: 'All Priorities',
+            placeholder: 'All priorities',
             style: FilterSelectStyle.dense,
             width: 160,
             value: filters.priority,
             onChanged: controller.setPriority,
             options: [
-              const FilterOption(value: null, label: 'All Priorities'),
+              const FilterOption(value: null, label: 'All priorities'),
               for (final level in PriorityLevel.values)
                 FilterOption(value: level, label: level.label),
             ],

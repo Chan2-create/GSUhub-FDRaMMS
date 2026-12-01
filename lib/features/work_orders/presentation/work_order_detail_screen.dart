@@ -854,9 +854,12 @@ class _TaskRow extends ConsumerWidget {
           TaskStatus.inProgress => Icons.timelapse_rounded,
           TaskStatus.completed => Icons.check_circle_rounded,
         },
-        color: task.status == TaskStatus.completed
-            ? AppColors.progressCompleted
-            : AppColors.accentGold,
+        // The status colours, not gold (2026-12-01).
+        color: switch (task.status) {
+          TaskStatus.completed => AppColors.statusCompletedInk,
+          TaskStatus.inProgress => AppColors.statusWorkingInk,
+          TaskStatus.pending => AppColors.textMuted,
+        },
       ),
       title: Text(
         task.title,

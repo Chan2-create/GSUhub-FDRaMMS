@@ -156,7 +156,7 @@ class AdminShell extends ConsumerWidget {
     }
     // Reached from the account menu and the header's bell, not the
     // sidebar.
-    if (location.startsWith(RoutePaths.adminProfile)) return 'My Profile';
+    if (location.startsWith(RoutePaths.adminProfile)) return 'My profile';
     if (location.startsWith(RoutePaths.adminNotifications)) {
       return 'Notifications';
     }

@@ -161,11 +161,11 @@ void main() {
 
       expect(find.text(fakeAdminUser.email), findsOneWidget);
       expect(find.text('GSU Administrator'), findsOneWidget);
-      expect(find.text('My Profile'), findsOneWidget);
+      expect(find.text('My profile'), findsOneWidget);
       expect(find.text('Logout'), findsOneWidget);
       // Below the circle, not over it.
       expect(
-        tester.getTopLeft(find.text('My Profile')).dy,
+        tester.getTopLeft(find.text('My profile')).dy,
         greaterThan(tester.getBottomLeft(find.byTooltip('Account')).dy),
       );
     });
@@ -206,12 +206,12 @@ void main() {
     ) async {
       await pumpShell(tester);
       await openMenu(tester);
-      await tester.tap(find.text('My Profile'));
+      await tester.tap(find.text('My profile'));
       await tester.pumpAndSettle();
 
       expect(currentPath(), RoutePaths.adminProfile);
       // Named in the header, though the sidebar has no entry for it.
-      expect(AdminShell.titleFor(RoutePaths.adminProfile), 'My Profile');
+      expect(AdminShell.titleFor(RoutePaths.adminProfile), 'My profile');
     });
 
     // Refined 2026-11-15: initials on the gold circle, a chevron, and a
@@ -308,13 +308,13 @@ void main() {
       (tester) async {
         await pumpShell(tester);
 
-        expect(find.text('Export Data'), findsOneWidget);
+        expect(find.text('Export data'), findsOneWidget);
         expect(find.text('Report New Damage'), findsNothing);
         // 2.C: the export works from every page.
         expect(
           tester
               .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Export Data'),
+                find.widgetWithText(OutlinedButton, 'Export data'),
               )
               .onPressed,
           isNotNull,

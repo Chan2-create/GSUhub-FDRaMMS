@@ -99,12 +99,12 @@ void main() {
       filed('a', ReportStatus.approved),
       filed('b', ReportStatus.underReview, ago: const Duration(days: 3)),
     ]);
-    expect(card(tester, 'Total Reports').value, 2);
+    expect(card(tester, 'Total reports').value, 2);
 
     await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
 
-    expect(card(tester, 'Total Reports').value, 1);
+    expect(card(tester, 'Total reports').value, 1);
     expect(card(tester, 'Needs review').value, 0);
     expect(find.text('The 1 report in the total.'), findsOneWidget);
     expect(find.text('Report b'), findsNothing);

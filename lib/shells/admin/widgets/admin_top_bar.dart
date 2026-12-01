@@ -348,7 +348,7 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
                 label: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Export Data', style: AppTextStyles.buttonLabel),
+                    Text('Export data', style: AppTextStyles.buttonLabel),
                     SizedBox(width: 4),
                     Icon(Icons.arrow_drop_down_rounded, size: 18),
                   ],

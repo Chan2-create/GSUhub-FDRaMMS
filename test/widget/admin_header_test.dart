@@ -90,7 +90,7 @@ void main() {
       expect(notes.markAllCalls, 1);
       expect(find.text('All notifications marked as read.'), findsOneWidget);
 
-      await tester.tap(find.text('View all'));
+      await tester.tap(find.byKey(const Key('bell-view-all')));
       await tester.pumpAndSettle();
       expect(where(), RoutePaths.adminNotifications);
     });

@@ -174,7 +174,7 @@ void main() {
     'User Accounts': RoutePaths.adminUsers,
     'Notifications': RoutePaths.adminNotifications,
     'Settings': RoutePaths.adminSettings,
-    'My Profile': RoutePaths.adminProfile,
+    'My profile': RoutePaths.adminProfile,
   };
   // Small, compact, common, modern and large phones; a tablet, a laptop
   // and the design's own width.

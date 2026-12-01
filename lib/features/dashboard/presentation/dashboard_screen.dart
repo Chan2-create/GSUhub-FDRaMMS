@@ -169,7 +169,7 @@ class _StatusSummary extends ConsumerWidget {
           );
 
     final total = StatCard(
-      label: 'Total Reports',
+      label: 'Total reports',
       value: resolved?.total,
       accent: AppColors.statAccentTotal,
       icon: Icons.assignment_outlined,
@@ -227,7 +227,7 @@ class _StatusSummary extends ConsumerWidget {
     );
 
     final breakdown = SectionCard(
-      title: 'Reports by Status',
+      title: 'Reports by status',
       subtitle: 'Every status in the report lifecycle, adding up to the total.',
       child: AsyncValueView<DashboardCounts>(
         value: counts,
@@ -238,7 +238,7 @@ class _StatusSummary extends ConsumerWidget {
     );
 
     final closedOut = SectionCard(
-      title: 'Closed Out',
+      title: 'Closed out',
       subtitle: 'Not in the total.',
       child: AsyncValueView<DashboardCounts>(
         value: counts,
@@ -490,20 +490,21 @@ class _RecentReportsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Recent Reports',
+    title: 'Recent reports',
     dividerUnderHeader: true,
     contentPadding: EdgeInsets.zero,
     trailing: TextButton(
       onPressed: () => context.go(RoutePaths.adminReports),
       child: Text(
-        'View All',
+        'View all',
         style: AppTextStyles.buttonLabel.copyWith(color: AppColors.primary),
       ),
     ),
     child: AsyncValueView<List<DamageReport>>(
       value: ref.watch(recentReportsProvider),
       isEmpty: (reports) => reports.isEmpty,
-      emptyMessage: 'No damage reports have been submitted yet.',
+      emptyMessage:
+          'No damage reports in this period. Choose a longer period above.',
       emptyIcon: Icons.assignment_outlined,
       onRetry: () => refreshDashboard(ref),
       data: (reports) => LayoutBuilder(
@@ -670,7 +671,7 @@ class _OverdueCard extends ConsumerWidget {
     final overdue = ref.watch(overdueWorkOrdersProvider);
     final count = overdue.value?.fold((list) => list.length, (_) => null);
     return SectionCard(
-      title: 'Overdue Reports',
+      title: 'Overdue reports',
       subtitle: 'Work orders past their target date now, whatever the period.',
       trailing: count == null || count == 0
           ? null
@@ -680,7 +681,7 @@ class _OverdueCard extends ConsumerWidget {
         loading: Skeleton.lines(),
         isEmpty: (list) => list.isEmpty,
         emptyIcon: Icons.event_available_outlined,
-        emptyMessage: 'No overdue reports.',
+        emptyMessage: 'No overdue reports. Every open job is on schedule.',
         onRetry: () => refreshDashboard(ref),
         data: (list) {
           final now = clock.now();
@@ -776,12 +777,12 @@ class _WorkloadCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Utility Personnel Workload',
+    title: 'Utility personnel workload',
     subtitle: 'Open work orders each person holds now.',
     trailing: TextButton(
       onPressed: () => context.go(RoutePaths.adminPersonnel),
       child: Text(
-        'View All',
+        'View all',
         style: AppTextStyles.buttonLabel.copyWith(color: AppColors.primary),
       ),
     ),
@@ -790,7 +791,7 @@ class _WorkloadCard extends ConsumerWidget {
       loading: Skeleton.lines(lines: 4),
       isEmpty: (list) => list.isEmpty,
       emptyIcon: Icons.engineering_outlined,
-      emptyMessage: 'No active utility personnel.',
+      emptyMessage: 'No active utility personnel. Approve their accounts in User Accounts.',
       onRetry: () => refreshDashboard(ref),
       data: (list) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -901,14 +902,15 @@ class _CategoryCard extends ConsumerWidget {
         .value
         ?.fold((counts) => counts.total, (_) => null);
     return SectionCard(
-      title: 'Reports by Category',
+      title: 'Reports by category',
       subtitle: total == null
           ? 'The reports in the total.'
           : 'The $total report${total == 1 ? '' : 's'} in the total.',
       child: AsyncValueView<List<CategorySlice>>(
         value: ref.watch(reportsByCategoryProvider),
         isEmpty: (slices) => slices.isEmpty,
-        emptyMessage: 'No reports to categorize yet.',
+        emptyMessage:
+            'No reports to chart in this period. Choose a longer period above.',
         emptyIcon: Icons.donut_large_outlined,
         onRetry: () => refreshDashboard(ref),
         data: (slices) => CategoryDonut(slices: slices),
@@ -922,11 +924,11 @@ class _ActivityCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Recent Activity',
+    title: 'Recent activity',
     child: AsyncValueView(
       value: ref.watch(recentActivityProvider),
       isEmpty: (entries) => entries.isEmpty,
-      emptyMessage: 'No recorded activity yet.',
+      emptyMessage: 'No recorded activity yet. Actions on reports and work orders show here.',
       emptyIcon: Icons.history,
       onRetry: () => refreshDashboard(ref),
       data: (entries) => ActivityFeed(entries: entries),
@@ -944,7 +946,7 @@ class _PriorityCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Reports by Priority',
+    title: 'Reports by priority',
     subtitle:
         'The reports in the total, by priority level. The pale part of a '
         'bar still waits for an administrator to confirm the level; the '
@@ -954,7 +956,8 @@ class _PriorityCard extends ConsumerWidget {
     child: AsyncValueView<List<PriorityCount>>(
       value: ref.watch(reportsByPriorityProvider),
       isEmpty: (counts) => counts.every((count) => count.total == 0),
-      emptyMessage: 'No report to count yet.',
+      emptyMessage:
+          'No reports to count in this period. Choose a longer period above.',
       emptyIcon: Icons.bar_chart_outlined,
       onRetry: () => refreshDashboard(ref),
       data: (counts) => PriorityChart(counts: counts),

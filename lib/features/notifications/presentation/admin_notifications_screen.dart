@@ -10,6 +10,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/enums/notification_type.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
@@ -157,8 +158,9 @@ class _AdminNotificationsScreenState
             AsyncData(value: Error(:final failure)) => _Message(
               'The notifications could not be loaded. ${failure.message}',
             ),
-            AsyncError(:final error) => _Message(
-              'The notifications could not be loaded. $error',
+            AsyncError() => const _Message(
+              'The notifications could not be loaded. '
+              '${UnknownFailure.defaultMessage}',
             ),
             _ => const Padding(
               padding: EdgeInsets.all(48),
@@ -382,7 +384,7 @@ class _List extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'View Older Notifications',
+                  'View older notifications',
                   style: AppTextStyles.notificationOlder,
                 ),
               ),

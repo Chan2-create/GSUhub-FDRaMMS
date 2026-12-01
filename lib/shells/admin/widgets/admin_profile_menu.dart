@@ -130,7 +130,7 @@ class AdminProfileMenu extends ConsumerWidget {
         const PopupMenuDivider(height: 1),
         const PopupMenuItem(
           value: _Action.profile,
-          child: _Entry(icon: Icons.person_outline, label: 'My Profile'),
+          child: _Entry(icon: Icons.person_outline, label: 'My profile'),
         ),
         const PopupMenuItem(
           value: _Action.password,

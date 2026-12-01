@@ -203,7 +203,7 @@ void main() {
       inPage(find.textContaining('No notifications yet.')),
       findsOneWidget,
     );
-    expect(inPage(find.text('View Older Notifications')), findsNothing);
+    expect(inPage(find.text('View older notifications')), findsNothing);
   });
 
   testWidgets('older notices load on request', (tester) async {
@@ -222,13 +222,13 @@ void main() {
     ];
     await pump(tester, items: many);
 
-    final older = inPage(find.text('View Older Notifications'));
+    final older = inPage(find.text('View older notifications'));
     expect(older, findsOneWidget);
     await tester.ensureVisible(older);
     await tester.pumpAndSettle();
     await tester.tap(older);
     await tester.pumpAndSettle();
     // All fifty were all there was: no more to ask for.
-    expect(inPage(find.text('View Older Notifications')), findsNothing);
+    expect(inPage(find.text('View older notifications')), findsNothing);
   });
 }

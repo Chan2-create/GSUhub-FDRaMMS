@@ -80,7 +80,7 @@ void main() {
         size: const Size(1536, 900),
       );
 
-      expect(find.text('My Profile'), findsWidgets);
+      expect(find.text('My profile'), findsWidgets);
       // The page's, and the sidebar footer's since 2026-12-01.
       final name = find.text('Ramon Dela Cruz').last;
       expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));

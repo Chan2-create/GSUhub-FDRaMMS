@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 import 'package:supabase/supabase.dart';
@@ -43,7 +44,9 @@ abstract final class SupabaseErrorMapper {
     if (error is StorageException) return _fromStorage(error);
     if (error is RealtimeSubscribeException) return _offline;
     if (error is http.ClientException) return _offline;
-    return UnknownFailure('Something went wrong. ($error)');
+    // The detail is for whoever is debugging, not the screen (2026-12-01).
+    developer.log('Unmapped error: $error', name: 'gsuhub.errors');
+    return const UnknownFailure();
   }
 
   /// Whether a failed operation is worth retrying: only transient,

@@ -166,7 +166,7 @@ void main() {
     await pumpDashboard(tester, width: 1440, extra: closedOut);
 
     final total = tester.widgetList<StatCard>(find.byType(StatCard)).first;
-    expect(total.label, 'Total Reports');
+    expect(total.label, 'Total reports');
     expect(total.value, 4);
 
     // Pending, Under Review, Approved, Assigned, In Progress, For Review,
@@ -285,7 +285,7 @@ void main() {
         ],
       );
 
-      expect(find.text('Overdue Reports'), findsOneWidget);
+      expect(find.text('Overdue reports'), findsOneWidget);
       expect(find.text('5 days late'), findsOneWidget);
       expect(find.text('2 days late'), findsOneWidget);
       // Four listed, the fifth counted.
@@ -305,11 +305,14 @@ void main() {
         ],
       );
 
-      expect(find.text('Utility Personnel Workload'), findsOneWidget);
+      expect(find.text('Utility personnel workload'), findsOneWidget);
       final free = tester.getTopLeft(find.text('Carl Free')).dy;
       final busy = tester.getTopLeft(find.text('Ana Busy')).dy;
       expect(free, lessThan(busy));
-      expect(find.text('No overdue reports.'), findsOneWidget);
+      expect(
+        find.text('No overdue reports. Every open job is on schedule.'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -329,7 +332,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpDashboard(tester, width: 1440, extra: closedOut);
 
-      expect(find.text('Reports by Priority'), findsOneWidget);
+      expect(find.text('Reports by priority'), findsOneWidget);
       expect(find.text('Monthly Report Volume by Building'), findsNothing);
       // rep-0002 is High, confirmed; rep-0001 and rep-0003 are Medium by
       // the requestor's choice; rep-0004 is Medium too, and completed.
@@ -361,7 +364,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Reports by Priority'), findsOneWidget);
+      expect(find.text('Reports by priority'), findsOneWidget);
     });
   });
 }

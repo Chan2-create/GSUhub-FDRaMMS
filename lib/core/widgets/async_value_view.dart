@@ -56,7 +56,13 @@ class AsyncValueView<T> extends StatelessWidget {
     // An error thrown *outside* the Result (a provider that blew up rather
     // than a repository returning a failure) is still a real error the
     // user must see, so it gets the same treatment.
-    error: (error, _) => _Error(message: '$error', onRetry: onRetry),
+    // What to do next rather than the raw exception (2026-12-01).
+    error: (error, _) => _Error(
+      message: error is Failure
+          ? _messageFor(error)
+          : UnknownFailure.defaultMessage,
+      onRetry: onRetry,
+    ),
     data: (result) => result.fold(
       (payload) => isEmpty?.call(payload) ?? false
           ? _Empty(message: emptyMessage, icon: emptyIcon)

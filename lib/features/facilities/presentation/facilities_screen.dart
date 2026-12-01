@@ -118,7 +118,7 @@ class FacilitiesScreen extends ConsumerWidget {
                   ? null
                   : () => showBuildingFormDialog(context, buildings: buildings),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Building'),
+              label: const Text('Add building'),
               style: _consoleButton,
             ),
             contentPadding: EdgeInsets.zero,
@@ -153,7 +153,7 @@ class FacilitiesScreen extends ConsumerWidget {
                       key: const ValueKey('add-room'),
                       onPressed: null,
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add Room'),
+                      label: const Text('Add room'),
                       style: _consoleButton,
                     ),
                   )
@@ -162,7 +162,7 @@ class FacilitiesScreen extends ConsumerWidget {
                     onPressed: () =>
                         showFacilityFormDialog(context, buildings: buildings),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add Room'),
+                    label: const Text('Add room'),
                     style: _consoleButton,
                   ),
             contentPadding: EdgeInsets.zero,
@@ -195,7 +195,7 @@ class FacilitiesScreen extends ConsumerWidget {
                   ? null
                   : () => showAssetFormDialog(context, rooms: rooms),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Equipment'),
+              label: const Text('Add equipment'),
               style: _consoleButton,
             ),
             contentPadding: EdgeInsets.zero,

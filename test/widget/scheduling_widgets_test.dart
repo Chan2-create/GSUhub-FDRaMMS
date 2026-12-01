@@ -195,7 +195,7 @@ void main() {
     expect(find.textContaining('schema cache'), findsNothing);
     final add = tester.widget<ButtonStyleButton>(
       find.ancestor(
-        of: find.text('Add Building'),
+        of: find.text('Add building'),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
       ),
     );

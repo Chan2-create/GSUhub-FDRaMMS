@@ -570,6 +570,7 @@ class _RejectDialogState extends State<_RejectDialog> {
     title: const Text('Reject this report'),
     content: Form(
       key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: TextFormField(
         controller: _controller,
         autofocus: true,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
 
 /// A KPI's change against the previous period, as the chip in the corner
@@ -189,13 +190,7 @@ class StatCard extends StatelessWidget {
               : const Color(0x66000000),
           width: alerting ? 1.5 : 1,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x40000000),
-            offset: Offset(0, 4),
-            blurRadius: 4,
-          ),
-        ],
+        boxShadow: AppShadows.card,
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -394,9 +389,7 @@ class StatCard extends StatelessWidget {
 
   // --- shared ---
 
-  static const List<BoxShadow> _subtleShadow = [
-    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 1),
-  ];
+  static const List<BoxShadow> _subtleShadow = AppShadows.subtle;
 
   String? get _text => valueText ?? (value == null ? null : '$value');
 

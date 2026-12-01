@@ -323,8 +323,8 @@ void main() {
         order(id: 'w3', title: 'On track', status: WorkOrderStatus.inProgress),
       ]);
 
-      expect(find.text('TOTAL ORDERS'), findsOneWidget);
-      expect(find.text('OVERDUE'), findsOneWidget);
+      expect(find.text('Total orders'), findsOneWidget);
+      expect(find.text('Overdue'), findsOneWidget);
       // 3 total, 1 in progress, 1 overdue, 1 completed today.
       expect(find.text('3'), findsWidgets);
     });

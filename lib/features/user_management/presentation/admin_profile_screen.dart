@@ -28,7 +28,7 @@ class AdminProfileScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const PageHeader(
-          title: 'My Profile',
+          title: 'My profile',
           subtitle: 'Your administrator account, as GSUhub keeps it.',
         ),
         const SizedBox(height: PageHeader.gapBelow),

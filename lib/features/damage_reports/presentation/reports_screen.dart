@@ -131,7 +131,7 @@ class _Header extends StatelessWidget {
           'Reports are submitted by faculty and staff from the mobile '
           'app — not from the admin console.',
       child: PageActionButton(
-        label: 'Create Report',
+        label: 'Create report',
         icon: SvgPicture.asset(
           'assets/icons/create_add.svg',
           width: 12,
@@ -159,7 +159,8 @@ class _StatRow extends ConsumerWidget {
 
     final cards = <Widget>[
       StatCard(
-        label: 'TOTAL OPEN',
+        label: 'Total open',
+        icon: Icons.assignment_outlined,
         value: resolved?.totalOpen,
         accent: AppColors.statAccentTotal,
         definition: 'Reports that are neither completed nor discarded.',
@@ -167,7 +168,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'HIGH PRIORITY',
+        label: 'High priority',
+        icon: Icons.priority_high_rounded,
         value: resolved?.highPriority,
         accent: AppColors.statAccentNeedsReview,
         definition: 'Open reports at high or critical priority.',
@@ -175,7 +177,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'AVG RESPONSE',
+        label: 'Average response',
+        icon: Icons.timer_outlined,
         valueText: resolved == null
             ? null
             : formatResponseTime(resolved.averageResponse),
@@ -185,7 +188,8 @@ class _StatRow extends ConsumerWidget {
         hasError: hasError,
       ),
       StatCard(
-        label: 'COMPLETED TODAY',
+        label: 'Completed today',
+        icon: Icons.task_alt_rounded,
         value: resolved?.completedToday,
         accent: AppColors.statAccentCompleted,
         definition: 'Reports whose work order was completed today.',

@@ -67,7 +67,10 @@ abstract final class AppColors {
   static const Color textMuted = Color(0xFF64748B);
 
   /// Timestamps, unit labels, de-emphasised captions.
-  static const Color textFaint = Color(0xFF94A3B8);
+  /// Was #94A3B8, 2.6:1 on white (2026-12-01): too light for the category
+  /// under a report's title or "4 DAYS AGO". Now 4.75:1 on white and 4.5:1
+  /// on [surfaceMuted], WCAG AA; checked in text_contrast_test.dart.
+  static const Color textFaint = Color(0xFF667489);
 
   static const Color textOnDark = Color(0xFFFFFFFF);
 

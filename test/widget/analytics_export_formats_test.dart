@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final label in ['Excel (.xlsx)', 'PDF (.pdf)', 'CSV (.csv)']) {
-      await tester.tap(find.text('Export Data'));
+      await tester.tap(find.text('Export data'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -209,7 +209,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Utility Personnel Performance'), findsOneWidget);
+    expect(find.text('Utility personnel performance'), findsOneWidget);
     expect(find.text('Ana Reyes'), findsWidgets);
     expect(find.text('Not rated'), findsOneWidget);
 

@@ -78,7 +78,7 @@ class _RoleTabs extends ConsumerWidget {
         child: Row(
           children: [
             _Tab(
-              label: 'All Users',
+              label: 'All users',
               selected: role == null,
               onTap: () => controller.setRole(null),
             ),
@@ -205,13 +205,13 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
                 ),
               ),
               FilterSelect<UserRole>(
-                placeholder: 'All Roles',
+                placeholder: 'All roles',
                 style: FilterSelectStyle.outlined,
                 width: 148,
                 value: role,
                 onChanged: controller.setRole,
                 options: [
-                  const FilterOption(value: null, label: 'All Roles'),
+                  const FilterOption(value: null, label: 'All roles'),
                   for (final option in UserRole.values)
                     FilterOption(value: option, label: option.label),
                 ],
@@ -222,7 +222,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             onPressed: () => showCreateAccountDialog(context),
             icon: const Icon(Icons.add, size: 14),
             label: const Text(
-              'Create Utility Account',
+              'Create utility account',
               style: AppTextStyles.accountsButton,
             ),
             style: FilledButton.styleFrom(
@@ -301,7 +301,7 @@ class _AccountsTable extends ConsumerWidget {
                   emptyIcon: Icons.person_search_outlined,
                   emptyMessage:
                       view.search.trim().isNotEmpty || view.role != null
-                      ? 'No accounts match these filters.'
+                      ? 'No accounts match these filters. Clear a filter to see more.'
                       : 'No accounts yet.',
                   onRetry: () => ref.invalidate(allAccountsProvider),
                   data: (people) => Column(
@@ -611,7 +611,7 @@ class _RoleLegend extends StatelessWidget {
               _LegendItem(color: _dotFor(role), label: role.label),
             const _LegendItem(
               color: AppColors.accountInactiveDot,
-              label: 'Inactive Account',
+              label: 'Inactive account',
               muted: true,
             ),
           ],

@@ -436,6 +436,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
         width: 460,
         child: Form(
           key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
