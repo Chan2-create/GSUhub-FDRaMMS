@@ -37,6 +37,7 @@ import 'package:gsuhub/features/user_management/data/repositories/user_repositor
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/features/work_orders/data/repositories/work_order_repository.dart';
 
+import 'fake_admin_preferences.dart';
 import 'fake_config_repository.dart';
 import 'fake_departments.dart';
 import 'fake_holidays.dart';
@@ -98,10 +99,15 @@ ProviderScope fakeAdminScope({
   // The version the footer shows (2026-12-02); none by default, as in a
   // test the platform cannot be asked.
   String? appVersion,
+  // The administrator's own preferences and saved filters (2026-12-02).
+  FakeAdminPreferencesRepository? preferences,
   // Anything else a test needs in place.
   List<Override> extraOverrides = const [],
 }) => ProviderScope(
   overrides: [
+    adminPreferencesRepositoryProvider.overrideWithValue(
+      preferences ?? FakeAdminPreferencesRepository(),
+    ),
     if (appVersion != null)
       appVersionProvider.overrideWith((ref) async => appVersion),
     ...extraOverrides,

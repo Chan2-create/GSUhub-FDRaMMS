@@ -38,6 +38,7 @@ import 'package:gsuhub/features/inventory/data/repositories/inventory_repository
 import 'package:gsuhub/features/inventory/data/repositories/material_allocation_repository_impl.dart';
 import 'package:gsuhub/features/inventory/data/repositories/material_request_repository_impl.dart';
 import 'package:gsuhub/features/notifications/data/repositories/notification_repository_impl.dart';
+import 'package:gsuhub/features/preferences/data/repositories/admin_preferences_repository_impl.dart';
 import 'package:gsuhub/features/settings/data/repositories/holiday_repository_impl.dart';
 import 'package:gsuhub/features/tasks/data/repositories/task_repository_impl.dart';
 import 'package:gsuhub/features/tools/data/models/tool_draft.dart';
@@ -168,6 +169,16 @@ void main() {
     final sessions = SessionRepositoryImpl(client: client, guard: guard);
     await sessions.touch();
     await sessions.state();
+
+    final preferences = AdminPreferencesRepositoryImpl(
+      client: client,
+      guard: guard,
+    );
+    await preferences.setPreference('reportColumns', {
+      'hidden': ['reporter'],
+    });
+    await preferences.saveFilter('Critical', {'priority': 'critical'});
+    await preferences.removeFilter('sf-1');
 
     final holidays = HolidayRepositoryImpl(client: client, guard: guard);
     await holidays.add(DateTime(2026, 11, 30), 'Bonifacio Day');
@@ -528,7 +539,7 @@ void main() {
   test('every write calls a database function that exists, with the '
       'parameters it takes', () async {
     await exerciseEveryWrite();
-    expect(calls, hasLength(71));
+    expect(calls, hasLength(74));
     for (final (function, params) in calls) {
       final signature = signatures[function];
       expect(

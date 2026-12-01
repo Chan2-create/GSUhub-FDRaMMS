@@ -14,6 +14,7 @@ import '../../../../core/widgets/themed_svg.dart';
 import '../../../facilities/data/models/building.dart';
 import '../../../facilities/presentation/facility_directory.dart';
 import '../report_providers.dart';
+import 'report_table_tools.dart';
 
 /// Damage Type / Priority / Status filters and "Clear all filters"
 /// (Figma `198:2794`).
@@ -164,6 +165,9 @@ class ReportFilterBar extends ConsumerWidget {
             selected: view.stuckOnly,
             onSelected: (stuck) => controller.setStuckOnly(stuckOnly: stuck),
           ),
+          // Kept per administrator, in the database (2026-12-02).
+          const SavedFiltersMenu(),
+          const ReportColumnsMenu(),
         ],
       ),
     );

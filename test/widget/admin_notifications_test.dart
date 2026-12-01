@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,12 @@ import '../support/fake_requestor_app.dart';
 
 /// The console's notification centre (Objective 7.A, Figma `202:5608`).
 void main() {
+  // Midday today: the notices are a few hours old and still today's, so
+  // "2 hours ago" reads the same whenever the tests run (2026-12-02: run
+  // just after midnight, they were yesterday's).
+  final now = DateTime.now();
+  final midday = DateTime(now.year, now.month, now.day, 12);
+
   AppNotification notice(
     String id, {
     required NotificationType type,
@@ -31,10 +38,10 @@ void main() {
     title: title,
     body: body,
     isRead: isRead,
-    readAt: isRead ? DateTime.now() : null,
+    readAt: isRead ? midday : null,
     relatedEntityType: entityType,
     relatedEntityId: entityId,
-    createdAt: DateTime.now().subtract(ago),
+    createdAt: midday.subtract(ago),
   );
 
   final feed = [
@@ -113,30 +120,31 @@ void main() {
     matching: finder,
   );
 
-  testWidgets('lists the administrator\'s notices, newest first', (
-    tester,
-  ) async {
-    await pump(tester);
+  testWidgets(
+    'lists the administrator\'s notices, newest first',
+    (tester) => withClock(Clock.fixed(midday), () async {
+      await pump(tester);
 
-    expect(inPage(find.text('Notifications')), findsOneWidget);
-    expect(
-      inPage(find.text('System-wide notification logs and alerts.')),
-      findsOneWidget,
-    );
-    final titles = [
-      'New urgent report submitted',
-      'Work started',
-      'Low stock: PVC Pipe (2-inch)',
-      'Account request',
-    ];
-    for (var i = 1; i < titles.length; i++) {
+      expect(inPage(find.text('Notifications')), findsOneWidget);
       expect(
-        tester.getTopLeft(inPage(find.text(titles[i - 1]))).dy,
-        lessThan(tester.getTopLeft(inPage(find.text(titles[i]))).dy),
+        inPage(find.text('System-wide notification logs and alerts.')),
+        findsOneWidget,
       );
-    }
-    expect(inPage(find.text('2 hours ago')), findsOneWidget);
-  });
+      final titles = [
+        'New urgent report submitted',
+        'Work started',
+        'Low stock: PVC Pipe (2-inch)',
+        'Account request',
+      ];
+      for (var i = 1; i < titles.length; i++) {
+        expect(
+          tester.getTopLeft(inPage(find.text(titles[i - 1]))).dy,
+          lessThan(tester.getTopLeft(inPage(find.text(titles[i]))).dy),
+        );
+      }
+      expect(inPage(find.text('2 hours ago')), findsOneWidget);
+    }),
+  );
 
   testWidgets('an unread notice carries its tags; a read one none', (
     tester,
