@@ -13,6 +13,7 @@ import '../../../features/user_management/data/models/app_user.dart';
 import '../../../features/user_management/presentation/personnel_directory_providers.dart';
 import '../../../features/work_orders/data/models/work_order.dart';
 import '../../../features/work_orders/presentation/work_order_providers.dart';
+import '../console_shortcuts.dart';
 import '../global_search.dart';
 
 /// The header's search (2026-12-01): report and work-order numbers,
@@ -39,6 +40,10 @@ class _AdminGlobalSearchState extends ConsumerState<AdminGlobalSearch> {
   @override
   void initState() {
     super.initState();
+    // The / shortcut (2026-12-02).
+    ref.listenManual(consoleSearchRequestsProvider, (_, _) {
+      if (mounted) _search.openView();
+    });
     // Keep the lists the search reads warm while the header is shown.
     ref
       ..listenManual(reportsStreamProvider, (_, _) {})

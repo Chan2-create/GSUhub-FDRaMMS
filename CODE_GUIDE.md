@@ -334,6 +334,7 @@ Reports page
 |---|---|
 | Admin console frame: sidebar, header, gold rule | [`lib/shells/admin/admin_shell.dart`](lib/shells/admin/admin_shell.dart), [`widgets/admin_sidebar.dart`](lib/shells/admin/widgets/admin_sidebar.dart), [`widgets/admin_top_bar.dart`](lib/shells/admin/widgets/admin_top_bar.dart), [`widgets/admin_nav_items.dart`](lib/shells/admin/widgets/admin_nav_items.dart) (the sidebar's items) |
 | Header account menu (My Profile, Change password, Settings, Help, Logout) | [`widgets/admin_profile_menu.dart`](lib/shells/admin/widgets/admin_profile_menu.dart) |
+| Command palette (Ctrl+K / ⌘K: pages, actions, records) and keyboard shortcuts (/, g d, g r, g w, ?) | [`command_palette.dart`](lib/shells/admin/command_palette.dart), [`console_shortcuts.dart`](lib/shells/admin/console_shortcuts.dart) |
 | Footer (version, university, support contact) and the browser tab's title per page (`AdminShell.tabTitleFor`) | [`widgets/admin_footer.dart`](lib/shells/admin/widgets/admin_footer.dart), [`admin_shell.dart`](lib/shells/admin/admin_shell.dart) |
 | Faculty and staff app frame and its four tabs (Home, Reports, Notifications, Profile) | [`lib/shells/requestor/`](lib/shells/requestor/) |
 | Maintenance app frame and its four tabs | [`lib/shells/personnel/personnel_shell.dart`](lib/shells/personnel/personnel_shell.dart) |

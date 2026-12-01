@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';
@@ -393,12 +395,13 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
   }
 }
 
+/// Help for administrators (2026-12-02).
 class _HelpButton extends StatelessWidget {
   const _HelpButton();
 
   @override
   Widget build(BuildContext context) => IconButton(
-    onPressed: null,
+    onPressed: () => context.go(RoutePaths.adminHelp),
     tooltip: 'Help',
     icon: SvgPicture.asset(
       colorMapper: themedSvgColors,
