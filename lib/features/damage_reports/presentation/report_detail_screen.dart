@@ -45,9 +45,13 @@ import 'widgets/report_assignment_section.dart';
 /// Completed. Task Assignment and Work Orders stay, for reassigning and
 /// following the work later, and are no longer a required step.
 class ReportDetailScreen extends ConsumerWidget {
-  const ReportDetailScreen({required this.reportId, super.key});
+  const ReportDetailScreen({required this.reportId, super.key, this.section});
 
   final String reportId;
+
+  /// "assignment" opens the page scrolled to its assignment section
+  /// (2026-12-01): the reports table's "Assign or schedule".
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
@@ -55,15 +59,46 @@ class ReportDetailScreen extends ConsumerWidget {
     child: AsyncValueView<DamageReport>(
       value: ref.watch(reportByIdProvider(reportId)),
       onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
-      data: (report) => _Detail(report: report),
+      data: (report) => _Detail(report: report, section: section),
     ),
   );
 }
 
+/// Scrolls its child into view once, when first laid out.
+class _ScrollIntoView extends StatefulWidget {
+  const _ScrollIntoView({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ScrollIntoView> createState() => _ScrollIntoViewState();
+}
+
+class _ScrollIntoViewState extends State<_ScrollIntoView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _Detail extends ConsumerWidget {
-  const _Detail({required this.report});
+  const _Detail({required this.report, this.section});
 
   final DamageReport report;
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,7 +154,10 @@ class _Detail extends ConsumerWidget {
         // Approved: the assignment comes next, right here.
         if (report.awaitsAssignment) ...[
           const SizedBox(height: 24),
-          ReportAssignmentSection(report: report),
+          if (section == 'assignment')
+            _ScrollIntoView(child: ReportAssignmentSection(report: report))
+          else
+            ReportAssignmentSection(report: report),
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: 24),
           _AssignedNotice(report: report, workOrderId: workOrderId),
@@ -320,7 +358,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
                 : Icons.archive_outlined,
             size: 18,
           ),
-          label: Text(report.isArchived ? 'Restore from archive' : 'Archive'),
+          label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
         ),
     ];
 

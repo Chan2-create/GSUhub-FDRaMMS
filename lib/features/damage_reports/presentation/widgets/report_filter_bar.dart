@@ -8,7 +8,10 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/report_status.dart';
+import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../facilities/data/models/building.dart';
+import '../../../facilities/presentation/facility_directory.dart';
 import '../report_providers.dart';
 
 /// Damage Type / Priority / Status filters and "Clear all filters"
@@ -102,6 +105,22 @@ class ReportFilterBar extends ConsumerWidget {
                 FilterOption(value: status, label: status.label),
             ],
           ),
+          // Building (2026-12-01): from the buildings table, matched
+          // through each report's room.
+          FilterSelect<String>(
+            placeholder: 'Building',
+            value: view.buildingId,
+            onChanged: controller.setBuilding,
+            options: [
+              const FilterOption(value: null, label: 'All buildings'),
+              for (final building in switch (ref.watch(buildingsProvider)) {
+                AsyncData(value: Success(:final value)) => value,
+                _ => const <Building>[],
+              })
+                FilterOption(value: building.id, label: building.name),
+            ],
+          ),
+          const _SearchField(),
           // What a dashboard card's link may ask for that the dropdowns
           // cannot show (2026-12-01): several statuses, a filed-between
           // period. Each is a chip that takes itself away.
@@ -139,6 +158,61 @@ class ReportFilterBar extends ConsumerWidget {
                 controller.setArchived(archived: archived),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Search by report number, title, description, location or reporter
+/// (2026-12-01). The list narrows as the person types.
+class _SearchField extends ConsumerStatefulWidget {
+  const _SearchField();
+
+  @override
+  ConsumerState<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends ConsumerState<_SearchField> {
+  late final TextEditingController _text = TextEditingController(
+    text: ref.read(reportsViewProvider).search,
+  );
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Cleared or set elsewhere (Clear all filters, a link): follow it.
+    ref.listen(reportsViewProvider.select((view) => view.search), (_, search) {
+      if (search != _text.text) _text.text = search;
+    });
+    return SizedBox(
+      width: 280,
+      child: TextField(
+        controller: _text,
+        onChanged: ref.read(reportsViewProvider.notifier).setSearch,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: 'Search ID, description, location, reporter',
+          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _text,
+            builder: (context, value, _) => value.text.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: 'Clear the search',
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    onPressed: () {
+                      _text.clear();
+                      ref.read(reportsViewProvider.notifier).setSearch('');
+                    },
+                  ),
+          ),
+          border: const OutlineInputBorder(),
+        ),
       ),
     );
   }

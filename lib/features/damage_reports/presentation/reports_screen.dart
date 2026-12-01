@@ -7,11 +7,13 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/row_menu.dart';
@@ -23,6 +25,7 @@ import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
+import 'report_review_controller.dart';
 import 'widgets/report_archive.dart';
 import 'widgets/report_filter_bar.dart';
 
@@ -213,16 +216,34 @@ class _StatRow extends ConsumerWidget {
   }
 }
 
+/// The reports ticked for a bulk action (2026-12-01), by id. Emptied
+/// whenever the filters, sort or page change, so nothing out of sight is
+/// ever acted on.
+class _SelectedReports extends Notifier<Set<Object>> {
+  @override
+  Set<Object> build() {
+    ref.listen(reportsViewProvider, (_, _) => state = const {});
+    return const {};
+  }
+
+  void set(Set<Object> ids) => state = ids;
+}
+
+final _selectedReportsProvider =
+    NotifierProvider<_SelectedReports, Set<Object>>(_SelectedReports.new);
+
 class _ReportsTableCard extends ConsumerWidget {
   const _ReportsTableCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(reportsViewProvider);
+    final controller = ref.read(reportsViewProvider.notifier);
     final page = ref.watch(reportsPageProvider);
     final filtered = ref.watch(filteredReportsProvider);
     final total =
         filtered.value?.fold((reports) => reports.length, (_) => 0) ?? 0;
+    final selected = ref.watch(_selectedReportsProvider);
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -236,6 +257,7 @@ class _ReportsTableCard extends ConsumerWidget {
       ),
       child: Column(
         children: [
+          if (selected.isNotEmpty) _BulkBar(count: selected.length),
           AsyncValueView<List<DamageReport>>(
             value: page,
             isEmpty: (reports) => reports.isEmpty,
@@ -243,17 +265,22 @@ class _ReportsTableCard extends ConsumerWidget {
                 ? 'No archived reports. A closed, merged or rejected report '
                       'can be archived from its row or its page.'
                 : view.hasFilters
-                ? 'No reports match these filters.'
-                : 'No damage reports have been submitted yet.',
+                ? 'No reports match these filters. Clear a filter to see '
+                      'more.'
+                : 'No damage reports have been submitted yet. They arrive '
+                      'here from the faculty and staff app.',
             onRetry: () => ref.invalidate(reportsStreamProvider),
             data: (reports) => _ReportsTable(reports: reports),
           ),
           if (total > 0)
             TablePagination(
               page: view.page,
-              pageSize: ReportsView.pageSize,
+              pageSize: view.pageSize,
               totalItems: total,
-              onPageChanged: ref.read(reportsViewProvider.notifier).setPage,
+              itemNoun: total == 1 ? 'report' : 'reports',
+              style: TablePaginationStyle.full,
+              onPageSizeChanged: controller.setPageSize,
+              onPageChanged: controller.setPage,
             ),
         ],
       ),
@@ -261,21 +288,114 @@ class _ReportsTableCard extends ConsumerWidget {
   }
 }
 
-class _ReportsTable extends StatelessWidget {
+/// "3 selected · Archive selected · Clear" over the table.
+class _BulkBar extends ConsumerWidget {
+  const _BulkBar({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+    width: double.infinity,
+    color: AppColors.statusUnderReviewFill,
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+    child: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 8,
+      children: [
+        Text(
+          '$count selected',
+          style: AppTextStyles.tableCellStrong.copyWith(
+            color: AppColors.statusUnderReviewInk,
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: () => _archiveSelected(context, ref),
+          icon: const Icon(Icons.archive_outlined, size: 18),
+          label: const Text('Archive selected'),
+        ),
+        TextButton(
+          onPressed: () =>
+              ref.read(_selectedReportsProvider.notifier).set(const {}),
+          child: const Text('Clear selection'),
+        ),
+      ],
+    ),
+  );
+
+  /// Asks first, naming how many, then archives each in turn.
+  Future<void> _archiveSelected(BuildContext context, WidgetRef ref) async {
+    final ids = ref.read(_selectedReportsProvider).cast<String>().toList();
+    final controller = ref.read(reportReviewControllerProvider);
+    final n = ids.length;
+    final done = await showConfirmDeleteDialog(
+      context: context,
+      title: 'Archive $n report${n == 1 ? '' : 's'}?',
+      message:
+          'The $n selected report${n == 1 ? ' leaves' : 's leave'} the '
+          'Damage Reports list and go${n == 1 ? 'es' : ''} to the archive '
+          '(the Archived filter). Nothing is deleted: status, timeline and '
+          'audit trail stay, requestors still see their reports, and each '
+          'can be restored.',
+      doneMessage: 'Archived $n report${n == 1 ? '' : 's'}.',
+      confirmLabel: 'Archive $n',
+      busyLabel: 'Archiving…',
+      onConfirm: () async {
+        final refused = <String>[];
+        for (final id in ids) {
+          final result = await controller.setArchived(id, archived: true);
+          if (result.isFailure) refused.add(DisplayId.report(id));
+        }
+        return refused.isEmpty
+            ? const Result.success(null)
+            : Result.failure(
+                ValidationFailure(
+                  '${n - refused.length} of $n archived. Not archived: '
+                  '${refused.join(', ')}. Open each to see why.',
+                ),
+              );
+      },
+    );
+    if (done) ref.read(_selectedReportsProvider.notifier).set(const {});
+  }
+}
+
+class _ReportsTable extends ConsumerWidget {
   const _ReportsTable({required this.reports});
 
   final List<DamageReport> reports;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dateFormat = DateFormat('MMM d, y');
+    final view = ref.watch(reportsViewProvider);
+    final assignees = ref.watch(reportAssigneesProvider);
 
     return AppDataTable<DamageReport>(
       rows: reports,
+      sortKey: view.sort,
+      ascending: view.ascending,
+      onSort: (key) =>
+          ref.read(reportsViewProvider.notifier).sortBy(key as ReportSort),
+      // The whole row opens the report (2026-12-01).
+      onRowTap: (report) =>
+          context.go(RoutePaths.adminReportDetailFor(report.id)),
+      rowLabel: (report) => 'report ${DisplayId.report(report.id)}',
+      selection: AppTableSelection<DamageReport>(
+        keyOf: (report) => report.id,
+        selected: ref.watch(_selectedReportsProvider),
+        canSelect: (report) => report.canBeArchived,
+        reasonUnselectable: (report) => report.isArchived
+            ? 'Already archived.'
+            : 'Only a closed, merged or rejected report can be archived.',
+        onChanged: ref.read(_selectedReportsProvider.notifier).set,
+      ),
       columns: [
         AppTableColumn(
           label: 'Report ID',
           width: 150,
+          sortKey: ReportSort.id,
           cell: (report) => _ReportIdCell(report: report),
         ),
         AppTableColumn(
@@ -292,14 +412,21 @@ class _ReportsTable extends StatelessWidget {
         ),
         AppTableColumn(
           label: 'Location',
+          sortKey: ReportSort.location,
           cell: (report) => Text(
             report.facilityName ?? report.locationDescription ?? '—',
             style: AppTextStyles.tableCell,
           ),
         ),
         AppTableColumn(
+          label: 'Assigned To',
+          cell: (report) =>
+              Text(assignees[report.id] ?? '—', style: AppTextStyles.tableCell),
+        ),
+        AppTableColumn(
           label: 'Priority',
           width: 130,
+          sortKey: ReportSort.priority,
           cell: (report) => PriorityChip(
             level: report.effectivePriority,
             confirmed: report.isPriorityConfirmed,
@@ -308,11 +435,13 @@ class _ReportsTable extends StatelessWidget {
         AppTableColumn(
           label: 'Status',
           width: 150,
+          sortKey: ReportSort.status,
           cell: (report) => StatusChip.report(report.status),
         ),
         AppTableColumn(
           label: 'Date Submitted',
-          width: 130,
+          width: 140,
+          sortKey: ReportSort.submitted,
           cell: (report) => Text(
             dateFormat.format(report.submittedAt.toLocal()),
             style: AppTextStyles.tableCell,
@@ -380,10 +509,12 @@ class _ReportIdCell extends ConsumerWidget {
 /// View, then one menu with what else the row can do.
 ///
 /// The design (`196:1371`) drew View and four icons here: assign, edit,
-/// merge and delete. Edit and merge were never functions of the console
-/// (a submitted report is a record; merging duplicates has no objective
-/// behind it), and sat greyed out on every row. Since 2026-11-15 (§34)
-/// the two that are, Assign and Archive, are in the row's menu.
+/// merge and delete. Edit and merge were never functions of the console,
+/// and reports are archived, never deleted. Since 2026-12-01 the menu has
+/// exactly: Open; Assign or schedule, which opens the report page at its
+/// assignment section, offered only where that step comes next; and
+/// Archive or Unarchive, each asking first. A status changes only through
+/// the steps on the report page, so there is no status shortcut here.
 class _RowActions extends StatelessWidget {
   const _RowActions(this.report);
 
@@ -402,7 +533,7 @@ class _RowActions extends StatelessWidget {
   );
 }
 
-enum _RowAction { assign, archive }
+enum _RowAction { open, assign, archive }
 
 class _RowMenu extends StatelessWidget {
   const _RowMenu(this.report);
@@ -415,34 +546,31 @@ class _RowMenu extends StatelessWidget {
     return RowMenuButton<_RowAction>(
       tooltip: 'Actions for ${DisplayId.report(report.id)}',
       onSelected: (action) => switch (action) {
+        _RowAction.open => context.go(
+          RoutePaths.adminReportDetailFor(report.id),
+        ),
         _RowAction.assign => context.go(
-          RoutePaths.adminTaskAssignmentFor(report.id),
+          RoutePaths.adminReportAssignmentFor(report.id),
         ),
         _RowAction.archive => confirmReportArchive(context, report),
       },
       items: [
-        // Offered once the report is approved and has no work order; until
-        // the damage type and official priority are confirmed on its page
-        // the repository would refuse, so the entry says so instead.
+        const PopupMenuItem(
+          value: _RowAction.open,
+          child: RowMenuEntry('Open'),
+        ),
+        // Approved with no work order: assigning, or scheduling when
+        // nobody is free, is the next step, on the report page.
         if (report.awaitsAssignment)
-          PopupMenuItem(
+          const PopupMenuItem(
             value: _RowAction.assign,
-            enabled: report.isAssignable,
-            child: RowMenuEntry(
-              'Assign',
-              reason: report.isAssignable
-                  ? null
-                  : 'Confirm the damage type and official priority on the '
-                        'report page first.',
-            ),
+            child: RowMenuEntry('Assign or schedule'),
           ),
-        // The console's delete for a report (2026-11-08): reports are
-        // archived, never deleted.
         PopupMenuItem(
           value: _RowAction.archive,
           enabled: archivable,
           child: RowMenuEntry(
-            report.isArchived ? 'Restore from archive' : 'Archive',
+            report.isArchived ? 'Unarchive' : 'Archive',
             reason: archivable
                 ? null
                 : 'Only a closed, merged or rejected report can be archived.',

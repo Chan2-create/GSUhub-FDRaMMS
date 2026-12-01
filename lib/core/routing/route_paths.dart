@@ -31,6 +31,11 @@ abstract final class RoutePaths {
   static String adminReportDetailFor(String reportId) =>
       '/admin/reports/$reportId';
 
+  /// A report's page, opened at its assignment section (2026-12-01): the
+  /// reports table's "Assign or schedule".
+  static String adminReportAssignmentFor(String reportId) =>
+      '/admin/reports/$reportId?section=assignment';
+
   /// Work-order management and Kanban board — built in 2.B.
   static const String adminWorkOrders = '/admin/work-orders';
 

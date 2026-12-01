@@ -312,7 +312,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Actions for #REP-1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Restore from archive'));
+    await tester.tap(find.text('Unarchive'));
     await tester.pumpAndSettle();
     await confirm(tester, 'Restore');
     expect(

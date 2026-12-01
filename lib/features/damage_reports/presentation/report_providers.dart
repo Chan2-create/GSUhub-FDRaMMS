@@ -4,8 +4,13 @@ import '../../../core/constants/damage_categories.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/enums/report_status.dart';
+import '../../../core/utils/display_id.dart';
 import '../../../core/utils/priority_order.dart';
 import '../../../core/utils/result.dart';
+import '../../facilities/data/models/building.dart';
+import '../../facilities/data/models/facility.dart';
+import '../../facilities/presentation/facility_directory.dart';
+import '../../user_management/presentation/personnel_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
 import '../data/models/damage_report.dart';
@@ -29,6 +34,16 @@ final reportByIdProvider = StreamProvider.family<Result<DamageReport>, String>(
       ref.watch(damageReportRepositoryProvider).watchById(reportId),
 );
 
+//// The columns the Damage Reports table sorts by (2026-12-01).
+enum ReportSort {
+  /// Critical first, the oldest first within a priority: the default.
+  priority,
+  id,
+  status,
+  submitted,
+  location,
+}
+
 /// What the Damage Reports table is currently showing.
 ///
 /// Since 2026-12-01 it is also the page's address: [toQuery] and
@@ -42,8 +57,13 @@ class ReportsView {
     this.statuses = const {},
     this.submittedFrom,
     this.submittedTo,
+    this.buildingId,
+    this.search = '',
+    this.sort = ReportSort.priority,
+    this.ascending = true,
     this.archived = false,
     this.page = 0,
+    this.pageSize = defaultPageSize,
   });
 
   /// The view a query string describes; anything unreadable is left out.
@@ -57,6 +77,7 @@ class ReportsView {
 
     DateTime? date(String? text) =>
         text == null ? null : DateTime.tryParse(text);
+    final size = int.tryParse(query['size'] ?? '');
 
     return ReportsView(
       category: pick(DamageCategory.values, query['category']),
@@ -67,8 +88,13 @@ class ReportsView {
       },
       submittedFrom: date(query['from']),
       submittedTo: date(query['to']),
+      buildingId: query['building'],
+      search: query['q'] ?? '',
+      sort: pick(ReportSort.values, query['sort']) ?? ReportSort.priority,
+      ascending: query['dir'] != 'desc',
       archived: query['archived'] == '1',
       page: ((int.tryParse(query['page'] ?? '') ?? 1) - 1).clamp(0, 9999),
+      pageSize: pageSizes.contains(size) ? size! : defaultPageSize,
     );
   }
 
@@ -86,6 +112,16 @@ class ReportsView {
   /// Filed before this moment, when set.
   final DateTime? submittedTo;
 
+  /// Reports from rooms in this building (the buildings table), when set.
+  final String? buildingId;
+
+  /// Matched against the report's number, title, description, location
+  /// and reporter, ignoring case.
+  final String search;
+
+  final ReportSort sort;
+  final bool ascending;
+
   /// The archive instead of the working list (2026-11-08): archived
   /// reports only, or none of them.
   final bool archived;
@@ -93,7 +129,11 @@ class ReportsView {
   /// Zero-based page index.
   final int page;
 
-  static const int pageSize = 10;
+  /// Rows per page: one of [pageSizes].
+  final int pageSize;
+
+  static const int defaultPageSize = 10;
+  static const List<int> pageSizes = [10, 25, 50];
 
   /// The one status filtered on, for the Status dropdown; null for none,
   /// or for several.
@@ -104,10 +144,16 @@ class ReportsView {
       priority != null ||
       statuses.isNotEmpty ||
       submittedFrom != null ||
-      submittedTo != null;
+      submittedTo != null ||
+      buildingId != null ||
+      search.trim().isNotEmpty;
 
-  /// Whether [report] survives the current filters.
-  bool matches(DamageReport report) {
+  /// Whether [report] survives the current filters. [buildingOf] names
+  /// the building of a report's room, for the Building filter.
+  bool matches(
+    DamageReport report, {
+    String? Function(DamageReport report)? buildingOf,
+  }) {
     if (report.isArchived != archived) return false;
     if (category != null && report.category != category) return false;
     if (priority != null && report.effectivePriority != priority) return false;
@@ -115,8 +161,41 @@ class ReportsView {
     final filed = report.submittedAt.toLocal();
     if (submittedFrom != null && filed.isBefore(submittedFrom!)) return false;
     if (submittedTo != null && !filed.isBefore(submittedTo!)) return false;
+    if (buildingId != null && buildingOf?.call(report) != buildingId) {
+      return false;
+    }
+    final term = search.trim().toLowerCase();
+    if (term.isNotEmpty) {
+      final haystack = [
+        DisplayId.report(report.id),
+        report.id,
+        report.title,
+        report.description,
+        report.facilityName ?? '',
+        report.locationDescription ?? '',
+        report.reporterName,
+      ].join('\n').toLowerCase();
+      if (!haystack.contains(term)) return false;
+    }
     return true;
   }
+
+  /// The order the table lists reports in: [sort], then the default
+  /// priority order to break ties.
+  int compare(DamageReport a, DamageReport b) {
+    final primary = switch (sort) {
+      ReportSort.priority => byPriorityThenOldest(a, b),
+      ReportSort.id => DisplayId.report(a.id).compareTo(DisplayId.report(b.id)),
+      ReportSort.status => a.status.index.compareTo(b.status.index),
+      ReportSort.submitted => a.submittedAt.compareTo(b.submittedAt),
+      ReportSort.location => _location(a).compareTo(_location(b)),
+    };
+    final ordered = ascending ? primary : -primary;
+    return ordered != 0 ? ordered : byPriorityThenOldest(a, b);
+  }
+
+  static String _location(DamageReport report) =>
+      (report.facilityName ?? report.locationDescription ?? '').toLowerCase();
 
   /// This view as a query string's parameters, leaving out the defaults.
   Map<String, String> toQuery() => {
@@ -127,9 +206,14 @@ class ReportsView {
       ].join(','),
     if (category != null) 'category': category!.name,
     if (priority != null) 'priority': priority!.name,
+    'building': ?buildingId,
+    if (search.trim().isNotEmpty) 'q': search.trim(),
     if (submittedFrom != null) 'from': _moment(submittedFrom!),
     if (submittedTo != null) 'to': _moment(submittedTo!),
+    if (sort != ReportSort.priority) 'sort': sort.name,
+    if (!ascending) 'dir': 'desc',
     if (archived) 'archived': '1',
+    if (pageSize != defaultPageSize) 'size': '$pageSize',
     if (page > 0) 'page': '${page + 1}',
   };
 
@@ -143,7 +227,13 @@ class ReportsView {
     Set<ReportStatus>? statuses,
     Object? submittedFrom = _keep,
     Object? submittedTo = _keep,
+    Object? buildingId = _keep,
+    String? search,
+    ReportSort? sort,
+    bool? ascending,
     bool? archived,
+    int? pageSize,
+    int page = 0,
   }) => ReportsView(
     category: identical(category, _keep)
         ? this.category
@@ -158,7 +248,15 @@ class ReportsView {
     submittedTo: identical(submittedTo, _keep)
         ? this.submittedTo
         : submittedTo as DateTime?,
+    buildingId: identical(buildingId, _keep)
+        ? this.buildingId
+        : buildingId as String?,
+    search: search ?? this.search,
+    sort: sort ?? this.sort,
+    ascending: ascending ?? this.ascending,
     archived: archived ?? this.archived,
+    pageSize: pageSize ?? this.pageSize,
+    page: page,
   );
 
   static const Object _keep = Object();
@@ -192,25 +290,36 @@ class ReportsViewController extends Notifier<ReportsView> {
   void setStatus(ReportStatus? status) =>
       state = state.refine(statuses: {?status});
 
+  void setBuilding(String? buildingId) =>
+      state = state.refine(buildingId: buildingId);
+
+  void setSearch(String search) => state = state.refine(search: search);
+
+  /// Sorts by [sort]: pressed again, the other way round.
+  void sortBy(ReportSort sort) => state = state.refine(
+    sort: sort,
+    ascending: state.sort == sort ? !state.ascending : true,
+  );
+
+  void setPageSize(int size) => state = state.refine(pageSize: size);
+
   /// Takes away the filed-between filter a dashboard link brought.
   void clearSubmitted() =>
       state = state.refine(submittedFrom: null, submittedTo: null);
 
-  void clearFilters() => state = ReportsView(archived: state.archived);
+  /// Every filter off; the sort, page size and archive stay.
+  void clearFilters() => state = ReportsView(
+    archived: state.archived,
+    sort: state.sort,
+    ascending: state.ascending,
+    pageSize: state.pageSize,
+  );
 
   /// Between the working list and the archive, on the first page.
   void setArchived({required bool archived}) =>
       state = state.refine(archived: archived);
 
-  void setPage(int page) => state = ReportsView(
-    category: state.category,
-    priority: state.priority,
-    statuses: state.statuses,
-    submittedFrom: state.submittedFrom,
-    submittedTo: state.submittedTo,
-    archived: state.archived,
-    page: page,
-  );
+  void setPage(int page) => state = state.refine(page: page);
 
   /// The view the page's address describes (a link, Back).
   void show(ReportsView view) {
@@ -243,18 +352,81 @@ int byPriorityThenOldest(DamageReport a, DamageReport b) =>
 final filteredReportsProvider =
     Provider<AsyncValue<Result<List<DamageReport>>>>((ref) {
       final view = ref.watch(reportsViewProvider);
+      // Only read the rooms when the Building filter asks for them.
+      final buildings = view.buildingId == null
+          ? const <String, String>{}
+          : ref.watch(roomBuildingsProvider);
       return ref
           .watch(reportsStreamProvider)
           .whenData(
             (result) => result.map(
               (reports) =>
-                  reports.where(view.matches).toList()
-                    ..sort(byPriorityThenOldest),
+                  reports
+                      .where(
+                        (report) => view.matches(
+                          report,
+                          buildingOf: (report) => buildings[report.facilityId],
+                        ),
+                      )
+                      .toList()
+                    ..sort(view.compare),
             ),
           );
     });
 
-/// The current page of [filteredReportsProvider].
+/// Each room's building id, by the room's id (2026-12-01), for the
+/// Building filter. A room saved before buildings existed carries only a
+/// building name; it is matched to the building of that name.
+final roomBuildingsProvider = Provider<Map<String, String>>((ref) {
+  final rooms = switch (ref.watch(facilitiesStreamProvider)) {
+    AsyncData(value: Success(:final value)) => value,
+    _ => const <Facility>[],
+  };
+  final buildings = switch (ref.watch(buildingsProvider)) {
+    AsyncData(value: Success(:final value)) => value,
+    _ => const <Building>[],
+  };
+  final byName = {
+    for (final building in buildings) building.name.toLowerCase(): building.id,
+  };
+  return {
+    for (final room in rooms)
+      room.id: ?(room.buildingId ?? byName[room.buildingName.toLowerCase()]),
+  };
+});
+
+/// Every room, live: the Building filter's lookup.
+final facilitiesStreamProvider = StreamProvider<Result<List<Facility>>>(
+  (ref) => ref.watch(facilityRepositoryProvider).watchFacilities(),
+);
+
+/// Who each report's work order is assigned to, by report id: the
+/// Assigned To column (2026-12-01). Names come from the personnel list;
+/// an account no longer listed shows as "Unknown".
+final reportAssigneesProvider = Provider<Map<String, String>>((ref) {
+  final workOrders = switch (ref.watch(workOrdersStreamProvider)) {
+    AsyncData(value: Success(:final value)) => value,
+    _ => const <WorkOrder>[],
+  };
+  final names = switch (ref.watch(personnelStreamProvider)) {
+    AsyncData(value: Success(:final value)) => {
+      for (final person in value) person.id: person.fullName,
+    },
+    _ => const <String, String>{},
+  };
+  return {
+    for (final workOrder in workOrders)
+      if (workOrder.assignedPersonnelIds.isNotEmpty)
+        for (final reportId in workOrder.reportIds)
+          reportId: [
+            for (final id in workOrder.assignedPersonnelIds)
+              names[id] ?? 'Unknown',
+          ].join(', '),
+  };
+});
+
+/// The current page of [filteredReportsProvider]: filtered and sorted
+/// first, then cut into pages of the chosen size.
 final reportsPageProvider = Provider<AsyncValue<Result<List<DamageReport>>>>((
   ref,
 ) {
@@ -263,15 +435,15 @@ final reportsPageProvider = Provider<AsyncValue<Result<List<DamageReport>>>>((
       .watch(filteredReportsProvider)
       .whenData(
         (result) => result.map((reports) {
-          final start = view.page * ReportsView.pageSize;
+          final start = view.page * view.pageSize;
           if (start >= reports.length) return const <DamageReport>[];
-          final end = (start + ReportsView.pageSize).clamp(0, reports.length);
+          final end = (start + view.pageSize).clamp(0, reports.length);
           return reports.sublist(start, end);
         }),
       );
 });
 
-/// Reports awaiting assignment: approved, not yet tied to a work order.
+// Reports awaiting assignment: approved, not yet tied to a work order.
 final unassignedReportsProvider =
     Provider<AsyncValue<Result<List<DamageReport>>>>(
       (ref) => ref

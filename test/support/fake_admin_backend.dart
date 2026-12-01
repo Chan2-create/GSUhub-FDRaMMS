@@ -281,6 +281,33 @@ class FakeDamageReportRepository implements DamageReportRepository {
     _changes.add(null);
   }
 
+  /// Reports archived through [setArchived], in order (2026-12-01).
+  final archived = <String>[];
+
+  /// Archives a finished report, as the database does; refuses one that
+  /// is not closed, merged or rejected.
+  @override
+  Future<Result<void>> setArchived({
+    required String reportId,
+    required bool archived,
+    required AuditActor actor,
+  }) async {
+    final report = _store[reportId];
+    if (report == null) return const Result.failure(NotFoundFailure('gone'));
+    if (archived &&
+        !{
+          ReportStatus.closed,
+          ReportStatus.merged,
+          ReportStatus.rejected,
+          ReportStatus.archived,
+        }.contains(report.status)) {
+      return const Result.failure(ValidationFailure('not finished'));
+    }
+    if (archived) this.archived.add(reportId);
+    _put(report.copyWith(archivedAt: DateTime.now().toUtc()));
+    return const Result.success(null);
+  }
+
   /// Whose reports the faculty and staff screens asked for.
   final reporterQueries = <String>[];
 

@@ -85,8 +85,10 @@ GoRouter buildAppRouter({
         ),
         GoRoute(
           path: RoutePaths.adminReportDetail,
-          builder: (context, state) =>
-              ReportDetailScreen(reportId: state.pathParameters['reportId']!),
+          builder: (context, state) => ReportDetailScreen(
+            reportId: state.pathParameters['reportId']!,
+            section: state.uri.queryParameters['section'],
+          ),
         ),
         GoRoute(
           path: RoutePaths.adminTaskAssignment,
