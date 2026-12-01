@@ -1,40 +1,53 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
+import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
+import '../../../core/utils/display_id.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/category_donut.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/person_avatar.dart';
+import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../damage_reports/data/models/damage_report.dart';
+import '../../work_orders/data/models/work_order.dart';
 import 'dashboard_providers.dart';
 import 'widgets/activity_feed.dart';
 import 'widgets/priority_chart.dart';
 
-/// Admin dashboard (Figma node `196:534`).
+/// Admin dashboard (Figma node `196:534`; reworked 2026-12-01).
 ///
-/// Every number here comes from Firestore through the 1.B repositories.
-/// The mockup's values — 148, 42 Reports, #RP-2023-089, the 45/25/15/15
-/// category split — are illustrative and appear nowhere in this code.
+/// Every number here comes from the database through the repositories,
+/// and every count reads the same reports ([DashboardScope]): the Total
+/// card, the status breakdown, the category donut and the priority chart
+/// agree by construction. The mockup's values — 148, 42 Reports,
+/// #RP-2023-089, the 45/25/15/15 category split — are illustrative and
+/// appear nowhere in this code.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  /// From this content width the page has two columns: the reports on
+  /// the left, the category and activity cards on the right.
+  static const double twoColumnsFrom = 1100;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        // Below ~1100px the side column would squeeze the table past
-        // usability, so the layout stacks instead.
-        final isWide = constraints.maxWidth >= 1100;
+        final isWide = constraints.maxWidth >= twoColumnsFrom;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,30 +57,20 @@ class DashboardScreen extends ConsumerWidget {
               subtitle: 'What needs attention across campus right now.',
             ),
             const SizedBox(height: PageHeader.gapBelow),
-            const _StatCardRow(),
+            const _StatusSummary(),
             const SizedBox(height: 32),
             if (isWide)
-              const IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Always room for the table here (784 px or more).
-                    Expanded(
-                      flex: 2,
-                      child: _RecentReportsCard(scrollable: false),
-                    ),
-                    SizedBox(width: 16),
-                    SizedBox(width: 300, child: _SideColumn()),
-                  ],
-                ),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _MainColumn()),
+                  SizedBox(width: 16),
+                  SizedBox(width: 300, child: _SideColumn()),
+                ],
               )
             else
               const Column(
-                children: [
-                  _RecentReportsCard(),
-                  SizedBox(height: 16),
-                  _SideColumn(),
-                ],
+                children: [_MainColumn(), SizedBox(height: 16), _SideColumn()],
               ),
             const SizedBox(height: 32),
             const _PriorityCard(),
@@ -75,6 +78,40 @@ class DashboardScreen extends ConsumerWidget {
         );
       },
     ),
+  );
+}
+
+/// Recent Reports, and under it what is late and who is free
+/// (2026-12-01: the space under the table stood empty).
+class _MainColumn extends StatelessWidget {
+  const _MainColumn();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _RecentReportsCard(),
+      const SizedBox(height: 16),
+      LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= 640
+            ? const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _OverdueCard()),
+                  SizedBox(width: 16),
+                  Expanded(child: _WorkloadCard()),
+                ],
+              )
+            : const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _OverdueCard(),
+                  SizedBox(height: 16),
+                  _WorkloadCard(),
+                ],
+              ),
+      ),
+    ],
   );
 }
 
@@ -88,51 +125,87 @@ class _SideColumn extends StatelessWidget {
   );
 }
 
-class _StatCardRow extends ConsumerWidget {
-  const _StatCardRow();
+/// The Total card, the count for every status adding up to it, and the
+/// reports left out of it (2026-12-01).
+///
+/// The page used to split the total into three cards (Needs Review, In
+/// Progress, Completed), each grouping several statuses, so nobody could
+/// see how the numbers added up, and the reports outside the total were
+/// nowhere. Now each status has its own count, in its own colour, with
+/// the sum written out; rejected, merged and archived reports are shown
+/// apart and say why they are not counted.
+class _StatusSummary extends ConsumerWidget {
+  const _StatusSummary();
+
+  /// Where the Total card and the closed-out card sit beside the
+  /// breakdown rather than above and below it.
+  static const double sideBySideFrom = 900;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final counts = ref.watch(dashboardCountsProvider);
-
-    final isLoading = counts.isLoading;
     final resolved = counts.value?.fold((data) => data, (_) => null);
-    final hasError = counts.hasError || (counts.value?.isFailure ?? false);
 
-    final cards = [
-      ('Total Reports', resolved?.total, AppColors.statAccentTotal),
-      ('Needs Review', resolved?.needsReview, AppColors.statAccentNeedsReview),
-      ('In Progress', resolved?.inProgress, AppColors.statAccentInProgress),
-      ('Completed', resolved?.completed, AppColors.statAccentCompleted),
-    ];
+    final total = StatCard(
+      label: 'Total Reports',
+      value: resolved?.total,
+      accent: AppColors.statAccentTotal,
+      definition:
+          'Every report from Pending to Closed: the same reports the '
+          'status breakdown, Reports by Category and Reports by Priority '
+          'count. Rejected, merged and archived reports are not counted.',
+      isLoading: counts.isLoading,
+      hasError: counts.hasError || (counts.value?.isFailure ?? false),
+    );
+
+    final breakdown = SectionCard(
+      title: 'Reports by Status',
+      subtitle: 'Every status in the report lifecycle, adding up to the total.',
+      child: AsyncValueView<DashboardCounts>(
+        value: counts,
+        loading: Skeleton.lines(lines: 4),
+        onRetry: () => refreshDashboard(ref),
+        data: (counts) => _StatusBreakdown(counts: counts),
+      ),
+    );
+
+    final closedOut = SectionCard(
+      title: 'Closed Out',
+      subtitle: 'Not in the total.',
+      child: AsyncValueView<DashboardCounts>(
+        value: counts,
+        loading: Skeleton.lines(),
+        onRetry: () => refreshDashboard(ref),
+        data: (counts) => _ClosedOutList(counts: counts),
+      ),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Four across on a desktop viewport, two-by-two when narrower.
-        final columns = constraints.maxWidth >= 1000
-            ? 4
-            : constraints.maxWidth >= 440
-            ? 2
-            : 1;
-        const gap = 24.0;
-        final cardWidth =
-            (constraints.maxWidth - gap * (columns - 1)) / columns;
-
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
+        if (constraints.maxWidth < sideBySideFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              total,
+              const SizedBox(height: 16),
+              breakdown,
+              const SizedBox(height: 16),
+              closedOut,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (label, value, accent) in cards)
-              SizedBox(
-                width: cardWidth,
-                child: StatCard(
-                  label: label,
-                  value: value,
-                  accent: accent,
-                  isLoading: isLoading,
-                  hasError: hasError,
-                ),
+            SizedBox(
+              width: 280,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [total, const SizedBox(height: 16), closedOut],
               ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: breakdown),
           ],
         );
       },
@@ -140,10 +213,175 @@ class _StatCardRow extends ConsumerWidget {
   }
 }
 
-class _RecentReportsCard extends ConsumerWidget {
-  const _RecentReportsCard({this.scrollable = true});
+/// One tile per counted status, in lifecycle order, then a bar in the
+/// statuses' colours and the sum written out.
+class _StatusBreakdown extends StatelessWidget {
+  const _StatusBreakdown({required this.counts});
 
-  final bool scrollable;
+  final DashboardCounts counts;
+
+  @override
+  Widget build(BuildContext context) {
+    const statuses = DashboardScope.counted;
+    final total = counts.total;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Eight across where the chips fit, then two rows of four (the
+        // lifecycle reads on), then pairs.
+        final columns = constraints.maxWidth >= 8 * 136
+            ? 8
+            : constraints.maxWidth >= 4 * 124
+            ? 4
+            : 2;
+        const gap = 12.0;
+        final tileWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: gap,
+              runSpacing: 20,
+              children: [
+                for (final status in statuses)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _StatusTile(
+                      status: status,
+                      count: counts.byStatus[status]!,
+                      note:
+                          status == ReportStatus.approved &&
+                              counts.scheduled > 0
+                          ? '${counts.scheduled} scheduled'
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _StatusBar(counts: counts),
+            const SizedBox(height: 10),
+            // The arithmetic, in the tiles' order, so the total is seen
+            // to be the sum.
+            Text(
+              '${[for (final status in statuses) counts.byStatus[status]].join(' + ')}'
+              ' = $total report${total == 1 ? '' : 's'}',
+              key: const ValueKey('status-sum'),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StatusTile extends StatelessWidget {
+  const _StatusTile({required this.status, required this.count, this.note});
+
+  final ReportStatus status;
+  final int count;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: '${_title(status)}: $count${note == null ? '' : ', $note'}',
+    excludeSemantics: true,
+    child: Column(
+      key: ValueKey('status-tile-${status.id}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StatusChip.report(status),
+        const SizedBox(height: 8),
+        Text('$count', style: AppTextStyles.statValue.copyWith(fontSize: 26)),
+        if (note != null)
+          Text(note!, style: AppTextStyles.tableCellCaption)
+        else
+          // Keeps the tiles in a row level with one that has a note.
+          const Text(' ', style: AppTextStyles.tableCellCaption),
+      ],
+    ),
+  );
+
+  /// "Under review": the label in sentence case, for screen readers.
+  static String _title(ReportStatus status) =>
+      status.label[0] + status.label.substring(1).toLowerCase();
+}
+
+/// The total as one bar, each status its share in its own colour.
+class _StatusBar extends StatelessWidget {
+  const _StatusBar({required this.counts});
+
+  final DashboardCounts counts;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        height: 10,
+        child: ColoredBox(
+          color: AppColors.trackBackground,
+          child: Row(
+            children: [
+              for (final status in DashboardScope.counted)
+                if (counts.byStatus[status]! > 0)
+                  Flexible(
+                    flex: counts.byStatus[status]!,
+                    child: ColoredBox(
+                      color: StatusLook.of(status).ink,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Rejected, merged and archived, each with its count, and why none of
+/// them is in the total.
+class _ClosedOutList extends StatelessWidget {
+  const _ClosedOutList({required this.counts});
+
+  final DashboardCounts counts;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final way in ClosedOut.values) ...[
+        Row(
+          key: ValueKey('closed-out-${way.name}'),
+          children: [
+            StatusChip.report(way.status),
+            const Spacer(),
+            Text(
+              '${counts.closedOut[way]}',
+              style: AppTextStyles.tableCellStrong,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+      ],
+      const Text(
+        'These ended without the work being done, or were archived, so '
+        'they are left out of the total and the charts.',
+        style: AppTextStyles.tableCellCaption,
+      ),
+    ],
+  );
+}
+
+class _RecentReportsCard extends ConsumerWidget {
+  const _RecentReportsCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
@@ -163,98 +401,405 @@ class _RecentReportsCard extends ConsumerWidget {
       emptyMessage: 'No damage reports have been submitted yet.',
       emptyIcon: Icons.assignment_outlined,
       onRetry: () => refreshDashboard(ref),
-      data: (reports) => AppDataTable<DamageReport>(
-        scrollable: scrollable,
-        rows: reports,
-        columns: [
-          AppTableColumn(
-            label: 'Report ID',
-            width: 140,
-            cell: (report) =>
-                Text(_shortId(report.id), style: AppTextStyles.monoIdentifier),
+      data: (reports) => LayoutBuilder(
+        builder: (context, constraints) => AppDataTable<DamageReport>(
+          rows: reports,
+          columns: RecentReportsColumns.fitting(
+            constraints.maxWidth,
+            onOpen: (report) =>
+                context.go(RoutePaths.adminReportDetailFor(report.id)),
           ),
-          AppTableColumn(
-            label: 'Facility / Issue',
-            flex: 2,
-            cell: (report) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  report.title,
-                  style: AppTextStyles.tableCellStrong,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  categoryLabel(report.category),
-                  style: AppTextStyles.tableCellCaption,
-                ),
-              ],
-            ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The Recent Reports table's columns (2026-12-01): the Damage Reports
+/// page's Priority, Date Submitted and Reporter as well, the same cells.
+/// Where the card is narrower than they all need, the least important go
+/// first: Reporter, then Location, then Date Submitted; what is left
+/// scrolls sideways if it still does not fit.
+abstract final class RecentReportsColumns {
+  static final DateFormat _date = DateFormat('MMM d, y');
+
+  /// The room a stretching column needs before it is worth showing: a
+  /// building's name or a person's on a line or two, not broken mid-word.
+  /// Wider than [AppDataTable.minFlexibleWidth], which is the least before
+  /// the table scrolls.
+  static const double comfortableFlexWidth = 100;
+
+  /// The width [columns] need to read comfortably.
+  static double comfortableWidthOf(
+    List<AppTableColumn<DamageReport>> columns,
+  ) =>
+      48 +
+      columns.fold<double>(
+        0,
+        (sum, c) => sum + (c.width ?? comfortableFlexWidth * c.flex),
+      );
+
+  /// The columns that fit [width] comfortably, the least important left
+  /// out first.
+  static List<AppTableColumn<DamageReport>> fitting(
+    double width, {
+    required void Function(DamageReport report) onOpen,
+  }) {
+    final all = _all(onOpen);
+    const dropOrder = ['Reporter', 'Location', 'Date Submitted'];
+    var columns = all;
+    for (var dropped = 0; ; dropped++) {
+      if (comfortableWidthOf(columns) <= width || dropped == dropOrder.length) {
+        return columns;
+      }
+      final drop = dropOrder.take(dropped + 1).toSet();
+      columns = [
+        for (final column in all)
+          if (!drop.contains(column.label)) column,
+      ];
+    }
+  }
+
+  static List<AppTableColumn<DamageReport>> _all(
+    void Function(DamageReport report) onOpen,
+  ) => [
+    AppTableColumn(
+      label: 'Report ID',
+      width: 110,
+      cell: (report) => Text(
+        DisplayId.report(report.id),
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.monoIdentifier,
+      ),
+    ),
+    AppTableColumn(
+      label: 'Facility / Issue',
+      flex: 2,
+      cell: (report) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            report.title,
+            style: AppTextStyles.tableCellStrong,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          AppTableColumn(
-            label: 'Location',
-            flex: 2,
-            cell: (report) => Text(
-              report.facilityName ?? report.locationDescription ?? '—',
-              style: AppTextStyles.tableCell,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          AppTableColumn(
-            label: 'Status',
-            width: 130,
-            cell: (report) => StatusChip.report(report.status),
-          ),
-          AppTableColumn(
-            label: 'Actions',
-            width: 90,
-            alignment: Alignment.center,
-            cell: (report) => IconButton(
-              tooltip: 'Open the report',
-              onPressed: () =>
-                  context.go(RoutePaths.adminReportDetailFor(report.id)),
-              icon: SvgPicture.asset(
-                'assets/icons/action_view.svg',
-                width: 22,
-                height: 15,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textFaint,
-                  BlendMode.srcIn,
-                ),
-              ),
-            ),
+          Text(
+            categoryLabel(report.category),
+            style: AppTextStyles.tableCellCaption,
           ),
         ],
       ),
     ),
-  );
+    AppTableColumn(
+      label: 'Location',
+      cell: (report) => Text(
+        report.facilityName ?? report.locationDescription ?? '—',
+        style: AppTextStyles.tableCell,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+    AppTableColumn(
+      label: 'Reporter',
+      cell: (report) => Text(
+        report.reporterName,
+        style: AppTextStyles.tableCell,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+    AppTableColumn(
+      label: 'Priority',
+      width: 110,
+      cell: (report) => PriorityChip(
+        level: report.effectivePriority,
+        confirmed: report.isPriorityConfirmed,
+      ),
+    ),
+    AppTableColumn(
+      label: 'Status',
+      width: 150,
+      cell: (report) => StatusChip.report(report.status),
+    ),
+    AppTableColumn(
+      label: 'Date Submitted',
+      width: 110,
+      cell: (report) => Text(
+        _date.format(report.submittedAt.toLocal()),
+        style: AppTextStyles.tableCell,
+      ),
+    ),
+    AppTableColumn(
+      label: 'Actions',
+      width: 72,
+      alignment: Alignment.center,
+      cell: (report) => IconButton(
+        tooltip: 'Open the report',
+        onPressed: () => onOpen(report),
+        icon: SvgPicture.asset(
+          'assets/icons/action_view.svg',
+          width: 22,
+          height: 15,
+          colorFilter: const ColorFilter.mode(
+            AppColors.textMuted,
+            BlendMode.srcIn,
+          ),
+        ),
+      ),
+    ),
+  ];
+}
 
-  /// Firestore ids are long and opaque; the table shows a short, stable
-  /// prefix. The design's "#RP-2023-089" format implies a human-readable
-  /// reference number, which the data model does not yet have — noted in
-  /// the fidelity report.
-  static String _shortId(String id) =>
-      '#${id.length <= 8 ? id : id.substring(0, 8)}';
+/// Open work orders past their target date (2026-12-01): how many, and the
+/// latest few, each opening its report.
+class _OverdueCard extends ConsumerWidget {
+  const _OverdueCard();
+
+  /// How many are listed; the rest are counted.
+  static const int shown = 4;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final overdue = ref.watch(overdueWorkOrdersProvider);
+    final count = overdue.value?.fold((list) => list.length, (_) => null);
+    return SectionCard(
+      title: 'Overdue Reports',
+      subtitle: 'Work orders past their target date.',
+      trailing: count == null || count == 0
+          ? null
+          : _CountBadge(count: count, alert: true),
+      child: AsyncValueView<List<WorkOrder>>(
+        value: overdue,
+        loading: Skeleton.lines(),
+        isEmpty: (list) => list.isEmpty,
+        emptyIcon: Icons.event_available_outlined,
+        emptyMessage: 'No overdue reports.',
+        onRetry: () => refreshDashboard(ref),
+        data: (list) {
+          final now = clock.now();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final workOrder in list.take(shown))
+                _OverdueRow(workOrder: workOrder, now: now),
+              if (list.length > shown)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => context.go(RoutePaths.adminWorkOrders),
+                    child: Text('and ${list.length - shown} more'),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _OverdueRow extends StatelessWidget {
+  const _OverdueRow({required this.workOrder, required this.now});
+
+  final WorkOrder workOrder;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = workOrder.daysOverdueAt(now);
+    final reportId = workOrder.reportIds.isEmpty
+        ? null
+        : workOrder.reportIds.first;
+    final due = DateFormat('MMM d').format(workOrder.scheduledFor!.toLocal());
+    return InkWell(
+      onTap: () => context.go(
+        reportId == null
+            ? RoutePaths.adminWorkOrderDetailFor(workOrder.id)
+            : RoutePaths.adminReportDetailFor(reportId),
+      ),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    workOrder.title,
+                    style: AppTextStyles.tableCellStrong,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    [
+                      if (reportId != null) DisplayId.report(reportId),
+                      ?workOrder.facilityName,
+                      'due $due',
+                    ].join(' · '),
+                    style: AppTextStyles.tableCellCaption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              '$days day${days == 1 ? '' : 's'} late',
+              style: AppTextStyles.tableCellStrong.copyWith(
+                color: AppColors.statusRejectedInk,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Each utility person's open work orders, the freest first, so the
+/// administrator sees who can take the next job (2026-12-01).
+class _WorkloadCard extends ConsumerWidget {
+  const _WorkloadCard();
+
+  /// How many people are listed; the Personnel page has everyone.
+  static const int shown = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
+    title: 'Utility Personnel Workload',
+    subtitle: 'Open work orders each person holds.',
+    trailing: TextButton(
+      onPressed: () => context.go(RoutePaths.adminPersonnel),
+      child: Text(
+        'View All',
+        style: AppTextStyles.buttonLabel.copyWith(color: AppColors.primary),
+      ),
+    ),
+    child: AsyncValueView<List<StaffLoad>>(
+      value: ref.watch(staffWorkloadProvider),
+      loading: Skeleton.lines(lines: 4),
+      isEmpty: (list) => list.isEmpty,
+      emptyIcon: Icons.engineering_outlined,
+      emptyMessage: 'No active utility personnel.',
+      onRetry: () => refreshDashboard(ref),
+      data: (list) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final load in list.take(shown)) _WorkloadRow(load: load),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WorkloadRow extends StatelessWidget {
+  const _WorkloadRow({required this.load});
+
+  final StaffLoad load;
+
+  @override
+  Widget build(BuildContext context) {
+    final held = load.held.length;
+    final availability = load.availability;
+    return Semantics(
+      container: true,
+      label:
+          '${load.person.fullName}: ${availability.label}, '
+          '$held open work order${held == 1 ? '' : 's'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            PersonAvatar(fullName: load.person.fullName, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    load.person.fullName,
+                    style: AppTextStyles.tableCellStrong,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    [
+                      ?load.person.specialization?.assignedPersonnelLabel,
+                      availability.label,
+                    ].join(' · '),
+                    style: AppTextStyles.tableCellCaption.copyWith(
+                      color: availability.color,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            _CountBadge(count: held),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A count in a small rounded badge: red when it is an alert.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count, this.alert = false});
+
+  final int count;
+  final bool alert;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 28),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: alert ? AppColors.statusRejectedFill : AppColors.trackBackground,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      '$count',
+      textAlign: TextAlign.center,
+      style: AppTextStyles.tableCellStrong.copyWith(
+        color: alert ? AppColors.statusRejectedInk : AppColors.textPrimary,
+      ),
+    ),
+  );
 }
 
 class _CategoryCard extends ConsumerWidget {
   const _CategoryCard();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Reports by Category',
-    child: AsyncValueView<List<CategorySlice>>(
-      value: ref.watch(reportsByCategoryProvider),
-      isEmpty: (slices) => slices.isEmpty,
-      emptyMessage: 'No reports to categorize yet.',
-      emptyIcon: Icons.donut_large_outlined,
-      onRetry: () => refreshDashboard(ref),
-      data: (slices) => CategoryDonut(slices: slices),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final total = ref
+        .watch(dashboardCountsProvider)
+        .value
+        ?.fold((counts) => counts.total, (_) => null);
+    return SectionCard(
+      title: 'Reports by Category',
+      subtitle: total == null
+          ? 'The reports in the total.'
+          : 'The $total report${total == 1 ? '' : 's'} in the total.',
+      child: AsyncValueView<List<CategorySlice>>(
+        value: ref.watch(reportsByCategoryProvider),
+        isEmpty: (slices) => slices.isEmpty,
+        emptyMessage: 'No reports to categorize yet.',
+        emptyIcon: Icons.donut_large_outlined,
+        onRetry: () => refreshDashboard(ref),
+        data: (slices) => CategoryDonut(slices: slices),
+      ),
+    );
+  }
 }
 
 class _ActivityCard extends ConsumerWidget {
@@ -277,24 +822,24 @@ class _ActivityCard extends ConsumerWidget {
 /// The design's "Monthly Report Volume by Building" (`196:781`) read 0
 /// on every bar: it compared this month with last, per building, and a
 /// campus unit files a handful of reports a month. Replaced on
-/// 2026-11-15 (§35) by what an administrator opens the dashboard to see:
-/// how much is open at each priority, and how much of it still waits for
-/// a confirmed level.
+/// 2026-11-15 (§35) by the reports at each priority; since 2026-12-01 it
+/// counts the same reports as the total, finished ones in green.
 class _PriorityCard extends ConsumerWidget {
   const _PriorityCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SectionCard(
-    title: 'Open Reports by Priority',
+    title: 'Reports by Priority',
     subtitle:
-        'Every report still open, by its priority level. The pale part of '
-        'a bar still waits for an administrator to confirm the level.',
+        'The reports in the total, by priority level. The pale part of a '
+        'bar still waits for an administrator to confirm the level; the '
+        'green part is finished.',
     trailing: const PriorityChartLegend(),
     contentPadding: const EdgeInsets.fromLTRB(33, 8, 33, 33),
     child: AsyncValueView<List<PriorityCount>>(
-      value: ref.watch(openReportsByPriorityProvider),
+      value: ref.watch(reportsByPriorityProvider),
       isEmpty: (counts) => counts.every((count) => count.total == 0),
-      emptyMessage: 'No report is open right now.',
+      emptyMessage: 'No report to count yet.',
       emptyIcon: Icons.bar_chart_outlined,
       onRetry: () => refreshDashboard(ref),
       data: (counts) => PriorityChart(counts: counts),

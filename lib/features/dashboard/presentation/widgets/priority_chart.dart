@@ -5,7 +5,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../dashboard_providers.dart';
 
-/// "Open Reports by Priority" (§35): one bar per level, Critical first,
+/// "Reports by Priority" (§35; 2026-12-01): one bar per level, Critical first,
 /// in the level's own colour, the same the chips use in every table.
 ///
 /// Bars are scaled against the busiest level, so the longest fills the
@@ -14,7 +14,9 @@ import '../dashboard_providers.dart';
 /// part still carries the system's recommendation or the requestor's own
 /// choice, which the manuscript has confirmed before work-order
 /// assignment (§1.5), so what waits for a decision shows as well as how
-/// much is open.
+/// much is open. Completed and closed reports are counted too, as in the
+/// dashboard's total, and drawn in muted green at the end of the bar, so the
+/// bars add up to the Total card and what is still open stands out.
 class PriorityChart extends StatelessWidget {
   const PriorityChart({required this.counts, super.key});
 
@@ -52,9 +54,10 @@ class _Bar extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          '${count.level.title}: $total open '
-          'report${total == 1 ? '' : 's'}'
-          '${count.unconfirmed == 0 ? '' : ', ${count.unconfirmed} awaiting confirmation'}',
+          '${count.level.title}: $total report${total == 1 ? '' : 's'}, '
+          '${count.open} open'
+          '${count.unconfirmed == 0 ? '' : ', ${count.unconfirmed} awaiting confirmation'}'
+          '${count.finished == 0 ? '' : ', ${count.finished} finished'}',
       excludeSemantics: true,
       child: Row(
         children: [
@@ -91,6 +94,14 @@ class _Bar extends StatelessWidget {
                             child: const SizedBox.expand(),
                           ),
                         ),
+                      if (count.finished > 0)
+                        Flexible(
+                          flex: count.finished,
+                          child: const ColoredBox(
+                            color: _finished,
+                            child: SizedBox.expand(),
+                          ),
+                        ),
                       // The rest of the track, so a quiet level's bar is
                       // visibly shorter than a busy one's.
                       if (busiest > total)
@@ -119,8 +130,8 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// The key in the card's header: what the solid and the pale parts of a
-/// bar mean. Drawn in a neutral dark rather than any one level's colour.
+/// The key in the card's header: what the solid, pale and green parts of
+/// a bar mean. Drawn in a neutral dark rather than any one level's colour.
 class PriorityChartLegend extends StatelessWidget {
   const PriorityChartLegend({super.key});
 
@@ -134,6 +145,7 @@ class PriorityChartLegend extends StatelessWidget {
         color: AppColors.textPrimary.withValues(alpha: 0.35),
         label: 'AWAITING CONFIRMATION',
       ),
+      const _LegendKey(color: _finished, label: 'FINISHED'),
     ],
   );
 }
@@ -158,3 +170,7 @@ class _LegendKey extends StatelessWidget {
     ],
   );
 }
+
+/// Finished reports' part of a bar: a muted green, apart from every
+/// priority colour and from the pale "awaiting confirmation".
+const Color _finished = Color(0x8C166534);

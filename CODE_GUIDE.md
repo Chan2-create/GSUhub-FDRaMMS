@@ -103,7 +103,7 @@ Database              supabase/migrations/                      tables, access r
 
 | What | Where |
 |---|---|
-| Admin dashboard (stat cards, recent reports, chart, activity) | [`dashboard_screen.dart`](lib/features/dashboard/presentation/dashboard_screen.dart), [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart), [`widgets/`](lib/features/dashboard/presentation/widgets/) |
+| Admin dashboard (Total card, a count for every status, closed out, recent reports, overdue, workload, category and priority charts, activity); which reports every count reads: `DashboardScope` | [`dashboard_screen.dart`](lib/features/dashboard/presentation/dashboard_screen.dart), [`dashboard_providers.dart`](lib/features/dashboard/presentation/dashboard_providers.dart), [`widgets/`](lib/features/dashboard/presentation/widgets/) |
 | Faculty and staff home | [`requestor_home_screen.dart`](lib/features/dashboard/presentation/requestor_home_screen.dart) |
 | Maintenance personnel home | [`personnel_home_screen.dart`](lib/features/dashboard/presentation/personnel_home_screen.dart) |
 | Analytics page | [`analytics_screen.dart`](lib/features/analytics/presentation/analytics_screen.dart), charts in [`widgets/`](lib/features/analytics/presentation/widgets/) |
@@ -338,7 +338,7 @@ Reports page
 |---|---|
 | Tables, paging, sideways scroll on narrow screens | [`app_data_table.dart`](lib/core/widgets/app_data_table.dart), [`table_pagination.dart`](lib/core/widgets/table_pagination.dart), [`scroll_when_narrow.dart`](lib/core/widgets/scroll_when_narrow.dart) |
 | Cards | [`section_card.dart`](lib/core/widgets/section_card.dart), [`stat_card.dart`](lib/core/widgets/stat_card.dart) |
-| Status, priority and category chips | [`status_chip.dart`](lib/core/widgets/status_chip.dart), [`priority_chip.dart`](lib/core/widgets/priority_chip.dart), [`category_chip.dart`](lib/core/widgets/category_chip.dart) |
+| Status, priority and category chips; one colour and icon per status, read everywhere a status shows (`StatusLook`) | [`status_chip.dart`](lib/core/widgets/status_chip.dart), [`priority_chip.dart`](lib/core/widgets/priority_chip.dart), [`category_chip.dart`](lib/core/widgets/category_chip.dart) |
 | Dialogs: confirm delete, confirm logout | [`confirm_delete_dialog.dart`](lib/core/widgets/confirm_delete_dialog.dart), [`sign_out_dialog.dart`](lib/core/widgets/sign_out_dialog.dart) |
 | Dropdowns used in filters and forms | [`filter_select.dart`](lib/core/widgets/filter_select.dart) |
 | Loading, empty and error states | [`async_value_view.dart`](lib/core/widgets/async_value_view.dart) |

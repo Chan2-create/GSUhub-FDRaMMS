@@ -67,7 +67,15 @@ class AppDataTable<T> extends StatelessWidget {
   /// design's 1440 width.
   static const double minFlexibleWidth = 64;
 
-  double get _minWidth =>
+  double get _minWidth => minWidthOf(columns, rowPadding: rowPadding);
+
+  /// The least width [columns] fit in before the table scrolls: for a
+  /// caller choosing which columns to show (the dashboard's Recent
+  /// Reports, 2026-12-01).
+  static double minWidthOf<T>(
+    List<AppTableColumn<T>> columns, {
+    EdgeInsets rowPadding = const EdgeInsets.symmetric(horizontal: 24),
+  }) =>
       rowPadding.horizontal +
       columns.fold<double>(
         0,

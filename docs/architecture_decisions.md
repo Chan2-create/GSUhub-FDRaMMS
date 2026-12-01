@@ -3442,3 +3442,112 @@ Tests: `widget/nav_reselect_test.dart`, `widget/alerts_test.dart`,
 `widget/responsive_phone_test.dart` (the bar at every phone size, both
 apps, with the real fonts: no label faded or cut, no half scaled, none
 touching, the + centred; Help fits).
+
+## 49. One count on the dashboard, every status in its own colour, and what is late and who is free (2026-12-01)
+
+A review of the dashboard found the stat cards saying 10 reports and
+the category donut saying 11. The cards left out merged, rejected and
+archived reports; the donut counted everything, and took its
+percentages from that larger number.
+
+**One rule.** `DashboardScope` (`dashboard_providers.dart`) decides
+which reports the dashboard counts, and `dashboardReportsProvider`
+splits the reports once. The Total card, the status breakdown, Reports
+by Category and Reports by Priority all read that split, so they agree
+by construction.
+
+- Counted: Pending to Closed (eight statuses).
+- Not counted ("closed out"): rejected, merged, and archived. Archived
+  means either the ARCHIVED status or an administrator's Archive
+  (`archived_at`), and a report counts once.
+
+The brief called this set "open/active" and asked for it to match
+"Open Reports by Priority". But the cards counted completed and closed
+reports while that chart counted only open ones, and the brief also put
+Completed in the breakdown that adds up to the total. So the counted
+set keeps completed and closed reports, and the chart now counts the
+same set: it is "Reports by Priority", with finished reports as a
+muted-green part of each bar, so what is still open stays visible. The
+Total card says "Total Reports" rather than "Open reports", since
+finished work is in it.
+
+**The breakdown.** The three cards that grouped statuses (Needs Review,
+In Progress, Completed) are replaced by:
+
+- one Total card;
+- Reports by Status, a tile for each counted status in lifecycle order,
+  in its own colour, then a bar of the statuses' shares and the sum
+  written out ("0 + 1 + … = 4 reports");
+- Closed Out, the rejected, merged and archived counts, with a line on
+  why they are not in the total.
+
+"Scheduled" is not a status: it is an approved report given a date, so
+the Approved tile notes how many are scheduled.
+
+**Colours.** `StatusLook` (`status_chip.dart`) is the one map from a
+status to a pale fill, a dark ink and an icon:
+
+| Status | Colour |
+|---|---|
+| Pending | slate |
+| Under Review | blue |
+| Approved | teal |
+| Assigned | indigo |
+| In Progress | amber |
+| For Review | purple |
+| Completed | green |
+| Closed | deep emerald |
+| Rejected | red |
+| Merged, Archived | warm neutral, told apart by icon |
+
+Every chip carries its icon, so status never rests on colour alone. Ink
+on fill and white on ink are both at least 4.5:1 (WCAG AA), checked in
+`test/unit/core/status_look_test.dart`. The same word is the same
+colour in every app:
+
+- the faculty app's chips, filters, status pill, home accent and Help
+  legend show what they say: its "In Progress" is In Progress's amber,
+  "Scheduled" is Approved's teal;
+- the utility app's work-order status and the console's Kanban counts
+  use the work order's status: Pending slate, In Progress amber,
+  Awaiting sign-off purple, Completed green.
+
+**Recent Reports** gains Priority (the Damage Reports page's
+`PriorityChip`), Date Submitted and Reporter, and shows the
+`DisplayId.report` number. Where the card is narrower than the columns
+need, Reporter goes first, then Location, then the date
+(`RecentReportsColumns.fitting`). A stretching column needs 100 pixels
+to stay, so a building's name is never broken mid-word.
+
+**Under the table**, where the space stood empty:
+
+- **Overdue Reports**: open work orders past their target day, by
+  `WorkOrder.isOverdueAt` (the rule Analytics counts), the latest first.
+  The card shows the count, the four latest with how many days late,
+  each opening its report, and "and N more".
+  `WorkOrder.daysOverdueAt` counts whole days.
+- **Utility Personnel Workload**: every active utility person with the
+  work orders they hold, counted by `personnelWorkloadProvider` (the
+  assignment panels' own count), the freest first.
+
+Both cards have loading skeletons and empty states. The two-column
+layout no longer uses an IntrinsicHeight, so these cards and the
+table's column choice can measure their width.
+
+**The test reports on the live database** are left alone. Nothing in
+the repository creates them; `docs/live_test_data_cleanup.md` gives the
+preview query and the SQL that archives them with their work orders,
+and an undo. It was checked against the migrations and seed in PGlite,
+not on the live database.
+
+Tests:
+
+- `unit/presentation/dashboard_scope_test.dart`: with a rejected, a
+  merged and two archived reports, the Total, the donut's sum and the
+  priority chart's sum are equal; the donut's shares are of that total;
+  every status adds up to it; overdue order and days; workload order.
+- `unit/core/status_look_test.dart`: contrast, distinct colours and
+  icons, the same word the same colour, the chip's icon.
+- `widget/dashboard_populated_test.dart` and `dashboard_screen_test.dart`:
+  the tiles and the sum, Closed Out, the new columns and which go first,
+  overdue and workload, a phone width.

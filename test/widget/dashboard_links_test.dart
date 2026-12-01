@@ -40,7 +40,9 @@ void main() {
   testWidgets('View All opens Damage Reports', (tester) async {
     await pump(tester);
 
-    final viewAll = find.widgetWithText(TextButton, 'View All');
+    // Recent Reports' View All; Utility Personnel Workload has one too,
+    // further down (2026-12-01).
+    final viewAll = find.widgetWithText(TextButton, 'View All').first;
     await tester.ensureVisible(viewAll);
     await tester.pumpAndSettle();
     await tester.tap(viewAll);
