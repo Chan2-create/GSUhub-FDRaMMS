@@ -317,7 +317,7 @@ void main() {
     await pumpDashboard(tester, width: 900, extra: closedOut);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(StatCard), findsNWidgets(2));
+    expect(find.byType(StatCard), findsNWidgets(3));
   });
 
   // "Reports by Priority" (§35): the same reports as the total since

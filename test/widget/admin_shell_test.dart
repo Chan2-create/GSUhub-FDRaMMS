@@ -104,6 +104,7 @@ void main() {
         'Analytics', // 2.C
         'User Accounts', // 2.C
         'Facilities & Equipment', // 6.C
+        'Audit Log', // 2026-12-01
         'Settings', // 4.A
       ]);
     });

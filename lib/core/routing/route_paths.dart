@@ -91,6 +91,9 @@ abstract final class RoutePaths {
   /// Settings: the classification keywords (Objective 4.A).
   static const String adminSettings = '/admin/settings';
 
+  /// The Audit Log (2026-12-01): the audit trail, read-only.
+  static const String adminAudit = '/admin/audit';
+
   /// The signed-in administrator's own account, from the header's
   /// account menu (2026-11-13).
   static const String adminProfile = '/admin/profile';

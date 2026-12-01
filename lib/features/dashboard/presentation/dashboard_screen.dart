@@ -27,6 +27,7 @@ import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
+import '../../damage_reports/presentation/stuck_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
 import 'dashboard_period.dart';
 import 'dashboard_providers.dart';
@@ -204,6 +205,27 @@ class _StatusSummary extends ConsumerWidget {
       hasError: failed,
     );
 
+    // Waiting too long in one status now, whatever the period, as the
+    // Overdue card is (2026-12-01); the limits are in Settings.
+    final stuckCount = ref.watch(stuckReportsProvider).length;
+    final stuck = StatCard(
+      label: 'Stuck reports',
+      value: failed || loading ? null : stuckCount,
+      accent: AppColors.statusWorkingInk,
+      icon: Icons.hourglass_bottom_rounded,
+      definition:
+          'Reports waiting longer than Settings allows in one status, now: '
+          'Pending, Under Review with no change, Assigned with the work not '
+          'started (in working days), or In Progress past the schedule '
+          'date. Opens them on Damage Reports.',
+      alert: stuckCount > 0 ? 'Follow up' : null,
+      // Read from the same reports as the cards above: loading and failing
+      // with them, never a zero it could not know.
+      isLoading: loading,
+      hasError: failed,
+      onTap: () => context.go(RoutePaths.adminReportsWith({'stuck': '1'})),
+    );
+
     final breakdown = SectionCard(
       title: 'Reports by Status',
       subtitle: 'Every status in the report lifecycle, adding up to the total.',
@@ -236,6 +258,8 @@ class _StatusSummary extends ConsumerWidget {
               const SizedBox(height: 16),
               review,
               const SizedBox(height: 16),
+              stuck,
+              const SizedBox(height: 16),
               breakdown,
               const SizedBox(height: 16),
               closedOut,
@@ -253,6 +277,8 @@ class _StatusSummary extends ConsumerWidget {
                   total,
                   const SizedBox(height: 16),
                   review,
+                  const SizedBox(height: 16),
+                  stuck,
                   const SizedBox(height: 16),
                   closedOut,
                 ],

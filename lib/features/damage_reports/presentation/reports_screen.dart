@@ -26,8 +26,10 @@ import '../../map_view/presentation/report_map_panel.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
+import 'stuck_providers.dart';
 import 'widgets/report_archive.dart';
 import 'widgets/report_filter_bar.dart';
+import 'widgets/stuck_badge.dart';
 
 /// Damage report management (Figma node `196:1371`).
 ///
@@ -473,6 +475,7 @@ class _ReportIdCell extends ConsumerWidget {
       _ => const <String, List<DuplicateCandidate>>{},
     };
     final candidates = flags[report.id] ?? const <DuplicateCandidate>[];
+    final stuck = ref.watch(stuckReportsProvider)[report.id];
 
     return Row(
       children: [
@@ -485,6 +488,15 @@ class _ReportIdCell extends ConsumerWidget {
             ),
           ),
         ),
+        // Waiting too long in one status (2026-12-01): the reason, and
+        // the limit from Settings, in the tooltip.
+        if (stuck != null) ...[
+          const SizedBox(width: 6),
+          Tooltip(
+            message: stuck.describe(ref.watch(stuckLimitsProvider)),
+            child: const StuckBadge(),
+          ),
+        ],
         if (candidates.isNotEmpty) ...[
           const SizedBox(width: 6),
           Tooltip(

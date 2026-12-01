@@ -14,6 +14,8 @@ import '../../user_management/presentation/personnel_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
 import '../data/models/damage_report.dart';
+import '../domain/stuck_reports.dart';
+import 'stuck_providers.dart';
 
 /// Live feed of every report that is not a merged duplicate.
 ///
@@ -64,6 +66,7 @@ class ReportsView {
     this.archived = false,
     this.page = 0,
     this.pageSize = defaultPageSize,
+    this.stuckOnly = false,
   });
 
   /// The view a query string describes; anything unreadable is left out.
@@ -95,6 +98,7 @@ class ReportsView {
       archived: query['archived'] == '1',
       page: ((int.tryParse(query['page'] ?? '') ?? 1) - 1).clamp(0, 9999),
       pageSize: pageSizes.contains(size) ? size! : defaultPageSize,
+      stuckOnly: query['stuck'] == '1',
     );
   }
 
@@ -132,6 +136,9 @@ class ReportsView {
   /// Rows per page: one of [pageSizes].
   final int pageSize;
 
+  /// Only reports waiting too long in one status (2026-12-01).
+  final bool stuckOnly;
+
   static const int defaultPageSize = 10;
   static const List<int> pageSizes = [10, 25, 50];
 
@@ -146,14 +153,17 @@ class ReportsView {
       submittedFrom != null ||
       submittedTo != null ||
       buildingId != null ||
-      search.trim().isNotEmpty;
+      search.trim().isNotEmpty ||
+      stuckOnly;
 
   /// Whether [report] survives the current filters. [buildingOf] names
   /// the building of a report's room, for the Building filter.
   bool matches(
     DamageReport report, {
     String? Function(DamageReport report)? buildingOf,
+    bool Function(DamageReport report)? isStuck,
   }) {
+    if (stuckOnly && !(isStuck?.call(report) ?? false)) return false;
     if (report.isArchived != archived) return false;
     if (category != null && report.category != category) return false;
     if (priority != null && report.effectivePriority != priority) return false;
@@ -214,6 +224,7 @@ class ReportsView {
     if (!ascending) 'dir': 'desc',
     if (archived) 'archived': '1',
     if (pageSize != defaultPageSize) 'size': '$pageSize',
+    if (stuckOnly) 'stuck': '1',
     if (page > 0) 'page': '${page + 1}',
   };
 
@@ -233,6 +244,7 @@ class ReportsView {
     bool? ascending,
     bool? archived,
     int? pageSize,
+    bool? stuckOnly,
     int page = 0,
   }) => ReportsView(
     category: identical(category, _keep)
@@ -256,6 +268,7 @@ class ReportsView {
     ascending: ascending ?? this.ascending,
     archived: archived ?? this.archived,
     pageSize: pageSize ?? this.pageSize,
+    stuckOnly: stuckOnly ?? this.stuckOnly,
     page: page,
   );
 
@@ -302,6 +315,9 @@ class ReportsViewController extends Notifier<ReportsView> {
   );
 
   void setPageSize(int size) => state = state.refine(pageSize: size);
+
+  void setStuckOnly({required bool stuckOnly}) =>
+      state = state.refine(stuckOnly: stuckOnly);
 
   /// Takes away the filed-between filter a dashboard link brought.
   void clearSubmitted() =>
@@ -356,6 +372,9 @@ final filteredReportsProvider =
       final buildings = view.buildingId == null
           ? const <String, String>{}
           : ref.watch(roomBuildingsProvider);
+      final stuck = view.stuckOnly
+          ? ref.watch(stuckReportsProvider)
+          : const <String, StuckReport>{};
       return ref
           .watch(reportsStreamProvider)
           .whenData(
@@ -366,6 +385,7 @@ final filteredReportsProvider =
                         (report) => view.matches(
                           report,
                           buildingOf: (report) => buildings[report.facilityId],
+                          isStuck: (report) => stuck.containsKey(report.id),
                         ),
                       )
                       .toList()

@@ -157,6 +157,14 @@ class ReportFilterBar extends ConsumerWidget {
             onSelected: (archived) =>
                 controller.setArchived(archived: archived),
           ),
+          // Waiting too long in one status (2026-12-01).
+          FilterChip(
+            label: const Text('Stuck'),
+            avatar: const Icon(Icons.hourglass_bottom_rounded, size: 16),
+            tooltip: 'Only reports waiting longer than Settings allows',
+            selected: view.stuckOnly,
+            onSelected: (stuck) => controller.setStuckOnly(stuckOnly: stuck),
+          ),
         ],
       ),
     );

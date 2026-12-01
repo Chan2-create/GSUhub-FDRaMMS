@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/accomplishment/presentation/personnel_materials_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/audit/presentation/audit_log_screen.dart';
 import '../../features/auth/presentation/admin_login_screen.dart';
 import '../../features/auth/presentation/mobile_login_screen.dart';
 import '../../features/auth/presentation/requestor_sign_up_screen.dart';
@@ -135,6 +136,10 @@ GoRouter buildAppRouter({
         GoRoute(
           path: RoutePaths.adminSettings,
           builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.adminAudit,
+          builder: (context, state) => const AuditLogScreen(),
         ),
         GoRoute(
           path: RoutePaths.adminNotifications,
