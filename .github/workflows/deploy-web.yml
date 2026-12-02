@@ -32,7 +32,7 @@ jobs:
   deploy:
     name: Build and deploy to Vercel
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
@@ -94,7 +94,22 @@ jobs:
       - name: Install the Vercel CLI
         run: npm install --global vercel@63
 
+      # An upload that hangs is stopped after 10 minutes and tried once more
+      # (2026-12-02: one sat for 23 minutes until it was cancelled). A
+      # deploy normally takes a minute or two.
       - name: Deploy to production
+        id: deploy
+        timeout-minutes: 10
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy build/web --prod --yes --token $env:VERCEL_TOKEN
+
+      - name: Deploy to production (second try)
+        if: steps.deploy.outcome != 'success'
+        timeout-minutes: 10
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
