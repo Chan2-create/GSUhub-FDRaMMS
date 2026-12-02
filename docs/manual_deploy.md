@@ -203,18 +203,19 @@ key, for local testing only.)
 ## Which APK to share
 
 `build_apk.ps1` builds one APK per CPU type into
-`build\app\outputs\flutter-apk\`, and prints each one's path and size.
-Sizes from the 1.0.0+1 build:
+`build\app\outputs\flutter-apk\`, named for the app and the version in
+`pubspec.yaml` (`1.2.0+9` gives `GSUHub-v1.2.0-build9-…`), and prints each
+one's path and size. Sizes from the 1.0.0+1 build:
 
 | File | Size | For |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | ~29 MB | **almost every phone** from the last several years — share this one |
-| `app-armeabi-v7a-release.apk` | ~25 MB | older or low-end 32-bit phones |
-| `app-x86_64-release.apk` | ~32 MB | PC emulators only |
+| `GSUHub-v<version>-build<n>-arm64-v8a.apk` | ~29 MB | **almost every phone** from the last several years — share this one |
+| `GSUHub-v<version>-build<n>-armeabi-v7a.apk` | ~25 MB | older or low-end 32-bit phones |
+| `GSUHub-v<version>-build<n>-x86_64.apk` | ~32 MB | PC emulators only |
 
 If you are not sure what a tester's phone is, run
 `.\scripts\build_apk.ps1 -Universal` and share the single
-`app-release.apk`, which works everywhere but is larger.
+`GSUHub-v<version>-build<n>.apk`, which works everywhere but is larger.
 
 ### Before each APK build
 
@@ -260,7 +261,7 @@ shows whatever `main` has.
 4. Install or update in place, keeping its data and sign-in:
 
    ```powershell
-   adb install -r build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+   adb install -r build\app\outputs\flutter-apk\GSUHub-v<version>-build<n>-arm64-v8a.apk
    ```
 
 5. Watch its errors live while you use it:
@@ -297,7 +298,7 @@ shows whatever `main` has.
      `.\scripts\deploy_web.ps1` deploys to production directly;
    - Android: raise the build number in `pubspec.yaml`,
      `.\scripts\build_apk.ps1`, then
-     `adb install -r build\app\outputs\flutter-apk\app-arm64-v8a-release.apk`.
+     `adb install -r build\app\outputs\flutter-apk\GSUHub-v<version>-build<n>-arm64-v8a.apk`.
 5. Commit, open a pull request and merge it. The merge is a push to
    `main`, so the web console redeploys by itself; reload the site with
    Ctrl+Shift+R once the run in the **Actions** tab is green.

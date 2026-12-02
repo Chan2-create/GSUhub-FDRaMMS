@@ -6,7 +6,9 @@
 .DESCRIPTION
   Steps: [flutter clean] -> flutter pub get -> flutter build apk --release
   (one APK per CPU type by default) -> release check (no emulator
-  references) -> prints each APK's path, size and signing certificate.
+  references) -> names each APK for the app and its version
+  (GSUHub-v1.2.0-build9-arm64-v8a.apk) -> prints each one's path, size
+  and signing certificate.
 
   Needs SUPABASE_URL and SUPABASE_ANON_KEY in the environment: the hosted
   Supabase project the app reads its data from.
@@ -105,6 +107,21 @@ Invoke-Step 'release check' {
   & (Join-Path $PSScriptRoot 'check_release_output.ps1') -Apk ($apks | ForEach-Object { $_.FullName })
 }
 
+# Named for the app and its version (2026-12-02), not Flutter's
+# app-arm64-v8a-release.apk: GSUHub-v1.2.0-build9-arm64-v8a.apk, or
+# GSUHub-v1.2.0-build9.apk for -Universal. "build9" rather than "+9": a +
+# in a file name breaks some downloads and chat uploads. Renamed after the
+# release check, which reads Flutter's names; earlier GSUHub APKs in the
+# folder are removed first, so only this build's are there to share.
+$versionName, $buildNumber = $version -split '\+', 2
+$baseName = if ($buildNumber) { "GSUHub-v$versionName-build$buildNumber" } else { "GSUHub-v$versionName" }
+Get-ChildItem $outputDir -Filter 'GSUHub-*.apk' -ErrorAction SilentlyContinue | Remove-Item -Force
+$apks = foreach ($apk in $apks) {
+  $abi = $apk.BaseName -replace '^app-?', '' -replace '-?release$', ''
+  $name = if ($abi) { "$baseName-$abi.apk" } else { "$baseName.apk" }
+  Move-Item -LiteralPath $apk.FullName -Destination (Join-Path $outputDir $name) -Force -PassThru
+}
+
 # The signing certificate, to confirm it is the release key and for the
 # SHA-1 the Firebase Console asks for.
 $buildTools = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory -ErrorAction SilentlyContinue |
@@ -120,12 +137,12 @@ if ($apksigner -and (Test-Path $apksigner)) {
 
 Write-Host "`nBuilt GSUhub $version ($commit):" -ForegroundColor Green
 foreach ($apk in $apks) {
-  '  {0,-34} {1,6:N1} MB   {2}' -f $apk.Name, ($apk.Length / 1MB), $apk.FullName
+  '  {0,-44} {1,6:N1} MB   {2}' -f $apk.Name, ($apk.Length / 1MB), $apk.FullName
 }
 if ($Universal) {
-  Write-Host "`nShare app-release.apk - it installs on any Android 8.0+ phone."
+  Write-Host "`nShare $baseName.apk - it installs on any Android 8.0+ phone."
 } else {
-  Write-Host "`nShare app-arm64-v8a-release.apk - it fits almost every phone from the last several years."
-  Write-Host 'For an older 32-bit phone, use app-armeabi-v7a-release.apk; if unsure, build again with -Universal.'
+  Write-Host "`nShare $baseName-arm64-v8a.apk - it fits almost every phone from the last several years."
+  Write-Host "For an older 32-bit phone, use $baseName-armeabi-v7a.apk; if unsure, build again with -Universal."
 }
 Write-Host 'Install or update over USB:  adb install -r <apk>'
