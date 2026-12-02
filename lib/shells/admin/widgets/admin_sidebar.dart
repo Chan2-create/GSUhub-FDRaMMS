@@ -12,9 +12,19 @@ import '../../page_refresh.dart';
 import '../onboarding_tour.dart';
 import 'admin_nav_items.dart';
 
+const Color _sidebarSurface = Color(0xFF211C5E);
+const Color _sidebarFooterSurface = Color(0xFF1B174F);
+const Color _sidebarSelected = Color(0xFF342C78);
+const Color _sidebarSelectedHover = Color(0xFF43398B);
+const Color _sidebarAccent = AppColors.accentGold;
+const Color _sidebarBrandIcon = Color(0xFF40358F);
+const Color _sidebarInk = Color(0xFFF8F7FF);
+const Color _sidebarMuted = Color(0xFFC4C0DE);
+const Color _sidebarHover = Color(0xFF2C275F);
+
 /// Persistent admin navigation rail (Figma node `196:534`).
 ///
-/// Indigo panel, gold pill on the active item, grouped sections, and a
+/// A deep-indigo, grouped navigation panel with a gold active marker and a
 /// user block pinned to the bottom. Narrower than the design allows
 /// (Breakpoints.expanded), [rail] draws the same items as icons with
 /// their names in tooltips; on a phone the shell puts the full panel in
@@ -57,20 +67,42 @@ class AdminSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: rail ? railWidth : width,
-    child: ColoredBox(
-      color: AppColors.sidebarBackground,
+    child: Container(
+      decoration: const BoxDecoration(
+        color: _sidebarSurface,
+        border: Border(right: BorderSide(color: Color(0x334B477A))),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!rail)
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 27, 8, 0),
+              padding: const EdgeInsets.fromLTRB(18, 20, 8, 0),
               child: Row(
                 children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: _sidebarBrandIcon,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.grid_view_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Text(
                       'GSU Administration',
-                      style: AppTextStyles.sidebarTitle,
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: _sidebarInk,
+                      ),
                     ),
                   ),
                   if (onToggleCollapsed case final toggle?)
@@ -87,7 +119,7 @@ class AdminSidebar extends StatelessWidget {
             ),
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(top: rail ? 20 : 24, bottom: 16),
+              padding: EdgeInsets.only(top: rail ? 20 : 22, bottom: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -99,10 +131,15 @@ class AdminSidebar extends StatelessWidget {
                       )
                     else
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                         child: Text(
                           group.label,
-                          style: AppTextStyles.sidebarGroupLabel,
+                          style: AppTextStyles.sidebarGroupLabel.copyWith(
+                            color: _sidebarMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.7,
+                          ),
                         ),
                       ),
                     for (final item in group.items)
@@ -117,7 +154,7 @@ class AdminSidebar extends StatelessWidget {
                           rail: rail,
                         ),
                       ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                   ],
                 ],
               ),
@@ -129,9 +166,6 @@ class AdminSidebar extends StatelessWidget {
     ),
   );
 }
-
-/// The tint under the pointer on a menu item (2026-12-01).
-const Color _hover = Color(0x26FFFFFF);
 
 /// Folds or opens the sidebar.
 class _CollapseButton extends StatelessWidget {
@@ -148,12 +182,16 @@ class _CollapseButton extends StatelessWidget {
       collapsed
           ? Icons.keyboard_double_arrow_right_rounded
           : Icons.keyboard_double_arrow_left_rounded,
-      color: AppColors.textOnDark,
+      color: _sidebarMuted,
+    ),
+    style: IconButton.styleFrom(
+      hoverColor: _sidebarSelected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
   );
 }
 
-class _NavTile extends StatelessWidget {
+class _NavTile extends StatefulWidget {
   const _NavTile({
     required this.item,
     required this.location,
@@ -174,8 +212,19 @@ class _NavTile extends StatelessWidget {
   final bool rail;
 
   @override
+  State<_NavTile> createState() => _NavTileState();
+}
+
+class _NavTileState extends State<_NavTile> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final foreground = isActive ? AppColors.onAccentGold : AppColors.textOnDark;
+    final item = widget.item;
+    final isActive = widget.isActive;
+    final badge = widget.badge;
+    final rail = widget.rail;
+    final foreground = isActive || _hovered ? _sidebarAccent : _sidebarInk;
 
     if (rail) return _railTile(context, foreground);
 
@@ -186,34 +235,85 @@ class _NavTile extends StatelessWidget {
       label: badge > 0 ? '${item.label}, $badge unread' : null,
       child: InkWell(
         onTap: item.isEnabled ? () => _go(context) : null,
+        onHover: item.isEnabled
+            ? (hovered) {
+                if (_hovered != hovered) setState(() => _hovered = hovered);
+              }
+            : null,
+        mouseCursor: item.isEnabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         borderRadius: BorderRadius.circular(12),
-        hoverColor: _hover,
-        child: Container(
-          height: 45,
-          decoration: isActive
-              ? BoxDecoration(
-                  color: AppColors.accentGold,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [
+        hoverColor: Colors.transparent,
+        splashColor: const Color(0x22C8960C),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          height: 46,
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          decoration: BoxDecoration(
+            color: isActive
+                ? _hovered
+                      ? _sidebarSelectedHover
+                      : _sidebarSelected
+                : _hovered
+                ? _sidebarHover
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _hovered ? const Color(0x558E84D0) : Colors.transparent,
+            ),
+            boxShadow: _hovered
+                ? const [
                     BoxShadow(
-                      color: Color(0x40000000),
-                      offset: Offset(0, 4),
-                      blurRadius: 4,
+                      color: Color(0x33000000),
+                      offset: Offset(0, 3),
+                      blurRadius: 10,
                     ),
-                  ],
-                )
-              : null,
+                  ]
+                : null,
+          ),
           child: Row(
             children: [
-              const SizedBox(width: 13),
-              SizedBox(width: 24, height: 24, child: _icon(foreground)),
-              const SizedBox(width: 14),
+              const SizedBox(width: 9),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: isActive || _hovered ? 3 : 0,
+                height: 21,
+                decoration: BoxDecoration(
+                  color: isActive || _hovered
+                      ? _sidebarAccent
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 10),
+              AnimatedScale(
+                scale: _hovered ? 1.12 : 1,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: _icon(foreground),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   item.label,
                   style: isActive
-                      ? AppTextStyles.sidebarItemActive
-                      : AppTextStyles.sidebarItem,
+                      ? AppTextStyles.sidebarItemActive.copyWith(
+                          color: _sidebarAccent,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : AppTextStyles.sidebarItem.copyWith(
+                          color: _hovered ? _sidebarAccent : _sidebarInk,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -258,16 +358,19 @@ class _NavTile extends StatelessWidget {
     final drawer = Scaffold.maybeOf(context);
     await navigateFromNav(
       context,
-      location: location,
-      target: item.path,
-      inModule: isActive,
+      location: widget.location,
+      target: widget.item.path,
+      inModule: widget.isActive,
     );
     drawer?.closeDrawer();
   }
 
-  /// The rail's tile: the icon in the gold pill, the name in a tooltip,
+  /// The rail's tile: the icon in the selected tint, the name in a tooltip,
   /// the count as a red bubble on the icon.
   Widget _railTile(BuildContext context, Color foreground) {
+    final item = widget.item;
+    final badge = widget.badge;
+    final isActive = widget.isActive;
     final tile = Semantics(
       selected: isActive,
       button: true,
@@ -276,29 +379,58 @@ class _NavTile extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: item.isEnabled ? () => _go(context) : null,
+        onHover: item.isEnabled
+            ? (hovered) {
+                if (_hovered != hovered) setState(() => _hovered = hovered);
+              }
+            : null,
+        mouseCursor: item.isEnabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         borderRadius: BorderRadius.circular(12),
-        hoverColor: _hover,
-        child: Container(
-          height: 45,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: isActive
-              ? BoxDecoration(
-                  color: AppColors.accentGold,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [
+        hoverColor: Colors.transparent,
+        splashColor: const Color(0x22C8960C),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          height: 48,
+          margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          decoration: BoxDecoration(
+            color: isActive
+                ? _hovered
+                      ? _sidebarSelectedHover
+                      : _sidebarSelected
+                : _hovered
+                ? _sidebarHover
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _hovered ? const Color(0x558E84D0) : Colors.transparent,
+            ),
+            boxShadow: _hovered
+                ? const [
                     BoxShadow(
-                      color: Color(0x40000000),
-                      offset: Offset(0, 4),
-                      blurRadius: 4,
+                      color: Color(0x33000000),
+                      offset: Offset(0, 3),
+                      blurRadius: 10,
                     ),
-                  ],
-                )
-              : null,
+                  ]
+                : null,
+          ),
           child: Center(
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                SizedBox(width: 24, height: 24, child: _icon(foreground)),
+                AnimatedScale(
+                  scale: _hovered ? 1.12 : 1,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: _icon(foreground),
+                  ),
+                ),
                 if (badge > 0)
                   Positioned(
                     top: -6,
@@ -336,13 +468,12 @@ class _NavTile extends StatelessWidget {
   }
 
   Widget _icon(Color color) {
+    final item = widget.item;
     final asset = item.iconAsset;
     if (asset == null) {
-      // Map View's Figma node has no glyph; Facilities & Equipment has no
-      // design at all.
       return Icon(
-        item.fallbackIcon ?? Icons.location_on_outlined,
-        size: 22,
+        item.fallbackIcon ?? Icons.grid_view_rounded,
+        size: 21,
         color: color,
       );
     }
@@ -378,26 +509,28 @@ class _UserFooter extends ConsumerWidget {
     if (rail) {
       return Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: const Border(top: BorderSide(color: Color(0xB8000000))),
+        decoration: const BoxDecoration(
+          color: _sidebarFooterSurface,
+          border: Border(top: BorderSide(color: Color(0x554B477A))),
         ),
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Center(
           child: Tooltip(
             message: '$whole\nSystem Administrator',
             child: Container(
-              width: 34,
-              height: 31,
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: AppColors.sidebarBackground,
+                color: _sidebarAccent,
                 shape: BoxShape.circle,
               ),
               child: Text(
                 _initials(displayName),
                 style: AppTextStyles.sidebarFooterName.copyWith(
-                  color: AppColors.accentGold,
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -407,30 +540,32 @@ class _UserFooter extends ConsumerWidget {
     }
 
     return Container(
-      height: 67,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: const Border(top: BorderSide(color: Color(0xB8000000))),
+      height: 76,
+      decoration: const BoxDecoration(
+        color: _sidebarFooterSurface,
+        border: Border(top: BorderSide(color: Color(0x554B477A))),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 21),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 31,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.sidebarBackground,
+              color: _sidebarAccent,
               shape: BoxShape.circle,
             ),
             child: Text(
               _initials(displayName),
               style: AppTextStyles.sidebarFooterName.copyWith(
-                color: AppColors.accentGold,
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 12),
           Expanded(
             child: Tooltip(
               message: '$whole\nSystem Administrator',
@@ -440,13 +575,22 @@ class _UserFooter extends ConsumerWidget {
                 children: [
                   Text(
                     displayName,
-                    style: AppTextStyles.sidebarFooterName,
+                    style: AppTextStyles.sidebarFooterName.copyWith(
+                      color: _sidebarInk,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     'System Administrator',
-                    style: AppTextStyles.sidebarFooterRole,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: _sidebarMuted,
+                    ),
                   ),
                 ],
               ),

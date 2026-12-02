@@ -70,7 +70,7 @@ class AdminTopBar extends StatelessWidget {
   final double? brandWidth;
 
   /// The header's height.
-  static const double height = 64;
+  static const double height = 72;
 
   /// The phone's bar.
   static const double _phoneBarHeight = 56;
@@ -106,7 +106,10 @@ class AdminTopBar extends StatelessWidget {
 
     return Container(
       height: height,
-      color: AppColors.surface,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+      ),
       child: Row(
         children: [
           _Brand(width: brand),
@@ -150,15 +153,34 @@ class AdminTopBar extends StatelessWidget {
       ],
       if (width >= _dateWidth) ...[
         const SizedBox(width: 20),
-        SvgPicture.asset(
-          colorMapper: themedSvgColors,
-          'assets/icons/topbar_calendar.svg',
-          width: 16,
-          height: 18,
-          colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                colorMapper: themedSvgColors,
+                'assets/icons/topbar_calendar.svg',
+                width: 16,
+                height: 18,
+                colorFilter: ColorFilter.mode(
+                  AppColors.textMuted,
+                  BlendMode.srcIn,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                today,
+                style: AppTextStyles.topBarMeta.copyWith(fontSize: 12),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(width: 8),
-        Text(today, style: AppTextStyles.topBarMeta),
       ],
       const SizedBox(width: 16),
       Expanded(
@@ -245,7 +267,7 @@ class _Hairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Container(width: 1, height: 24, color: AppColors.border);
+      Container(width: 1, height: 28, color: AppColors.borderSubtle);
 }
 
 /// The GSUhub logo over the sidebar's column, its mark spanning 126 x 42
@@ -335,7 +357,10 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
       'assets/icons/topbar_export.svg',
       width: widget.iconOnly ? 14 : 12,
       height: widget.iconOnly ? 14 : 12,
-      colorFilter: ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+      colorFilter: ColorFilter.mode(
+        widget.iconOnly ? AppColors.primary : Colors.white,
+        BlendMode.srcIn,
+      ),
     );
     // One button, three formats (2026-12-01): the same rows in each.
     return MenuAnchor(
@@ -367,20 +392,24 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Export data', style: AppTextStyles.buttonLabel),
+                    Text(
+                      'Export data',
+                      style: AppTextStyles.buttonLabel.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
                     const SizedBox(width: 4),
                     const Icon(Icons.arrow_drop_down_rounded, size: 18),
                   ],
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
                   side: BorderSide(color: AppColors.primary),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 17,
-                    vertical: 9,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  minimumSize: const Size(0, 40),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
@@ -405,6 +434,14 @@ class _HelpButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     onPressed: () => context.go(RoutePaths.adminHelp),
     tooltip: 'Help',
+    style: IconButton.styleFrom(
+      minimumSize: const Size(40, 40),
+      maximumSize: const Size(40, 40),
+      padding: EdgeInsets.zero,
+      backgroundColor: Colors.transparent,
+      hoverColor: AppColors.surfaceSunken,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
     icon: SvgPicture.asset(
       colorMapper: themedSvgColors,
       'assets/icons/topbar_help.svg',
