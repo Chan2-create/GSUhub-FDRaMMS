@@ -36,7 +36,7 @@
 
 .EXAMPLE
   .\scripts\check_release_output.ps1 -WebDir build\web
-  .\scripts\check_release_output.ps1 -Apk build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+  .\scripts\check_release_output.ps1 -Apk build\app\outputs\flutter-apk\GSUHub-v1.2.0-build9-arm64-v8a.apk
 #>
 [CmdletBinding()]
 param(

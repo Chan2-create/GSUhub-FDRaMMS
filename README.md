@@ -275,7 +275,7 @@ Before each APK you share, raise the build number after the `+` in the
 install a lower one over a higher one. The script needs the release
 signing key ([`docs/manual_deploy.md`](docs/manual_deploy.md), "Release
 signing") and writes
-`build\app\outputs\flutter-apk\app-arm64-v8a-release.apk`.
+`build\app\outputs\flutter-apk\GSUHub-v<version>-build<n>-arm64-v8a.apk`.
 
 ## 9. Database configuration and connection overview
 
