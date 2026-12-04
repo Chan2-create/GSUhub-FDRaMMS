@@ -41,10 +41,7 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
               onPressed: () => context.canPop()
                   ? context.pop()
                   : context.go(RoutePaths.personnelDashboard),
-              icon: const Icon(
-                Icons.arrow_back,
-                color: AppColors.myReportsTitle,
-              ),
+              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
             ),
             Semantics(
               header: true,
@@ -328,7 +325,7 @@ class WorkOrderCard extends StatelessWidget {
         const Divider(height: 24),
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.schedule_rounded,
               size: 16,
               color: AppColors.personnelBody,

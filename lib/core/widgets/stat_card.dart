@@ -3,7 +3,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
+import 'app_card.dart';
+import 'badges.dart';
+import 'feedback_states.dart';
 import 'themed_svg.dart';
 
 /// A KPI's change against the previous period, as the chip in the corner
@@ -175,166 +178,112 @@ class StatCard extends StatelessWidget {
     return text == null ? card : Tooltip(message: text, child: card);
   }
 
-  // --- dashboard (196:571) ---
+  // --- dashboard (196:571; redrawn 2026-12-05) ---
+  //
+  // The icon on its tinted tile, the number large, the caption under it,
+  // then the trend. A tile that asks for action says so in words, with a
+  // warning badge and edge, never by colour alone.
 
   Widget _dashboardCard() {
     final alerting = alert != null && !isLoading && !hasError;
-    final rule = alerting ? AppColors.statusWorkingInk : accent;
-    final card = Container(
-      constraints: const BoxConstraints(minHeight: 113),
-      decoration: BoxDecoration(
-        color: alerting ? AppColors.statusWorkingFill : AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: alerting ? AppColors.statusWorkingInk : AppColors.cardOutline,
-          width: alerting ? 1.5 : 1,
-        ),
-        boxShadow: AppShadows.card,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final ink = alerting ? AppColors.warning : (accent ?? AppColors.primary);
+    return AppCard(
+      onTap: onTap,
+      accent: alerting ? AppColors.warning : null,
+      padding: AppSpacing.cardCompact,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 96),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The coloured left rule, inset so the card's rounded corner
-            // is not clipped by a square edge.
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 7),
-              child: Container(width: 5, color: rule),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _value(
-                            AppTextStyles.statValue,
-                            spinnerSize: 30,
-                          ),
-                        ),
-                        if (alerting)
-                          ExcludeSemantics(
-                            child: Icon(
-                              Icons.warning_amber_rounded,
-                              size: 22,
-                              color: AppColors.statusWorkingInk,
-                            ),
-                          )
-                        else if (icon != null)
-                          ExcludeSemantics(
-                            child: Icon(icon, size: 22, color: rule),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      label,
-                      style: AppTextStyles.statLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (alerting) ...[
-                      const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        alert!,
-                        style: AppTextStyles.statLabel.copyWith(
-                          color: AppColors.statusWorkingInk,
-                          fontWeight: FontWeight.w700,
+                        label,
+                        style: AppType.label.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      _value(AppType.display, spinnerSize: 30),
                     ],
-                    if (footer != null && !isLoading && !hasError) ...[
-                      const SizedBox(height: 6),
-                      footer!,
-                    ],
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.sm),
+                IconTile(
+                  icon: alerting
+                      ? Icons.warning_amber_rounded
+                      : (icon ?? Icons.insights_rounded),
+                  color: ink,
+                ),
+              ],
             ),
+            if (alerting) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppBadge(
+                label: alert!,
+                tone: NoticeTone.warning,
+                icon: Icons.priority_high_rounded,
+              ),
+            ],
+            if (footer != null && !isLoading && !hasError) ...[
+              const SizedBox(height: AppSpacing.sm),
+              footer!,
+            ],
           ],
         ),
       ),
     );
-    final tap = onTap;
-    if (tap == null) return card;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: tap,
-        borderRadius: BorderRadius.circular(10),
-        child: card,
-      ),
-    );
   }
 
-  // --- metric (201:4684) ---
+  // --- metric (201:4684; redrawn 2026-12-05) ---
 
-  Widget _metricCard() {
-    final accentColor = accent;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        // One colour on every side — a borderRadius needs that — with the
-        // left side thickened for the accented tiles.
-        border: accentColor == null
-            ? Border.all(color: AppColors.borderStrong)
-            : Border(
-                left: BorderSide(color: accentColor, width: 4),
-                top: BorderSide(color: accentColor),
-                right: BorderSide(color: accentColor),
-                bottom: BorderSide(color: accentColor),
-              ),
-        boxShadow: _subtleShadow,
-      ),
-      padding: EdgeInsets.fromLTRB(accentColor == null ? 25 : 28, 25, 25, 25),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: AppTextStyles.metricLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+  Widget _metricCard() => AppCard(
+    accent: accent,
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _value(AppTextStyles.metricValue, spinnerSize: 40),
-                ),
+              Text(
+                label.toUpperCase(),
+                style: AppType.caps,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
+              const SizedBox(height: AppSpacing.sm),
+              _value(AppType.display, spinnerSize: 30),
             ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+        SizedBox(
+          width: 40,
+          height: 40,
+          child: FittedBox(
+            child: SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
+          ),
+        ),
+      ],
+    ),
+  );
 
-  // --- kpi (85:3650) ---
+  // --- kpi (85:3650; redrawn 2026-12-05) ---
 
   Widget _kpiCard() {
     final bar = progress;
     final note = footnote;
     final trendChip = trend;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-        boxShadow: _subtleShadow,
-      ),
-      padding: EdgeInsets.fromLTRB(25, 25, 25, bar == null ? 25 : 31.5),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -342,27 +291,36 @@ class StatCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: FittedBox(
+                  child: SvgPicture.asset(
+                    colorMapper: themedSvgColors,
+                    iconAsset!,
+                  ),
+                ),
+              ),
               const Spacer(),
               if (trendChip != null && !isLoading && !hasError)
                 _TrendChip(trend: trendChip),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             label.toUpperCase(),
-            style: AppTextStyles.kpiLabel,
+            style: AppType.caps,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
           _kpiValueRow(),
           if (bar != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             _ProgressBar(fraction: isLoading || hasError ? 0 : bar),
           ] else if (note != null) ...[
-            const SizedBox(height: 8),
-            Text(note, style: AppTextStyles.kpiFootnote),
+            const SizedBox(height: AppSpacing.sm),
+            Text(note, style: AppType.bodySmall),
           ],
         ],
       ),
@@ -370,7 +328,7 @@ class StatCard extends StatelessWidget {
   }
 
   Widget _kpiValueRow() {
-    final style = AppTextStyles.kpiValue.copyWith(color: valueColor);
+    final style = AppType.display.copyWith(color: valueColor);
     final unitText = unit;
     if (unitText == null || isLoading || hasError || _text == null) {
       return _value(style, spinnerSize: 40);
@@ -381,14 +339,12 @@ class StatCard extends StatelessWidget {
       children: [
         _value(style, spinnerSize: 40),
         const SizedBox(width: 4),
-        Text(unitText, style: AppTextStyles.kpiUnit),
+        Text(unitText, style: AppType.bodySmall),
       ],
     );
   }
 
   // --- shared ---
-
-  static const List<BoxShadow> _subtleShadow = AppShadows.subtle;
 
   String? get _text => valueText ?? (value == null ? null : '$value');
 
@@ -431,7 +387,7 @@ class _TrendChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.pill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -446,7 +402,7 @@ class _TrendChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             trend.text,
-            style: AppTextStyles.trendChip.copyWith(color: foreground),
+            style: AppType.caps.copyWith(color: foreground, letterSpacing: 0),
           ),
         ],
       ),
@@ -461,7 +417,7 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.pill,
     // Full width, stated, for the same reason as Analytics' building bars:
     // in a loose parent the fill would shrink the track to its own width.
     child: SizedBox(
@@ -538,7 +494,7 @@ class TrendLine extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              style: AppTextStyles.statLabel.copyWith(
+              style: AppType.bodySmall.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,
               ),

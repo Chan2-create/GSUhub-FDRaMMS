@@ -150,10 +150,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                   : context.go(
                       RoutePaths.personnelWorkOrderFor(widget.workOrderId),
                     ),
-              icon: const Icon(
-                Icons.arrow_back,
-                color: AppColors.myReportsTitle,
-              ),
+              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
             ),
             Expanded(
               child: Semantics(
@@ -247,7 +244,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                               _needed.remove(line);
                               _requestId = null;
                             }),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
                         color: AppColors.personnelUrgentText,
                       ),
@@ -392,12 +389,12 @@ class _AllocatedRow extends StatelessWidget {
           if (item case final item?) ...[
             const SizedBox(height: 4),
             item.isLowStock
-                ? const PersonnelChip(
+                ? PersonnelChip(
                     'LOW STOCK',
                     background: AppColors.personnelUrgentFill,
                     foreground: AppColors.personnelUrgentText,
                   )
-                : const PersonnelChip(
+                : PersonnelChip(
                     'AVAILABLE',
                     background: AppColors.personnelStockFill,
                     foreground: AppColors.personnelStockText,

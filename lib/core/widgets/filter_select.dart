@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_spacing.dart';
+import '../constants/app_typography.dart';
 import 'themed_svg.dart';
 
 /// One choice in a [FilterSelect].
@@ -137,7 +138,7 @@ class FilterSelect<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.medium,
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -173,19 +174,17 @@ class FilterSelect<T> extends StatelessWidget {
           ? AppColors.surfaceTint
           : AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(
-        style == FilterSelectStyle.dense ? 8 : 4,
-      ),
+      borderRadius: AppRadius.medium,
     ),
     child: content,
   );
 
   TextStyle get _textStyle => switch (style) {
-    FilterSelectStyle.tinted => AppTextStyles.controlText,
-    FilterSelectStyle.dense => AppTextStyles.inputText,
-    FilterSelectStyle.large => AppTextStyles.filterStripText,
-    FilterSelectStyle.outlined => AppTextStyles.accountsControlText,
-    FilterSelectStyle.form => AppTextStyles.formSelectText,
+    FilterSelectStyle.tinted => AppType.body,
+    FilterSelectStyle.dense => AppType.body,
+    FilterSelectStyle.large => AppType.label,
+    FilterSelectStyle.outlined => AppType.body,
+    FilterSelectStyle.form => AppType.bodyLarge,
   };
 
   Widget _trailing() {

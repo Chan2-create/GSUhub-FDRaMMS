@@ -54,7 +54,7 @@ class ScanResultScreen extends ConsumerWidget {
             onPressed: () => context.canPop()
                 ? context.pop()
                 : context.go(RoutePaths.personnelDashboard),
-            icon: const Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+            icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
           ),
           Expanded(
             child: Semantics(

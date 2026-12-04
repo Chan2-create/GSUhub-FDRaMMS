@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../constants/app_colors.dart';
+
 import '../constants/app_text_styles.dart';
 import '../constants/damage_categories.dart';
 
@@ -21,32 +23,32 @@ class CategoryChip extends StatelessWidget {
 
   static CategoryColors colorsOf(DamageCategory category) => switch (category) {
     DamageCategory.electrical => (
-      background: const Color(0xFFEFF6FF),
-      foreground: const Color(0xFF1E40AF),
+      background: AppColors.categoryElectricalFill,
+      foreground: AppColors.categoryElectricalInk,
     ),
     DamageCategory.plumbing => (
-      background: const Color(0xFFFFF7ED),
-      foreground: const Color(0xFF9A3412),
+      background: AppColors.categoryPlumbingFill,
+      foreground: AppColors.categoryPlumbingInk,
     ),
     DamageCategory.structural => (
-      background: const Color(0xFFF5F3FF),
-      foreground: const Color(0xFF5B21B6),
+      background: AppColors.categoryStructuralFill,
+      foreground: AppColors.categoryStructuralInk,
     ),
     DamageCategory.carpentry => (
-      background: const Color(0xFFFFFBEB),
-      foreground: const Color(0xFF92400E),
+      background: AppColors.categoryCarpentryFill,
+      foreground: AppColors.categoryCarpentryInk,
     ),
     DamageCategory.airConditioning => (
-      background: const Color(0xFFF0FDFA),
-      foreground: const Color(0xFF115E59),
+      background: AppColors.categoryCoolingFill,
+      foreground: AppColors.categoryCoolingInk,
     ),
     DamageCategory.cleaningAndSanitation => (
-      background: const Color(0xFFF0FDF4),
-      foreground: const Color(0xFF166534),
+      background: AppColors.categoryCleaningFill,
+      foreground: AppColors.categoryCleaningInk,
     ),
     DamageCategory.generalMaintenance => (
-      background: const Color(0xFFF1F5F9),
-      foreground: const Color(0xFF1E293B),
+      background: AppColors.categoryGeneralFill,
+      foreground: AppColors.categoryGeneralInk,
     ),
   };
 
@@ -64,13 +66,13 @@ class CategoryChip extends StatelessWidget {
 
   /// A glyph per category, for the Analytics issue list.
   static IconData iconOf(DamageCategory category) => switch (category) {
-    DamageCategory.electrical => Icons.bolt,
-    DamageCategory.plumbing => Icons.water_drop_outlined,
-    DamageCategory.structural => Icons.foundation,
-    DamageCategory.carpentry => Icons.carpenter,
-    DamageCategory.airConditioning => Icons.ac_unit,
-    DamageCategory.cleaningAndSanitation => Icons.cleaning_services_outlined,
-    DamageCategory.generalMaintenance => Icons.handyman_outlined,
+    DamageCategory.electrical => Icons.bolt_rounded,
+    DamageCategory.plumbing => Icons.water_drop_rounded,
+    DamageCategory.structural => Icons.foundation_rounded,
+    DamageCategory.carpentry => Icons.carpenter_rounded,
+    DamageCategory.airConditioning => Icons.ac_unit_rounded,
+    DamageCategory.cleaningAndSanitation => Icons.cleaning_services_rounded,
+    DamageCategory.generalMaintenance => Icons.handyman_rounded,
   };
 
   @override

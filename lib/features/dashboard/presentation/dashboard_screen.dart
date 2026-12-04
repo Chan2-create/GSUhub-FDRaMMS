@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/data/live_sync.dart';
@@ -349,42 +350,49 @@ class _StatusSummary extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        // The three numbers in a row across the page, then the breakdown
+        // with the closed-out reports beside it (2026-12-05: they were a
+        // column beside the breakdown, leaving it a tall empty card).
         if (constraints.maxWidth < sideBySideFrom) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               total,
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.gap),
               review,
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.gap),
               stuck,
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.gap),
               breakdown,
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.gap),
               closedOut,
             ],
           );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 280,
-              child: Column(
+            IntrinsicHeight(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  total,
-                  const SizedBox(height: 16),
-                  review,
-                  const SizedBox(height: 16),
-                  stuck,
-                  const SizedBox(height: 16),
-                  closedOut,
+                  Expanded(child: total),
+                  const SizedBox(width: AppSpacing.gap),
+                  Expanded(child: review),
+                  const SizedBox(width: AppSpacing.gap),
+                  Expanded(child: stuck),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(child: breakdown),
+            const SizedBox(height: AppSpacing.gap),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: breakdown),
+                const SizedBox(width: AppSpacing.gap),
+                SizedBox(width: 300, child: closedOut),
+              ],
+            ),
           ],
         );
       },

@@ -289,8 +289,10 @@ void main() {
       expect(bar.width, 1440);
       expect(bar.height, AdminTopBar.height);
       expect(find.bySemanticsLabel('GSUhub'), findsOneWidget);
-      // The 13px gold rule sits between the header and the sidebar.
-      expect(tester.getRect(find.byType(AdminSidebar)).top, bar.bottom + 13);
+      // The gold rule sits between the header and the sidebar: 4 px, an
+      // accent rather than a band, since the redesign (2026-12-05; it was
+      // 13 px).
+      expect(tester.getRect(find.byType(AdminSidebar)).top, bar.bottom + 4);
     });
 
     testWidgets('names the current page once', (tester) async {

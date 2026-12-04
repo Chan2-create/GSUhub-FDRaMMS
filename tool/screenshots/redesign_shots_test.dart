@@ -43,10 +43,15 @@ const String _dir = String.fromEnvironment(
 
 /// The phone apps drawn dark too (2026-12-05): a preview, until they
 /// follow the phone's own setting.
-const bool _phoneDark = bool.fromEnvironment('PHONE_DARK');
+const bool _phoneDark = bool.fromEnvironment('GSUHUB_PHONE_DARK');
 
-Uri _file(String name) =>
-    Uri.file('${Directory.current.path}/$_dir/$name.png');
+Uri _file(String name) {
+  // An absolute folder as given; a relative one from the repo root.
+  final absolute = RegExp(r'^([A-Za-z]:|/)').hasMatch(_dir);
+  return Uri.file(
+    absolute ? '$_dir/$name.png' : '${Directory.current.path}/$_dir/$name.png',
+  );
+}
 
 Future<void> _icons() async {
   final flutter = Platform.environment['FLUTTER_ROOT'] ?? 'C:/flutter';
@@ -59,7 +64,45 @@ Future<void> _icons() async {
   await loader.load();
 }
 
+/// Every image in assets/images decoded, so photos and the logo are in
+/// the picture: a widget test does not wait for images by itself.
+Future<void> _images(WidgetTester tester) async {
+  final context = tester.element(find.byType(MaterialApp));
+  final files = Directory('assets/images')
+      .listSync()
+      .whereType<File>()
+      .where((f) => RegExp(r'\.(png|jpe?g)$').hasMatch(f.path))
+      .map((f) => 'assets/images/${f.uri.pathSegments.last}');
+  await tester.runAsync(() async {
+    for (final path in files) {
+      await precacheImage(AssetImage(path), context);
+    }
+  });
+}
+
 Future<void> _shoot(WidgetTester tester, String name) async {
+  // Real shadows: a widget test draws elevation as a solid black outline
+  // unless told otherwise. Put back before the test ends, as the test
+  // framework checks.
+  debugDisableShadows = false;
+  try {
+    await _draw(tester, name);
+  } finally {
+    debugDisableShadows = true;
+  }
+}
+
+Future<void> _draw(WidgetTester tester, String name) async {
+  // Everything laid out again, so elevation is painted with its shadow.
+  for (final element in find.byType(Material).evaluate()) {
+    element.markNeedsBuild();
+  }
+  await tester.pumpAndSettle();
+  await _images(tester);
+  // Rebuilt, so the decoded images are drawn.
+  for (final element in find.byType(Image).evaluate()) {
+    element.markNeedsBuild();
+  }
   await tester.pumpAndSettle();
   await expectLater(find.byType(MaterialApp), matchesGoldenFile(_file(name)));
 }
@@ -77,6 +120,32 @@ void main() {
     await _icons();
   });
   tearDown(() => AppColors.brightness = Brightness.light);
+
+  // ------------------------------------------------------------ sign-in
+
+  // The console's sign-in page: always light. The desktop page is long, so
+  // it is drawn at the top and twice more, scrolled down to the overview.
+  for (final (label, size, offsets) in [
+    ('desktop', const Size(1440, 900), const [0.0, 900.0, 1800.0]),
+    ('phone', const Size(390, 844), const [0.0]),
+  ]) {
+    final name = 'admin_login_$label';
+    testWidgets(name, (tester) async {
+      _size(tester, size);
+      await tester.pumpWidget(
+        fakeAdminScope(user: null, child: const GsuhubApp()),
+      );
+      for (final (i, offset) in offsets.indexed) {
+        if (offset > 0) {
+          tester
+              .state<ScrollableState>(find.byType(Scrollable).first)
+              .position
+              .jumpTo(offset);
+        }
+        await _shoot(tester, i == 0 ? name : '${name}_${i + 1}');
+      }
+    });
+  }
 
   // ------------------------------------------------------------ admin
 
@@ -103,16 +172,78 @@ void main() {
   );
 
   List<DamageReport> adminReports() => [
-    report('rpt-0101', ReportStatus.submitted, DamageCategory.electrical, 'Engineering Building', priority: PriorityLevel.critical),
-    report('rpt-0102', ReportStatus.underReview, DamageCategory.plumbing, 'Science Building', daysAgo: 2),
-    report('rpt-0103', ReportStatus.approved, DamageCategory.airConditioning, 'Main Library'),
-    report('rpt-0104', ReportStatus.assigned, DamageCategory.structural, 'Engineering Building', priority: PriorityLevel.medium, daysAgo: 4),
-    report('rpt-0105', ReportStatus.inProgress, DamageCategory.carpentry, 'Gymnasium', daysAgo: 6),
-    report('rpt-0106', ReportStatus.forReview, DamageCategory.electrical, 'Science Building', priority: PriorityLevel.low),
-    report('rpt-0107', ReportStatus.completed, DamageCategory.cleaningAndSanitation, 'Admin Building', daysAgo: 9),
-    report('rpt-0108', ReportStatus.closed, DamageCategory.plumbing, 'Main Library', priority: PriorityLevel.medium, daysAgo: 12),
-    report('rpt-0109', ReportStatus.submitted, DamageCategory.generalMaintenance, 'Engineering Building', daysAgo: 3),
-    report('rpt-0110', ReportStatus.rejected, DamageCategory.electrical, 'Gymnasium', priority: PriorityLevel.low, daysAgo: 7),
+    report(
+      'rpt-0101',
+      ReportStatus.submitted,
+      DamageCategory.electrical,
+      'Engineering Building',
+      priority: PriorityLevel.critical,
+    ),
+    report(
+      'rpt-0102',
+      ReportStatus.underReview,
+      DamageCategory.plumbing,
+      'Science Building',
+      daysAgo: 2,
+    ),
+    report(
+      'rpt-0103',
+      ReportStatus.approved,
+      DamageCategory.airConditioning,
+      'Main Library',
+    ),
+    report(
+      'rpt-0104',
+      ReportStatus.assigned,
+      DamageCategory.structural,
+      'Engineering Building',
+      priority: PriorityLevel.medium,
+      daysAgo: 4,
+    ),
+    report(
+      'rpt-0105',
+      ReportStatus.inProgress,
+      DamageCategory.carpentry,
+      'Gymnasium',
+      daysAgo: 6,
+    ),
+    report(
+      'rpt-0106',
+      ReportStatus.forReview,
+      DamageCategory.electrical,
+      'Science Building',
+      priority: PriorityLevel.low,
+    ),
+    report(
+      'rpt-0107',
+      ReportStatus.completed,
+      DamageCategory.cleaningAndSanitation,
+      'Admin Building',
+      daysAgo: 9,
+    ),
+    report(
+      'rpt-0108',
+      ReportStatus.closed,
+      DamageCategory.plumbing,
+      'Main Library',
+      priority: PriorityLevel.medium,
+      daysAgo: 12,
+    ),
+    report(
+      'rpt-0109',
+      ReportStatus.submitted,
+      DamageCategory.generalMaintenance,
+      'Engineering Building',
+      daysAgo: 3,
+    ),
+    report(
+      'rpt-0110',
+      ReportStatus.rejected,
+      DamageCategory.electrical,
+      'Gymnasium',
+      priority: PriorityLevel.low,
+      daysAgo: 7,
+    ),
   ];
 
   for (final dark in [false, true]) {
@@ -179,10 +310,28 @@ void main() {
         }
         final harness = RequestorHarness(
           reports: [
-            fakeMyReport('rpt-0301', status: ReportStatus.inProgress, workOrderId: 'wo-1'),
-            fakeMyReport('rpt-0302', title: 'Leaking faucet', status: ReportStatus.underReview, location: 'Admin Building, Restroom 2'),
-            fakeMyReport('rpt-0303', title: 'Broken window latch', status: ReportStatus.completed, location: 'Main Library, Reading Area'),
-            fakeMyReport('rpt-0304', title: 'Flickering lights', status: ReportStatus.submitted, location: 'Engineering Building, Room 101'),
+            fakeMyReport(
+              'rpt-0301',
+              status: ReportStatus.inProgress,
+              workOrderId: 'wo-1',
+            ),
+            fakeMyReport(
+              'rpt-0302',
+              title: 'Leaking faucet',
+              status: ReportStatus.underReview,
+              location: 'Admin Building, Restroom 2',
+            ),
+            fakeMyReport(
+              'rpt-0303',
+              title: 'Broken window latch',
+              status: ReportStatus.completed,
+              location: 'Main Library, Reading Area',
+            ),
+            fakeMyReport(
+              'rpt-0304',
+              title: 'Flickering lights',
+              location: 'Engineering Building, Room 101',
+            ),
           ],
         );
         await harness.pump(tester);

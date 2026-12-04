@@ -234,12 +234,12 @@ class StockChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => item.isLowStock
-      ? const PersonnelChip(
+      ? PersonnelChip(
           'Low stock',
           background: AppColors.personnelUrgentFill,
           foreground: AppColors.personnelUrgentText,
         )
-      : const PersonnelChip(
+      : PersonnelChip(
           'Available',
           background: AppColors.personnelStockFill,
           foreground: AppColors.personnelStockText,

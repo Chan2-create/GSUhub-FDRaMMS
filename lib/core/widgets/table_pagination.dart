@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_spacing.dart';
+import '../constants/app_typography.dart';
 import 'themed_svg.dart';
 
 /// Which of the designs' pagination strips to draw.
@@ -86,7 +87,9 @@ class TablePagination extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surfaceTint,
       border: Border(top: BorderSide(color: AppColors.borderStrong)),
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(AppRadius.lg),
+      ),
     ),
     padding: const EdgeInsets.fromLTRB(24, 25, 24, 24),
     child: Wrap(
@@ -95,7 +98,7 @@ class TablePagination extends StatelessWidget {
       runSpacing: 12,
       spacing: 24,
       children: [
-        Text(_summary, style: AppTextStyles.paginationSummary),
+        Text(_summary, style: AppType.bodySmall),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -126,7 +129,7 @@ class TablePagination extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 17, 16, 16),
     child: Row(
       children: [
-        Expanded(child: Text(_summary, style: AppTextStyles.tableFooterText)),
+        Expanded(child: Text(_summary, style: AppType.bodySmall)),
         _ArrowButton(
           asset: 'assets/icons/page_prev.svg',
           tooltip: 'Previous page',
@@ -151,7 +154,9 @@ class TablePagination extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.borderStrong)),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.lg),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
       child: Wrap(
@@ -163,10 +168,10 @@ class TablePagination extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_summary, style: AppTextStyles.tableFooterText),
+              Text(_summary, style: AppType.bodySmall),
               if (onSize != null) ...[
                 const SizedBox(width: 24),
-                Text('Rows per page:', style: AppTextStyles.tableFooterText),
+                Text('Rows per page:', style: AppType.bodySmall),
                 const SizedBox(width: 8),
                 _PageSizePicker(
                   value: pageSize,
@@ -216,7 +221,7 @@ class TablePagination extends StatelessWidget {
       if (entry == null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('...', style: AppTextStyles.pageSubtitle),
+          child: Text('...', style: AppType.bodySmall),
         )
       else
         _PageButton(
@@ -288,7 +293,7 @@ class _PageButton extends StatelessWidget {
         ),
         child: Text(
           '$number',
-          style: AppTextStyles.paginationPage.copyWith(
+          style: AppType.label.copyWith(
             color: selected ? AppColors.textOnDark : null,
           ),
         ),
@@ -315,7 +320,7 @@ class _ArrowButton extends StatelessWidget {
     message: tooltip,
     child: InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: AppRadius.small,
       child: Opacity(
         // The design's disabled "previous" arrow at 50%.
         opacity: onPressed == null ? 0.5 : 1,
@@ -323,7 +328,7 @@ class _ArrowButton extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.borderStrong),
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: AppRadius.small,
           ),
           child: SvgPicture.asset(
             colorMapper: themedSvgColors,
@@ -354,7 +359,7 @@ class _IconPageButton extends StatelessWidget {
     message: tooltip,
     child: InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: AppRadius.small,
       child: Padding(
         padding: const EdgeInsets.all(2),
         child: Icon(
@@ -395,7 +400,7 @@ class _PageSizePicker extends StatelessWidget {
         children: [
           Text(
             '$value',
-            style: AppTextStyles.tableFooterText.copyWith(
+            style: AppType.bodySmall.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.w700,
             ),

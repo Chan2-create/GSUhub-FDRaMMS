@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/enums/task_status.dart';
 import '../../../../core/enums/work_order_status.dart';
@@ -13,7 +15,10 @@ import '../../../../core/routing/route_paths.dart';
 import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/category_chip.dart';
+import '../../../../core/widgets/feedback_states.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../../accomplishment/data/models/accomplishment_report.dart';
@@ -81,17 +86,15 @@ class _Detail extends ConsumerWidget {
               onPressed: () => context.canPop()
                   ? context.pop()
                   : context.go(RoutePaths.personnelDashboard),
-              icon: const Icon(
-                Icons.arrow_back,
-                color: AppColors.myReportsTitle,
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.textPrimary,
               ),
             ),
             Expanded(
               child: Text(
                 DisplayId.workOrder(workOrder.id),
-                style: AppTextStyles.personnelWorkOrderId.copyWith(
-                  fontSize: 14,
-                ),
+                style: AppType.mono.copyWith(fontSize: 14),
               ),
             ),
           ],
@@ -173,48 +176,51 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
     };
 
     return PersonnelCard(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 10),
-                  Text(
-                    workStatusLabel(workOrder.status).toUpperCase(),
-                    style: AppTextStyles.personnelCardTitle.copyWith(
-                      color: Colors.white,
-                      letterSpacing: 0.6,
+          Row(
+            children: [
+              IconTile(icon: icon, color: color, size: 48),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // The status in words, in its colour: never colour
+                    // alone.
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: look.fill,
+                        borderRadius: AppRadius.pill,
+                      ),
+                      child: Text(
+                        workStatusLabel(workOrder.status).toUpperCase(),
+                        style: AppType.caps.copyWith(
+                          color: color,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(workOrder.title, style: AppType.title),
+                    Text(detail, style: AppType.bodySmall),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            detail,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.personnelCardBody,
-          ),
-          const SizedBox(height: 4),
-          Text(workOrder.title, style: AppTextStyles.personnelCardTitle),
           if (workOrder.status == WorkOrderStatus.pending) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
               onPressed: _busy ? null : _start,
               icon: const Icon(Icons.play_arrow_rounded),
               label: Text(_busy ? 'Starting…' : 'Start work'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.textPrimary,
                 minimumSize: const Size.fromHeight(48),
               ),
             ),
@@ -232,32 +238,12 @@ class _NoteBanner extends StatelessWidget {
   final String note;
 
   @override
-  Widget build(BuildContext context) => PersonnelCard(
-    color: AppColors.trackingNoteFill,
-    edge: AppColors.accentGold,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '!',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: AppColors.trackingAccentText,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'GSU: "$note"',
-            style: AppTextStyles.personnelCardTitle.copyWith(
-              fontSize: 15,
-              color: AppColors.warmText,
-            ),
-          ),
-        ),
-      ],
-    ),
+  // The design system's notice (2026-12-05).
+  Widget build(BuildContext context) => InlineNotice(
+    tone: NoticeTone.warning,
+    icon: Icons.campaign_rounded,
+    title: 'Note from GSU',
+    message: note,
   );
 }
 
@@ -280,33 +266,14 @@ class _PlaceCard extends ConsumerWidget {
             _ => null,
           };
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: const Border(
-          top: BorderSide(color: AppColors.accentGold, width: 4),
-        ),
-      ),
-      padding: const EdgeInsets.all(16),
+    return PersonnelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.warmFill,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.location_on_rounded,
-                  color: AppColors.accentGold,
-                ),
-              ),
+              const IconTile(icon: Icons.location_on_rounded, size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -314,14 +281,12 @@ class _PlaceCard extends ConsumerWidget {
                   children: [
                     Text(
                       workOrder.facilityName ?? 'Facility not recorded',
-                      style: AppTextStyles.personnelGreeting.copyWith(
-                        fontSize: 18,
-                      ),
+                      style: AppType.title,
                     ),
                     // The room, when it says more than the building.
                     if (report?.locationDescription case final where?
                         when where != workOrder.facilityName)
-                      Text(where, style: AppTextStyles.personnelSubtitle),
+                      Text(where, style: AppType.bodySmall),
                   ],
                 ),
               ),
@@ -334,25 +299,22 @@ class _PlaceCard extends ConsumerWidget {
             children: [
               PersonnelChip(
                 workOrder.category.label,
-                background: AppColors.sidebarBackground,
-                foreground: Colors.white,
+                background: CategoryChip.colorsOf(workOrder.category)
+                    .background,
+                foreground: CategoryChip.colorsOf(workOrder.category)
+                    .foreground,
+                icon: CategoryChip.iconOf(workOrder.category),
               ),
               PriorityTag(workOrder.priority),
             ],
           ),
           const Divider(height: 28),
-          Text('DAMAGE DESCRIPTION', style: AppTextStyles.personnelChip),
+          Text('DAMAGE DESCRIPTION', style: AppType.caps),
           const SizedBox(height: 6),
-          Text(
-            workOrder.description,
-            style: AppTextStyles.personnelSubtitle.copyWith(
-              color: AppColors.personnelTitle,
-              fontSize: 15,
-            ),
-          ),
+          Text(workOrder.description, style: AppType.bodyLarge),
           if (report != null && report.photoUrls.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('PHOTOS FROM THE REPORT', style: AppTextStyles.personnelChip),
+            Text('PHOTOS FROM THE REPORT', style: AppType.caps),
             const SizedBox(height: 8),
             ProofThumbnails(urls: report.photoUrls),
           ],
@@ -375,7 +337,7 @@ class _ReportedBy extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     'Reported by ${report.reporterName} · '
     '${DateFormat('MMM d, h:mm a').format(report.submittedAt.toLocal())}',
-    style: AppTextStyles.personnelCardBody,
+    style: AppType.bodySmall,
   );
 }
 
@@ -401,15 +363,13 @@ class _Section extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                title,
-                style: AppTextStyles.personnelCardTitle.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Semantics(
+                header: true,
+                child: Text(title, style: AppType.title),
               ),
             ),
             if (icon case final glyph?)
-              Icon(glyph, color: AppColors.personnelBody, size: 22),
+              Icon(glyph, color: AppColors.textMuted, size: 22),
           ],
         ),
         const SizedBox(height: 12),
@@ -662,7 +622,7 @@ class _MaterialRow extends StatelessWidget {
             IconButton(
               tooltip: 'Remove $name',
               onPressed: onRemove,
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
                 size: 18,
                 color: AppColors.personnelBody,
@@ -867,7 +827,7 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
                 openTasks == 1
                     ? '1 task is not ticked off.'
                     : '$openTasks tasks are not ticked off.',
-                style: const TextStyle(color: AppColors.personnelUrgentText),
+                style: TextStyle(color: AppColors.personnelUrgentText),
               ),
             ],
           ],

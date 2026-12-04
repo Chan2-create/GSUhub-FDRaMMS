@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
 import '../errors/failures.dart';
 import '../utils/result.dart';
+import 'feedback_states.dart';
 
 /// Renders the loading / empty / error / data states of a repository-backed
 /// value, so no screen has to reinvent them.
@@ -57,7 +56,7 @@ class AsyncValueView<T> extends StatelessWidget {
     // than a repository returning a failure) is still a real error the
     // user must see, so it gets the same treatment.
     // What to do next rather than the raw exception (2026-12-01).
-    error: (error, _) => _Error(
+    error: (error, _) => ErrorState(
       message: error is Failure
           ? _messageFor(error)
           : UnknownFailure.defaultMessage,
@@ -65,9 +64,9 @@ class AsyncValueView<T> extends StatelessWidget {
     ),
     data: (result) => result.fold(
       (payload) => isEmpty?.call(payload) ?? false
-          ? _Empty(message: emptyMessage, icon: emptyIcon)
+          ? EmptyState(message: emptyMessage, icon: emptyIcon)
           : data(payload),
-      (failure) => _Error(message: _messageFor(failure), onRetry: onRetry),
+      (failure) => ErrorState(message: _messageFor(failure), onRetry: onRetry),
     ),
   );
 
@@ -94,58 +93,6 @@ class _Loading extends StatelessWidget {
         height: 24,
         child: CircularProgressIndicator(strokeWidth: 2.5),
       ),
-    ),
-  );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.message, required this.icon});
-
-  final String message;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 32, color: AppColors.textFaint),
-        const SizedBox(height: 12),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bodySmall,
-        ),
-      ],
-    ),
-  );
-}
-
-class _Error extends StatelessWidget {
-  const _Error({required this.message, this.onRetry});
-
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.error_outline, size: 32, color: AppColors.error),
-        const SizedBox(height: 12),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bodySmall,
-        ),
-        if (onRetry != null) ...[
-          const SizedBox(height: 12),
-          TextButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
-      ],
     ),
   );
 }

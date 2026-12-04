@@ -81,6 +81,21 @@ class MobileHeader extends StatelessWidget {
               children: [
                 // The exported mark carries transparent margins, which is
                 // why the design places its 123px box above the top edge.
+                // The logo's navy lettering on a light plate in the dark
+                // (2026-12-05), as the console's header does.
+                if (AppColors.brightness == Brightness.dark)
+                  Positioned(
+                    left: 14,
+                    top: 14,
+                    width: 104,
+                    height: 44,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F7FB),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
                 const Positioned(
                   left: 4,
                   top: -24,
@@ -100,7 +115,7 @@ class MobileHeader extends StatelessWidget {
                       key: helpKey,
                       tooltip: 'Help',
                       onPressed: () => context.push(help),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.help_outline_rounded,
                         size: 26,
                         color: AppColors.mobileBell,
@@ -126,7 +141,7 @@ class MobileHeader extends StatelessWidget {
                               'assets/icons/topbar_bell.svg',
                               width: 16,
                               height: 20,
-                              colorFilter: const ColorFilter.mode(
+                              colorFilter: ColorFilter.mode(
                                 AppColors.mobileBell,
                                 BlendMode.srcIn,
                               ),
