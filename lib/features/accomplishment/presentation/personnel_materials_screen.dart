@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
@@ -9,7 +8,9 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/action_sheet.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/badges.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../shells/personnel/personnel_shell.dart';
 import '../../inventory/data/models/inventory_item.dart';
@@ -22,43 +23,240 @@ import '../../work_orders/presentation/personnel/widgets/personnel_widgets.dart'
 import '../data/models/recorded_material.dart';
 import 'material_sheets.dart';
 
-/// The Materials tab (Objective 5.C; Chris's export Group 43): the tools
-/// the technician has out, and the materials recorded on each open work
-/// order. The scanner is the bar's gold +, not a button on the page.
+/// The Materials tab (Objective 5.C; Chris's export Group 43): what GSU is
+/// waiting on, the tools the technician has out, and the materials
+/// recorded on each open work order.
+///
+/// Since 2026-12-05 (redesign Phase 4) each part is a section with its
+/// count, the most urgent first, and each row has its facts and one ⋮:
+/// no scan button on every row. The page's one scan of its own is Return
+/// tools, which returns several in a row; the bar's gold + scans anything.
 ///
 /// Group 43 also draws pre-assigned materials and material requests; both
-/// belong to Objective 6 (Chris, 2026-10-12), so this is the usage side.
+/// belong to Objective 6 (Chris, 2026-10-12), on each work order's
+/// Request Materials page, which a job's ⋮ opens.
 class PersonnelMaterialsScreen extends ConsumerWidget {
   const PersonnelMaterialsScreen({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
+    padding: EdgeInsets.fromLTRB(16, 20, 16, personnelBottomInset(context)),
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          'Materials & Tools',
+          style: AppTextStyles.personnelGreeting,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Record what you use on each job, and the tools you borrow. '
+        'Tap + to scan a material or tool.',
+        style: AppTextStyles.personnelSubtitle,
+      ),
+      const _WaitingForYou(),
+      const SizedBox(height: AppSpacing.xl),
+      const _ToolsWithYou(),
+      const SizedBox(height: AppSpacing.xl),
+      const _MaterialsUsed(),
+    ],
+  );
+}
+
+/// A section's title with how many it holds, and its one action if it has
+/// one.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, {required this.count, this.action});
+
+  final String title;
+  final int? count;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => PersonnelSectionTitle(
+    title,
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (count case final n?) CountBadge(count: n, showZero: true),
+        if (action case final action?) ...[
+          const SizedBox(width: AppSpacing.sm),
+          action,
+        ],
+      ],
+    ),
+  );
+}
+
+/// What GSU has asked of the technician about tools and is still waiting
+/// for (2026-11-16): a tool to collect, a tool to bring back, the late
+/// ones first, then the soonest due. Nothing shows when nothing waits.
+class _WaitingForYou extends ConsumerWidget {
+  const _WaitingForYou();
+
+  /// Late first, then by when it is due.
+  static int _urgency(ToolRequest a, ToolRequest b) {
+    final now = DateTime.now();
+    final lateA = a.statusAt(now) == ToolTransactionStatus.overdue;
+    final lateB = b.statusAt(now) == ToolTransactionStatus.overdue;
+    if (lateA != lateB) return lateA ? -1 : 1;
+    final whenA = a.dueAt ?? a.checkoutAt ?? a.requestedAt;
+    final whenB = b.dueAt ?? b.checkoutAt ?? b.requestedAt;
+    return whenA.compareTo(whenB);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final waiting = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => [
+        for (final request in value)
+          if (request.isPending) request,
+      ]..sort(_urgency),
+      _ => const <ToolRequest>[],
+    };
+    final loans = switch (ref.watch(myToolLoansProvider)) {
+      AsyncData(value: Success(:final value)) => {
+        for (final loan in value) loan.id: loan,
+      },
+      _ => const <String, ToolLoan>{},
+    };
+    if (waiting.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.xl),
+        _SectionHeader('Waiting for you', count: waiting.length),
+        const SizedBox(height: 12),
+        for (final request in waiting) ...[
+          ToolRequestCard(
+            request: request,
+            onActions: () => showToolRequestActions(
+              context,
+              ref,
+              request,
+              loan: loans[request.loanId],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
+/// The tools out with the technician: GSU's requests for them back and
+/// the late ones first, then the oldest borrowed. Return tools scans them
+/// back one after another.
+class _ToolsWithYou extends ConsumerWidget {
+  const _ToolsWithYou();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // GSU's requests for tools back, by the loan they would close.
+    final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => {
+        for (final request in value)
+          if (request.isPending && request.kind == ToolRequestKind.checkIn)
+            request.loanId!: request,
+      },
+      _ => const <String, ToolRequest>{},
+    };
+    final loansValue = ref.watch(myToolLoansProvider);
+    final loans = switch (loansValue) {
+      AsyncData(value: Success(:final value)) => value,
+      _ => null,
+    };
+    final now = DateTime.now();
+    int urgency(ToolLoan a, ToolLoan b) {
+      int rank(ToolLoan loan) {
+        final request = returnRequests[loan.id];
+        if (ToolLoanRow.isLate(loan, request, now)) return 0;
+        return request != null ? 1 : 2;
+      }
+
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : a.borrowedAt.compareTo(b.borrowedAt);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          'Tools with you',
+          count: loans?.length,
+          action: (loans?.isNotEmpty ?? false)
+              ? TextButton.icon(
+                  onPressed: () => returnToolsByScan(
+                    context,
+                    ref,
+                    loans: loans!,
+                    requests: returnRequests,
+                  ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                  label: const Text('Return tools'),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                )
+              : null,
+        ),
+        const SizedBox(height: 12),
+        AsyncValueView<List<ToolLoan>>(
+          value: loansValue,
+          loading: Skeleton.cards(count: 1, height: 72),
+          onRetry: () => ref.invalidate(myToolLoansProvider),
+          isEmpty: (loans) => loans.isEmpty,
+          emptyIcon: Icons.handyman_rounded,
+          emptyMessage:
+              'You have no tools out. Tap + to scan a tool, or borrow one '
+              'from a work order.',
+          data: (list) {
+            final sorted = [...list]..sort(urgency);
+            return PersonnelCard(
+              padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+              child: Column(
+                children: [
+                  for (final loan in sorted) ...[
+                    ToolLoanRow(
+                      loan: loan,
+                      returnRequest: returnRequests[loan.id],
+                      onActions: () => showToolLoanActions(
+                        context,
+                        ref,
+                        loan,
+                        returnRequest: returnRequests[loan.id],
+                      ),
+                    ),
+                    if (loan != sorted.last) const Divider(height: 8),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// The materials recorded on each open work order, as one card per job.
+class _MaterialsUsed extends ConsumerWidget {
+  const _MaterialsUsed();
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(myWorkOrdersProvider);
-
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, 20, 16, personnelBottomInset(context)),
+    final open = switch (orders) {
+      AsyncData(value: Success(:final value)) => [
+        for (final order in value)
+          if (MyWork.isOpen(order.status)) order,
+      ],
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Materials & Tools',
-            style: AppTextStyles.personnelGreeting,
-          ),
-        ),
-        const SizedBox(height: 4),
-        // No scan button of its own (2026-11-27): the bar's gold + scans.
-        Text(
-          'Record what you use on each job, and the tools you borrow. '
-          'Tap + to scan a material or tool.',
-          style: AppTextStyles.personnelSubtitle,
-        ),
-        const _ToolRequests(),
-        const SizedBox(height: 24),
-        const PersonnelSectionTitle('Tools with you'),
-        const SizedBox(height: 12),
-        const _ToolLoans(),
-        const SizedBox(height: 24),
-        const PersonnelSectionTitle('Materials used'),
+        _SectionHeader('Materials used on open jobs', count: open?.length),
         const SizedBox(height: 12),
         AsyncValueView<List<WorkOrder>>(
           value: orders,
@@ -73,7 +271,7 @@ class PersonnelMaterialsScreen extends ConsumerWidget {
               for (final order in list)
                 if (MyWork.isOpen(order.status)) ...[
                   _WorkOrderMaterials(workOrder: order),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                 ],
             ],
           ),
@@ -83,160 +281,82 @@ class PersonnelMaterialsScreen extends ConsumerWidget {
   }
 }
 
-/// What GSU has asked of the technician about tools and is still waiting
-/// for (2026-11-16): a tool to collect, a tool to bring back. Each is
-/// confirmed by scanning the tool. Nothing shows when nothing waits.
-class _ToolRequests extends ConsumerWidget {
-  const _ToolRequests();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final waiting = switch (ref.watch(myToolRequestsProvider)) {
-      AsyncData(value: Success(:final value)) => [
-        for (final request in value)
-          if (request.isPending) request,
-      ],
-      _ => const <ToolRequest>[],
-    };
-    final loans = switch (ref.watch(myToolLoansProvider)) {
-      AsyncData(value: Success(:final value)) => {
-        for (final loan in value) loan.id: loan,
-      },
-      _ => const <String, ToolLoan>{},
-    };
-    if (waiting.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 24),
-        const PersonnelSectionTitle('From GSU'),
-        const SizedBox(height: 12),
-        for (final request in waiting) ...[
-          ToolRequestCard(
-            request: request,
-            action: switch (request.kind) {
-              ToolRequestKind.checkOut => FilledButton.icon(
-                onPressed: () => scanToConfirmCheckOut(context, ref, request),
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Scan to confirm'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.textPrimary,
-                  minimumSize: const Size.fromHeight(44),
-                ),
-              ),
-              ToolRequestKind.checkIn => FilledButton.icon(
-                onPressed: switch (loans[request.loanId]) {
-                  final loan? => () => scanToReturn(
-                    context,
-                    ref,
-                    loan,
-                    request: request,
-                  ),
-                  null => null,
-                },
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Scan to return'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.textPrimary,
-                  minimumSize: const Size.fromHeight(44),
-                ),
-              ),
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-      ],
-    );
-  }
-}
-
-class _ToolLoans extends ConsumerWidget {
-  const _ToolLoans();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // GSU's requests for tools back, by the loan they would close.
-    final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
-      AsyncData(value: Success(:final value)) => {
-        for (final request in value)
-          if (request.isPending && request.kind == ToolRequestKind.checkIn)
-            request.loanId!: request,
-      },
-      _ => const <String, ToolRequest>{},
-    };
-    return _loans(context, ref, returnRequests);
-  }
-
-  Widget _loans(
-    BuildContext context,
-    WidgetRef ref,
-    Map<String, ToolRequest> returnRequests,
-  ) => AsyncValueView<List<ToolLoan>>(
-    value: ref.watch(myToolLoansProvider),
-    loading: Skeleton.cards(count: 1, height: 72),
-    onRetry: () => ref.invalidate(myToolLoansProvider),
-    isEmpty: (loans) => loans.isEmpty,
-    emptyIcon: Icons.handyman_rounded,
-    emptyMessage:
-        'You have no tools out. Tap + to scan a tool, or borrow one from a '
-        'work order.',
-    data: (loans) => PersonnelCard(
-      edge: AppColors.accentGold,
-      child: Column(
-        children: [
-          for (final loan in loans) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        loan.toolName,
-                        style: AppTextStyles.personnelCardTitle,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          'Since ${DateFormat('MMM d, h:mm a').format(loan.borrowedAt.toLocal())}',
-                          if (loan.workOrderId case final id?)
-                            'for ${DisplayId.workOrder(id)}',
-                        ].join(' · '),
-                        style: AppTextStyles.personnelCardBody,
-                      ),
-                    ],
-                  ),
-                ),
-                // Returned by scanning the tool, as every hand-over is
-                // (2026-11-16); GSU's request for it, if any, is confirmed
-                // with it.
-                OutlinedButton.icon(
-                  onPressed: () => scanToReturn(
-                    context,
-                    ref,
-                    loan,
-                    request: returnRequests[loan.id],
-                  ),
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                  label: const Text('Scan to return'),
-                ),
-              ],
-            ),
-            if (loan != loans.last) const Divider(height: 24),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-/// One open work order's recorded materials (Group 43): its number and
-/// place in gold, then each item with its unit, amount and stock.
+/// One open job's recorded materials (Group 43): its number and place,
+/// then each item with its amount and stock. The job's ⋮ records a
+/// material, asks GSU for more, or opens the job; each material's ⋮
+/// changes its amount or removes it.
 class _WorkOrderMaterials extends ConsumerWidget {
   const _WorkOrderMaterials({required this.workOrder});
 
   final WorkOrder workOrder;
+
+  void _jobActions(BuildContext context) => showActionSheet(
+    context,
+    title: DisplayId.workOrder(workOrder.id),
+    subtitle: [?workOrder.facilityName, workOrder.title].join(' - '),
+    actions: [
+      SheetAction(
+        label: 'Record a material used',
+        detail: 'Or scan its code with the gold +',
+        icon: Icons.add_rounded,
+        onSelected: () =>
+            showRecordMaterialSheet(context, workOrderId: workOrder.id),
+      ),
+      SheetAction(
+        label: 'Request materials',
+        detail: 'Ask GSU for what the job still needs',
+        icon: Icons.add_shopping_cart_rounded,
+        onSelected: () => context.push(
+          RoutePaths.personnelWorkOrderMaterialsFor(workOrder.id),
+        ),
+      ),
+      SheetAction(
+        label: 'Open work order',
+        icon: Icons.assignment_rounded,
+        onSelected: () =>
+            context.push(RoutePaths.personnelWorkOrderFor(workOrder.id)),
+      ),
+    ],
+  );
+
+  void _materialActions(
+    BuildContext context,
+    WidgetRef ref,
+    RecordedMaterial material,
+  ) => showActionSheet(
+    context,
+    title: material.usage.itemName,
+    subtitle:
+        '${formatQuantity(material.usage.quantityUsed)} '
+        '${material.usage.unitOfMeasurement} on '
+        '${DisplayId.workOrder(workOrder.id)}',
+    actions: [
+      SheetAction(
+        label: 'Change amount',
+        icon: Icons.edit_rounded,
+        onSelected: () => editRecordedMaterial(
+          context,
+          ref,
+          workOrderId: workOrder.id,
+          material: material,
+        ),
+      ),
+      SheetAction(
+        label: 'Remove',
+        detail:
+            'Take it off this job; nothing comes off stock until you '
+            'submit the job',
+        icon: Icons.delete_outline_rounded,
+        destructive: true,
+        onSelected: () => removeRecordedMaterial(
+          context,
+          ref,
+          workOrderId: workOrder.id,
+          material: material,
+        ),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -246,103 +366,113 @@ class _WorkOrderMaterials extends ConsumerWidget {
       },
       _ => const <String, InventoryItem>{},
     };
+    final name = DisplayId.workOrder(workOrder.id);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () =>
-              context.push(RoutePaths.personnelWorkOrderFor(workOrder.id)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return PersonnelCard(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                DisplayId.workOrder(workOrder.id),
-                style: AppTextStyles.personnelWorkOrderId.copyWith(
-                  color: AppColors.accentGold,
+              Expanded(
+                child: InkWell(
+                  onTap: () => context.push(
+                    RoutePaths.personnelWorkOrderFor(workOrder.id),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: AppTextStyles.personnelWorkOrderId.copyWith(
+                            color: AppColors.trackingAccentText,
+                          ),
+                        ),
+                        Text(
+                          [
+                            ?workOrder.facilityName,
+                            workOrder.title,
+                          ].join(' - '),
+                          style: AppTextStyles.personnelCardTitle,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                [?workOrder.facilityName, workOrder.title].join(' - '),
-                style: AppTextStyles.personnelSubtitle.copyWith(
-                  color: AppColors.personnelTitle,
-                ),
+              RowActionsButton(
+                rowName: name,
+                onPressed: () => _jobActions(context),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        PersonnelCard(
-          edge: AppColors.accentGold,
-          child: AsyncValueView<List<RecordedMaterial>>(
+          const Divider(height: 12),
+          AsyncValueView<List<RecordedMaterial>>(
             value: ref.watch(recordedMaterialsProvider(workOrder.id)),
             loadingHeight: 40,
             onRetry: () =>
                 ref.invalidate(recordedMaterialsProvider(workOrder.id)),
             isEmpty: (list) => list.isEmpty,
             emptyIcon: Icons.inventory_2_rounded,
-            emptyMessage: 'Nothing recorded yet.',
+            emptyMessage:
+                'Nothing recorded yet. Record a material from the ⋮, or scan '
+                'its code with the gold +.',
             data: (list) => Column(
               children: [
-                for (final material in list) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              material.usage.itemName,
-                              style: AppTextStyles.personnelCardTitle.copyWith(
-                                fontSize: 15,
-                              ),
-                            ),
-                            Text(
-                              'Unit: ${material.usage.unitOfMeasurement}',
-                              style: AppTextStyles.personnelCardBody,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                for (final material in list)
+                  InkWell(
+                    onTap: () => _materialActions(context, ref, material),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
                         children: [
-                          Text(
-                            formatQuantity(material.usage.quantityUsed),
-                            style: AppTextStyles.personnelCardTitle.copyWith(
-                              color: AppColors.accentGold,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  material.usage.itemName,
+                                  style: AppTextStyles.personnelCardTitle,
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '${formatQuantity(material.usage.quantityUsed)} '
+                                      '${material.usage.unitOfMeasurement}',
+                                      style: AppTextStyles.personnelCardBody
+                                          .copyWith(
+                                            color: AppColors.trackingAccentText,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    if (stock[material.inventoryItemId]
+                                        case final item?) ...[
+                                      const SizedBox(width: AppSpacing.sm),
+                                      StockChip(item: item),
+                                    ],
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          if (stock[material.inventoryItemId] case final item?)
-                            StockChip(item: item),
+                          RowActionsButton(
+                            rowName: material.usage.itemName,
+                            onPressed: () =>
+                                _materialActions(context, ref, material),
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                  if (material != list.last) const Divider(height: 20),
-                ],
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: OutlinedButton.icon(
-            onPressed: () =>
-                showRecordMaterialSheet(context, workOrderId: workOrder.id),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add Material'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.accentGold,
-              side: const BorderSide(color: AppColors.accentGold, width: 1.5),
-              shape: const RoundedRectangleBorder(
-                borderRadius: AppRadius.large,
-              ),
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -30,6 +30,7 @@ import '../../../damage_reports/data/models/damage_report.dart';
 import '../../../damage_reports/presentation/report_providers.dart';
 import '../../../inventory/data/models/allocated_material.dart';
 import '../../../tasks/presentation/widgets/task_tiles.dart';
+import '../../../tools/data/models/tool_request.dart';
 import '../../../tools/presentation/tool_sheets.dart';
 import '../../data/models/work_order.dart';
 import 'personnel_providers.dart';
@@ -545,42 +546,23 @@ class _MaterialsCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     RecordedMaterial material,
-  ) async {
-    final item = await ref
-        .read(inventoryRepositoryProvider)
-        .getItemById(material.inventoryItemId);
-    if (!context.mounted) return;
-    switch (item) {
-      case Success(:final value):
-        await showRecordMaterialSheet(
-          context,
-          workOrderId: workOrder.id,
-          item: value,
-          current: material.usage.quantityUsed,
-        );
-      case Error(:final failure):
-        showPersonnelMessage(context, failure.message, isError: true);
-    }
-  }
+  ) => editRecordedMaterial(
+    context,
+    ref,
+    workOrderId: workOrder.id,
+    material: material,
+  );
 
   Future<void> _remove(
     BuildContext context,
     WidgetRef ref,
     RecordedMaterial material,
-  ) async {
-    final result = await ref
-        .read(personnelWorkControllerProvider)
-        .removeMaterial(
-          workOrderId: workOrder.id,
-          inventoryItemId: material.inventoryItemId,
-        );
-    if (!context.mounted) return;
-    reportOutcome(
-      context,
-      result,
-      success: '${material.usage.itemName} removed.',
-    );
-  }
+  ) => removeRecordedMaterial(
+    context,
+    ref,
+    workOrderId: workOrder.id,
+    material: material,
+  );
 }
 
 class _MaterialRow extends StatelessWidget {
@@ -653,6 +635,15 @@ class _ToolsCard extends ConsumerWidget {
     if (!open && (loans == null || loans.isEmpty)) {
       return const SizedBox.shrink();
     }
+    // GSU's requests for these tools back, by the loan they would close.
+    final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => {
+        for (final request in value)
+          if (request.isPending && request.kind == ToolRequestKind.checkIn)
+            request.loanId!: request,
+      },
+      _ => const <String, ToolRequest>{},
+    };
 
     return _Section(
       title: 'Tools With You',
@@ -673,36 +664,19 @@ class _ToolsCard extends ConsumerWidget {
           'None borrowed for this work order.',
           style: AppTextStyles.personnelCardBody,
         ),
+        // One row each, with a ⋮ (2026-12-05): return by scanning,
+        // report a problem, details. No scan button on every row.
         final list => Column(
           children: [
             for (final loan in list)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            loan.toolName,
-                            style: AppTextStyles.personnelSubtitle.copyWith(
-                              color: AppColors.personnelTitle,
-                            ),
-                          ),
-                          Text(
-                            'Since ${DateFormat('MMM d, h:mm a').format(loan.borrowedAt.toLocal())}',
-                            style: AppTextStyles.personnelCardBody,
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => scanToReturn(context, ref, loan),
-                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                      label: const Text('Scan to return'),
-                    ),
-                  ],
+              ToolLoanRow(
+                loan: loan,
+                returnRequest: returnRequests[loan.id],
+                onActions: () => showToolLoanActions(
+                  context,
+                  ref,
+                  loan,
+                  returnRequest: returnRequests[loan.id],
                 ),
               ),
           ],

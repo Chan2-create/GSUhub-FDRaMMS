@@ -13,9 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 
 import '../../test/support/app_fonts.dart';
+import '../../test/support/fake_firestore_repositories.dart';
 import '../../test/support/fake_notifications.dart';
 import '../../test/support/fake_personnel_app.dart';
 import '../../test/support/fake_requestor_app.dart';
@@ -163,7 +165,46 @@ void main() {
       testWidgets(name, (tester) async {
         if (dark) _phoneDark(tester);
         final app = PersonnelHarness();
-        await app.seedJob();
+        await app.seedJob(status: WorkOrderStatus.inProgress);
+        // Something on every part of Materials & Tools: a tool out, one
+        // GSU wants back, and a material recorded.
+        await app.data.addTool(
+          'tool-2',
+          toolCode: 'TL-0002',
+          name: 'Pipe Wrench',
+        );
+        for (final (id, code) in [
+          ('tool-1', 'TOOL-TL-0001'),
+          ('tool-2', 'TOOL-TL-0002'),
+        ]) {
+          await app.data.tools.borrowTool(
+            toolId: id,
+            scannedCode: code,
+            borrower: FirestoreHarness.technician,
+            workOrderId: 'wo-1',
+          );
+        }
+        final loans = await app.data.tools
+            .watchOpenLoansFor(fakeTechnician.uid)
+            .first;
+        final wrench = loans.fold(
+          (list) => list.firstWhere((loan) => loan.toolId == 'tool-2'),
+          (_) => null,
+        );
+        if (wrench != null) {
+          await app.data.tools.requestReturn(
+            loanId: wrench.id,
+            dueAt: DateTime.now().add(const Duration(hours: 3)),
+            message: 'Please bring it to the GSU office.',
+            actor: FirestoreHarness.admin,
+          );
+        }
+        await app.data.materials.record(
+          workOrderId: 'wo-1',
+          inventoryItemId: 'inv-led',
+          quantity: 3,
+          actor: FirestoreHarness.technician,
+        );
         await app.pump(tester, start: path);
         await shoot(tester, _dir, name);
       });

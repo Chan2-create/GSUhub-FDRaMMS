@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/item_condition.dart';
+import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/action_sheet.dart';
 import '../../qr_codes/presentation/qr_scanner_screen.dart';
 import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/personnel/personnel_providers.dart';
@@ -68,18 +71,22 @@ Future<void> scanToBorrow(
 
 /// Opens the scanner, then — when the scanned tool is the one on [loan] —
 /// the return sheet. [request] is GSU's request for it back, if any.
-Future<void> scanToReturn(
+/// [problem]: the sheet reports something wrong with the tool, which goes
+/// back in poor condition, and so to repair (2026-12-05). True once the
+/// tool is returned.
+Future<bool> scanToReturn(
   BuildContext context,
   WidgetRef ref,
   ToolLoan loan, {
   ToolRequest? request,
+  bool problem = false,
 }) async {
   final scan = await _scanTool(context, ref);
-  if (scan == null || !context.mounted) return;
+  if (scan == null || !context.mounted) return false;
   final (code, tool) = scan;
   if (tool?.id != loan.toolId) {
     final own = await ref.read(toolRepositoryProvider).getToolById(loan.toolId);
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     showPersonnelMessage(
       context,
       _wrongTool(
@@ -88,9 +95,72 @@ Future<void> scanToReturn(
         own.fold((own) => own.toolCode, (_) => request?.toolCode ?? '—'),
       ),
     );
-    return;
+    return false;
   }
-  await showReturnToolSheet(context, loan, scannedCode: code, request: request);
+  return showReturnToolSheet(
+    context,
+    loan,
+    scannedCode: code,
+    request: request,
+    problem: problem,
+  );
+}
+
+/// Return tools (2026-12-05; redesign Phase 4): one scan after another,
+/// each matched to whichever of [loans] it is, until the technician is
+/// done or nothing is left out. In place of a Scan to return on every row.
+Future<void> returnToolsByScan(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<ToolLoan> loans,
+  Map<String, ToolRequest> requests = const {},
+}) async {
+  final left = [...loans];
+  while (left.isNotEmpty) {
+    final scan = await _scanTool(context, ref);
+    if (scan == null || !context.mounted) return;
+    final (code, tool) = scan;
+    final loan = left.where((loan) => loan.toolId == tool?.id).firstOrNull;
+    if (loan == null) {
+      showPersonnelMessage(
+        context,
+        tool == null
+            ? 'That code is not on any tool.'
+            : '${tool.name} (${tool.toolCode}) is not out with you.',
+      );
+    } else if (await showReturnToolSheet(
+      context,
+      loan,
+      scannedCode: code,
+      request: requests[loan.id],
+    )) {
+      left.remove(loan);
+    }
+    if (left.isEmpty || !context.mounted) return;
+    final next = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Return another tool?'),
+        content: Text(
+          left.length == 1
+              ? '${left.single.toolName} is still out with you.'
+              : '${left.length} tools are still out with you.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Done'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: const Text('Scan next'),
+          ),
+        ],
+      ),
+    );
+    if (next != true || !context.mounted) return;
+  }
 }
 
 /// Opens the scanner, then — when the scanned tool is the one GSU checked
@@ -113,10 +183,10 @@ Future<void> scanToConfirmCheckOut(
   await showConfirmCheckOutSheet(context, request, scannedCode: code);
 }
 
-Future<void> _sheet(BuildContext context, Widget sheet) {
+Future<T?> _sheet<T>(BuildContext context, Widget sheet) {
   // A message still showing would sit over the sheet (Objective 7.B).
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -329,33 +399,47 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
 /// condition it comes back in, and a note (5.C). Poor sends it to repair
 /// rather than back on the shelf. [request] is GSU's request for it back,
 /// if there is one; the return confirms it.
-Future<void> showReturnToolSheet(
+/// True once the tool is returned. [problem]: reporting something wrong
+/// with it — poor condition is chosen, and the note says what is wrong.
+Future<bool> showReturnToolSheet(
   BuildContext context,
   ToolLoan loan, {
   required String scannedCode,
   ToolRequest? request,
-}) => _sheet(
-  context,
-  _ReturnToolSheet(loan: loan, scannedCode: scannedCode, request: request),
-);
+  bool problem = false,
+}) async =>
+    await _sheet<bool>(
+      context,
+      _ReturnToolSheet(
+        loan: loan,
+        scannedCode: scannedCode,
+        request: request,
+        problem: problem,
+      ),
+    ) ??
+    false;
 
 class _ReturnToolSheet extends ConsumerStatefulWidget {
   const _ReturnToolSheet({
     required this.loan,
     required this.scannedCode,
     required this.request,
+    this.problem = false,
   });
 
   final ToolLoan loan;
   final String scannedCode;
   final ToolRequest? request;
+  final bool problem;
 
   @override
   ConsumerState<_ReturnToolSheet> createState() => _ReturnToolSheetState();
 }
 
 class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
-  late ItemCondition _condition = widget.loan.conditionOnBorrow;
+  late ItemCondition _condition = widget.problem
+      ? ItemCondition.poor
+      : widget.loan.conditionOnBorrow;
   final _notes = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -372,6 +456,13 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
       _error = null;
     });
     final notes = _notes.text.trim();
+    if (widget.problem && notes.isEmpty) {
+      setState(() {
+        _busy = false;
+        _error = 'Say what is wrong with it, so GSU knows what to repair.';
+      });
+      return;
+    }
     final result = await ref
         .read(personnelWorkControllerProvider)
         .returnTool(
@@ -383,10 +474,12 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
     if (!mounted) return;
     switch (result) {
       case Success():
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(true);
         showPersonnelMessage(
           context,
-          '${widget.loan.toolName} returned. GSU has been told.',
+          widget.problem
+              ? '${widget.loan.toolName} returned for repair. GSU has been told.'
+              : '${widget.loan.toolName} returned. GSU has been told.',
         );
       case Error(:final failure):
         setState(() {
@@ -401,12 +494,17 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
     final loan = widget.loan;
     final request = widget.request;
     return _SheetBody(
-      title: 'Return ${loan.toolName}',
-      intro:
-          'You scanned ${widget.scannedCode}. Borrowed '
-          '${_when.format(loan.borrowedAt.toLocal())} in '
-          '${loan.conditionOnBorrow.label.toLowerCase()} condition. Confirm '
-          'only once you have handed it back to GSU.',
+      title: widget.problem
+          ? 'Report a problem with ${loan.toolName}'
+          : 'Return ${loan.toolName}',
+      intro: widget.problem
+          ? 'You scanned ${widget.scannedCode}. A tool with a problem goes '
+                'back to GSU in poor condition, and so to repair. Say what is '
+                'wrong, and confirm once you have handed it back.'
+          : 'You scanned ${widget.scannedCode}. Borrowed '
+                '${_when.format(loan.borrowedAt.toLocal())} in '
+                '${loan.conditionOnBorrow.label.toLowerCase()} condition. '
+                'Confirm only once you have handed it back to GSU.',
       children: [
         if (request != null) ...[
           ToolRequestCard(request: request),
@@ -438,10 +536,14 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
           enabled: !_busy,
           maxLines: 3,
           maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Notes (optional)',
-            hintText: 'Anything GSU should know about it',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: widget.problem
+                ? 'What is wrong with it'
+                : 'Notes (optional)',
+            hintText: widget.problem
+                ? 'e.g. The display flickers and the probes are loose'
+                : 'Anything GSU should know about it',
+            border: const OutlineInputBorder(),
           ),
         ),
         _ErrorLine(_error),
@@ -460,12 +562,14 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
 /// What GSU asked, as the technician reads it: collect or return, the
 /// tool, when, why, the message, and how it stands now.
 class ToolRequestCard extends StatelessWidget {
-  const ToolRequestCard({required this.request, this.action, super.key});
+  const ToolRequestCard({required this.request, this.onActions, super.key});
 
   final ToolRequest request;
 
-  /// A button under it: "Scan to confirm", "Scan to return".
-  final Widget? action;
+  /// Opens what can be done about it (2026-12-05: one ⋮, and the card
+  /// itself, in place of a full-width scan button on every card). Null
+  /// shows the card alone, as the return sheet and the scan result do.
+  final VoidCallback? onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -483,6 +587,7 @@ class ToolRequestCard extends StatelessWidget {
     };
     return PersonnelCard(
       edge: late ? AppColors.error : AppColors.accentGold,
+      onTap: onActions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -505,6 +610,8 @@ class ToolRequestCard extends StatelessWidget {
                     ? AppColors.personnelUrgentText
                     : AppColors.personnelStockText,
               ),
+              if (onActions case final open?)
+                RowActionsButton(rowName: request.toolName, onPressed: open),
             ],
           ),
           const SizedBox(height: 8),
@@ -532,14 +639,224 @@ class ToolRequestCard extends StatelessWidget {
               ),
             ),
           ],
-          if (action case final action?) ...[
-            const SizedBox(height: 12),
-            action,
-          ],
         ],
       ),
     );
   }
+}
+
+/// What can be done about GSU's [request] (2026-12-05): confirm a
+/// checkout or a return by scanning the tool, or open its work order.
+Future<void> showToolRequestActions(
+  BuildContext context,
+  WidgetRef ref,
+  ToolRequest request, {
+  ToolLoan? loan,
+}) => showActionSheet(
+  context,
+  title: request.toolName,
+  subtitle: request.kind == ToolRequestKind.checkOut
+      ? 'GSU checked it out to you'
+      : 'GSU asks for it back',
+  actions: [
+    if (request.kind == ToolRequestKind.checkOut)
+      SheetAction(
+        label: 'Confirm by scanning',
+        detail: 'Scan the tool once you have it',
+        icon: Icons.qr_code_scanner_rounded,
+        onSelected: () => scanToConfirmCheckOut(context, ref, request),
+      )
+    else if (loan != null) ...[
+      SheetAction(
+        label: 'Return by scanning',
+        detail: 'Scan the tool as you hand it back',
+        icon: Icons.qr_code_scanner_rounded,
+        onSelected: () => scanToReturn(context, ref, loan, request: request),
+      ),
+      SheetAction(
+        label: 'Report a problem',
+        detail: 'Return it for repair, saying what is wrong',
+        icon: Icons.report_problem_rounded,
+        onSelected: () =>
+            scanToReturn(context, ref, loan, request: request, problem: true),
+      ),
+    ],
+    if (request.workOrderId case final id?)
+      SheetAction(
+        label: 'Open work order ${DisplayId.workOrder(id)}',
+        icon: Icons.assignment_rounded,
+        onSelected: () => context.push(RoutePaths.personnelWorkOrderFor(id)),
+      ),
+  ],
+);
+
+/// A tool the technician has out, as one row (2026-12-05): its name, since
+/// when and for what, whether GSU wants it back, and a ⋮.
+class ToolLoanRow extends StatelessWidget {
+  const ToolLoanRow({
+    required this.loan,
+    required this.onActions,
+    this.returnRequest,
+    super.key,
+  });
+
+  final ToolLoan loan;
+  final ToolRequest? returnRequest;
+  final VoidCallback onActions;
+
+  /// Late back: past its return date, or GSU's.
+  static bool isLate(ToolLoan loan, ToolRequest? request, DateTime now) {
+    final due = request?.dueAt ?? loan.expectedReturnAt;
+    return due != null && due.isBefore(now);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final request = returnRequest;
+    final late = isLate(loan, request, DateTime.now());
+    final due = request?.dueAt ?? loan.expectedReturnAt;
+    return InkWell(
+      onTap: onActions,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(loan.toolName, style: AppTextStyles.personnelCardTitle),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      'Since ${_when.format(loan.borrowedAt.toLocal())}',
+                      if (loan.workOrderId case final id?)
+                        'for ${DisplayId.workOrder(id)}',
+                    ].join(' · '),
+                    style: AppTextStyles.personnelCardBody,
+                  ),
+                  if (request != null || due != null) ...[
+                    const SizedBox(height: 6),
+                    PersonnelChip(
+                      [
+                        if (request != null) 'GSU wants it back',
+                        if (due != null)
+                          '${late ? 'was due' : 'by'} ${_when.format(due.toLocal())}',
+                      ].join(' · '),
+                      icon: late ? Icons.schedule_rounded : Icons.event_rounded,
+                      background: late
+                          ? AppColors.personnelUrgentFill
+                          : AppColors.personnelStockFill,
+                      foreground: late
+                          ? AppColors.personnelUrgentText
+                          : AppColors.personnelStockText,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            RowActionsButton(rowName: loan.toolName, onPressed: onActions),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What can be done with a tool the technician has out (2026-12-05):
+/// return it by scanning, report a problem with it, see its details, or
+/// open the work order it is for.
+Future<void> showToolLoanActions(
+  BuildContext context,
+  WidgetRef ref,
+  ToolLoan loan, {
+  ToolRequest? returnRequest,
+}) => showActionSheet(
+  context,
+  title: loan.toolName,
+  subtitle: 'Since ${_when.format(loan.borrowedAt.toLocal())}',
+  actions: [
+    SheetAction(
+      label: 'Return by scanning',
+      detail: 'Scan the tool as you hand it back',
+      icon: Icons.qr_code_scanner_rounded,
+      onSelected: () =>
+          scanToReturn(context, ref, loan, request: returnRequest),
+    ),
+    SheetAction(
+      label: 'Report a problem',
+      detail: 'Return it for repair, saying what is wrong',
+      icon: Icons.report_problem_rounded,
+      onSelected: () => scanToReturn(
+        context,
+        ref,
+        loan,
+        request: returnRequest,
+        problem: true,
+      ),
+    ),
+    SheetAction(
+      label: 'View details',
+      icon: Icons.info_outline_rounded,
+      onSelected: () =>
+          showToolLoanDetails(context, loan, returnRequest: returnRequest),
+    ),
+    if (loan.workOrderId case final id?)
+      SheetAction(
+        label: 'Open work order ${DisplayId.workOrder(id)}',
+        icon: Icons.assignment_rounded,
+        onSelected: () => context.push(RoutePaths.personnelWorkOrderFor(id)),
+      ),
+  ],
+);
+
+/// A borrowed tool's record: when, in what condition, until when, for
+/// what, and GSU's request for it back if there is one.
+Future<void> showToolLoanDetails(
+  BuildContext context,
+  ToolLoan loan, {
+  ToolRequest? returnRequest,
+}) => _sheet<void>(
+  context,
+  _SheetBody(
+    title: loan.toolName,
+    intro: 'Out with you since ${_when.format(loan.borrowedAt.toLocal())}.',
+    children: [
+      _DetailLine('Condition when borrowed', loan.conditionOnBorrow.label),
+      _DetailLine('Return by', switch (loan.expectedReturnAt) {
+        final at? => _when.format(at.toLocal()),
+        null => 'No date set',
+      }),
+      if (loan.workOrderId case final id?)
+        _DetailLine('For', 'Work order ${DisplayId.workOrder(id)}'),
+      if (loan.notes case final notes?) _DetailLine('Notes', notes),
+      if (returnRequest != null) ...[
+        const SizedBox(height: 12),
+        ToolRequestCard(request: returnRequest),
+      ],
+      const SizedBox(height: 8),
+    ],
+  ),
+);
+
+class _DetailLine extends StatelessWidget {
+  const _DetailLine(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label.toUpperCase(), style: AppTextStyles.personnelChip),
+        const SizedBox(height: 2),
+        Text(value, style: AppTextStyles.personnelCardTitle),
+      ],
+    ),
+  );
 }
 
 /// A tool's name, code, condition and where it is kept.
