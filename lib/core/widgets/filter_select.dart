@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -22,13 +22,16 @@ enum FilterSelectStyle {
   /// Work orders (Figma `234:650`): white, 8px corners.
   dense,
 
-  /// Maintenance Personnel (Figma `201:4726`): white, tall, a 24px
-  /// chevron.
+  /// Maintenance Personnel (Figma `201:4726`): white, tall, 12px corners,
+  /// and a 24px chevron.
   large,
 
-  /// User Accounts (Figma `89:4726`): white, with the filter glyph where
-  /// the others have a chevron.
+  /// User Accounts (Figma `89:4726`): white, 12px corners, with a filter
+  /// glyph where the others have a chevron.
   outlined,
+
+  /// Audit Log: white, 12px corners, and a compact chevron.
+  rounded,
 
   /// The mobile report form (Figma `165:137`, Objective 3.C): white, 56
   /// tall, 12px corners, filling its column. Here the select picks a value
@@ -51,6 +54,8 @@ class FilterSelect<T> extends StatelessWidget {
     super.key,
     this.style = FilterSelectStyle.tinted,
     this.width,
+    this.menuMaxHeight,
+    this.labelStyle,
     this.leading,
     this.enabled = true,
   });
@@ -66,6 +71,12 @@ class FilterSelect<T> extends StatelessWidget {
   final FilterSelectStyle style;
 
   final double? width;
+
+  /// Caps long option lists to a scrollable menu of this height.
+  final double? menuMaxHeight;
+
+  /// Optional style for the closed control's label.
+  final TextStyle? labelStyle;
 
   /// Drawn before the value — the urgency dot on the report form.
   final Widget? leading;
@@ -86,6 +97,7 @@ class FilterSelect<T> extends StatelessWidget {
 
     final isForm = style == FilterSelectStyle.form;
     final leadingWidget = leading;
+    final baseTextStyle = labelStyle ?? _textStyle;
 
     final content = Row(
       mainAxisSize: isForm ? MainAxisSize.max : MainAxisSize.min,
@@ -96,10 +108,12 @@ class FilterSelect<T> extends StatelessWidget {
           child: Text(
             selected?.label ?? placeholder,
             style: isForm
-                ? _textStyle
-                : _textStyle.copyWith(
-                    color: hasValue ? AppColors.primary : null,
-                    fontWeight: hasValue ? FontWeight.w600 : null,
+                ? baseTextStyle
+                : baseTextStyle.copyWith(
+                    color: hasValue ? AppColors.primary : labelStyle?.color,
+                    fontWeight: hasValue
+                        ? FontWeight.w600
+                        : labelStyle?.fontWeight,
                   ),
             overflow: TextOverflow.ellipsis,
             // Two lines on the report form: half the form's width cut
@@ -117,6 +131,9 @@ class FilterSelect<T> extends StatelessWidget {
       tooltip: placeholder,
       enabled: enabled,
       position: PopupMenuPosition.under,
+      constraints: menuMaxHeight == null
+          ? null
+          : BoxConstraints(maxHeight: menuMaxHeight!),
       initialValue: _Pick(value),
       onSelected: (pick) => onChanged(pick.value),
       itemBuilder: (context) => [
@@ -160,11 +177,15 @@ class FilterSelect<T> extends StatelessWidget {
         horizontal: 13,
         vertical: 5,
       ),
-      FilterSelectStyle.dense ||
-      FilterSelectStyle.outlined ||
-      FilterSelectStyle.form => const EdgeInsets.symmetric(
+      FilterSelectStyle.dense || FilterSelectStyle.form =>
+        const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
+      FilterSelectStyle.outlined => const EdgeInsets.symmetric(
         horizontal: 17,
-        vertical: 9,
+        vertical: 11,
+      ),
+      FilterSelectStyle.rounded => const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 10,
       ),
       FilterSelectStyle.large => const EdgeInsets.fromLTRB(17, 13, 9, 13),
     },
@@ -172,9 +193,22 @@ class FilterSelect<T> extends StatelessWidget {
       color: style == FilterSelectStyle.tinted
           ? AppColors.surfaceTint
           : AppColors.surface,
-      border: Border.all(color: AppColors.borderStrong),
+      border: Border.all(
+        color:
+            style == FilterSelectStyle.large ||
+                style == FilterSelectStyle.outlined ||
+                style == FilterSelectStyle.rounded
+            ? AppColors.cardOutline
+            : AppColors.borderStrong,
+      ),
       borderRadius: BorderRadius.circular(
-        style == FilterSelectStyle.dense ? 8 : 4,
+        style == FilterSelectStyle.dense
+            ? 8
+            : style == FilterSelectStyle.large ||
+                  style == FilterSelectStyle.outlined ||
+                  style == FilterSelectStyle.rounded
+            ? 12
+            : 4,
       ),
     ),
     child: content,
@@ -185,6 +219,7 @@ class FilterSelect<T> extends StatelessWidget {
     FilterSelectStyle.dense => AppTextStyles.inputText,
     FilterSelectStyle.large => AppTextStyles.filterStripText,
     FilterSelectStyle.outlined => AppTextStyles.accountsControlText,
+    FilterSelectStyle.rounded => AppTextStyles.accountsControlText,
     FilterSelectStyle.form => AppTextStyles.formSelectText,
   };
 
@@ -226,6 +261,11 @@ class FilterSelect<T> extends StatelessWidget {
         width: 18,
         height: 12,
         colorFilter: ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
+      ),
+      FilterSelectStyle.rounded => Icon(
+        Icons.keyboard_arrow_down_rounded,
+        size: 18,
+        color: AppColors.textMuted,
       ),
     };
   }

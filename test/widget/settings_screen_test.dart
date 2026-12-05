@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/errors/failures.dart';
+import 'package:gsuhub/core/theme/dashboard_tokens.dart';
 import 'package:gsuhub/features/classification/data/models/prioritization_config.dart';
 import 'package:gsuhub/features/classification/presentation/keyword_settings_section.dart';
 import 'package:gsuhub/features/classification/presentation/scoring_settings_section.dart';
 import 'package:gsuhub/features/settings/presentation/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_admin_backend.dart';
@@ -98,6 +100,12 @@ void main() {
     testWidgets('every tab, on a phone and on a tablet', (tester) async {
       for (final size in const [Size(320, 2600), Size(768, 2600)]) {
         await pump(tester, size: size);
+        final layoutError = tester.takeException();
+        expect(
+          layoutError,
+          isNull,
+          reason: 'Settings page at ${size.width.toInt()} wide',
+        );
         for (final tab in [
           'Priority scoring',
           'Duplicate detection',
@@ -140,6 +148,50 @@ void main() {
       inKeywords(find.widgetWithText(FilledButton, 'Save changes')),
     );
     expect(save.onPressed, isNull, reason: 'nothing to save');
+  });
+
+  testWidgets('keyword settings use readable text sizes and contrast', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // The Dashboard's type since 2026-12-05: 14px and 13px at the
+    // console's 0.9 scale, so at least 14 on screen; the explanations in
+    // the secondary ink rather than the muted one.
+    final category = tester.widget<Text>(inKeywords(find.text('Electrical')));
+    expect(category.style!.fontSize, greaterThanOrEqualTo(15));
+    expect(category.style!.fontWeight, FontWeight.w600);
+
+    final chip = tester.widget<Text>(inKeywords(find.text('power outage')));
+    expect(chip.style!.fontSize, greaterThanOrEqualTo(15));
+
+    final subtitle = tester.widget<Text>(
+      inKeywords(find.textContaining("A new report's title")),
+    );
+    expect(subtitle.style!.fontSize, greaterThanOrEqualTo(14));
+    expect(subtitle.style!.color, AppColors.textSecondary);
+
+    final descriptionField = tester
+        .widgetList<TextField>(find.byType(TextField))
+        .single;
+    expect(descriptionField.style!.fontSize, greaterThanOrEqualTo(15));
+  });
+
+  testWidgets('keyword panels use modern headers and save status badges', (
+    tester,
+  ) async {
+    await pump(tester, config: FakeConfigRepository(savedKeywords: false));
+
+    expect(find.byIcon(Icons.rule_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.science_outlined), findsOneWidget);
+
+    final status = tester.widget<Container>(
+      inKeywords(find.byKey(const ValueKey('keyword-save-status'))),
+    );
+    final decoration = status.decoration! as BoxDecoration;
+    // Not saved yet: the Dashboard's amber of "waiting" (2026-12-05).
+    expect(decoration.color, DashColors.toneFill(DashTone.waiting));
+    expect(decoration.borderRadius, BorderRadius.circular(999));
   });
 
   testWidgets('adds a keyword and saves the list, as the administrator', (

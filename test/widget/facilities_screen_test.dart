@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/facilities/data/models/facility_draft.dart';
+import 'package:gsuhub/shells/admin/dashboard/dashboard_card.dart';
+import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
@@ -38,11 +40,12 @@ void main() {
     expect(find.text('Facilities & Equipment'), findsWidgets);
     // In the buildings, and as the room's building.
     expect(find.text('Science Building'), findsNWidgets(2));
-    expect(find.text('Buildings'), findsOneWidget);
+    // The card, beside the key number of the same name (2026-12-05).
+    expect(find.widgetWithText(DashboardCard, 'Buildings'), findsOneWidget);
     expect(find.text('No pin'), findsOneWidget);
     expect(find.text('Laboratory 1'), findsOneWidget);
     expect(find.text('FAC-SCI-LAB1'), findsOneWidget);
-    expect(find.text('ACTIVE'), findsOneWidget);
+    expect(find.widgetWithText(ToneChip, 'Active'), findsOneWidget);
   });
 
   testWidgets('Add Room registers one with a code from its id', (tester) async {
@@ -128,12 +131,16 @@ void main() {
   ) async {
     final app = await console(tester);
 
-    await tester.tap(
-      find.byTooltip('Deactivate Science Building, Laboratory 1'),
+    final deactivate = find.byTooltip(
+      'Deactivate Science Building, Laboratory 1',
     );
+    // Below the key numbers and the buildings since 2026-12-05.
+    await tester.ensureVisible(deactivate);
+    await tester.pumpAndSettle();
+    await tester.tap(deactivate);
     await tester.pumpAndSettle();
 
-    expect(find.text('INACTIVE'), findsOneWidget);
+    expect(find.widgetWithText(ToneChip, 'Inactive'), findsOneWidget);
     final active = (await app.data.facilities.getFacilities()).fold(
       (rooms) => rooms,
       (f) => fail(f.message),

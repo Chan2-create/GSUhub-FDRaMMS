@@ -1,19 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
 /// Typography tokens from the Figma design.
 ///
-/// Two families, used for distinct purposes rather than interchangeably:
-/// **Poppins** carries the university-facing surfaces (login screen, admin
-/// sidebar), **Public Sans** carries the dense data UI (cards, tables,
-/// charts). Both are bundled — see `pubspec.yaml` for why.
+/// Plus Jakarta Sans carries the UI; Roboto Mono remains for identifiers
+/// and codes. Both are bundled — see `pubspec.yaml` for why.
 abstract final class AppTextStyles {
-  static const String _display = 'Poppins';
-  static const String _ui = 'Public Sans';
+  static const String _display = 'PlusJakartaSans';
+  static const String _ui = 'PlusJakartaSans';
   static const String _mono = 'Roboto Mono';
 
-  // --- login screen (Poppins) ---
+  // --- login screen (Plus Jakarta Sans) ---
 
   /// "DAVAO ORIENTAL STATE UNIVERSITY"
   static TextStyle get loginHeadline => const TextStyle(
@@ -86,7 +84,7 @@ abstract final class AppTextStyles {
     color: Colors.black,
   );
 
-  // --- sidebar (Poppins) ---
+  // --- sidebar (Plus Jakarta Sans) ---
 
   /// "GSU Administration"
   static TextStyle get sidebarTitle => const TextStyle(
@@ -136,7 +134,7 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  // --- dashboard (Public Sans) ---
+  // --- dashboard (Plus Jakarta Sans) ---
 
   /// Card and panel headings: "Recent Reports", "Reports by Category".
   static TextStyle get sectionTitle => TextStyle(
@@ -201,8 +199,8 @@ abstract final class AppTextStyles {
   static TextStyle get tableCell => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
     height: 20 / 14,
   );
 
@@ -210,7 +208,7 @@ abstract final class AppTextStyles {
   static TextStyle get tableCellStrong => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
     height: 20 / 14,
   );
@@ -236,11 +234,11 @@ abstract final class AppTextStyles {
   /// Status chip text.
   static TextStyle get statusChip => const TextStyle(
     fontFamily: _ui,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.w700,
   );
 
-  // --- top bar (Public Sans) ---
+  // --- top bar (Plus Jakarta Sans) ---
 
   static TextStyle get topBarTitle => TextStyle(
     fontFamily: _ui,
@@ -265,7 +263,7 @@ abstract final class AppTextStyles {
     height: 20 / 14,
   );
 
-  // --- activity feed (Public Sans) ---
+  // --- activity feed (Plus Jakarta Sans) ---
 
   static TextStyle get activityTitle => TextStyle(
     fontFamily: _ui,
@@ -283,7 +281,7 @@ abstract final class AppTextStyles {
     height: 1.6,
   );
 
-  // --- bar chart (Public Sans) ---
+  // --- bar chart (Plus Jakarta Sans) ---
 
   static TextStyle get barLabel => TextStyle(
     fontFamily: _ui,
@@ -310,10 +308,10 @@ abstract final class AppTextStyles {
     height: 1.5,
   );
 
-  // --- Objective 2.B: management screens (Public Sans) ---
+  // --- Objective 2.B: management screens (Plus Jakarta Sans) ---
   // The Work Order frame (202:5355) is set in Hanken Grotesk, Inter and
   // JetBrains Mono — an older design generation. Its text is mapped onto
-  // the families already bundled (Public Sans, Roboto Mono), as 2.A did
+  // the families already bundled (Plus Jakarta Sans, Roboto Mono), as 2.A did
   // with Liberation Mono, rather than shipping three more typefaces for one
   // screen.
 
@@ -604,26 +602,13 @@ abstract final class AppTextStyles {
     height: 48 / 40,
   );
 
-  /// Personnel table headers — the design sets them at body size.
-  static TextStyle get staffTableHeader => TextStyle(
-    fontFamily: _ui,
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
+  /// Personnel roster text follows the same scale as other admin tables.
+  static TextStyle get staffTableHeader => tableHeader;
+  static TextStyle get staffName =>
+      tableCellStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+  static TextStyle get staffId => tableCellCaption.copyWith(
     color: AppColors.textSecondary,
-  );
-
-  static TextStyle get staffName => TextStyle(
-    fontFamily: _ui,
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    color: AppColors.textPrimary,
-  );
-
-  static TextStyle get staffId => TextStyle(
-    fontFamily: _ui,
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
+    fontWeight: FontWeight.w500,
   );
 
   /// Category pill text; colour comes from the category palette.
@@ -635,34 +620,15 @@ abstract final class AppTextStyles {
     height: 13 / 13,
   );
 
-  static TextStyle get staffStatus => TextStyle(
-    fontFamily: _ui,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
+  static TextStyle get staffStatus => tableCell.copyWith(
     color: AppColors.textPrimary,
-    height: 21 / 14,
-  );
-
-  static TextStyle get staffTaskCount => TextStyle(
-    fontFamily: _ui,
-    fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: AppColors.primary,
   );
-
-  static TextStyle get staffContact => TextStyle(
-    fontFamily: _ui,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
-    height: 21 / 14,
-  );
-
-  static TextStyle get assignTaskLabel => const TextStyle(
-    fontFamily: _ui,
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    color: AppColors.ctaAmberForeground,
+  static TextStyle get staffTaskCount =>
+      tableCellStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+  static TextStyle get staffContact => tableCell.copyWith(
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.w500,
   );
 
   /// Search, select and label text in the personnel filter strip.
@@ -1067,8 +1033,8 @@ abstract final class AppTextStyles {
   //
   // Sizes from the frames' text boxes; the families are an assumption until
   // the design context can be read again (the MCP quota was spent). The
-  // frames are HTML imports in a grotesque face, and Public Sans is the
-  // closest family the app bundles.
+  // frames are HTML imports in a grotesque face; Plus Jakarta Sans is now
+  // the app-wide UI family.
 
   /// "DAVAO ORIENTAL STATE UNIVERSITY".
   static TextStyle get authUniversity => const TextStyle(
@@ -1184,7 +1150,8 @@ abstract final class AppTextStyles {
 
   // --- faculty and staff app: home, My Reports, bottom bar (3.A) ---
   //
-  // Poppins, as the rendered frames read; sizes from their text boxes.
+  // Plus Jakarta Sans, chosen as the app-wide family; sizes from their text
+  // boxes.
 
   /// "Hello, James Landoy".
   static TextStyle get homeGreeting => const TextStyle(
@@ -1347,8 +1314,7 @@ abstract final class AppTextStyles {
   );
 
   // --- faculty and staff app: report detail and timeline (Figma 169:1355,
-  // Objective 3.B). Public Sans, like the report form the frame was built
-  // from. ---
+  // Objective 3.B). Plus Jakarta Sans, shared with the report form. ---
 
   /// The report number at the top, in gold.
   static TextStyle get trackingNumber => const TextStyle(

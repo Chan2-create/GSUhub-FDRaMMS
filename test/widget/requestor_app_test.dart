@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
@@ -6,6 +5,7 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/connectivity_service.dart';
 import 'package:gsuhub/shells/mobile/mobile_header.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_requestor_app.dart';
 

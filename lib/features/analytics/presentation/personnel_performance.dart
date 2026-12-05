@@ -1,17 +1,20 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/date_range_filter.dart';
+import '../../../core/enums/priority_level.dart';
 import '../../../core/enums/work_order_status.dart';
+import '../../../core/errors/failures.dart';
+import '../../../core/theme/dashboard_tokens.dart';
+import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/result.dart';
-import '../../../core/widgets/app_data_table.dart';
-import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../shells/admin/dashboard/dashboard_card.dart';
 import '../../damage_reports/data/models/damage_report.dart';
+import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../feedback/data/models/service_feedback.dart';
+import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_directory_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
@@ -159,82 +162,177 @@ final personnelPerformanceProvider =
       );
     });
 
-/// "Utility Personnel Performance" on Analytics (2026-12-01).
+/// "Utility personnel performance" on Analytics (2026-12-01), restyled
+/// 2026-12-05 as a Dashboard card holding the console's table.
 class PersonnelPerformanceSection extends ConsumerWidget {
   const PersonnelPerformanceSection({super.key});
+
+  static const double _px = 1 / ShellMetrics.consoleScale;
+
+  static const List<InventoryColumn> _columns = [
+    InventoryColumn('Name', flex: 30),
+    InventoryColumn(
+      'Open now',
+      flex: 11,
+      alignment: AlignmentDirectional.centerEnd,
+    ),
+    InventoryColumn(
+      'Completed',
+      flex: 12,
+      alignment: AlignmentDirectional.centerEnd,
+    ),
+    InventoryColumn(
+      'Avg completion',
+      flex: 15,
+      alignment: AlignmentDirectional.centerEnd,
+    ),
+    InventoryColumn('Avg rating', flex: 22),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(analyticsRangeProvider);
-    return SectionCard(
+    final value = ref.watch(personnelPerformanceProvider);
+
+    final failure = switch (value) {
+      AsyncError(:final error) =>
+        error is Failure ? error.message : UnknownFailure.defaultMessage,
+      AsyncData(value: Error(:final failure)) => failure.message,
+      _ => null,
+    };
+    final rows = switch (value) {
+      AsyncData(value: Success(:final value)) => value,
+      _ => null,
+    };
+
+    final List<Widget> children;
+    if (failure != null) {
+      children = [
+        InventoryTableState(
+          message: failure,
+          icon: ShellIcons.cancelled,
+          danger: true,
+          action: OutlinedButton(
+            onPressed: () => ref.invalidate(analyticsFeedbackProvider(range)),
+            style: reportsDeskToolbarButtonStyle(),
+            child: const Text('Try again'),
+          ),
+        ),
+      ];
+    } else if (rows == null) {
+      children = const [InventorySkeletonRows(count: 3)];
+    } else if (rows.isEmpty) {
+      children = const [
+        InventoryTableState(
+          icon: ShellIcons.personnel,
+          message:
+              'No active utility personnel. Approve their accounts in User '
+              'Accounts to see their work here.',
+        ),
+      ];
+    } else {
+      children = [for (final row in rows) _row(row)];
+    }
+
+    return DashboardCard(
       title: 'Utility personnel performance',
       subtitle:
           'Open work now, and work finished in the period '
           '(${range.label.toLowerCase()}): how long it took from the report '
           'to sign-off, and how requestors rated it.',
       contentPadding: EdgeInsets.zero,
-      child: AsyncValueView<List<PersonPerformance>>(
-        value: ref.watch(personnelPerformanceProvider),
-        isEmpty: (rows) => rows.isEmpty,
-        emptyIcon: Icons.engineering_outlined,
-        emptyMessage:
-            'No active utility personnel. Approve their accounts in User '
-            'Accounts to see their work here.',
-        onRetry: () => ref.invalidate(analyticsFeedbackProvider(range)),
-        data: (rows) => AppDataTable<PersonPerformance>(
-          rows: rows,
-          columns: [
-            AppTableColumn(
-              label: 'Name',
-              flex: 2,
-              cell: (row) => Text(
-                row.person.fullName,
-                style: AppTextStyles.tableCellStrong,
-              ),
-            ),
-            AppTableColumn(
-              label: 'Trade',
-              flex: 2,
-              cell: (row) => Text(
-                row.person.specialization?.assignedPersonnelLabel ?? '—',
-                style: AppTextStyles.tableCell,
-              ),
-            ),
-            AppTableColumn(
-              label: 'Open now',
-              width: 110,
-              cell: (row) =>
-                  Text('${row.open}', style: AppTextStyles.tableCell),
-            ),
-            AppTableColumn(
-              label: 'Completed',
-              width: 120,
-              cell: (row) =>
-                  Text('${row.completed}', style: AppTextStyles.tableCell),
-            ),
-            AppTableColumn(
-              label: 'Avg completion',
-              width: 150,
-              cell: (row) => Text(
-                row.averageDays == null
-                    ? '—'
-                    : '${row.averageDays!.toStringAsFixed(1)} days',
-                style: AppTextStyles.tableCell,
-              ),
-            ),
-            AppTableColumn(
-              label: 'Avg rating',
-              width: 160,
-              cell: (row) => Text(
-                row.averageRating == null
-                    ? 'Not rated'
-                    : '${row.averageRating!.toStringAsFixed(1)} of '
-                          '${ServiceFeedback.maxRating} (${row.ratings})',
-                style: AppTextStyles.tableCell,
+      dividerUnderHeader: true,
+      child: InventoryTable(
+        columns: _columns,
+        minWidth: 760,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _row(PersonPerformance row) {
+    final figures = DashText.body.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final muted = DashColors.toneInk(DashTone.ended);
+    final rating = row.averageRating;
+    return InventoryTableRow(
+      key: ValueKey(row.person.id),
+      columns: _columns,
+      cells: [
+        Row(
+          children: [
+            InventoryAvatarDot(name: row.person.fullName),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InventoryTwoLine(
+                title: row.person.fullName,
+                subtitle:
+                    row.person.specialization?.assignedPersonnelLabel ?? '—',
               ),
             ),
           ],
         ),
+        Text('${row.open}', style: figures),
+        Text(
+          '${row.completed}',
+          style: figures.copyWith(fontWeight: FontWeight.w600),
+        ),
+        Text(
+          row.averageDays == null
+              ? '—'
+              : '${row.averageDays!.toStringAsFixed(1)} days',
+          style: row.averageDays == null
+              ? figures.copyWith(color: muted)
+              : figures,
+        ),
+        rating == null
+            ? Text('Not rated', style: DashText.caption.copyWith(color: muted))
+            : Row(
+                children: [
+                  _Stars(rating: rating),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '${rating.toStringAsFixed(1)} of '
+                      '${ServiceFeedback.maxRating} (${row.ratings})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: figures,
+                    ),
+                  ),
+                ],
+              ),
+      ],
+    );
+  }
+}
+
+/// Five stars, filled to the rating, in the Dashboard's amber.
+class _Stars extends StatelessWidget {
+  const _Stars({required this.rating});
+
+  final double rating;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = DashColors.priority(PriorityLevel.high);
+    final off = DashColors.trackEmpty;
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 1; i <= ServiceFeedback.maxRating; i++)
+            Icon(
+              rating >= i - 0.25
+                  ? Icons.star_rounded
+                  : rating >= i - 0.75
+                  ? Icons.star_half_rounded
+                  : Icons.star_rounded,
+              size: 14 * PersonnelPerformanceSection._px,
+              color: rating >= i - 0.75 ? on : off,
+            ),
+        ],
       ),
     );
   }

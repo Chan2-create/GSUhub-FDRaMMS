@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/widgets/reduced_motion_transitions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Page transitions step aside under reduced motion (§39), and are the
 /// platform's own otherwise. Checked against a marked transition rather

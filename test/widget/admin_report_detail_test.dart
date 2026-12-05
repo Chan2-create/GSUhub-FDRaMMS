@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
@@ -13,6 +12,7 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 

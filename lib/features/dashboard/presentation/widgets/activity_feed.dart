@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -35,53 +35,75 @@ class _ActivityRow extends StatelessWidget {
   final bool showConnector;
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Column(
-          children: [
-            const SizedBox(height: 6),
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: _dotColor(entry.action),
-                shape: BoxShape.circle,
-              ),
-            ),
-            if (showConnector)
-              Expanded(
-                child: SizedBox(
-                  width: 1,
-                  child: ColoredBox(color: AppColors.border),
+  Widget build(BuildContext context) {
+    final dot = _dotColor(entry.action);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              const SizedBox(height: 2),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: dot.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
                 ),
               ),
-          ],
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: showConnector ? 24 : 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_title(entry.action), style: AppTextStyles.activityTitle),
-                const SizedBox(height: 2),
-                Text(entry.description, style: AppTextStyles.activityBody),
-                const SizedBox(height: 4),
-                Text(
-                  _relativeTime(entry.timestamp).toUpperCase(),
-                  style: AppTextStyles.captionUpper,
+              if (showConnector)
+                Expanded(
+                  child: Container(
+                    width: 1.5,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: AppColors.border,
+                  ),
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: showConnector ? 18 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _title(entry.action),
+                          style: AppTextStyles.activityTitle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _relativeTime(entry.timestamp).toUpperCase(),
+                        style: AppTextStyles.captionUpper.copyWith(
+                          fontSize: 10,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(entry.description, style: AppTextStyles.activityBody),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   static Color _dotColor(AuditAction action) => switch (action) {
     AuditAction.created => AppColors.activityInfo,

@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,11 +8,14 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
-import 'package:gsuhub/core/widgets/stat_card.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
+import 'package:gsuhub/shells/admin/shell/shell_icon.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_requestor_app.dart';
@@ -57,8 +59,8 @@ void main() {
 
   Uri where() => router.routerDelegate.currentConfiguration.uri;
 
-  StatCard card(WidgetTester tester, String label) => tester
-      .widgetList<StatCard>(find.byType(StatCard))
+  KpiTile card(WidgetTester tester, String label) => tester
+      .widgetList<KpiTile>(find.byType(KpiTile))
       .singleWhere((c) => c.label == label);
 
   testWidgets('Needs review asks for action only when something waits', (
@@ -88,7 +90,12 @@ void main() {
       find.bySemanticsLabel(RegExp('Up 1 versus last month')),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ShellIcon && w.asset == ShellIcons.arrowUp,
+      ),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 
@@ -119,13 +126,23 @@ void main() {
       filed('c', ReportStatus.approved),
     ]);
 
-    await tester.tap(find.text('Needs review'));
+    // The key number, not the queue's chip of the same name (2026-12-04).
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KpiTile),
+        matching: find.text('Needs review'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(where().path, RoutePaths.adminReports);
     expect(where().queryParameters['status'], 'submitted,underReview');
     expect(where().queryParameters['from'], isNotNull);
-    expect(find.text('Status: Pending, Under Review'), findsOneWidget);
+    expect(find.text('Status · 2 selected'), findsOneWidget);
+    expect(
+      find.byTooltip('Selected statuses: Pending, Under Review'),
+      findsOneWidget,
+    );
     expect(find.text(DisplayId.report('a')), findsOneWidget);
     expect(find.text(DisplayId.report('b')), findsOneWidget);
     expect(find.text(DisplayId.report('c')), findsNothing);
@@ -191,5 +208,23 @@ void main() {
       updatedAgo(at, at.add(const Duration(days: 1))),
       'on Dec 1, 3:05 PM',
     );
+  });
+
+  testWidgets('Custom period opens a compact popup instead of fullscreen', (
+    tester,
+  ) async {
+    await pump(tester, const []);
+
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Count reports filed between'), findsOneWidget);
+    final size = tester.getSize(find.byType(DateRangePickerDialog));
+    expect(size.width, lessThanOrEqualTo(420));
+    expect(size.height, lessThanOrEqualTo(580));
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

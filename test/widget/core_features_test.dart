@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -12,12 +11,14 @@ import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
-import 'package:gsuhub/core/widgets/stat_card.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/classification/data/models/stuck_report_limits.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/damage_reports/presentation/widgets/stuck_badge.dart';
 import 'package:gsuhub/features/facilities/presentation/maintenance_history.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
+import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';
@@ -86,7 +87,7 @@ void main() {
         reports: [report('old', daysAgo: 10), report('new')],
       );
       final card = tester
-          .widgetList<StatCard>(find.byType(StatCard))
+          .widgetList<KpiTile>(find.byType(KpiTile))
           .singleWhere((c) => c.label == 'Stuck reports');
       expect(card.value, 1);
       expect(find.text('Follow up'), findsOneWidget);
@@ -97,7 +98,20 @@ void main() {
         router.routerDelegate.currentConfiguration.uri.queryParameters['stuck'],
         '1',
       );
-      expect(find.text('STUCK'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StuckBadge),
+          matching: find.text('Stuck'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(StuckBadge),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsNothing,
+      );
       expect(find.text(DisplayId.report('old')), findsOneWidget);
       expect(find.text(DisplayId.report('new')), findsNothing);
     });
@@ -171,9 +185,10 @@ void main() {
         lessThan(tester.getTopLeft(find.text('Filed a report')).dy),
       );
 
-      await tester.tap(find.text('Person'));
+      // The console's filter menu since 2026-12-05.
+      await tester.tap(find.text('Person: Everyone'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ana').last);
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Ana'));
       await tester.pumpAndSettle();
       expect(find.text('Filed a report'), findsOneWidget);
       expect(find.text('Approved the report'), findsNothing);

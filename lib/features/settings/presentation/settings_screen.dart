@@ -1,16 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/navigation/unsaved_work.dart';
+import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/widgets/console_tabs.dart';
-import '../../../core/widgets/page_header.dart';
 import '../../classification/presentation/keyword_settings_section.dart';
 import '../../classification/presentation/scoring_settings_section.dart';
+import '../../damage_reports/presentation/desktop/reports_desktop_reveal.dart';
+import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
+import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../user_management/presentation/departments_settings_section.dart';
 import 'holidays_settings_section.dart';
 import 'stuck_settings_section.dart';
 import 'support_settings_section.dart';
 import 'weekly_summary_settings_section.dart';
+import 'widgets/settings_parts.dart';
 
 /// The things Settings holds, one tab each.
 enum SettingsTab {
@@ -60,6 +65,13 @@ enum SettingsTab {
 /// card (name, institution, version, environment, default urgency,
 /// auto-archive), none of it a manuscript feature, so this page keeps the
 /// console's existing style; listed for the GUI pass.
+///
+/// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
+/// the Dashboard's page title, the tabs as Inventory draws them (a tab
+/// with unsaved edits still marked with a dot), and
+/// each tab's settings in Dashboard cards with the console's fields. The
+/// tabs, what they keep while another is open, the warning before leaving
+/// with unsaved edits, and every setting are unchanged.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -108,38 +120,84 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
+    child: TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(
+        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The header and the tabs come in one after another on a
+          // desktop, as on Damage Reports; on a phone, as they are.
+          final animate = constraints.maxWidth >= Breakpoints.compact;
+          Widget reveal(int index, Widget child) => animate
+              ? ReportsDesktopReveal(staggerIndex: index, child: child)
+              : child;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reveal(0, const _Header()),
+              const SizedBox(height: DashMetrics.gutter),
+              reveal(
+                1,
+                InventoryDeskTabs<SettingsTab>(
+                  tabs: SettingsTab.values,
+                  selected: _open,
+                  onSelected: (tab) => setState(() => _open = tab),
+                  labelOf: (tab) => tab.label,
+                  // No glyphs, and narrower: all eight fit in a row on a
+                  // laptop, as they did before.
+                  dense: true,
+                  markedOf: _unsaved.contains,
+                ),
+              ),
+              const SizedBox(height: DashMetrics.gutter),
+              // Every tab stays built, so its edits survive a look at
+              // another; only the open one is laid out on the page.
+              reveal(
+                2,
+                SettingsFormTheme(
+                  child: ConsoleTabPages<SettingsTab>(
+                    tabs: SettingsTab.values,
+                    open: _open,
+                    pageOf: (tab) => Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: tab.maxWidth),
+                        child: _content(tab),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 760),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const PageHeader(
-          title: 'Settings',
-          subtitle:
-              'The rules GSUhub applies to incoming damage reports, the '
-              'departments accounts belong to, and the holidays no work is '
-              'scheduled on.',
+        Semantics(
+          header: true,
+          child: Text('Settings', style: DashText.pageTitle),
         ),
-        const SizedBox(height: PageHeader.gapBelow),
-        ConsoleTabBar<SettingsTab>(
-          tabs: SettingsTab.values,
-          selected: _open,
-          onSelected: (tab) => setState(() => _open = tab),
-          labelOf: (tab) => tab.label,
-          markedOf: _unsaved.contains,
+        const SizedBox(height: DashMetrics.headerGap),
+        Text(
+          'The rules GSUhub applies to incoming damage reports, the '
+          'departments accounts belong to, and the holidays no work is '
+          'scheduled on.',
+          style: DashText.body,
         ),
-        const SizedBox(height: 24),
-        // Every tab stays built, so its edits survive a look at another;
-        // only the open one is laid out on the page.
-        ConsoleTabPages<SettingsTab>(
-          tabs: SettingsTab.values,
-          open: _open,
-          pageOf: (tab) => Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: tab.maxWidth),
-              child: _content(tab),
-            ),
-          ),
-        ),
+        const SizedBox(height: ReportsDeskMetrics.toolbarGap),
       ],
     ),
   );

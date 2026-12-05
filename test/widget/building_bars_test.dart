@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_summary.dart';
 import 'package:gsuhub/features/analytics/presentation/widgets/building_bars.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Reports by Building" draws each bar from the left edge of a full-width
 /// track, scaled against the busiest building.
@@ -26,6 +26,8 @@ void main() {
         ),
       ),
     );
+    // The bars sweep in.
+    await tester.pumpAndSettle();
 
     final chart = find.byType(BuildingBars);
     final tracks = find.descendant(

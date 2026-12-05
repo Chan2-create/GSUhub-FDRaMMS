@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/widgets/photo_thumbnail.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Photos shown small and opened large (2026-12-01).
 void main() {

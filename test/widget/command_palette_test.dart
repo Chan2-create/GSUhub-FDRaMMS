@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +12,8 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/shells/admin/command_palette.dart';
 import 'package:gsuhub/shells/admin/console_shortcuts.dart';
+import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -185,9 +186,18 @@ void main() {
     );
   });
 
+  // Since 2026-12-04 Help opens a menu: the Help page's guides, the
+  // shortcuts, the tour.
   testWidgets('the header\'s Help opens the Help page', (tester) async {
     await pump(tester);
-    await tester.tap(find.byTooltip('Help'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AdminTopBar),
+        matching: find.byTooltip('Help'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Help center'));
     await tester.pumpAndSettle();
     expect(where(), RoutePaths.adminHelp);
   });

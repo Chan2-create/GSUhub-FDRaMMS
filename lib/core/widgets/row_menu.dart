@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -7,7 +7,7 @@ import '../constants/app_text_styles.dart';
 /// one ⋮ menu with what else the row can do. The Damage Reports and Work
 /// Order tables share these, so a row reads the same on both.
 
-/// "View": the small olive outline the design draws on the reports table.
+/// Opens the row's detail page.
 class RowViewButton extends StatelessWidget {
   const RowViewButton({required this.onPressed, super.key});
 
@@ -17,14 +17,21 @@ class RowViewButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.accentOlive,
-      side: BorderSide(color: AppColors.accentOlive),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      minimumSize: Size.zero,
+      foregroundColor: AppColors.primary,
+      backgroundColor: AppColors.primary.withValues(alpha: 0.06),
+      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      minimumSize: const Size(50, 36),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
     ),
-    child: Text('View', style: AppTextStyles.rowActionText),
+    child: Text(
+      'View',
+      style: AppTextStyles.rowActionText.copyWith(
+        color: AppColors.primary,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
   );
 }
 

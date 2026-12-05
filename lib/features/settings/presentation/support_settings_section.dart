@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/repository_providers.dart';
 import '../data/models/support_contact.dart';
@@ -113,43 +113,41 @@ class _SupportSettingsSectionState extends ConsumerState<SupportSettingsSection>
       }
     });
     reportUnsaved(widget.onUnsavedChanged, unsaved: _unsaved);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsGroup(
-          title: 'Support contact',
-          description:
-              'Who people should ask for help with GSUhub. It shows in the '
-              "console's footer, on its Help page, and on the faculty app's "
-              'Help page. Every field is optional; leave one empty rather '
-              'than guess.',
-          child: Column(
-            children: [
-              _field(
-                'Office',
-                'For example, the GSU office and its building.',
-                _office,
-              ),
-              _field('Phone', 'A number people can call or text.', _phone),
-              _field(
-                'Email',
-                'An address that is read every working day.',
-                _email,
-                isEmail: true,
-              ),
-            ],
+    return SettingsCard(
+      title: 'Support contact',
+      leading: const SettingsCardIcon(Icons.support_agent_outlined),
+      subtitle:
+          'Who people should ask for help with GSUhub. It shows in the '
+          "console's footer, on its Help page, and on the faculty app's "
+          'Help page. Every field is optional; leave one empty rather '
+          'than guess.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _field(
+            'Office',
+            'For example, the GSU office and its building.',
+            _office,
           ),
-        ),
-        const SizedBox(height: 16),
-        SettingsSaveBar(
-          state: _unsaved ? SettingsSaveState.unsaved : SettingsSaveState.saved,
-          canDiscard: _unsaved && !_saving,
-          onDiscard: _discard,
-          canSave: _unsaved && _valid && !_saving,
-          onSave: _save,
-          saving: _saving,
-        ),
-      ],
+          _field('Phone', 'A number people can call or text.', _phone),
+          _field(
+            'Email',
+            'An address that is read every working day.',
+            _email,
+            isEmail: true,
+          ),
+          SettingsSaveBar(
+            state: _unsaved
+                ? SettingsSaveState.unsaved
+                : SettingsSaveState.saved,
+            canDiscard: _unsaved && !_saving,
+            onDiscard: _discard,
+            canSave: _unsaved && _valid && !_saving,
+            onSave: _save,
+            saving: _saving,
+          ),
+        ],
+      ),
     );
   }
 }

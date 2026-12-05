@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
 import 'package:gsuhub/core/services/auth_service.dart';
 import 'package:gsuhub/core/widgets/launch_splash.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The logo over the first frames (§38): shown while the session is
 /// being restored and for its own entrance, then gone.

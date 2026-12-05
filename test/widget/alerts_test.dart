@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/notification_type.dart';
 import 'package:gsuhub/core/errors/failures.dart';
@@ -7,6 +6,7 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/notification_service.dart';
 import 'package:gsuhub/shells/mobile/mobile_header.dart';
 import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_notifications.dart';
 import '../support/fake_requestor_app.dart';

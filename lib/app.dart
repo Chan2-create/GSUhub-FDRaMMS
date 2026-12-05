@@ -1,8 +1,9 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_colors.dart';
 import 'core/di/service_providers.dart';
@@ -142,11 +143,9 @@ class GsuhubApp extends ConsumerWidget {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      // The brand's navy, in both: Material derives a light primary from it
-      // for the dark theme.
       colorSchemeSeed: const Color(0xFF00236F),
       scaffoldBackgroundColor: AppColors.pageBackground,
-      fontFamily: 'Public Sans',
+      fontFamily: 'PlusJakartaSans',
     );
 
     return base.copyWith(

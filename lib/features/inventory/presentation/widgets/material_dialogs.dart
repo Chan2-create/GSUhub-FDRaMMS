@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -202,6 +202,12 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    OutlineInputBorder fieldBorder(Color color, {double width = 1}) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
     Widget field(
       TextEditingController controller,
       String label, {
@@ -212,6 +218,9 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
     }) => TextField(
       controller: controller,
       enabled: !_busy,
+      style: AppTextStyles.inventoryControl.copyWith(
+        fontWeight: FontWeight.w500,
+      ),
       maxLength: maxLength,
       keyboardType: numeric
           ? const TextInputType.numberWithOptions(decimal: true)
@@ -220,9 +229,30 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        labelStyle: AppTextStyles.inventoryStatNote.copyWith(
+          color: AppColors.textMuted,
+        ),
+        floatingLabelStyle: AppTextStyles.inventoryStatNote.copyWith(
+          color: AppColors.primary,
+        ),
+        hintStyle: AppTextStyles.inventoryControl.copyWith(
+          color: AppColors.textFaint,
+          fontWeight: FontWeight.w400,
+        ),
         prefixText: prefix,
         counterText: '',
-        border: const OutlineInputBorder(),
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.surfaceMuted,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 15,
+        ),
+        border: fieldBorder(AppColors.cardOutline),
+        enabledBorder: fieldBorder(AppColors.cardOutline),
+        focusedBorder: fieldBorder(AppColors.primary, width: 1.5),
+        errorBorder: fieldBorder(AppColors.error),
+        focusedErrorBorder: fieldBorder(AppColors.error, width: 1.5),
       ),
     );
 
@@ -230,14 +260,76 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: left),
-        const SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(child: right),
       ],
     );
 
     final currentPhoto = widget.item?.photoUrl;
     return AlertDialog(
-      title: Text(_editing ? 'Edit material' : 'Add material'),
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: AppColors.cardOutline),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      title: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.inventory_2_outlined,
+              color: AppColors.primary,
+              size: 23,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _editing ? 'Edit material' : 'Add material',
+                  style: AppTextStyles.inventorySection.copyWith(
+                    color: AppColors.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _editing
+                      ? 'Update this item’s details and stock settings.'
+                      : 'Add a supply item to your inventory.',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.surfaceMuted,
+              foregroundColor: AppColors.textMuted,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ],
+      ),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -266,7 +358,7 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                   maxLength: InventoryItemDraft.shortLimit,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               pair(
                 field(
                   _unit,
@@ -280,7 +372,7 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                   maxLength: InventoryItemDraft.locationLimit,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               pair(
                 field(_minimum, 'Alert when at or below', numeric: true),
                 field(
@@ -290,7 +382,7 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                   prefix: '₱ ',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               if (_editing)
                 field(
                   _code,
@@ -307,7 +399,7 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                   ),
                   field(_opening, 'Opening stock', numeric: true),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               // Wraps: on a 320px phone the button is as wide as the
               // dialog, and the file name goes under it.
               Wrap(
@@ -323,6 +415,17 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                           ? 'Change photo'
                           : 'Add a photo (optional)',
                     ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: BorderSide(color: AppColors.cardOutline),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                   ),
                   Text(
                     _photo?.fileName ??
@@ -334,11 +437,35 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                 ],
               ),
               if (_error case final message?) ...[
-                const SizedBox(height: 12),
-                Text(
-                  message,
-                  style: AppTextStyles.inventoryStatNote.copyWith(
-                    color: AppColors.error,
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.08),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.22),
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          message,
+                          style: AppTextStyles.inventoryStatNote.copyWith(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -362,10 +489,25 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
           ),
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.textMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           child: const Text('Cancel'),
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryFill,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           child: Text(_busy ? 'Saving…' : (_editing ? 'Save' : 'Add material')),
         ),
       ],

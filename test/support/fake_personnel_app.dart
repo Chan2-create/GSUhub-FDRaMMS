@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
@@ -14,6 +13,7 @@ import 'package:gsuhub/core/services/firebase/firebase_call_guard.dart';
 import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'fake_admin_backend.dart' show FakeFileDownloadService;
 import 'fake_config_repository.dart';

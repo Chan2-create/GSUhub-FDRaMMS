@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -149,7 +149,8 @@ class AppDataTable<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header(),
-        for (var i = 0; i < rows.length; i++) _row(rows[i], isFirst: i == 0),
+        for (var i = 0; i < rows.length; i++)
+          _row(rows[i], isFirst: i == 0, isStriped: i.isOdd),
       ],
     );
     return scrollable
@@ -278,9 +279,18 @@ class AppDataTable<T> extends StatelessWidget {
     );
   }
 
-  Widget _row(T row, {required bool isFirst}) {
+  Widget _row(T row, {required bool isFirst, required bool isStriped}) {
+    final rowSelection = selection;
+    final selected =
+        rowSelection != null &&
+        rowSelection.selected.contains(rowSelection.keyOf(row));
     final content = Container(
       decoration: BoxDecoration(
+        color: selected
+            ? AppColors.primary.withValues(alpha: 0.08)
+            : isStriped
+            ? AppColors.tableStripe
+            : AppColors.surface,
         border: isFirst
             ? null
             : Border(top: BorderSide(color: AppColors.borderSubtle)),
@@ -307,7 +317,7 @@ class AppDataTable<T> extends StatelessWidget {
         child: InkWell(
           onTap: () => tap(row),
           mouseCursor: SystemMouseCursors.click,
-          hoverColor: AppColors.surfaceMuted,
+          hoverColor: AppColors.primary.withValues(alpha: 0.04),
           child: content,
         ),
       ),

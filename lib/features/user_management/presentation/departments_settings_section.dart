@@ -1,12 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
+import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/section_card.dart';
 import '../../settings/presentation/widgets/settings_parts.dart';
 import '../data/models/department.dart';
 import 'department_providers.dart';
@@ -52,8 +51,9 @@ class _DepartmentsSettingsSectionState
   }
 
   @override
-  Widget build(BuildContext context) => SectionCard(
+  Widget build(BuildContext context) => SettingsCard(
     title: 'Departments and faculties',
+    leading: const SettingsCardIcon(Icons.apartment_outlined),
     subtitle:
         'What faculty and staff choose from when they create an account. '
         'Required on that form while the list has any.',
@@ -84,7 +84,7 @@ class _DepartmentsSettingsSectionState
               ),
               const SizedBox(width: 12),
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: 4),
                 child: FilledButton(
                   onPressed: _adding ? null : _add,
                   child: Text(_adding ? 'Adding…' : 'Add'),
@@ -170,10 +170,10 @@ class _DepartmentRowState extends ConsumerState<_DepartmentRow> {
     final repository = ref.read(departmentRepositoryProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        border: Border(bottom: BorderSide(color: DashColors.divider)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -185,16 +185,19 @@ class _DepartmentRowState extends ConsumerState<_DepartmentRow> {
                 children: [
                   TextSpan(
                     text: department.name,
-                    style: AppTextStyles.fieldValue.copyWith(
+                    style: DashText.body.copyWith(
+                      fontWeight: FontWeight.w500,
                       color: department.isActive
-                          ? null
+                          ? AppColors.textPrimary
                           : AppColors.textSecondary,
                     ),
                   ),
                   if (!department.isActive)
                     TextSpan(
                       text: '  · retired',
-                      style: AppTextStyles.bodySmall,
+                      style: DashText.caption.copyWith(
+                        color: DashColors.toneInk(DashTone.ended),
+                      ),
                     ),
                 ],
               ),

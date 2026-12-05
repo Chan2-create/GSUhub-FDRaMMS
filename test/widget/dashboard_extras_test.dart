@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
@@ -16,6 +15,8 @@ import 'package:gsuhub/features/dashboard/presentation/dashboard_providers.dart'
 import 'package:gsuhub/features/facilities/data/models/building.dart';
 import 'package:gsuhub/features/facilities/presentation/facility_directory.dart';
 import 'package:gsuhub/features/preferences/data/models/admin_preferences.dart';
+import 'package:gsuhub/shells/admin/dashboard/attention_queue.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_admin_preferences.dart';
@@ -159,7 +160,13 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('Open reports by building'), findsOneWidget);
+    // A tab of Insights since 2026-12-04.
+    final tab = find.byKey(const ValueKey('insights-tab-buildings'));
+    await tester.ensureVisible(tab);
+    await tester.pumpAndSettle();
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('insights-buildings')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Science Building')).dy,
       lessThan(tester.getTopLeft(find.text('Engineering Building')).dy),
@@ -179,7 +186,8 @@ void main() {
     tester,
   ) async {
     final prefs = await pump(tester);
-    expect(find.text('Overdue reports'), findsOneWidget);
+    // Overdue reports is the Needs attention queue since 2026-12-04.
+    expect(find.text('Needs attention'), findsOneWidget);
 
     await tester.tap(find.text('Edit dashboard'));
     await tester.pumpAndSettle();
@@ -196,16 +204,33 @@ void main() {
     expect((prefs.data[AdminPreferences.dashboardLayoutKey] as Map)['hidden'], [
       'overdue',
     ]);
-    // Only its line in the panel is left.
-    expect(find.text('Overdue reports'), findsOneWidget);
+    // Only its line in the panel is left, under the page's name for it
+    // (2026-12-04).
+    expect(find.byType(AttentionQueue), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('dashboard-edit-overdue')),
+        matching: find.text('Needs attention'),
+      ),
+      findsOneWidget,
+    );
 
-    // Move Reports by category up, past Open reports by building.
-    await tester.tap(find.byTooltip('Move Reports by category up'));
+    // Move the Category tab up, past Status: within Insights, the only
+    // order that shows (2026-12-04).
+    await tester.tap(find.byTooltip('Move Category up'));
     await tester.pumpAndSettle();
     final order =
         (prefs.data[AdminPreferences.dashboardLayoutKey] as Map)['order']
             as List;
-    expect(order.indexOf('categories'), lessThan(order.indexOf('buildings')));
+    expect(
+      order.indexOf('categories'),
+      lessThan(order.indexOf('statusBreakdown')),
+    );
+    expect(
+      find.byKey(const ValueKey('insights-categories')),
+      findsOneWidget,
+      reason: 'the first tab is shown',
+    );
 
     await tester.tap(find.text('Reset to default'));
     await tester.pumpAndSettle();
@@ -217,7 +242,38 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Edit dashboard'), findsOneWidget);
-    expect(find.text('Overdue reports'), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
+  });
+
+  testWidgets('Edit dashboard orders only inside Team and Insights, past '
+      'the next entry of the same area', (tester) async {
+    final prefs = await pump(tester);
+    await tester.tap(find.text('Edit dashboard'));
+    await tester.pumpAndSettle();
+
+    // One entry to an area: nothing to order.
+    for (final name in ['Key numbers', 'Needs attention', 'Recently filed']) {
+      expect(find.byTooltip('Move $name up'), findsNothing, reason: name);
+    }
+    // The ends of an area cannot move past them.
+    IconButton button(String tooltip) => tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip(tooltip),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(button('Move Utility personnel up').onPressed, isNull);
+    expect(button('Move Priority down').onPressed, isNull);
+
+    // Recent activity before the personnel: one press, though other
+    // areas' entries lie between them in the saved order.
+    await tester.tap(find.byTooltip('Move Recent activity up'));
+    await tester.pumpAndSettle();
+    final order =
+        (prefs.data[AdminPreferences.dashboardLayoutKey] as Map)['order']
+            as List;
+    expect(order.indexOf('activity'), lessThan(order.indexOf('workload')));
+    expect(button('Move Recent activity up').onPressed, isNull);
   });
 
   testWidgets('an arrangement saved on another computer is used here', (
@@ -234,8 +290,9 @@ void main() {
         },
       ),
     );
-    expect(find.text('Open reports by building'), findsNothing);
-    expect(find.text('Recent reports'), findsNothing);
-    expect(find.text('Reports by priority'), findsOneWidget);
+    // Hidden parts are absent from Insights' tabs (2026-12-04).
+    expect(find.byKey(const ValueKey('insights-tab-buildings')), findsNothing);
+    expect(find.text('Recently filed'), findsNothing);
+    expect(find.byKey(const ValueKey('insights-tab-priority')), findsOneWidget);
   });
 }

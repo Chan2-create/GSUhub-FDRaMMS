@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +26,7 @@ import 'package:gsuhub/features/notifications/data/models/app_notification.dart'
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/user_management/data/repositories/user_repository.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'fake_config_repository.dart';
 import 'fake_departments.dart';

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/data/geo_coordinates.dart';
@@ -12,6 +11,7 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/facilities/data/models/facility_draft.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_firestore_repositories.dart';

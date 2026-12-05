@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -133,14 +133,19 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.look,
     this.style,
-    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    this.radius = 2,
-    this.iconSize = 12,
+    this.subtle = false,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    this.radius = 14,
+    this.iconSize = 14,
   });
 
   /// Chip for a damage report's lifecycle status.
-  factory StatusChip.report(ReportStatus status) =>
-      StatusChip._(label: status.label, look: StatusLook.of(status));
+  factory StatusChip.report(ReportStatus status, {bool subtle = false}) =>
+      StatusChip._(
+        label: status.label,
+        look: StatusLook.of(status),
+        subtle: subtle,
+      );
 
   /// Chip for a report in the faculty and staff app (Objective 3.A): what
   /// it calls the status ([requestorLabelOf]), in that word's colour.
@@ -173,6 +178,7 @@ class StatusChip extends StatelessWidget {
   final String label;
   final StatusLook look;
   final TextStyle? style;
+  final bool subtle;
   final EdgeInsets padding;
   final double radius;
   final double iconSize;
@@ -207,7 +213,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: look.fill,
+      color: subtle ? look.fill.withValues(alpha: 0.55) : look.fill,
       borderRadius: BorderRadius.circular(radius),
     ),
     child: Padding(

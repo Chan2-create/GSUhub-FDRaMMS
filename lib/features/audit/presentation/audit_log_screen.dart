@@ -1,26 +1,32 @@
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/audit_action.dart';
 import '../../../core/enums/date_range_filter.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
+import '../../../core/theme/dashboard_tokens.dart';
+import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
-import '../../../core/widgets/app_data_table.dart';
-import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/filter_select.dart';
-import '../../../core/widgets/page_header.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/skeleton.dart';
-import '../../../core/widgets/table_pagination.dart';
+import '../../../shells/admin/dashboard/dashboard_card.dart';
+import '../../../shells/admin/dashboard/kpi_tile.dart';
+import '../../../shells/admin/dashboard/status_chip.dart';
+import '../../../shells/admin/shell/bar_controls.dart';
+import '../../../shells/admin/shell/shell_icon.dart';
+import '../../analytics/presentation/widgets/analytics_desk_parts.dart';
+import '../../damage_reports/presentation/desktop/reports_desktop_reveal.dart';
+import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
+import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/accounts_providers.dart';
 import '../data/models/audit_log_entry.dart';
@@ -143,11 +149,243 @@ final auditLogPageProvider = StreamProvider.autoDispose
 /// from the audit trail every database function writes. Read-only: the
 /// trail can be added to, never changed or deleted. For administrators
 /// only, as the whole console is.
+///
+/// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
+/// the period in the header, four key numbers as a strip, then one card
+/// with the action pills, the person, the search and the trail, a day at
+/// a time. The filters, the paging and the queries are unchanged.
 class AuditLogScreen extends ConsumerWidget {
   const AuditLogScreen({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
+    padding: EdgeInsets.all(Breakpoints.gutter(context)),
+    child: TooltipTheme(
+      data: TooltipTheme.of(context).copyWith(
+        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The sections come in one after another on a desktop, as on
+          // Damage Reports; on a phone, as they are.
+          final animate = constraints.maxWidth >= Breakpoints.compact;
+          Widget reveal(int index, Widget child) => animate
+              ? ReportsDesktopReveal(staggerIndex: index, child: child)
+              : child;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reveal(0, const _Header()),
+              const SizedBox(height: DashMetrics.gutter),
+              reveal(1, const _Kpis()),
+              const SizedBox(height: DashMetrics.gutter + 8 * _px),
+              reveal(2, const _ActivityCard()),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+const double _px = 1 / ShellMetrics.consoleScale;
+
+/// How an action is coloured: additions green, changes — a status move
+/// among them — navy, merges neutral, removals red. Amber is for what
+/// waits on someone (2026-12-05), and a log entry waits on no one.
+DashTone _actionTone(AuditAction action) => switch (action) {
+  AuditAction.created => DashTone.done,
+  AuditAction.updated ||
+  AuditAction.assigned ||
+  AuditAction.statusChanged => DashTone.active,
+  AuditAction.merged => DashTone.ended,
+  AuditAction.deleted => DashTone.danger,
+};
+
+// --- header and key numbers -----------------------------------------------
+
+class _Header extends ConsumerWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: ReportsDeskMetrics.sectionGap,
+    runSpacing: ReportsDeskMetrics.toolbarGap * 2,
+    children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Audit Log', style: DashText.pageTitle),
+            ),
+            const SizedBox(height: DashMetrics.headerGap),
+            Text(
+              'Who did what, to which record, and when. Read-only: the '
+              'trail is only ever added to.',
+              style: DashText.body,
+            ),
+          ],
+        ),
+      ),
+      AnalyticsSegmented<DateRangeFilter>(
+        key: const ValueKey('audit-period'),
+        semanticLabel: 'Audit Log period',
+        value: ref.watch(auditLogViewProvider).range,
+        onChanged: ref.read(auditLogViewProvider.notifier).setRange,
+        options: [
+          for (final option in DateRangeFilter.values)
+            (option, analyticsRangeShort(option)),
+        ],
+      ),
+    ],
+  );
+}
+
+/// How much was recorded in the period, today, and how many of those were
+/// assignments and deletions: each counted by the database (one row
+/// asked for, and the total), and live as the trail grows.
+class _Kpis extends ConsumerWidget {
+  const _Kpis();
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final view = ref.watch(auditLogViewProvider);
+    final controller = ref.read(auditLogViewProvider.notifier);
+    final now = clock.now();
+    final from = AuditLogView(range: view.range).query(now).from;
+    final period = view.range.label.toLowerCase();
+
+    AsyncValue<Result<AuditPage>> count({
+      AuditAction? action,
+      DateTime? since,
+    }) => ref.watch(
+      auditLogPageProvider(
+        AuditPageQuery(limit: 1, action: action, from: since ?? from),
+      ),
+    );
+    int? totalOf(AsyncValue<Result<AuditPage>> value) =>
+        value.value?.fold((page) => page.total, (_) => null);
+    bool loading(AsyncValue<Result<AuditPage>> value) =>
+        value.isLoading && value.value == null;
+    bool failed(AsyncValue<Result<AuditPage>> value) =>
+        value.hasError || (value.value?.isFailure ?? false);
+
+    final all = count();
+    final today = count(since: DateTime(now.year, now.month, now.day));
+    final assigned = count(action: AuditAction.assigned);
+    final deleted = count(action: AuditAction.deleted);
+
+    KpiTile tile(
+      String label,
+      AsyncValue<Result<AuditPage>> value, {
+      required String definition,
+      String? note,
+      VoidCallback? onTap,
+    }) => KpiTile(
+      label: label,
+      value: totalOf(value),
+      definition: definition,
+      footer: note == null ? null : KpiNote(note),
+      onTap: onTap,
+      isLoading: loading(value),
+      hasError: failed(value),
+    );
+
+    final tiles = [
+      tile(
+        'Entries',
+        all,
+        definition: 'Everything recorded in the period, by anyone.',
+        note: 'In the $period',
+        onTap: () => controller.setAction(null),
+      ),
+      tile(
+        'Today',
+        today,
+        definition: 'Entries recorded since midnight.',
+        note: 'Since midnight',
+      ),
+      tile(
+        'Assignments',
+        assigned,
+        definition: 'Work given to utility personnel in the period.',
+        note: 'Show them',
+        onTap: () => controller.setAction(AuditAction.assigned),
+      ),
+      tile(
+        'Deletions',
+        deleted,
+        definition:
+            'Records removed in the period. What was deleted keeps its '
+            'entry here.',
+        note: 'Show them',
+        onTap: () => controller.setAction(AuditAction.deleted),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width >= 1280 || width < 560) return KpiStrip(children: tiles);
+        final cell = (width - DashMetrics.kpiPaddingX) / 2;
+        return Wrap(
+          spacing: DashMetrics.kpiPaddingX,
+          runSpacing: DashMetrics.kpiPaddingY * 3,
+          children: [
+            for (final tile in tiles) SizedBox(width: cell, child: tile),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// --- the trail -------------------------------------------------------------
+
+class _ActivityCard extends ConsumerStatefulWidget {
+  const _ActivityCard();
+
+  @override
+  ConsumerState<_ActivityCard> createState() => _ActivityCardState();
+}
+
+class _ActivityCardState extends ConsumerState<_ActivityCard> {
+  late final TextEditingController _search = TextEditingController(
+    text: ref.read(auditLogViewProvider).search,
+  );
+
+  static const List<InventoryColumn> _columns = [
+    InventoryColumn('Time', width: 104 * _px),
+    InventoryColumn('Who', flex: 18),
+    InventoryColumn('Action', width: 152 * _px),
+    InventoryColumn('Record', flex: 24),
+    InventoryColumn('What happened', flex: 36),
+  ];
+
+  static final DateFormat _time = DateFormat('h:mm a');
+  static final DateFormat _day = DateFormat('EEEE, MMM d, y');
+  static final DateFormat _full = DateFormat('MMM d, y · h:mm:ss a');
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The record's page, when it has one.
+  static String? _pathOf(AuditLogEntry entry) => switch (entry.entityType) {
+    TableNames.damageReports => RoutePaths.adminReportDetailFor(entry.entityId),
+    TableNames.workOrders => RoutePaths.adminWorkOrderDetailFor(entry.entityId),
+    _ => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
     final view = ref.watch(auditLogViewProvider);
     final controller = ref.read(auditLogViewProvider.notifier);
     final pageValue = ref.watch(auditLogPageProvider(view.query(clock.now())));
@@ -168,183 +406,370 @@ class AuditLogScreen extends ConsumerWidget {
       if (view.actorId case final id? when !accounts.any((p) => p.id == id))
         id: 'Selected person',
     };
+    final sortedPeople = people.entries.toList()
+      ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
+    final period = view.range.label.toLowerCase();
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(Breakpoints.gutter(context)),
+    return DashboardCard(
+      title: 'Activity',
+      subtitle: loaded == null
+          ? 'Newest first.'
+          : '$total ${total == 1 ? 'entry' : 'entries'} in the $period'
+                '${view.narrowed ? ' that match' : ''}, newest first.',
+      contentPadding: EdgeInsets.zero,
+      trailing: LayoutBuilder(
+        builder: (context, constraints) => InventorySearchField(
+          controller: _search,
+          hint: 'Search what was done, or a record',
+          width: math.min(ReportsDeskMetrics.searchWidth, constraints.maxWidth),
+          onChanged: controller.setSearch,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PageHeader(
-            title: 'Audit Log',
-            subtitle:
-                'Who did what, to which record, and when. Read-only: the '
-                'trail is only ever added to.',
-          ),
-          const SizedBox(height: PageHeader.gapBelow),
-          SectionCard(
-            title: 'Activity',
-            contentPadding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          Padding(
+            key: const ValueKey('audit-filter-strip'),
+            padding: const EdgeInsets.fromLTRB(
+              DashMetrics.cardPadding,
+              DashMetrics.bodyGap,
+              DashMetrics.cardPadding,
+              DashMetrics.bodyGap,
+            ),
+            child: Wrap(
+              spacing: DashMetrics.controlGap,
+              runSpacing: DashMetrics.controlGap,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Wrap(
-                    spacing: 16,
-                    runSpacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FilterSelect<DateRangeFilter>(
-                        placeholder: 'Period',
-                        value: view.range,
-                        onChanged: (range) => controller.setRange(
-                          range ?? DateRangeFilter.last30,
-                        ),
-                        options: [
-                          for (final range in DateRangeFilter.values)
-                            FilterOption(value: range, label: range.label),
-                        ],
-                      ),
-                      FilterSelect<AuditAction>(
-                        placeholder: 'Action',
-                        value: view.action,
-                        onChanged: controller.setAction,
-                        options: [
-                          const FilterOption(value: null, label: 'All actions'),
-                          for (final action in AuditAction.values)
-                            FilterOption(
-                              value: action,
-                              label: auditActionLabel(action),
-                            ),
-                        ],
-                      ),
-                      FilterSelect<String>(
-                        placeholder: 'Person',
-                        value: view.actorId,
-                        onChanged: controller.setActor,
-                        options: [
-                          const FilterOption(value: null, label: 'Everyone'),
-                          for (final MapEntry(key: id, value: name)
-                              in people.entries)
-                            FilterOption(value: id, label: name),
-                        ],
-                      ),
-                      SizedBox(
-                        width: 280,
-                        child: TextField(
-                          onChanged: controller.setSearch,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            hintText: 'Search what was done, or a record',
-                            prefixIcon: Icon(Icons.search_rounded, size: 18),
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                InventoryFilterPill(
+                  label: 'All actions',
+                  selected: view.action == null,
+                  onPressed: () => controller.setAction(null),
                 ),
-                const Divider(height: 1),
-                AsyncValueView<List<AuditLogEntry>>(
-                  value: pageValue.whenData(
-                    (result) => result.map((page) => page.entries),
+                for (final action in AuditAction.values)
+                  InventoryFilterPill(
+                    label: auditActionLabel(action),
+                    selected: view.action == action,
+                    tone: _actionTone(action),
+                    onPressed: () => controller.setAction(
+                      view.action == action ? null : action,
+                    ),
                   ),
-                  loading: Skeleton.lines(lines: 6),
-                  isEmpty: (list) => list.isEmpty,
-                  emptyIcon: Icons.history_rounded,
-                  emptyMessage: view.narrowed
-                      ? 'No activity matches these filters. Clear the action, '
-                            'the person or the search to see more.'
-                      : 'No activity in this period. Choose a longer period.',
-                  onRetry: () => ref.invalidate(auditLogPageProvider),
-                  data: (rows) => _AuditTable(entries: rows),
+                _PersonMenu(
+                  selected: view.actorId,
+                  label: view.actorId == null
+                      ? 'Everyone'
+                      : people[view.actorId] ?? 'Selected person',
+                  people: sortedPeople,
+                  onSelected: controller.setActor,
                 ),
-                if (total > 0)
-                  TablePagination(
-                    page: view.page,
-                    pageSize: AuditLogView.pageSize,
-                    totalItems: total,
-                    itemNoun: total == 1 ? 'entry' : 'entries',
-                    onPageChanged: controller.setPage,
-                  ),
               ],
             ),
+          ),
+          InventoryTable(
+            columns: _columns,
+            minWidth: 960,
+            footer: total == 0
+                ? null
+                : InventoryPager(
+                    page: view.page,
+                    pageSize: AuditLogView.pageSize,
+                    total: total,
+                    noun: 'entry',
+                    plural: 'entries',
+                    onPage: controller.setPage,
+                  ),
+            children: _rows(context, pageValue, view, controller),
           ),
         ],
       ),
     );
   }
-}
 
-class _AuditTable extends StatelessWidget {
-  const _AuditTable({required this.entries});
-
-  final List<AuditLogEntry> entries;
-
-  static final DateFormat _when = DateFormat('MMM d, y · h:mm a');
-
-  /// The record's page, when it has one.
-  static String? _pathOf(AuditLogEntry entry) => switch (entry.entityType) {
-    TableNames.damageReports => RoutePaths.adminReportDetailFor(entry.entityId),
-    TableNames.workOrders => RoutePaths.adminWorkOrderDetailFor(entry.entityId),
-    _ => null,
-  };
-
-  @override
-  Widget build(BuildContext context) => AppDataTable<AuditLogEntry>(
-    rows: entries,
-    columns: [
-      AppTableColumn(
-        label: 'When',
-        width: 190,
-        cell: (entry) => Text(
-          _when.format(entry.timestamp.toLocal()),
-          style: AppTextStyles.tableCell,
+  List<Widget> _rows(
+    BuildContext context,
+    AsyncValue<Result<AuditPage>> value,
+    AuditLogView view,
+    AuditLogViewController controller,
+  ) {
+    final failure = switch (value) {
+      AsyncError(:final error) =>
+        error is Failure ? error.message : UnknownFailure.defaultMessage,
+      AsyncData(value: Error(:final failure)) => failure.message,
+      _ => null,
+    };
+    if (failure != null) {
+      return [
+        InventoryTableState(
+          message: failure,
+          icon: ShellIcons.cancelled,
+          danger: true,
+          action: OutlinedButton(
+            onPressed: () => ref.invalidate(auditLogPageProvider),
+            style: reportsDeskToolbarButtonStyle(),
+            child: const Text('Try again'),
+          ),
         ),
-      ),
-      AppTableColumn(
-        label: 'Who',
-        cell: (entry) =>
-            Text(entry.actorName, style: AppTextStyles.tableCellStrong),
-      ),
-      AppTableColumn(
-        label: 'Action',
-        width: 140,
-        cell: (entry) => Text(
-          auditActionLabel(entry.action),
-          style: AppTextStyles.tableCell,
+      ];
+    }
+    final entries = switch (value) {
+      AsyncData(value: Success(:final value)) => value.entries,
+      _ => null,
+    };
+    if (entries == null) return const [InventorySkeletonRows(count: 6)];
+    if (entries.isEmpty) {
+      return [
+        InventoryTableState(
+          icon: ShellIcons.audit,
+          message: view.narrowed
+              ? 'No activity matches these filters. Clear the action, '
+                    'the person or the search to see more.'
+              : 'No activity in this period. Choose a longer period.',
+          action: view.narrowed
+              ? TextButton(
+                  onPressed: () {
+                    _search.clear();
+                    controller
+                      ..setAction(null)
+                      ..setActor(null)
+                      ..setSearch('');
+                  },
+                  style: inventoryQuietButtonStyle(),
+                  child: const Text('Clear filters'),
+                )
+              : null,
         ),
-      ),
-      AppTableColumn(
-        label: 'Record',
-        width: 170,
-        cell: (entry) {
-          final path = _pathOf(entry);
-          final text =
-              '${auditRecordLabel(entry.entityType)} ${_shownId(entry)}';
-          return path == null
-              ? Text(text, style: AppTextStyles.tableCell)
-              : TextButton(
-                  onPressed: () => context.go(path),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    alignment: Alignment.centerLeft,
-                  ),
-                  child: Text(
-                    text,
-                    style: AppTextStyles.tableCell.copyWith(
-                      color: AppColors.primary,
+      ];
+    }
+
+    // A heading over each day's entries: the trail reads as a diary.
+    final now = clock.now();
+    final today = DateTime(now.year, now.month, now.day);
+    String dayLabel(DateTime day) {
+      final difference = today.difference(day).inDays;
+      return switch (difference) {
+        0 => 'Today',
+        1 => 'Yesterday',
+        _ => _day.format(day),
+      };
+    }
+
+    final rows = <Widget>[];
+    DateTime? lastDay;
+    for (final entry in entries) {
+      final local = entry.timestamp.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      if (day != lastDay) {
+        rows.add(_DayHeading(dayLabel(day)));
+        lastDay = day;
+      }
+      rows.add(_row(context, entry, local));
+    }
+    return rows;
+  }
+
+  Widget _row(BuildContext context, AuditLogEntry entry, DateTime local) {
+    final path = _pathOf(entry);
+    final record = '${auditRecordLabel(entry.entityType)} ${_shownId(entry)}';
+    final muted = DashColors.toneInk(DashTone.ended);
+    return InventoryTableRow(
+      columns: _columns,
+      onTap: path == null ? null : () => context.go(path),
+      cells: [
+        Tooltip(
+          message: _full.format(local),
+          waitDuration: const Duration(milliseconds: 500),
+          child: Text(
+            _time.format(local),
+            style: DashText.body.copyWith(
+              color: muted,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            InventoryAvatarDot(name: entry.actorName),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                entry.actorName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DashText.body.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        ToneChip(
+          label: auditActionLabel(entry.action),
+          tone: _actionTone(entry.action),
+        ),
+        if (path == null)
+          Text(
+            record,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashText.body,
+          )
+        else
+          Tooltip(
+            message: 'Open $record',
+            waitDuration: const Duration(milliseconds: 500),
+            child: TextButton(
+              onPressed: () => context.go(path),
+              style: inventoryQuietButtonStyle().copyWith(
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 6),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      record,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                );
-        },
+                  const SizedBox(width: 4),
+                  ShellIcon(
+                    ShellIcons.arrowRight,
+                    size: 14,
+                    color: DashColors.focusRing,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Tooltip(
+          message: entry.description,
+          waitDuration: const Duration(milliseconds: 700),
+          child: Text(
+            entry.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: DashText.body,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Today", "Yesterday", "Thursday, Dec 3, 2026": over a day's entries.
+class _DayHeading extends StatelessWidget {
+  const _DayHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(
+        DashMetrics.cardPadding,
+        14 * _px,
+        DashMetrics.cardPadding,
+        6 * _px,
       ),
-      AppTableColumn(
-        label: 'What happened',
-        flex: 3,
-        cell: (entry) =>
-            Text(entry.description, style: AppTextStyles.tableCell),
+      decoration: BoxDecoration(
+        color: DashColors.surface,
+        border: Border(bottom: BorderSide(color: ReportsDeskColors.divider)),
       ),
-    ],
+      child: Text(
+        label,
+        style: DashText.caption.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
   );
+}
+
+/// Whose entries to show: "Person: Everyone", the people in the console's
+/// popover, the chosen one ticked.
+class _PersonMenu extends StatelessWidget {
+  const _PersonMenu({
+    required this.selected,
+    required this.label,
+    required this.people,
+    required this.onSelected,
+  });
+
+  final String? selected;
+  final String label;
+  final List<MapEntry<String, String>> people;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String? id, String name) => MenuItemButton(
+      style: reportsDeskMenuItemStyle(),
+      trailingIcon: selected == id
+          ? ShellIcon(ShellIcons.done, size: 16, color: DashColors.focusRing)
+          : const SizedBox(width: 16),
+      onPressed: () => onSelected(id),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 180, maxWidth: 280),
+        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+
+    return MenuAnchor(
+      style: barPopoverStyle(),
+      alignmentOffset: const Offset(0, 4),
+      // The menu scrolls itself when the people outnumber the screen.
+      menuChildren: [
+        Padding(
+          padding: const EdgeInsets.all(ReportsDeskMetrics.popoverPadding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              option(null, 'Everyone'),
+              for (final MapEntry(key: id, value: name) in people)
+                option(id, name),
+            ],
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => Tooltip(
+        message: 'Show one person’s entries',
+        waitDuration: const Duration(milliseconds: 500),
+        child: OutlinedButton(
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
+          style: reportsDeskToolbarButtonStyle(selected: selected != null),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ShellIcon(
+                ShellIcons.user,
+                size: 16,
+                color: AppColors.textPrimary,
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(
+                  'Person: $label',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 6),
+              ShellIcon(
+                ShellIcons.chevronDown,
+                size: 14,
+                color: DashColors.toneInk(DashTone.ended),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

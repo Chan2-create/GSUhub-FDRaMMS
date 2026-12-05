@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
@@ -9,6 +8,7 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/work_orders/presentation/work_order_controller.dart';
 import 'package:gsuhub/features/work_orders/presentation/work_orders_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
@@ -247,7 +247,7 @@ void main() {
       );
       expect(await app.workOrderStatus(), WorkOrderStatus.forReview.id);
 
-      await tester.tap(find.byTooltip('Review work order'));
+      await tester.tap(find.byTooltip('Actions for #WO-1'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Review the accomplishment report'));
       await tester.pumpAndSettle();
@@ -268,8 +268,12 @@ void main() {
         start: RoutePaths.adminWorkOrders,
       );
 
-      expect(find.byTooltip('Move work order'), findsNothing);
-      expect(find.byTooltip('Review work order'), findsNothing);
+      // Its menu offers no move and no review: it goes for review when
+      // the technician submits the report.
+      await tester.tap(find.byTooltip('Actions for #WO-1'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Move to'), findsNothing);
+      expect(find.text('Review the accomplishment report'), findsNothing);
     });
 
     testWidgets('a drop on For Review or Completed is refused, with why', (

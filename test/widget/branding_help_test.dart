@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/help/presentation/requestor_help_screen.dart';
 import 'package:gsuhub/features/settings/data/models/support_contact.dart';
 import 'package:gsuhub/shells/admin/admin_shell.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';

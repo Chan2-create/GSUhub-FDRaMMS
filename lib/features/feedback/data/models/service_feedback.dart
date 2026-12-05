@@ -12,7 +12,7 @@ import '../../../../core/utils/record_converters.dart';
 /// different problems, and a single number cannot tell them apart.
 ///
 /// Named `ServiceFeedback` rather than `Feedback` to avoid colliding with
-/// Flutter's `Feedback` class from `package:flutter/material.dart`.
+/// Flutter's `Feedback` class from `package:material_ui/material_ui.dart`.
 class ServiceFeedback {
   ServiceFeedback({
     required this.id,

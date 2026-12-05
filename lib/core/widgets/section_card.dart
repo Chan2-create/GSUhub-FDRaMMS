@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/breakpoints.dart';
+import 'motion.dart';
 
 /// Bordered white panel with a heading and an optional trailing action —
 /// the container shared by "Recent Reports", "Reports by Category",
@@ -15,10 +17,12 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.contentPadding = const EdgeInsets.all(24),
-    this.headerPadding = const EdgeInsets.fromLTRB(24, 16, 24, 17),
+    this.headerPadding = const EdgeInsets.fromLTRB(24, 18, 24, 16),
     this.dividerUnderHeader = false,
     this.titleStyle,
+    this.subtitleStyle,
     this.headerColor,
+    this.headerLeading,
   });
 
   final String title;
@@ -38,23 +42,18 @@ class SectionCard extends StatelessWidget {
   /// Analytics sets its chart titles lighter and larger (Figma `85:4030`).
   final TextStyle? titleStyle;
 
+  /// Optional supporting-text style for panels that need a more prominent
+  /// subtitle.
+  final TextStyle? subtitleStyle;
+
   /// A tinted title strip, as on Analytics' "Top Reported Issues".
   final Color? headerColor;
 
+  /// Optional icon or badge shown beside the title and subtitle.
+  final Widget? headerLeading;
+
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          offset: Offset(0, 1),
-          blurRadius: 1,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => _HoverPanel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -66,7 +65,9 @@ class SectionCard extends StatelessWidget {
             color: headerColor,
             borderRadius: headerColor == null
                 ? null
-                : const BorderRadius.vertical(top: Radius.circular(8)),
+                : const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.lg),
+                  ),
             border: dividerUnderHeader
                 ? Border(bottom: BorderSide(color: AppColors.borderSubtle))
                 : null,
@@ -95,15 +96,62 @@ class SectionCard extends StatelessWidget {
     ),
   );
 
-  Widget _heading() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(title, style: titleStyle ?? AppTextStyles.sectionTitle),
-      if (subtitle != null) ...[
-        const SizedBox(height: 4),
-        Text(subtitle!, style: AppTextStyles.bodySmall),
+  Widget _heading() {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: titleStyle ?? AppTextStyles.sectionTitle),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!, style: subtitleStyle ?? AppTextStyles.bodySmall),
+        ],
       ],
-    ],
+    );
+    final leading = headerLeading;
+    if (leading == null) return heading;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        leading,
+        const SizedBox(width: 12),
+        Expanded(child: heading),
+      ],
+    );
+  }
+}
+
+class _HoverPanel extends StatefulWidget {
+  const _HoverPanel({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_HoverPanel> createState() => _HoverPanelState();
+}
+
+class _HoverPanelState extends State<_HoverPanel> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => setState(() => _hovered = true),
+    onExit: (_) => setState(() => _hovered = false),
+    child: AnimatedContainer(
+      duration: motionDuration(context, const Duration(milliseconds: 180)),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.large,
+        border: Border.all(
+          color: _hovered
+              ? AppColors.borderStrong.withValues(alpha: 0.85)
+              : AppColors.border,
+        ),
+        boxShadow: _hovered ? AppShadows.subtleHover : AppShadows.subtle,
+      ),
+      child: widget.child,
+    ),
   );
 }

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -120,10 +120,10 @@ class TablePagination extends StatelessWidget {
   Widget _arrows() => Container(
     width: double.infinity,
     decoration: BoxDecoration(
-      color: AppColors.tableStripe,
-      border: Border(top: BorderSide(color: AppColors.borderStrong)),
+      color: AppColors.surfaceMuted,
+      border: Border(top: BorderSide(color: AppColors.borderSubtle)),
     ),
-    padding: const EdgeInsets.fromLTRB(16, 17, 16, 16),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
     child: Row(
       children: [
         Expanded(child: Text(_summary, style: AppTextStyles.tableFooterText)),
@@ -149,11 +149,11 @@ class TablePagination extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.borderStrong)),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        color: AppColors.surfaceMuted,
+        border: Border(top: BorderSide(color: AppColors.cardOutline)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -163,11 +163,38 @@ class TablePagination extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_summary, style: AppTextStyles.tableFooterText),
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceTint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.table_rows_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _summary,
+                style: AppTextStyles.tableFooterText.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               if (onSize != null) ...[
-                const SizedBox(width: 24),
-                Text('Rows per page:', style: AppTextStyles.tableFooterText),
-                const SizedBox(width: 8),
+                const SizedBox(width: 20),
+                Text(
+                  'Rows per page',
+                  style: AppTextStyles.tableFooterText.copyWith(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(width: 10),
                 _PageSizePicker(
                   value: pageSize,
                   options: pageSizeOptions,
@@ -176,36 +203,45 @@ class TablePagination extends StatelessWidget {
               ],
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _IconPageButton(
-                icon: Icons.first_page,
-                tooltip: 'First page',
-                onPressed: page > 0 ? () => onPageChanged(0) : null,
+          if (pageCount > 1)
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.cardOutline),
+                borderRadius: BorderRadius.circular(12),
               ),
-              _IconPageButton(
-                icon: Icons.chevron_left,
-                tooltip: 'Previous page',
-                onPressed: _previous,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _IconPageButton(
+                    icon: Icons.first_page,
+                    tooltip: 'First page',
+                    onPressed: page > 0 ? () => onPageChanged(0) : null,
+                  ),
+                  _IconPageButton(
+                    icon: Icons.chevron_left,
+                    tooltip: 'Previous page',
+                    onPressed: _previous,
+                  ),
+                  const SizedBox(width: 8),
+                  ..._pageButtons(spacing: 2, square: true),
+                  const SizedBox(width: 8),
+                  _IconPageButton(
+                    icon: Icons.chevron_right,
+                    tooltip: 'Next page',
+                    onPressed: _next,
+                  ),
+                  _IconPageButton(
+                    icon: Icons.last_page,
+                    tooltip: 'Last page',
+                    onPressed: page < pageCount - 1
+                        ? () => onPageChanged(pageCount - 1)
+                        : null,
+                  ),
+                ],
               ),
-              const SizedBox(width: 20),
-              ..._pageButtons(spacing: 4, square: true),
-              const SizedBox(width: 20),
-              _IconPageButton(
-                icon: Icons.chevron_right,
-                tooltip: 'Next page',
-                onPressed: _next,
-              ),
-              _IconPageButton(
-                icon: Icons.last_page,
-                tooltip: 'Last page',
-                onPressed: page < pageCount - 1
-                    ? () => onPageChanged(pageCount - 1)
-                    : null,
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -274,7 +310,7 @@ class _PageButton extends StatelessWidget {
     label: 'Page $number',
     child: InkWell(
       onTap: selected ? null : onPressed,
-      borderRadius: BorderRadius.circular(square ? 4 : 2),
+      borderRadius: BorderRadius.circular(square ? 8 : 2),
       child: Container(
         width: square ? 32 : null,
         height: square ? 32 : null,
@@ -284,7 +320,7 @@ class _PageButton extends StatelessWidget {
             : const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
           color: selected ? AppColors.primary : null,
-          borderRadius: BorderRadius.circular(square ? 4 : 2),
+          borderRadius: BorderRadius.circular(square ? 8 : 2),
         ),
         child: Text(
           '$number',
@@ -354,13 +390,25 @@ class _IconPageButton extends StatelessWidget {
     message: tooltip,
     child: InkWell(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
+      borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: onPressed == null ? Colors.transparent : AppColors.surface,
+          border: Border.all(
+            color: onPressed == null
+                ? Colors.transparent
+                : AppColors.cardOutline,
+          ),
+          borderRadius: BorderRadius.circular(9),
+        ),
         child: Icon(
           icon,
-          size: 20,
-          color: onPressed == null ? AppColors.textFaint : AppColors.iconMuted,
+          size: 18,
+          color: onPressed == null ? AppColors.textFaint : AppColors.textMuted,
         ),
       ),
     ),
@@ -389,20 +437,33 @@ class _PageSizePicker extends StatelessWidget {
         PopupMenuItem(value: option, child: Text('$option')),
     ],
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$value',
-            style: AppTextStyles.tableFooterText.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
+      padding: EdgeInsets.zero,
+      child: Container(
+        key: const ValueKey('page-size-picker'),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.cardOutline),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$value',
+              style: AppTextStyles.tableFooterText.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Icon(Icons.expand_more, size: 20, color: AppColors.iconMuted),
-        ],
+            const SizedBox(width: 6),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: AppColors.textMuted,
+            ),
+          ],
+        ),
       ),
     ),
   );

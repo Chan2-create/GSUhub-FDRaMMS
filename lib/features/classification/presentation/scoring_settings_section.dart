@@ -1,17 +1,16 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/errors/failures.dart';
+import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/priority_chip.dart';
-import '../../../core/widgets/section_card.dart';
 import '../../audit/presentation/current_actor_provider.dart';
 import '../../settings/presentation/widgets/settings_parts.dart';
 import '../data/models/duplicate_detection_config.dart';
@@ -301,18 +300,15 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
 
     final usesFormula = _scheme == PrioritizationScheme.decimalWeights;
 
-    return SectionCard(
+    return SettingsCard(
       title: 'Priority scoring',
+      leading: const SettingsCardIcon(Icons.speed_outlined),
       subtitle:
           'Each report is rated 1 to 4 on four criteria. The weights turn '
           'the ratings into a score, and the score into a recommended '
           'priority. The administrator still sets the official priority.',
-      trailing: Padding(
-        padding: const EdgeInsets.only(left: 24),
-        child: Text(
-          _savedLine(widget.config.updatedAt, widget.config.updatedBy),
-          style: AppTextStyles.bodySmall,
-        ),
+      trailing: SettingsSavedLine(
+        _savedLine(widget.config.updatedAt, widget.config.updatedBy),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,17 +317,18 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
           // change shows here before it is saved.
           if (problem != null)
             _Outcome(
-              color: AppColors.statusPendingBackground,
+              color: DashColors.toneFill(DashTone.waiting),
               child: Text(
                 problem,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.statusPendingForeground,
+                style: DashText.caption.copyWith(
+                  color: DashColors.toneInk(DashTone.waiting),
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             )
           else if (sample != null && sampleScore != null)
             _Outcome(
-              color: AppColors.surfaceSunken,
+              color: DashColors.track,
               child: Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -341,7 +338,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
                     'Example: a report rated Severity 3, Safety risk 3, '
                     'Frequency 2, Location importance 2 would score '
                     '${sampleScore.toStringAsFixed(2)}',
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: DashText.caption.copyWith(
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -405,7 +402,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
               ],
             ),
           ),
-          const Divider(height: 40),
+          Divider(height: 40, color: DashColors.divider),
           SettingsGroup(
             title: 'Priority levels',
             description: 'The lowest score that earns each level.',
@@ -417,7 +414,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
               enabled: !_saving,
             ),
           ),
-          const Divider(height: 40),
+          Divider(height: 40, color: DashColors.divider),
           SettingsGroup(
             title: 'Frequency',
             description:
@@ -469,7 +466,7 @@ class _Outcome extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
     ),
     child: child,
   );
@@ -592,18 +589,15 @@ class _DuplicateEditorState extends ConsumerState<_DuplicateEditor>
           : null,
     );
 
-    return SectionCard(
+    return SettingsCard(
       title: 'Duplicate detection',
+      leading: const SettingsCardIcon(Icons.content_copy_outlined),
       subtitle:
           'Reports filed for the same place close together in time are '
           'compared, and a likely repeat is flagged for an administrator '
           'to merge or keep separate.',
-      trailing: Padding(
-        padding: const EdgeInsets.only(left: 24),
-        child: Text(
-          _savedLine(widget.config.updatedAt, widget.config.updatedBy),
-          style: AppTextStyles.bodySmall,
-        ),
+      trailing: SettingsSavedLine(
+        _savedLine(widget.config.updatedAt, widget.config.updatedBy),
       ),
       // The card is a coloured box: the tiles paint on a Material of their
       // own.
@@ -624,7 +618,7 @@ class _DuplicateEditorState extends ConsumerState<_DuplicateEditor>
                         setState(() => _draft = _draft.copyWith(enabled: value))
                   : null,
             ),
-            const Divider(height: 32),
+            Divider(height: 32, color: DashColors.divider),
             SettingsGroup(
               title: 'Compare on',
               description:
@@ -649,7 +643,7 @@ class _DuplicateEditorState extends ConsumerState<_DuplicateEditor>
                 ],
               ),
             ),
-            const Divider(height: 32),
+            Divider(height: 32, color: DashColors.divider),
             SettingsGroup(
               title: 'How alike the descriptions must be',
               description:
@@ -676,13 +670,17 @@ class _DuplicateEditorState extends ConsumerState<_DuplicateEditor>
                     child: Text(
                       '$alike%',
                       textAlign: TextAlign.end,
-                      style: AppTextStyles.fieldValue,
+                      style: DashText.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 32),
+            Divider(height: 32, color: DashColors.divider),
             SettingsGroup(
               title: 'Time window',
               description:

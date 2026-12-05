@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/date_range_filter.dart';
@@ -13,11 +12,14 @@ import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/core/utils/xlsx_writer.dart';
+import 'package:gsuhub/features/analytics/presentation/analytics_export.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_pdf.dart';
 import 'package:gsuhub/features/analytics/presentation/personnel_performance.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
+import 'package:gsuhub/shells/admin/shell/bar_export_menu.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -112,10 +114,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final label in ['Excel (.xlsx)', 'PDF (.pdf)', 'CSV (.csv)']) {
+    // Each format a row of its own in the popover (2026-12-04).
+    for (final format in [
+      ExportFormat.xlsx,
+      ExportFormat.pdf,
+      ExportFormat.csv,
+    ]) {
       await tester.tap(find.text('Export data'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
+      await tester.tap(find.byKey(BarExportMenu.rowKey(format)));
       await tester.pumpAndSettle();
     }
 
@@ -215,6 +222,6 @@ void main() {
 
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    expect(find.text('Weekly Report Volume'), findsOneWidget);
+    expect(find.text('Weekly report volume'), findsOneWidget);
   });
 }

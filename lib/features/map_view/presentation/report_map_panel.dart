@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -68,7 +68,15 @@ class ReportMapPanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Campus map', style: AppTextStyles.panelHeading),
+                  Text(
+                    'CAMPUS MAP',
+                    style: AppTextStyles.panelHeading.copyWith(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      height: 28 / 20,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Where geo-tagged reports were filed, over the buildings '

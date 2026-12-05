@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -17,9 +17,8 @@ import '../department_providers.dart';
 
 // The designs draw the buttons that open these — "Add Personnel", "Create
 // Maintenance Account", the row menu and pencil — but not the dialogs
-// themselves. They follow the app's existing dialogs (2.B's Assign and
-// Reject): the theme's AlertDialog, the app's field styles, and the
-// model's own fields, nothing the data cannot hold (decided for 2.C).
+// themselves. These use a rounded dialog, outlined form fields, and only
+// values the account model can hold (decided for 2.C).
 
 /// Opens the new-account dialog. Only maintenance accounts are made here:
 /// the design's button says so, faculty and staff register from the mobile
@@ -429,167 +428,274 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
     final isPersonnel = _role == UserRole.maintenancePersonnel;
     final lock = _roleLock;
     final roleNotice = _roleNotice;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: AppColors.cardOutline),
+    );
+    final fieldTheme = Theme.of(context).inputDecorationTheme.copyWith(
+      isDense: true,
+      filled: true,
+      fillColor: AppColors.surfaceMuted,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      errorBorder: border.copyWith(
+        borderSide: BorderSide(color: AppColors.error),
+      ),
+      focusedErrorBorder: border.copyWith(
+        borderSide: BorderSide(color: AppColors.error, width: 1.5),
+      ),
+      floatingLabelStyle: AppTextStyles.fieldLabel.copyWith(
+        color: AppColors.primary,
+      ),
+    );
 
-    return AlertDialog(
-      title: Text(_isEdit ? 'Edit account' : 'Create utility account'),
-      content: SizedBox(
-        width: 460,
-        child: Form(
-          key: _formKey,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!_isEdit) ...[
-                  Text(
-                    'They will be emailed a link to set their own password.',
-                    style: AppTextStyles.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                TextFormField(
-                  controller: _name,
-                  autofocus: !_isEdit,
-                  decoration: const InputDecoration(labelText: 'Full name'),
-                  textCapitalization: TextCapitalization.words,
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? 'Enter their full name.'
-                      : null,
+    return Theme(
+      data: Theme.of(context).copyWith(inputDecorationTheme: fieldTheme),
+      child: AlertDialog(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.cardOutline),
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+        contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+        title: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                _isEdit
+                    ? Icons.manage_accounts_outlined
+                    : Icons.person_add_alt_1_rounded,
+                color: AppColors.primary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                _isEdit ? 'Edit account' : 'Create utility account',
+                style: AppTextStyles.sectionTitle.copyWith(
+                  fontSize: 20,
+                  height: 26 / 20,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _email,
-                  readOnly: _isEdit,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    helperText: _isEdit
-                        ? 'The email is their sign-in and cannot be changed '
-                              'here.'
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 460,
+          child: Form(
+            key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!_isEdit) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceTint,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.mark_email_read_outlined,
+                            color: AppColors.primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'They will be emailed a link to set their own '
+                              'password.',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  TextFormField(
+                    controller: _name,
+                    autofocus: !_isEdit,
+                    decoration: const InputDecoration(labelText: 'Full name'),
+                    textCapitalization: TextCapitalization.words,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Enter their full name.'
                         : null,
                   ),
-                  keyboardType: TextInputType.emailAddress,
-                  validator: _isEdit ? null : _validateEmail,
-                ),
-                if (_isEdit) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<UserRole>(
-                    isExpanded: true,
-                    initialValue: _role,
+                  TextFormField(
+                    controller: _email,
+                    readOnly: _isEdit,
                     decoration: InputDecoration(
-                      labelText: 'Role',
+                      labelText: 'Email',
+                      helperText: _isEdit
+                          ? 'The email is their sign-in and cannot be changed '
+                                'here.'
+                          : null,
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: _isEdit ? null : _validateEmail,
+                  ),
+                  if (_isEdit) ...[
+                    const SizedBox(height: 12),
+                    _AccountDropdownFormField<UserRole>(
+                      initialValue: _role,
+                      label: 'Role',
+                      placeholder: 'Choose a role',
                       helperText: lock ?? roleNotice,
-                      helperMaxLines: 3,
                       helperStyle: roleNotice != null && lock == null
                           ? AppTextStyles.bodySmall.copyWith(
                               color: AppColors.accountPending,
                             )
                           : null,
+                      options: [
+                        for (final role in UserRole.values)
+                          _AccountDropdownOption(
+                            value: role,
+                            label: role.label,
+                          ),
+                      ],
+                      onChanged: lock != null || _busy
+                          ? null
+                          : (role) => setState(() => _role = role ?? _role),
                     ),
-                    items: [
-                      for (final role in UserRole.values)
-                        DropdownMenuItem(value: role, child: Text(role.label)),
-                    ],
-                    onChanged: lock != null || _busy
-                        ? null
-                        : (role) => setState(() => _role = role ?? _role),
-                  ),
-                ],
-                if (isPersonnel) ...[
+                  ],
+                  if (isPersonnel) ...[
+                    const SizedBox(height: 12),
+                    _AccountDropdownFormField<DamageCategory>(
+                      key: const ValueKey('account-specialization'),
+                      initialValue: _specialization,
+                      label: 'Specialization',
+                      placeholder: 'Choose a specialization',
+                      options: [
+                        for (final category in DamageCategory.values)
+                          _AccountDropdownOption(
+                            value: category,
+                            label: category.label,
+                          ),
+                      ],
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _specialization = value),
+                      validator: (value) => value == null
+                          ? 'Choose the trade they work in.'
+                          : null,
+                    ),
+                  ],
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<DamageCategory>(
-                    isExpanded: true,
-                    initialValue: _specialization,
+                  _DepartmentSelect(
+                    value: _department,
+                    // An account from before the list keeps its department
+                    // until it is changed.
+                    current: widget.existing?.department,
+                    enabled: !_busy,
+                    onChanged: (value) => setState(() => _department = value),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _contact,
                     decoration: const InputDecoration(
-                      labelText: 'Specialization',
+                      labelText: 'Mobile number (optional)',
+                      hintText: '09XX XXX XXXX',
                     ),
-                    items: [
-                      for (final category in DamageCategory.values)
-                        DropdownMenuItem(
-                          value: category,
-                          child: Text(category.label),
-                        ),
-                    ],
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _specialization = value),
-                    validator: (value) =>
-                        value == null ? 'Choose the trade they work in.' : null,
+                    keyboardType: TextInputType.phone,
+                    validator: (value) {
+                      // An account's number from before the check stays
+                      // until it is changed, as the database allows.
+                      final stored = widget.existing?.contactNumber;
+                      if (stored != null && (value ?? '').trim() == stored) {
+                        return null;
+                      }
+                      return AccountValidation.contactNumber(value);
+                    },
                   ),
-                ],
-                const SizedBox(height: 12),
-                _DepartmentSelect(
-                  value: _department,
-                  // An account from before the list keeps its department
-                  // until it is changed.
-                  current: widget.existing?.department,
-                  enabled: !_busy,
-                  onChanged: (value) => setState(() => _department = value),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _contact,
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile number (optional)',
-                    hintText: '09XX XXX XXXX',
-                  ),
-                  keyboardType: TextInputType.phone,
-                  validator: (value) {
-                    // An account's number from before the check stays
-                    // until it is changed, as the database allows.
-                    final stored = widget.existing?.contactNumber;
-                    if (stored != null && (value ?? '').trim() == stored) {
-                      return null;
-                    }
-                    return AccountValidation.contactNumber(value);
-                  },
-                ),
-                if (_isEdit && isPersonnel) ...[
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _onLeave,
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _onLeave = value),
-                    title: Text('On leave', style: AppTextStyles.fieldValue),
-                    subtitle: Text(
-                      'Shown as on leave in the personnel directory.',
-                      style: AppTextStyles.bodySmall,
+                  if (_isEdit && isPersonnel) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _onLeave,
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _onLeave = value),
+                      title: Text('On leave', style: AppTextStyles.fieldValue),
+                      subtitle: Text(
+                        'Shown as on leave in the personnel directory.',
+                        style: AppTextStyles.bodySmall,
+                      ),
                     ),
-                  ),
-                ],
-                if (_error case final message?) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    message,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.error,
+                  ],
+                  if (_error case final message?) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      message,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.error,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: _busy ? null : _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isEdit ? Icons.save_rounded : Icons.person_add_alt_1),
+            label: Text(_isEdit ? 'Save changes' : 'Create account'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(_isEdit ? 'Save changes' : 'Create account'),
-        ),
-      ],
     );
   }
 
@@ -715,35 +821,150 @@ class _DepartmentSelect extends ConsumerWidget {
         ? current
         : null;
 
-    return DropdownButtonFormField<String?>(
+    return _AccountDropdownFormField<String>(
       key: const ValueKey('account-department'),
-      isExpanded: true,
       initialValue: value,
-      decoration: InputDecoration(
-        labelText: 'Department (optional)',
-        helperText: departments.isLoading
-            ? 'Loading the departments…'
-            : listed.isEmpty
-            ? 'No departments yet: add them in Settings → Departments.'
-            : null,
-      ),
-      items: [
-        const DropdownMenuItem<String?>(child: Text('None')),
+      label: 'Department (optional)',
+      placeholder: 'Choose a department',
+      helperText: departments.isLoading
+          ? 'Loading the departments…'
+          : listed.isEmpty
+          ? 'No departments yet: add them in Settings → Departments.'
+          : null,
+      options: [
+        const _AccountDropdownOption(value: null, label: 'None'),
         for (final department in listed)
-          DropdownMenuItem(
+          _AccountDropdownOption(
             value: department.name,
-            child: Text(department.name, overflow: TextOverflow.ellipsis),
+            label: department.name,
           ),
         if (unlisted != null)
-          DropdownMenuItem(
+          _AccountDropdownOption(
             value: unlisted,
-            child: Text(
-              '$unlisted (not on the list)',
-              overflow: TextOverflow.ellipsis,
-            ),
+            label: '$unlisted (not on the list)',
           ),
       ],
       onChanged: enabled ? onChanged : null,
     );
   }
+}
+
+class _AccountDropdownOption<T> {
+  const _AccountDropdownOption({required this.value, required this.label});
+
+  final T? value;
+  final String label;
+}
+
+class _AccountDropdownFormField<T> extends FormField<T?> {
+  _AccountDropdownFormField({
+    required super.initialValue,
+    required String label,
+    required String placeholder,
+    required List<_AccountDropdownOption<T>> options,
+    required ValueChanged<T?>? onChanged,
+    super.key,
+    String? helperText,
+    TextStyle? helperStyle,
+    super.validator,
+    bool enabled = true,
+  }) : super(
+         builder: (state) {
+           final selected = options
+               .where((option) => option.value == state.value)
+               .firstOrNull;
+           final message = state.errorText ?? helperText;
+
+           return Column(
+             crossAxisAlignment: CrossAxisAlignment.stretch,
+             children: [
+               PopupMenuButton<_AccountDropdownOption<T>>(
+                 enabled: enabled,
+                 position: PopupMenuPosition.under,
+                 constraints: const BoxConstraints(maxHeight: 320),
+                 onSelected: (option) {
+                   state.didChange(option.value);
+                   onChanged?.call(option.value);
+                 },
+                 itemBuilder: (context) => [
+                   for (final option in options)
+                     PopupMenuItem(
+                       value: option,
+                       child: Row(
+                         children: [
+                           Expanded(
+                             child: Text(
+                               option.label,
+                               overflow: TextOverflow.ellipsis,
+                             ),
+                           ),
+                           if (option.value == state.value)
+                             Icon(
+                               Icons.check_rounded,
+                               size: 18,
+                               color: AppColors.primary,
+                             ),
+                         ],
+                       ),
+                     ),
+                 ],
+                 child: InputDecorator(
+                   isEmpty: selected == null,
+                   decoration: InputDecoration(
+                     labelText: label,
+                     hintText: placeholder,
+                     enabled: enabled,
+                     border: state.hasError
+                         ? Theme.of(state.context)
+                               .inputDecorationTheme
+                               .errorBorder
+                         : null,
+                     enabledBorder: state.hasError
+                         ? Theme.of(state.context)
+                               .inputDecorationTheme
+                               .errorBorder
+                         : null,
+                     focusedBorder: state.hasError
+                         ? Theme.of(state.context)
+                               .inputDecorationTheme
+                               .focusedErrorBorder
+                         : null,
+                   ),
+                   child: Row(
+                     children: [
+                       Expanded(
+                         child: Text(
+                           selected?.label ?? '',
+                           maxLines: 1,
+                           overflow: TextOverflow.ellipsis,
+                           style: AppTextStyles.fieldValue,
+                         ),
+                       ),
+                       const SizedBox(width: 8),
+                       Icon(
+                         Icons.keyboard_arrow_down_rounded,
+                         color: enabled
+                             ? AppColors.textSecondary
+                             : AppColors.textFaint,
+                       ),
+                     ],
+                   ),
+                 ),
+               ),
+               if (message != null)
+                 Padding(
+                   padding: const EdgeInsets.only(left: 14, top: 6),
+                   child: Text(
+                     message,
+                     style: state.errorText != null
+                         ? AppTextStyles.bodySmall.copyWith(
+                             color: AppColors.error,
+                           )
+                         : helperStyle ?? AppTextStyles.bodySmall,
+                   ),
+                 ),
+             ],
+           );
+         },
+       );
 }

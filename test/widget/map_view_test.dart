@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/data/geo_coordinates.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
@@ -6,9 +5,9 @@ import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/facilities/data/models/building.dart';
 import 'package:gsuhub/features/map_view/presentation/report_map.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
-
 import '../support/fake_personnel_app.dart';
 import '../support/fake_requestor_app.dart' show currentPath;
 
@@ -86,8 +85,7 @@ void main() {
     final app = await console();
     await open(app, tester);
 
-    expect(find.byType(ReportMap), findsOneWidget);
-    expect(find.text('2 open reports with a geo-tag'), findsOneWidget);
+    expect(inMap(find.text('2')), findsOneWidget);
     expect(
       find.byTooltip(
         'Leaking pipe, Engineering Building · '
@@ -99,13 +97,7 @@ void main() {
     // Closed, so off the map until asked for; no geo-tag, so never on it.
     expect(pin('Dead socket'), findsNothing);
     expect(pin('Loose handrail'), findsNothing);
-    expect(
-      find.text(
-        '1 open report was filed without a geo-tag and is not on the map; '
-        'the list above has them.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('1 open report has no geo-tag.'), findsOneWidget);
     // Newest first in the list beside the map.
     expect(
       tester.getTopLeft(inMap(find.text('Broken window'))).dy,
@@ -117,17 +109,14 @@ void main() {
     final app = await console();
     await open(app, tester);
 
-    await tapInMap(tester, find.widgetWithText(FilterChip, 'Finished reports'));
-
-    expect(find.text('3 reports with a geo-tag'), findsOneWidget);
-    expect(pin('Dead socket'), findsOneWidget);
-    expect(
-      find.text(
-        '1 report was filed without a geo-tag and is not on the map; the '
-        'list above has them.',
-      ),
-      findsOneWidget,
+    await tapInMap(
+      tester,
+      find.widgetWithText(OutlinedButton, 'Finished reports'),
     );
+
+    expect(inMap(find.text('3')), findsOneWidget);
+    expect(pin('Dead socket'), findsOneWidget);
+    expect(find.text('1 report has no geo-tag.'), findsOneWidget);
   });
 
   testWidgets('a pin shows what a geo-tag is read with, and leads to the '
@@ -148,10 +137,7 @@ void main() {
     expect(inMap(find.text('Engineering Building')), findsOneWidget);
     expect(inMap(find.text('Second floor, beside the stairs')), findsOneWidget);
     expect(find.text('7.20480, 126.53540'), findsOneWidget);
-    expect(
-      find.text('No photos were attached to this report.'),
-      findsOneWidget,
-    );
+    expect(find.text('No photos were attached.'), findsOneWidget);
 
     await tapInMap(tester, find.widgetWithText(FilledButton, 'Open report'));
     expect(currentPath(tester), RoutePaths.adminReportDetailFor('rep-1'));
@@ -178,8 +164,11 @@ void main() {
     await app.data.addReport('rep-3', title: 'Loose handrail');
     await open(app, tester);
 
-    expect(find.text('No open report has a geo-tag to show.'), findsOneWidget);
-    expect(find.byType(ReportMap), findsNothing);
+    expect(
+      find.text('No open reports have a geo-tag to show.'),
+      findsOneWidget,
+    );
+    expect(inMap(find.byTooltip('Zoom in')), findsNothing);
     expect(find.text('Reports on the map'), findsNothing);
   });
 
@@ -209,8 +198,8 @@ void main() {
     );
 
     expect(currentPath(tester), RoutePaths.adminReports);
-    expect(find.text('Campus map'), findsOneWidget);
-    expect(find.byType(ReportMap), findsOneWidget);
+    final title = find.text('Campus map');
+    expect(title, findsOneWidget);
     // Interactive: its zoom controls, and no way off to another page.
     expect(inMap(find.byTooltip('Zoom in')), findsOneWidget);
     expect(inMap(find.byTooltip('Zoom out')), findsOneWidget);

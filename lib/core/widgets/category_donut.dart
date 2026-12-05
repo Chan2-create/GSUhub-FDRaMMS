@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -21,8 +21,9 @@ class CategorySlice {
   final double share;
 }
 
-/// "Reports by Category" donut with a centre total and a two-column
-/// legend (Figma node `196:591`).
+/// "Reports by Category" donut with a centre total and detailed share bars.
+/// The dashboard highlights the leading category and adapts the chart to
+/// the available card width (Figma node `196:591`).
 ///
 /// Hand-drawn with a [CustomPainter] rather than pulling in a charting
 /// package: this is one static ring with no axes, tooltips or animation,
@@ -34,27 +35,103 @@ class CategorySlice {
 /// Colours are dealt by rank in both, so the same data reads the same on
 /// both screens.
 class CategoryDonut extends StatelessWidget {
-  const CategoryDonut({required this.slices, super.key}) : _beside = false;
+  const CategoryDonut({required this.slices, super.key})
+    : _beside = false,
+      _dashboard = false,
+      availableWidth = null;
 
   /// The Analytics layout: a 160px ring with the legend to its right.
   const CategoryDonut.besideLegend({required this.slices, super.key})
-    : _beside = true;
+    : _beside = true,
+      _dashboard = false,
+      availableWidth = null;
+
+  const CategoryDonut.dashboard({
+    required this.slices,
+    required this.availableWidth,
+    super.key,
+  }) : _beside = false,
+       _dashboard = true;
 
   final List<CategorySlice> slices;
   final bool _beside;
+  final bool _dashboard;
+  final double? availableWidth;
 
   static const double _size = 192;
   static const double _strokeWidth = 32;
   static const double _besideSize = 160;
   static const double _besideStrokeWidth = 20;
+  static const double _dashboardSize = 208;
+  static const double _dashboardStrokeWidth = 34;
 
   int get _total => slices.fold<int>(0, (sum, slice) => sum + slice.count);
 
   @override
-  // On a phone the ring goes above its legend; decided by the window,
-  // since Analytics sets this in an IntrinsicHeight (no LayoutBuilder).
-  Widget build(BuildContext context) =>
-      _beside && !Breakpoints.isCompact(context) ? _besideLegend() : _stacked();
+  // The dashboard also considers its assigned card width; Analytics uses
+  // the window because its card can be inside an IntrinsicHeight.
+  Widget build(BuildContext context) {
+    if (_dashboard) {
+      final width = availableWidth;
+      final hasRoom = width == null || width >= 420;
+      if (slices.isEmpty) return _stacked();
+      return _dashboardContent(
+        beside: hasRoom && !Breakpoints.isCompact(context),
+      );
+    }
+    return _beside && !Breakpoints.isCompact(context)
+        ? _besideLegend()
+        : _stacked();
+  }
+
+  Widget _dashboardContent({required bool beside}) {
+    final chart = SizedBox.square(
+      dimension: _dashboardSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size.square(_dashboardSize),
+            painter: _DonutPainter(
+              slices: slices,
+              strokeWidth: _dashboardStrokeWidth,
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$_total', style: AppTextStyles.chartCenterValue),
+              Text('TOTAL', style: AppTextStyles.captionUpper),
+            ],
+          ),
+        ],
+      ),
+    );
+    final highlight = _LeadingCategoryCard(slices: slices, total: _total);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (beside)
+          Row(
+            children: [
+              chart,
+              const SizedBox(width: 16),
+              Expanded(child: highlight),
+            ],
+          )
+        else
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [chart, const SizedBox(height: 16), highlight],
+          ),
+        const SizedBox(height: 20),
+        Container(height: 1, color: AppColors.borderSubtle),
+        const SizedBox(height: 16),
+        _CategoryBreakdown(slices: slices),
+      ],
+    );
+  }
 
   Widget _besideLegend() => Row(
     children: [
@@ -137,6 +214,186 @@ class CategoryDonut extends StatelessWidget {
       : AppColors.categoryOther;
 }
 
+class _LeadingCategoryCard extends StatelessWidget {
+  const _LeadingCategoryCard({required this.slices, required this.total});
+
+  final List<CategorySlice> slices;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final leadingCount = slices.fold<int>(
+      0,
+      (highest, slice) => slice.count > highest ? slice.count : highest,
+    );
+    final leaders = slices
+        .where((slice) => slice.count == leadingCount)
+        .toList();
+    final tied = leaders.length > 1;
+    final leader = leaders.first;
+    final share = (leader.share * 100).round();
+    final countLabel =
+        '$leadingCount ${leadingCount == 1 ? 'report' : 'reports'}';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        border: Border.all(color: AppColors.borderSubtle),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            tied ? 'TOP CATEGORIES' : 'TOP CATEGORY',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tied ? '${leaders.length} categories tied' : leader.label,
+            style: AppTextStyles.sectionTitle.copyWith(
+              fontSize: 14,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            tied
+                ? '$countLabel each · shared lead'
+                : '$countLabel · $share% of $total',
+            style: AppTextStyles.bodySmall.copyWith(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryBreakdown extends StatelessWidget {
+  const _CategoryBreakdown({required this.slices});
+
+  final List<CategorySlice> slices;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Category breakdown',
+              style: AppTextStyles.sectionTitle.copyWith(fontSize: 15),
+            ),
+          ),
+          Text(
+            '${slices.length} categories',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textMuted,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      for (var i = 0; i < slices.length; i++) ...[
+        if (i > 0) const SizedBox(height: 12),
+        _CategoryBreakdownRow(
+          slice: slices[i],
+          color: CategoryDonut.colorFor(i),
+        ),
+      ],
+    ],
+  );
+}
+
+class _CategoryBreakdownRow extends StatelessWidget {
+  const _CategoryBreakdownRow({required this.slice, required this.color});
+
+  final CategorySlice slice;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final percentage = (slice.share * 100).round();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                slice.label,
+                style: AppTextStyles.legendLabel.copyWith(
+                  color: AppColors.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${slice.count} ${slice.count == 1 ? 'report' : 'reports'}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: slice.share,
+                  minHeight: 6,
+                  backgroundColor: AppColors.trackBackground,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                  semanticsLabel: '${slice.label} share of reports',
+                  semanticsValue: '$percentage%',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 38,
+              child: Text(
+                '$percentage%',
+                textAlign: TextAlign.end,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _DonutPainter extends CustomPainter {
   const _DonutPainter({required this.slices, required this.strokeWidth});
 
@@ -193,7 +450,7 @@ class _Legend extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       for (var i = 0; i < slices.length; i++) ...[
-        if (i > 0) const SizedBox(height: 10),
+        if (i > 0) const SizedBox(height: 12),
         _LegendEntry(slice: slices[i], color: CategoryDonut.colorFor(i)),
       ],
     ],
@@ -215,7 +472,7 @@ class _LegendEntry extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: const EdgeInsets.only(top: 3),
+        padding: const EdgeInsets.only(top: 4),
         child: Container(
           width: 12,
           height: 12,
@@ -223,7 +480,16 @@ class _LegendEntry extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      Expanded(child: Text(textOf(slice), style: AppTextStyles.legendLabel)),
+      Expanded(
+        child: Text(
+          textOf(slice),
+          style: AppTextStyles.legendLabel.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            height: 20 / 14,
+          ),
+        ),
+      ),
     ],
   );
 }

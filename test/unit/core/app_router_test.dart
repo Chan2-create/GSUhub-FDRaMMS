@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
@@ -6,6 +5,7 @@ import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/auth_service.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_admin_backend.dart';
 
@@ -63,7 +63,7 @@ void main() {
     testWidgets('renders the login screen, not a placeholder', (tester) async {
       await landingPath(tester, buildAppRouter());
 
-      expect(find.text('Welcome back!'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
     });
   });
 

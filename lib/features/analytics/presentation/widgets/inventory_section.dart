@@ -1,21 +1,26 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/service_providers.dart';
+import '../../../../core/errors/failures.dart';
+import '../../../../core/theme/dashboard_tokens.dart';
+import '../../../../core/theme/shell_tokens.dart';
 import '../../../../core/utils/quantity_format.dart';
 import '../../../../core/utils/result.dart';
-import '../../../../core/widgets/async_value_view.dart';
-import '../../../../core/widgets/section_card.dart';
+import '../../../../shells/admin/dashboard/dashboard_card.dart';
+import '../../../../shells/admin/shell/shell_icon.dart';
+import '../../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
+import '../../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../../inventory/presentation/inventory_providers.dart';
 import '../analytics_providers.dart';
 import '../inventory_usage.dart';
+import 'analytics_desk_parts.dart';
 
 /// Analytics' Inventory section (Objective 6.C, Chris's decision
 /// 2026-10-13): the materials used most in the period, and the inventory
-/// report as a CSV. No Figma frame: built from the page's chart cards and
-/// bars.
+/// report as a CSV. Restyled 2026-12-05 as a Dashboard card with its
+/// ranked bars; the export is unchanged.
 class InventoryAnalyticsSection extends ConsumerWidget {
   const InventoryAnalyticsSection({super.key});
 
@@ -67,124 +72,94 @@ class InventoryAnalyticsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(analyticsRangeProvider).label.toLowerCase();
-    return SectionCard(
+    final value = ref.watch(mostUsedMaterialsProvider);
+
+    final failure = switch (value) {
+      AsyncError(:final error) =>
+        error is Failure ? error.message : UnknownFailure.defaultMessage,
+      AsyncData(value: Error(:final failure)) => failure.message,
+      _ => null,
+    };
+    final uses = switch (value) {
+      AsyncData(value: Success(:final value)) => value,
+      _ => null,
+    };
+
+    final Widget child;
+    if (failure != null) {
+      child = InventoryTableState(
+        message: failure,
+        icon: ShellIcons.cancelled,
+        danger: true,
+        action: OutlinedButton(
+          onPressed: () => ref
+            ..invalidate(inventoryMovementsProvider)
+            ..invalidate(inventoryItemsProvider),
+          style: reportsDeskToolbarButtonStyle(),
+          child: const Text('Try again'),
+        ),
+      );
+    } else if (uses == null) {
+      child = const InventorySkeletonRows(count: 3);
+    } else if (uses.isEmpty) {
+      child = AnalyticsEmpty(
+        'No materials were used in the $period.',
+        icon: ShellIcons.inventory,
+        height: 140,
+      );
+    } else {
+      final shown = uses.take(_shown).toList();
+      final peak = shown.first.jobs;
+      child = Column(
+        children: [
+          for (final (i, use) in shown.indexed) ...[
+            if (i > 0) const SizedBox(height: DashMetrics.bodyGap),
+            _UseBar(use: use, fraction: peak == 0 ? 0 : use.jobs / peak),
+          ],
+        ],
+      );
+    }
+
+    return DashboardCard(
       title: 'Most used materials',
       subtitle:
           'Materials deducted on accomplishment reports in the $period, '
           'by how many jobs used them.',
-      titleStyle: AppTextStyles.chartTitle,
-      headerPadding: const EdgeInsets.fromLTRB(25, 25, 25, 0),
-      contentPadding: const EdgeInsets.fromLTRB(25, 24, 25, 25),
       trailing: OutlinedButton.icon(
         onPressed: () => _export(context, ref),
-        icon: const Icon(Icons.download_outlined, size: 18),
+        style: reportsDeskToolbarButtonStyle(),
+        icon: ShellIcon(
+          ShellIcons.download,
+          size: 16,
+          color: AppColors.textPrimary,
+        ),
         label: const Text('Export inventory report'),
       ),
-      child: AsyncValueView<List<MaterialUse>>(
-        value: ref.watch(mostUsedMaterialsProvider),
-        onRetry: () => ref
-          ..invalidate(inventoryMovementsProvider)
-          ..invalidate(inventoryItemsProvider),
-        data: (uses) {
-          if (uses.isEmpty) {
-            return SizedBox(
-              height: 120,
-              child: Center(
-                child: Text(
-                  'No materials were used in the $period.',
-                  style: AppTextStyles.bodySmall,
-                ),
-              ),
-            );
-          }
-          final shown = uses.take(_shown).toList();
-          final peak = shown.first.jobs;
-          return Column(
-            children: [
-              for (var i = 0; i < shown.length; i++) ...[
-                if (i > 0) const SizedBox(height: 16),
-                _UseBar(
-                  use: shown[i],
-                  fraction: peak == 0 ? 0 : shown[i].jobs / peak,
-                  color: Color.alphaBlend(
-                    AppColors.primary.withValues(alpha: (_shown - i) / _shown),
-                    AppColors.surface,
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
+      child: child,
     );
   }
 }
 
 class _UseBar extends StatelessWidget {
-  const _UseBar({
-    required this.use,
-    required this.fraction,
-    required this.color,
-  });
+  const _UseBar({required this.use, required this.fraction});
 
   final MaterialUse use;
   final double fraction;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final value = use.value;
-    return Semantics(
-      container: true,
-      label:
-          '${use.name}: ${QuantityFormat.withUnit(use.quantity, use.unit)} on '
-          '${use.jobs} job${use.jobs == 1 ? '' : 's'}',
-      excludeSemantics: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  use.name.toUpperCase(),
-                  style: AppTextStyles.barRowLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '${QuantityFormat.withUnit(use.quantity, use.unit)} · '
-                '${use.jobs} job${use.jobs == 1 ? '' : 's'}'
-                '${value == null ? '' : ' · ${QuantityFormat.pesos(value)}'}',
-                style: AppTextStyles.barRowValue,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 8,
-              child: ColoredBox(
-                color: AppColors.trackBackground,
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: fraction.clamp(0.0, 1.0),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    final jobs = '${use.jobs} job${use.jobs == 1 ? '' : 's'}';
+    return AnalyticsBarRow(
+      label: use.name,
+      value:
+          '${QuantityFormat.withUnit(use.quantity, use.unit)} · $jobs'
+          '${value == null ? '' : ' · ${QuantityFormat.pesos(value)}'}',
+      semanticLabel:
+          '${use.name}: ${QuantityFormat.withUnit(use.quantity, use.unit)} '
+          'on $jobs',
+      fraction: fraction,
+      color: DashColors.series[1],
     );
   }
 }

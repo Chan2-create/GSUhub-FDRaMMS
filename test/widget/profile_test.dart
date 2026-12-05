@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_personnel_app.dart';
 import '../support/fake_requestor_app.dart';
@@ -81,8 +81,6 @@ void main() {
       );
 
       expect(find.text('My profile'), findsWidgets);
-      // The page's, and the sidebar footer's since 2026-12-01.
-      final name = find.text('Ramon Dela Cruz').last;
       expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));
       expect(find.text('GSU Administrator'), findsWidgets);
       expect(find.text('Contact'), findsOneWidget);
@@ -90,7 +88,9 @@ void main() {
       // On a wide window the sections sit beside the header card.
       expect(
         tester.getTopLeft(find.text('Contact')).dx,
-        greaterThan(tester.getTopRight(name).dx),
+        greaterThan(
+          tester.getTopRight(find.text('Ramon Dela Cruz').last).dx,
+        ),
       );
     },
   );

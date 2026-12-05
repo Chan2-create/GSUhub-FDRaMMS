@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shrinks its child a little while a finger is on it (§38), so the
 /// phone's buttons and tiles answer the touch at once, before the ripple

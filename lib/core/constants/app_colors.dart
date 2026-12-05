@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// GSUhub colour tokens, lifted from the Figma design
 /// (`sKEnh4SncUyOQFT9JJgy3W`, nodes `194:504` login and `196:534` admin
@@ -37,10 +37,9 @@ abstract final class AppColors {
   static Color get primaryFill =>
       _dark ? const Color(0xFF3451C6) : const Color(0xFF00236F);
 
-  /// A card's outline (2026-12-02): a soft black in the light theme, which
-  /// would vanish in the dark.
+  /// A card's outline (2026-12-02): a crisp hairline border in both themes.
   static Color get cardOutline =>
-      _dark ? const Color(0xFF3A4459) : const Color(0x66000000);
+      _dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0);
 
   /// Call-to-action fill (the "Report New Damage" button).
   static const Color ctaAmber = Color(0xFFFDCC14);
@@ -56,7 +55,7 @@ abstract final class AppColors {
   static Color get surface =>
       _dark ? const Color(0xFF161C2A) : const Color(0xFFFFFFFF);
   static Color get pageBackground =>
-      _dark ? const Color(0xFF0F1420) : const Color(0xFFFFFFFF);
+      _dark ? const Color(0xFF0F1420) : const Color(0xFFF8FAFC);
 
   /// Table header fill.
   static Color get surfaceMuted =>
@@ -108,6 +107,19 @@ abstract final class AppColors {
 
   /// Placeholder text in login form fields.
   static const Color textPlaceholder = Color(0x61000000);
+
+  /// Login subtitle, field hints, and footer copy on white surfaces (WCAG AA).
+  static const Color loginSecondaryText = Color(0xFF475569);
+
+  /// Login field labels on white surfaces.
+  static const Color loginLabelText = Color(0xFF273247);
+
+  /// Inline login validation and authentication errors.
+  static const Color loginErrorText = Color(0xFFB91C1C);
+
+  /// Muted blue surface and foreground for the login inactivity notice.
+  static const Color loginNoticeBackground = Color(0xFFEAF1FF);
+  static const Color loginNoticeForeground = Color(0xFF173E82);
 
   // --- report status ---
   // Chip fills and foregrounds for the Recent Reports table. Mapped from
@@ -272,6 +284,10 @@ abstract final class AppColors {
   static Color get borderStrong =>
       _dark ? const Color(0xFF3A4459) : const Color(0xFFC4C5D3);
 
+  /// High-visibility table and panel outlines.
+  static Color get borderEmphasis =>
+      _dark ? const Color(0xFF566276) : const Color(0xFF94A3B8);
+
   /// Filter pills and the pagination strip — a barely-blue white.
   static Color get surfaceTint =>
       _dark ? const Color(0xFF18203A) : const Color(0xFFF8F9FF);
@@ -351,7 +367,7 @@ abstract final class AppColors {
   /// Table header rows and the alternate-row stripe (nodes 200:4316 and
   /// 89:4626 share the value).
   static Color get tableStripe =>
-      _dark ? const Color(0xFF1A2236) : const Color(0xFFEFF4FF);
+      _dark ? const Color(0xFF1A2236) : const Color(0xFFF8FAFC);
 
   /// Analytics KPI trend chips (node 85:3649). The design draws only the
   /// favourable case; the unfavourable one mirrors it in red.
