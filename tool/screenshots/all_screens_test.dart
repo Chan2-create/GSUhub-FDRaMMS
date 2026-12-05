@@ -12,9 +12,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/app_colors.dart';
+import 'package:gsuhub/core/constants/table_names.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 
 import '../../test/support/app_fonts.dart';
 import '../../test/support/fake_firestore_repositories.dart';
@@ -52,6 +55,8 @@ void main() {
     'Damage Reports': RoutePaths.adminReports,
     'Report detail': '/admin/reports/rep-2',
     'Report to review': '/admin/reports/rep-new',
+    // The requestor says it is not fixed: Reopen for rework (2026-12-05).
+    'Report not fixed': '/admin/reports/rep-7',
     'Work Orders': RoutePaths.adminWorkOrders,
     'Work order detail': '/admin/work-orders/wo-2',
     'Task Assignment': RoutePaths.adminTaskAssignment,
@@ -98,6 +103,9 @@ void main() {
     'Report damage': RoutePaths.staffSubmitReport,
     'My reports': RoutePaths.staffMyReports,
     'Report tracking': '/staff/reports/r-1',
+    // 2026-12-05: on hold with its reason; "Is it fixed?".
+    'Report on hold': '/staff/reports/r-4',
+    'Is it fixed': '/staff/reports/r-5',
     'Rate the service': '/staff/reports/r-2/rate',
     'Notifications': RoutePaths.staffAlerts,
     'Profile': RoutePaths.staffProfile,
@@ -128,6 +136,21 @@ void main() {
               'r-2',
               status: ReportStatus.completed,
               workOrderId: 'wo-2',
+            ).copyWith(
+              requestorConfirmation: RepairConfirmation.fixed,
+              confirmedAt: DateTime.now(),
+            ),
+            fakeMyReport(
+              'r-4',
+              status: ReportStatus.onHold,
+              title: 'Leaking faucet in the faculty restroom',
+              workOrderId: 'wo-4',
+            ),
+            fakeMyReport(
+              'r-5',
+              status: ReportStatus.completed,
+              title: 'Flickering lights in Room 101',
+              workOrderId: 'wo-5',
             ),
             fakeMyReport(
               'r-3',
@@ -139,6 +162,16 @@ void main() {
             fakeNotice('n-1', reportId: 'r-1'),
             fakeNotice('n-2'),
           ],
+        );
+        app.reports.record(
+          'r-4',
+          StatusChange(
+            id: 'hold-1',
+            status: ReportStatus.onHold,
+            changedAt: DateTime.now().subtract(const Duration(hours: 2)),
+            changedBy: fakeTechnician.uid,
+            note: 'Parts not available: a replacement valve is on order',
+          ),
         );
         await app.pump(tester, start: path);
         await shoot(tester, _dir, name);
@@ -153,6 +186,8 @@ void main() {
     'Tasks': RoutePaths.personnelTasks,
     'My work orders': RoutePaths.personnelWorkOrders,
     'Work order': '/personnel/work-orders/wo-1',
+    // 2026-12-05: the same work on hold, with issued material.
+    'Work order on hold': '/personnel/work-orders/wo-1?hold',
     'Record materials': '/personnel/work-orders/wo-1/materials',
     'Materials and tools': RoutePaths.personnelMaterials,
     'Notifications': RoutePaths.personnelAlerts,
@@ -165,7 +200,32 @@ void main() {
       testWidgets(name, (tester) async {
         if (dark) _phoneDark(tester);
         final app = PersonnelHarness();
-        await app.seedJob(status: WorkOrderStatus.inProgress);
+        final onHold = page == 'Work order on hold';
+        await app.seedJob(
+          status: onHold ? WorkOrderStatus.onHold : WorkOrderStatus.inProgress,
+          diagnosed: page != 'Work order',
+        );
+        if (onHold) {
+          await app.data.firestore
+              .collection(TableNames.workOrders)
+              .doc('wo-1')
+              .update({
+                'holdReason': 'Parts not available: ballast on order',
+                'heldAt': DateTime.now().subtract(const Duration(hours: 1)),
+              });
+          await app.data.allocations.allocate(
+            workOrderId: 'wo-1',
+            inventoryItemId: 'inv-led',
+            quantity: 4,
+            actor: FirestoreHarness.admin,
+          );
+          await app.data.allocations.issue(
+            workOrderId: 'wo-1',
+            inventoryItemId: 'inv-led',
+            quantity: 4,
+            actor: FirestoreHarness.admin,
+          );
+        }
         // Something on every part of Materials & Tools: a tool out, one
         // GSU wants back, and a material recorded.
         await app.data.addTool(
@@ -205,7 +265,7 @@ void main() {
           quantity: 3,
           actor: FirestoreHarness.technician,
         );
-        await app.pump(tester, start: path);
+        await app.pump(tester, start: path.replaceFirst('?hold', ''));
         await shoot(tester, _dir, name);
       });
     }

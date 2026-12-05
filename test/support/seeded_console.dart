@@ -3,6 +3,7 @@ import 'package:gsuhub/core/data/geo_coordinates.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/item_condition.dart';
 import 'package:gsuhub/core/enums/notification_type.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/tool_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
@@ -61,6 +62,16 @@ Future<PersonnelHarness> seededConsole() async {
       status: status,
       workOrderId: workOrder,
       submittedAt: DateTime.now().subtract(Duration(hours: i * 7)),
+      // The requestor's answers (2026-12-05): the completed one says not
+      // fixed; the rated one was confirmed.
+      confirmation: switch (status) {
+        ReportStatus.completed => RepairConfirmation.notFixed,
+        ReportStatus.closed => RepairConfirmation.fixed,
+        _ => null,
+      },
+      confirmationNote: status == ReportStatus.completed
+          ? 'The lights still flicker after a few minutes.'
+          : null,
       // Every other report is geo-tagged, so Map View and the Damage
       // Reports preview draw pins, and count reports without one.
       locationDescription: i.isEven
@@ -91,7 +102,15 @@ Future<PersonnelHarness> seededConsole() async {
     ('wo-4', 'rep-7', WorkOrderStatus.completed),
     ('wo-5', 'rep-8', WorkOrderStatus.completed),
   ]) {
-    await data.addWorkOrder(id, reportIds: [report], status: status);
+    await data.addWorkOrder(
+      id,
+      reportIds: [report],
+      status: status,
+      // What the technician found, once the work began (2026-12-05).
+      diagnosis: status == WorkOrderStatus.pending
+          ? null
+          : 'Two ballasts are burnt out; the wiring is fine.',
+    );
   }
   await data.addTask('task-1', workOrderId: 'wo-2', dueDate: DateTime.now());
 

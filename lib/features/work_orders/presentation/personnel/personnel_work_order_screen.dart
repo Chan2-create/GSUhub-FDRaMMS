@@ -184,11 +184,11 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
             '${workOrder.scheduledFor == null ? '' : ' · Due ${DateFormat('MMM d').format(workOrder.scheduledFor!.toLocal())}'}',
       WorkOrderStatus.inProgress =>
         'Started ${when.format((workOrder.startedAt ?? workOrder.updatedAt).toLocal())}',
-      WorkOrderStatus.onHold => [
-        if (workOrder.heldAt case final at?)
-          'On hold since ${when.format(at.toLocal())}',
-        ?workOrder.holdReason,
-      ].join(': '),
+      // The reason is in the notice just below (2026-12-05).
+      WorkOrderStatus.onHold => switch (workOrder.heldAt) {
+        final at? => 'On hold since ${when.format(at.toLocal())}',
+        null => 'On hold',
+      },
       WorkOrderStatus.forReview => 'Submitted — waiting for GSU to sign it off',
       WorkOrderStatus.completed =>
         'Signed off ${when.format((workOrder.completedAt ?? workOrder.updatedAt).toLocal())}',

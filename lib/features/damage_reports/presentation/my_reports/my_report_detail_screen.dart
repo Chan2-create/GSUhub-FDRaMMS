@@ -135,6 +135,10 @@ class _Tracking extends ConsumerWidget {
           _ClosedNotice(report: report)
         else
           _ProgressSteps(progress: progress),
+        // What the requestor has to do ("Is it fixed?", then the rating)
+        // comes first, not three screens down (2026-12-05).
+        _ConfirmationSection(report: report),
+        _RatingSection(report: report),
         const SizedBox(height: 24),
         _ReportCard(report: report),
         AsyncValueView<List<StatusChange>>(
@@ -163,8 +167,6 @@ class _Tracking extends ConsumerWidget {
         _SubmittedCard(report: report),
         const SizedBox(height: 24),
         _ReviewCard(report: report),
-        _ConfirmationSection(report: report),
-        _RatingSection(report: report),
       ],
     );
   }
