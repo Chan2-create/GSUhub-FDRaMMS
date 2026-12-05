@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
@@ -45,7 +46,7 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
         elevation: const WidgetStatePropertyAll(8),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.lg)),
             side: BorderSide(color: AppColors.border),
           ),
         ),
@@ -84,7 +85,7 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.notificationBadge,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: AppRadius.medium,
                     border: Border.all(color: AppColors.surface),
                   ),
                   child: Text(

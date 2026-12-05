@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/personnel_availability.dart';
 import '../../../../core/enums/user_role.dart';
 import '../../../../core/utils/initials.dart';
+import '../../../../core/widgets/feedback_states.dart';
 import '../../data/models/app_user.dart';
 
 /// A person's own profile, drawn the same on the phone and in the console
@@ -299,7 +301,7 @@ class _Section extends StatelessWidget {
                     height: 38,
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSunken,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppRadius.large,
                     ),
                     child: Icon(row.icon, size: 20, color: AppColors.primary),
                   ),
@@ -337,32 +339,8 @@ class _Note extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceSunken,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1, right: 10),
-          child: Icon(
-            Icons.info_outline_rounded,
-            size: 18,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        Expanded(
-          child: Text(
-            text,
-            style: AppType.bodySmall.copyWith(color: AppColors.textSecondary),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      InlineNotice(message: text, tone: NoticeTone.neutral);
 }
 
 class _Pill extends StatelessWidget {
@@ -381,10 +359,7 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(999),
-    ),
+    decoration: BoxDecoration(color: background, borderRadius: AppRadius.pill),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -418,15 +393,9 @@ class _Card extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.xLarge,
       border: Border.all(color: AppColors.border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0F0F172A),
-          blurRadius: 10,
-          offset: Offset(0, 2),
-        ),
-      ],
+      boxShadow: AppShadows.resting,
     ),
     child: child,
   );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -12,6 +13,8 @@ import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/console_tabs.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/search_field.dart';
+import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../tools/presentation/tool_providers.dart';
 import '../../tools/presentation/tools_section.dart';
@@ -181,11 +184,11 @@ class _StatRow extends ConsumerWidget {
         .length;
 
     final cards = [
-      _StatCard(
+      StatCard.kpi(
         label: 'Total stock value',
         iconAsset: 'assets/icons/inventory_stock_value.svg',
-        value: value == null ? null : QuantityFormat.wholePesos(value),
-        note: items == null
+        valueText: value == null ? null : QuantityFormat.wholePesos(value),
+        footnote: items == null
             ? null
             : unpriced == 0
             ? 'Across ${items.length} material${items.length == 1 ? '' : 's'}'
@@ -195,42 +198,42 @@ class _StatRow extends ConsumerWidget {
             'Quantity in stock × unit cost, for every material with a unit '
             'cost.',
       ),
-      _StatCard(
+      StatCard.kpi(
         label: 'Active tool loans',
         iconAsset: 'assets/icons/inventory_loans.svg',
-        value: loans?.length.toString(),
-        note: loans == null
+        valueText: loans?.length.toString(),
+        footnote: loans == null
             ? null
             : [
                 '${due ?? 0} due today',
                 if ((overdue ?? 0) > 0) '$overdue overdue',
               ].join(' · '),
-        noteColor: (overdue ?? 0) > 0 ? AppColors.error : null,
+        footnoteColor: (overdue ?? 0) > 0 ? AppColors.error : null,
         definition:
             'Tools out with a technician. Due today counts loans whose '
             'return date is today.',
       ),
-      _StatCard(
+      StatCard.kpi(
         label: 'Low stock alerts',
         iconAsset: 'assets/icons/inventory_low_stock.svg',
         // The design writes the count with two digits: "09".
-        value: low?.toString().padLeft(2, '0'),
+        valueText: low?.toString().padLeft(2, '0'),
         valueColor: (low ?? 0) > 0 ? AppColors.error : null,
-        note: low == null
+        footnote: low == null
             ? null
             : low > 0
             ? 'Action required soon'
             : 'Every material is above its minimum',
-        noteColor: (low ?? 0) > 0 ? AppColors.error : null,
+        footnoteColor: (low ?? 0) > 0 ? AppColors.error : null,
         definition:
             'Materials at or below the minimum set for them (§1.5). Each '
             'shows LOW STOCK and an ORDER button.',
       ),
-      _StatCard(
+      StatCard.kpi(
         label: 'Tools in repair',
         iconAsset: 'assets/icons/inventory_repair.svg',
-        value: inRepair?.toString(),
-        note: tools == null ? null : 'Of ${tools.length} tools in total',
+        valueText: inRepair?.toString(),
+        footnote: tools == null ? null : 'Of ${tools.length} tools in total',
         definition:
             'Tools sent to repair, including any checked in in poor '
             'condition.',
@@ -255,85 +258,6 @@ class _StatRow extends ConsumerWidget {
       },
     );
   }
-}
-
-/// Figure 15's summary tile: caption and icon, the number, a line under it.
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.iconAsset,
-    required this.value,
-    required this.note,
-    required this.definition,
-    this.valueColor,
-    this.noteColor,
-  });
-
-  final String label;
-  final String iconAsset;
-
-  /// Null while loading or unreadable: drawn as a dash.
-  final String? value;
-  final String? note;
-  final String definition;
-  final Color? valueColor;
-  final Color? noteColor;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: definition,
-    child: Semantics(
-      container: true,
-      label: '$label: ${value ?? 'not available'}. ${note ?? ''}',
-      excludeSemantics: true,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.borderStrong),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D000000),
-              offset: Offset(0, 1),
-              blurRadius: 1,
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.fromLTRB(25, 25, 25, 29),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.inventoryCaption,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                SvgPicture.asset(colorMapper: themedSvgColors, iconAsset),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value ?? '—',
-              style: AppType.display.copyWith(color: valueColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              note ?? '',
-              style: AppTextStyles.inventoryStatNote.copyWith(color: noteColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 // --- material requests --------------------------------------------------
@@ -460,33 +384,11 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
         InventorySectionHeader(
           title: 'Consumable materials',
           actions: [
-            SizedBox(
+            SearchField(
               width: 256,
-              child: TextField(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                style: AppTextStyles.inventoryControl,
-                decoration: InputDecoration(
-                  hintText: 'Search materials...',
-                  hintStyle: AppTextStyles.inventoryControl.copyWith(
-                    color: AppColors.inventoryPlaceholder,
-                  ),
-                  isDense: true,
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  contentPadding: const EdgeInsets.fromLTRB(17, 11, 8, 12),
-                  suffixIcon: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: SvgPicture.asset(
-                      colorMapper: themedSvgColors,
-                      'assets/icons/inventory_search_filter.svg',
-                    ),
-                  ),
-                  suffixIconConstraints: const BoxConstraints(),
-                  border: _outline,
-                  enabledBorder: _outline,
-                ),
-              ),
+              controller: _search,
+              hint: 'Search materials...',
+              onChanged: (_) => setState(() {}),
             ),
             _CategorySelect(
               categories: categories,
@@ -554,9 +456,6 @@ class _MaterialsSectionState extends ConsumerState<_MaterialsSection> {
       ],
     );
   }
-
-  static OutlineInputBorder get _outline =>
-      OutlineInputBorder(borderSide: BorderSide(color: AppColors.borderStrong));
 }
 
 /// "Category: All", as Figure 15 draws it.
@@ -586,7 +485,7 @@ class _CategorySelect extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.small,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -624,7 +523,7 @@ class _MaterialCard extends StatelessWidget {
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           side: BorderSide(color: AppColors.borderStrong),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: AppRadius.small,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

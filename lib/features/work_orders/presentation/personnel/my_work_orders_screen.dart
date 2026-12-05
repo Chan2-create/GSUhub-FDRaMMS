@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/routing/route_paths.dart';
@@ -94,7 +95,7 @@ class _ViewToggle extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.personnelToggleTrack,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadius.large,
     ),
     child: Padding(
       padding: const EdgeInsets.all(4),
@@ -113,9 +114,9 @@ class _ViewToggle extends StatelessWidget {
                   color: board == value
                       ? AppColors.surface
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.medium,
                     onTap: board == value ? null : () => onChanged(value),
                     child: SizedBox(
                       height: 40,
@@ -214,7 +215,7 @@ class _Column extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.personnelColumn,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

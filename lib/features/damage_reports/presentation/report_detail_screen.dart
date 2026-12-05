@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -17,6 +18,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
@@ -461,7 +463,7 @@ class _StepChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: current ? AppColors.statusInProgressBackground : null,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.xLarge,
         border: Border.all(
           color: current ? AppColors.primary : AppColors.border,
         ),
@@ -811,36 +813,12 @@ class _AwaitingReviewNote extends StatelessWidget {
   const _AwaitingReviewNote();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.hourglass_top_rounded,
-            size: 16,
-            color: AppColors.textFaint,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Awaiting administrative review. The values below are the '
-            "requestor's own until an administrator confirms or changes "
-            'them.',
-            style: AppType.bodySmall.copyWith(color: AppColors.textPrimary),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => const InlineNotice(
+    tone: NoticeTone.neutral,
+    icon: Icons.hourglass_top_rounded,
+    message:
+        'Awaiting administrative review. The values below are the '
+        "requestor's own until an administrator confirms or changes them.",
   );
 }
 

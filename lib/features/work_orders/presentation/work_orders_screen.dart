@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -178,7 +179,7 @@ class _WorkOrderTable extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: AppDataTable<WorkOrder>(
         rows: workOrders,

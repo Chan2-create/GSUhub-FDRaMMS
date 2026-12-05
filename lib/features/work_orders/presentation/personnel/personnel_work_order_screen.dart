@@ -734,7 +734,7 @@ class _GoldOutlineButton extends StatelessWidget {
       foregroundColor: AppColors.accentGold,
       side: const BorderSide(color: AppColors.accentGold, width: 2),
       minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       textStyle: AppTextStyles.personnelCardTitle.copyWith(fontSize: 15),
     ),
   );
@@ -935,8 +935,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               filled: true,
               fillColor: AppColors.personnelNotesFill,
               counterText: '',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+              border: const OutlineInputBorder(
+                borderRadius: AppRadius.large,
                 borderSide: BorderSide.none,
               ),
             ),
@@ -972,9 +972,7 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             textStyle: AppTextStyles.personnelSection.copyWith(
               color: Colors.white,
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           ),
         ),
       ],
@@ -993,11 +991,11 @@ class _PickedPhotoTile extends StatelessWidget {
     clipBehavior: Clip.none,
     children: [
       ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.large,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.accentGold, width: 2),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.large,
           ),
           child: Image.memory(
             photo.bytes,
@@ -1043,7 +1041,7 @@ class _UploadTile extends StatelessWidget {
     excludeSemantics: true,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadius.large,
       child: CustomPaint(
         painter: _DashedBorder(),
         child: SizedBox(
@@ -1080,7 +1078,10 @@ class _DashedBorder extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)),
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(AppRadius.lg),
+        ),
       );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;

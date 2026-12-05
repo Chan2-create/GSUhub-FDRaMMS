@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
@@ -335,8 +336,8 @@ class _WorkOrderMaterials extends ConsumerWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.accentGold,
               side: const BorderSide(color: AppColors.accentGold, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.large,
               ),
             ),
           ),

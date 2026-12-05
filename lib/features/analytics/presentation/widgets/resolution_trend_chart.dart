@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../analytics_summary.dart';
 
@@ -95,7 +96,7 @@ class ResolutionBadge extends StatelessWidget {
             ? AppColors.trendGoodBackground
             : AppColors.trendBadBackground,
         border: Border.all(color: foreground.withValues(alpha: 0.25)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.small,
       ),
       child: Text(
         text,

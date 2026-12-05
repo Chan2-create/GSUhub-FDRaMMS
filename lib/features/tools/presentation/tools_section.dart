@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/enums/tool_status.dart';
@@ -177,14 +178,8 @@ class _ToolTable extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          offset: Offset(0, 1),
-          blurRadius: 2,
-        ),
-      ],
+      borderRadius: AppRadius.medium,
+      boxShadow: AppShadows.resting,
     ),
     clipBehavior: Clip.antiAlias,
     child: LayoutBuilder(

@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/widgets/themed_svg.dart';
-import '../../../features/analytics/presentation/analytics_export.dart';
-import '../../../features/analytics/presentation/analytics_providers.dart';
 import '../onboarding_tour.dart';
 import 'admin_bell_menu.dart';
 import 'admin_global_search.dart';
@@ -19,7 +17,7 @@ import 'admin_profile_menu.dart';
 /// The console's header (Figma `196:743`, refined 2026-11-15): one white
 /// bar across the whole window. The GSUhub logo over the sidebar's
 /// column; after a hairline, the page's name and the date; at the right,
-/// Export Data, the bell, Help, another hairline and
+/// search, the bell, Help, another hairline and
 /// the account button. The shell draws the gold rule under it, full
 /// width, and the sidebar below that.
 ///
@@ -27,8 +25,11 @@ import 'admin_profile_menu.dart';
 /// the white header, which read as a second, floating bar (Chris,
 /// 2026-11-15); the card is gone and its contents share the one bar.
 ///
-/// Export Data downloads the Analytics CSV from any page (2.C). The
-/// design's Report New Damage button was removed (Chris, 2026-11-25):
+/// Export Data moved to the Analytics page's header (2026-12-05): it
+/// exports Analytics' period, which is unclear from any other page. From
+/// anywhere it is in the command palette (Ctrl+K, "Export analytics as
+/// …"). The design's Report New Damage button was removed (Chris,
+/// 2026-11-25):
 /// filing a report is a faculty and staff function (manuscript §1.5),
 /// done from the mobile app, and it only ever showed disabled here.
 ///
@@ -76,7 +77,7 @@ class AdminTopBar extends StatelessWidget {
   static const double _phoneBarHeight = 56;
 
   /// Narrower than this, the bar keeps the page's name, its control,
-  /// Export Data as an icon, and the bell; the rest returns with the room.
+  /// Search as an icon, and the bell; the rest returns with the room.
   static const double _compactWidth = 640;
 
   /// The date needs this much room.
@@ -154,7 +155,7 @@ class AdminTopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pill,
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: Row(
@@ -188,8 +189,6 @@ class AdminTopBar extends StatelessWidget {
               // filed by faculty and staff from the phone app.
               // The console's search (2026-12-01).
               const AdminGlobalSearch(),
-              const SizedBox(width: 12),
-              const _ExportDataButton(),
               const SizedBox(width: 8),
               AdminBellMenu(unreadCount: unreadNotifications),
               // What the first-time tour points at (2026-12-02).
@@ -235,7 +234,6 @@ class AdminTopBar extends StatelessWidget {
                 const SizedBox(width: 4),
               ],
               const AdminGlobalSearch(iconOnly: true),
-              const _ExportDataButton(iconOnly: true),
               AdminBellMenu(unreadCount: unreadNotifications),
               // On a phone the account menu, with Logout, is here: the
               // bar has no room for it outside. Beside the logo it is
@@ -293,7 +291,7 @@ class _Brand extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Color(0xFFF5F7FB),
-                borderRadius: BorderRadius.all(Radius.circular(8)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
               ),
             ),
           ),
@@ -325,101 +323,6 @@ class _MenuButton extends StatelessWidget {
   );
 }
 
-class _ExportDataButton extends ConsumerStatefulWidget {
-  const _ExportDataButton({this.iconOnly = false});
-
-  /// The export glyph alone, where the bar is narrow.
-  final bool iconOnly;
-
-  @override
-  ConsumerState<_ExportDataButton> createState() => _ExportDataButtonState();
-}
-
-class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
-  bool _busy = false;
-  final _menu = MenuController();
-
-  @override
-  Widget build(BuildContext context) {
-    final range = ref.watch(analyticsRangeProvider);
-    final message =
-        'Download reports for the Analytics period '
-        '(${range.label.toLowerCase()}) as CSV, Excel or PDF';
-    void toggle() => _menu.isOpen ? _menu.close() : _menu.open();
-    final icon = SvgPicture.asset(
-      colorMapper: themedSvgColors,
-      'assets/icons/topbar_export.svg',
-      width: widget.iconOnly ? 14 : 12,
-      height: widget.iconOnly ? 14 : 12,
-      colorFilter: ColorFilter.mode(
-        widget.iconOnly ? AppColors.primary : AppColors.onPrimary,
-        BlendMode.srcIn,
-      ),
-    );
-    // One button, three formats (2026-12-01): the same rows in each.
-    return MenuAnchor(
-      controller: _menu,
-      menuChildren: [
-        for (final format in ExportFormat.values)
-          MenuItemButton(
-            onPressed: () => _export(format),
-            leadingIcon: Icon(switch (format) {
-              ExportFormat.csv => Icons.table_rows_rounded,
-              ExportFormat.xlsx => Icons.grid_on_rounded,
-              ExportFormat.pdf => Icons.picture_as_pdf_rounded,
-            }, size: 18),
-            child: Text('${format.label} (.${format.extension})'),
-          ),
-      ],
-      child: widget.iconOnly
-          ? IconButton(
-              tooltip:
-                  'Export Data: ${message[0].toLowerCase()}${message.substring(1)}',
-              onPressed: _busy ? null : toggle,
-              icon: icon,
-            )
-          : Tooltip(
-              message: message,
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : toggle,
-                icon: icon,
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Export data',
-                      style: AppType.label.copyWith(color: AppColors.onPrimary),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.arrow_drop_down_rounded, size: 18),
-                  ],
-                ),
-                style: OutlinedButton.styleFrom(
-                  // The fill under white text: primary itself turns light
-                  // in the dark theme (2026-12-05).
-                  backgroundColor: AppColors.primaryFill,
-                  foregroundColor: AppColors.onPrimary,
-                  side: BorderSide(color: AppColors.primaryFill),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  minimumSize: const Size(0, 40),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-    );
-  }
-
-  Future<void> _export(ExportFormat format) async {
-    setState(() => _busy = true);
-    await ref
-        .read(analyticsExportControllerProvider)
-        .export(context, format: format);
-    if (mounted) setState(() => _busy = false);
-  }
-}
-
 /// Help for administrators (2026-12-02).
 class _HelpButton extends StatelessWidget {
   const _HelpButton();
@@ -434,7 +337,7 @@ class _HelpButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       backgroundColor: Colors.transparent,
       hoverColor: AppColors.surfaceSunken,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
     ),
     icon: SvgPicture.asset(
       colorMapper: themedSvgColors,

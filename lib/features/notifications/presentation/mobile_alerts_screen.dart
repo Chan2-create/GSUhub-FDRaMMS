@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/enums/notification_type.dart';
@@ -277,17 +278,11 @@ class _AlertCard extends ConsumerWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x14000000),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
+          borderRadius: AppRadius.large,
+          boxShadow: AppShadows.resting,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
           child: Material(
             color: unread ? AppColors.trackingNoteFill : AppColors.surface,
             child: InkWell(
@@ -339,7 +334,7 @@ class _PermissionPrompt extends ConsumerWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
           border: Border.all(color: AppColors.trackingRail),
         ),
         child: Padding(

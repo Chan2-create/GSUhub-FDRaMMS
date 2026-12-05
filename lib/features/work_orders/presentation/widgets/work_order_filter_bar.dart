@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/date_range_filter.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/themed_svg.dart';
 import '../work_order_providers.dart';
 
@@ -60,7 +62,7 @@ class _WorkOrderFilterBarState extends ConsumerState<WorkOrderFilterBar> {
       decoration: BoxDecoration(
         color: AppColors.surfaceSunken,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       padding: const EdgeInsets.all(17),
       child: Wrap(
@@ -68,57 +70,17 @@ class _WorkOrderFilterBarState extends ConsumerState<WorkOrderFilterBar> {
         spacing: 16,
         runSpacing: 16,
         children: [
-          SizedBox(
+          SearchField(
+            key: const ValueKey('work-order-search'),
+            controller: _searchController,
             width: 320,
-            child: TextField(
-              key: const ValueKey('work-order-search'),
-              controller: _searchController,
-              onChanged: _searchChanged,
-              // Enter applies it at once.
-              onSubmitted: (value) {
-                _debounce?.cancel();
-                controller.setSearch(value);
-              },
-              style: AppTextStyles.inputText,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'ID, Staff, or Location...',
-                hintStyle: AppTextStyles.inputText.copyWith(
-                  color: AppColors.textMuted,
-                ),
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: SvgPicture.asset(
-                    colorMapper: themedSvgColors,
-                    'assets/icons/search.svg',
-                    width: 18,
-                    height: 18,
-                    colorFilter: ColorFilter.mode(
-                      AppColors.textSecondary,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 38,
-                  minHeight: 38,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.borderStrong),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.borderStrong),
-                ),
-              ),
-            ),
+            hint: 'ID, Staff, or Location...',
+            onChanged: _searchChanged,
+            // Enter applies it at once.
+            onSubmitted: (value) {
+              _debounce?.cancel();
+              controller.setSearch(value);
+            },
           ),
           FilterSelect<WorkOrderStatus>(
             placeholder: 'All statuses',
@@ -192,7 +154,7 @@ class _DateRangeSelect extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: Row(
         children: [
@@ -224,7 +186,7 @@ class _ViewToggle extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surfaceControl,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     padding: const EdgeInsets.all(5),
     child: Row(
@@ -273,12 +235,12 @@ class _ToggleButton extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.small,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
             color: selected ? AppColors.highlightAmber : null,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: AppRadius.small,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

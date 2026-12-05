@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/constants/app_spacing.dart';
 import 'qr_label.dart';
 
 /// Lays labels out on A4 for printing and cutting (Objective 6.C): three
@@ -51,7 +52,7 @@ abstract final class QrLabelSheet {
     padding: const pw.EdgeInsets.all(3 * PdfPageFormat.mm),
     decoration: pw.BoxDecoration(
       border: pw.Border.all(color: PdfColors.grey500, width: 0.5),
-      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(AppRadius.sm)),
     ),
     child: pw.Column(
       mainAxisAlignment: pw.MainAxisAlignment.center,

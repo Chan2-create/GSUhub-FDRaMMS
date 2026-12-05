@@ -19,6 +19,7 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/badges.dart';
 import '../../../core/widgets/category_donut.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/person_avatar.dart';
@@ -486,7 +487,7 @@ class _StatusTile extends ConsumerWidget {
     child: InkWell(
       key: ValueKey('status-tile-${status.id}'),
       onTap: () => openReports(context, ref, {status}),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Column(
@@ -520,7 +521,7 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: SizedBox(
         height: 10,
         child: ColoredBox(
@@ -561,7 +562,7 @@ class _ClosedOutList extends ConsumerWidget {
           onTap: () => way == ClosedOut.archived
               ? openReports(context, ref, const {}, archived: true)
               : openReports(context, ref, {way.status}),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: AppRadius.medium,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
             child: Row(
@@ -768,7 +769,12 @@ class _OverdueCard extends ConsumerWidget {
       subtitle: 'Work orders past their target date now, whatever the period.',
       trailing: count == null || count == 0
           ? null
-          : _CountBadge(count: count, alert: true),
+          : CountBadge(
+              count: count,
+              showZero: true,
+              fill: AppColors.statusRejectedFill,
+              ink: AppColors.statusRejectedInk,
+            ),
       child: AsyncValueView<List<WorkOrder>>(
         value: overdue,
         loading: Skeleton.lines(),
@@ -818,7 +824,7 @@ class _OverdueRow extends StatelessWidget {
             ? RoutePaths.adminWorkOrderDetailFor(workOrder.id)
             : RoutePaths.adminReportDetailFor(reportId),
       ),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
@@ -949,38 +955,13 @@ class _WorkloadRow extends StatelessWidget {
             const SizedBox(width: 12),
             Tooltip(
               message: '$held open work order${held == 1 ? '' : 's'} now',
-              child: _CountBadge(count: held),
+              child: CountBadge(count: held, showZero: true),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-/// A count in a small rounded badge: red when it is an alert.
-class _CountBadge extends StatelessWidget {
-  const _CountBadge({required this.count, this.alert = false});
-
-  final int count;
-  final bool alert;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 28),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: alert ? AppColors.statusRejectedFill : AppColors.trackBackground,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      '$count',
-      textAlign: TextAlign.center,
-      style: AppType.label.copyWith(
-        color: alert ? AppColors.statusRejectedInk : AppColors.textPrimary,
-      ),
-    ),
-  );
 }
 
 class _CategoryCard extends ConsumerWidget {
@@ -1141,7 +1122,7 @@ class _BuildingRow extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onOpen,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.medium,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           child: LayoutBuilder(
@@ -1165,7 +1146,7 @@ class _BuildingRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: AppRadius.small,
                     child: Stack(
                       children: [
                         Container(height: 10, color: AppColors.trackBackground),

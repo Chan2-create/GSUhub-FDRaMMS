@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/priority_chip.dart';
@@ -72,7 +73,7 @@ class _Bar extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadius.large,
               child: SizedBox(
                 height: 10,
                 child: ColoredBox(

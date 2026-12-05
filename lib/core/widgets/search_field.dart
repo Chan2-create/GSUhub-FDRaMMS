@@ -56,6 +56,8 @@ class _SearchFieldState extends State<SearchField> {
     final field = TextField(
       controller: _text,
       autofocus: widget.autofocus,
+      // The keyboard's action key reads Search.
+      textInputAction: TextInputAction.search,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       style: AppType.body.copyWith(color: AppColors.textPrimary),

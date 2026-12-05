@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
@@ -206,7 +207,7 @@ class _MapCard extends StatelessWidget {
     height: height,
     decoration: BoxDecoration(
       color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
       border: Border.all(color: AppColors.border),
     ),
     clipBehavior: Clip.antiAlias,
@@ -425,8 +426,8 @@ class _SelectedReport extends StatelessWidget {
               backgroundColor: AppColors.primaryFill,
               foregroundColor: AppColors.textOnDark,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.small,
               ),
             ),
             child: Text('Open report', style: AppTextStyles.ctaLabel),

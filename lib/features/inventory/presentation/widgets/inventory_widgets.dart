@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/tool_status.dart';
 import '../../../../core/errors/failures.dart';
@@ -125,10 +126,7 @@ class InventoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: BoxDecoration(color: background, borderRadius: AppRadius.large),
     child: Padding(
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
@@ -167,7 +165,7 @@ class InventoryOutlineButton extends StatelessWidget {
       foregroundColor: AppColors.inventoryHeading,
       side: BorderSide(color: AppColors.inventoryHeading),
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
     ),
   );
 }
@@ -196,7 +194,7 @@ class InventoryTonalButton extends StatelessWidget {
       backgroundColor: AppColors.inventoryAddFill,
       foregroundColor: AppColors.inventoryHeading,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
     ),
   );
 }

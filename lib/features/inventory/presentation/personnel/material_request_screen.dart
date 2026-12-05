@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/enums/material_request_status.dart';
@@ -217,8 +218,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.accentGold,
                   side: const BorderSide(color: AppColors.accentGold, width: 2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.large,
                   ),
                 ),
               ),
@@ -284,9 +285,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                 hintText: 'e.g. Floor sealant needed for the lobby area.',
                 filled: true,
                 fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                border: const OutlineInputBorder(borderRadius: AppRadius.large),
               ),
             ),
           ],
@@ -322,8 +321,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.textPrimary,
               minimumSize: const Size.fromHeight(56),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.large,
               ),
             ),
             child: Text(_busy ? 'Sending…' : 'Submit Request'),
@@ -448,7 +447,7 @@ class _RequestCard extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: fill,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: AppRadius.xLarge,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

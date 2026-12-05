@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/priority_level.dart';
@@ -483,7 +484,7 @@ class _SubmitButton extends StatelessWidget {
           child: Container(
             height: 56,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: AppRadius.xLarge,
               boxShadow: [
                 BoxShadow(
                   color: AppColors.submitGlow,
@@ -494,7 +495,7 @@ class _SubmitButton extends StatelessWidget {
             ),
             child: Material(
               color: AppColors.primary,
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: AppRadius.xLarge,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: busy || phase is SubmissionDone ? null : onPressed,

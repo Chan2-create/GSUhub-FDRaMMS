@@ -69,13 +69,13 @@ void main() {
       expect(find.text('Material requests'), findsNothing);
       expect(find.text('Tool assets & tracking'), findsNothing);
       // The cards sum the whole store, whichever tab is open.
-      expect(find.text('Total stock value'), findsOneWidget);
+      expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
 
       await openTab(tester, 'Tools');
       expect(find.text('Tool assets & tracking'), findsOneWidget);
       expect(find.text('TL-0001'), findsOneWidget);
       expect(find.text('Consumable materials'), findsNothing);
-      expect(find.text('Total stock value'), findsOneWidget);
+      expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
 
       await openTab(tester, 'Requests');
       expect(find.text('Material requests'), findsOneWidget);
@@ -157,11 +157,11 @@ void main() {
     final app = await console(tester);
     await pump(app, tester);
 
-    expect(find.text('Total stock value'), findsOneWidget);
+    expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
     // 40 × ₱100 + 2 × ₱50.
     expect(find.text('₱4,100'), findsOneWidget);
     expect(find.text('Across 2 materials'), findsOneWidget);
-    expect(find.text('Low stock alerts'), findsOneWidget);
+    expect(find.text('LOW STOCK ALERTS'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Action required soon'), findsOneWidget);
     expect(find.text('Of 1 tools in total'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/constants/damage_categories.dart';
 import '../../../../../core/widgets/category_chip.dart';
@@ -65,7 +66,7 @@ class HomeCategoryPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -101,7 +102,7 @@ class MyReportsCategoryPill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: AppColors.warmFill,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.xLarge,
     ),
     child: Text(
       requestorCategoryLabel(category),

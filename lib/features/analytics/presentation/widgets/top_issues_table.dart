@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
@@ -71,7 +72,9 @@ class TopIssuesTable extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           border: Border(top: BorderSide(color: AppColors.border)),
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(AppRadius.md),
+          ),
         ),
         padding: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
@@ -184,7 +187,7 @@ class _IssueIcon extends StatelessWidget {
       height: 32,
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: Icon(
         known == null ? Icons.help_outline_rounded : CategoryChip.iconOf(known),

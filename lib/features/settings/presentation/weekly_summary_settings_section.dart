@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/result.dart';
@@ -99,7 +100,7 @@ class WeeklySummarySettingsSection extends ConsumerWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.statusWorkingFill,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),

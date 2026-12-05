@@ -63,6 +63,7 @@ class StatCard extends StatelessWidget {
        unit = null,
        trend = null,
        footnote = null,
+       footnoteColor = null,
        progress = null,
        valueColor = null;
 
@@ -86,6 +87,7 @@ class StatCard extends StatelessWidget {
        unit = null,
        trend = null,
        footnote = null,
+       footnoteColor = null,
        progress = null,
        valueColor = null;
 
@@ -99,6 +101,7 @@ class StatCard extends StatelessWidget {
     this.unit,
     this.trend,
     this.footnote,
+    this.footnoteColor,
     this.progress,
     this.valueColor,
     this.definition,
@@ -142,6 +145,10 @@ class StatCard extends StatelessWidget {
 
   /// The KPI tile's last line — "vs last month".
   final String? footnote;
+
+  /// Overrides the footnote's colour, for a line that is a warning
+  /// ("2 overdue").
+  final Color? footnoteColor;
 
   /// 0.0–1.0 fills a progress bar in place of the footnote.
   final double? progress;
@@ -320,7 +327,12 @@ class StatCard extends StatelessWidget {
             _ProgressBar(fraction: isLoading || hasError ? 0 : bar),
           ] else if (note != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text(note, style: AppType.bodySmall),
+            Text(
+              note,
+              style: AppType.bodySmall.copyWith(color: footnoteColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ],
       ),
@@ -431,7 +443,7 @@ class _ProgressBar extends StatelessWidget {
           child: const DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.progressFill,
-              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
             ),
           ),
         ),

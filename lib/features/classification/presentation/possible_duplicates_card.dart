@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
@@ -115,7 +116,7 @@ class _Frame extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.border),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     child: child,
   );
@@ -282,7 +283,7 @@ class _CandidateRowState extends ConsumerState<_CandidateRow> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.medium,
       ),
       child: Padding(
         padding: const EdgeInsets.all(10),

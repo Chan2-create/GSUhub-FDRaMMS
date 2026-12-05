@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
@@ -10,6 +11,7 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/theme/theme_choice.dart';
 import '../../../core/utils/initials.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/badges.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
@@ -73,7 +75,7 @@ class AdminProfileMenu extends ConsumerWidget {
       color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         side: BorderSide(color: AppColors.border),
       ),
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
@@ -235,20 +237,8 @@ class _RolePill extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceSunken,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label,
-      style: AppType.bodySmall.copyWith(
-        color: AppColors.primary,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppBadge(label: label, color: AppColors.primary);
 }
 
 /// The gold circle: the person's initials, or the generic figure.
@@ -314,7 +304,7 @@ class _AccountButtonState extends State<_AccountButton> {
       padding: EdgeInsets.fromLTRB(4, 4, widget.chevron ? 6 : 4, 4),
       decoration: BoxDecoration(
         color: _hovered ? AppColors.surfaceSunken : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

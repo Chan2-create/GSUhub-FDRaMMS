@@ -4,12 +4,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/themed_svg.dart';
 import '../../../facilities/data/models/building.dart';
 import '../../../facilities/presentation/facility_directory.dart';
@@ -53,7 +55,9 @@ class ReportFilterBar extends ConsumerWidget {
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.md),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 13),
       child: Wrap(
@@ -200,31 +204,11 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
     ref.listen(reportsViewProvider.select((view) => view.search), (_, search) {
       if (search != _text.text) _text.text = search;
     });
-    return SizedBox(
+    return SearchField(
+      controller: _text,
       width: 280,
-      child: TextField(
-        controller: _text,
-        onChanged: ref.read(reportsViewProvider.notifier).setSearch,
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Search ID, description, location, reporter',
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
-          suffixIcon: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _text,
-            builder: (context, value, _) => value.text.isEmpty
-                ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: 'Clear the search',
-                    icon: const Icon(Icons.close_rounded, size: 16),
-                    onPressed: () {
-                      _text.clear();
-                      ref.read(reportsViewProvider.notifier).setSearch('');
-                    },
-                  ),
-          ),
-          border: const OutlineInputBorder(),
-        ),
-      ),
+      hint: 'Search ID, description, location, reporter',
+      onChanged: ref.read(reportsViewProvider.notifier).setSearch,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 
@@ -157,7 +158,7 @@ class SettingsNotice extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
       border: Border.all(color: AppColors.border),
     ),
     child: Padding(

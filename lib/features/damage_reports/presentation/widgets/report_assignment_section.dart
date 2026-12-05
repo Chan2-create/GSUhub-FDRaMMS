@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/async_value_view.dart';
@@ -110,7 +111,7 @@ class ScheduledNotice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
       color: AppColors.statusReviewBackground,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

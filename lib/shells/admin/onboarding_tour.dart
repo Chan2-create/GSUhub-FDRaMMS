@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/di/repository_providers.dart';
 import '../../core/routing/route_paths.dart';
@@ -295,7 +296,7 @@ class _Card extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       elevation: 8,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Semantics(
@@ -367,13 +368,16 @@ class _Dim extends CustomPainter {
             PathOperation.difference,
             page,
             Path()..addRRect(
-              RRect.fromRectAndRadius(hole, const Radius.circular(10)),
+              RRect.fromRectAndRadius(
+                hole,
+                const Radius.circular(AppRadius.lg),
+              ),
             ),
           );
     canvas.drawPath(shade, Paint()..color = const Color(0x8C000000));
     if (hole != null) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(hole, const Radius.circular(10)),
+        RRect.fromRectAndRadius(hole, const Radius.circular(AppRadius.lg)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
@@ -393,7 +397,7 @@ class ReplayTourSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Material(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.large,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(

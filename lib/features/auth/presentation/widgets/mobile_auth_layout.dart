@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/account_validation.dart';
 import '../../../../core/widgets/press_scale.dart';
@@ -487,7 +488,7 @@ class AuthFieldBox extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.authInputFill,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       border: style.border == null
           ? null
           : Border.all(color: hasError ? AppColors.error : style.border!),
@@ -734,7 +735,7 @@ class AuthButton extends StatelessWidget {
       height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
           boxShadow: [
             BoxShadow(
               color: color.withValues(alpha: 0.3),
@@ -748,9 +749,7 @@ class AuthButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: color,
             disabledBackgroundColor: color.withValues(alpha: 0.7),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           ),
           child: busy
               ? const SizedBox.square(
@@ -809,7 +808,7 @@ class AuthNotice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           message,

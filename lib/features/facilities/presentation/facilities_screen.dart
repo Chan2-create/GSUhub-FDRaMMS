@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -14,6 +15,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../inventory/presentation/inventory_controller.dart';
@@ -218,7 +220,7 @@ class FacilitiesScreen extends ConsumerWidget {
 final ButtonStyle _consoleButton = FilledButton.styleFrom(
   backgroundColor: AppColors.primaryFill,
   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+  shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
 );
 
 /// In place of the buildings when the database has not had the update
@@ -270,14 +272,8 @@ class _Empty extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Text(
-      message,
-      style: AppTextStyles.pageSubtitle,
-      textAlign: TextAlign.center,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      EmptyState(message: message, icon: Icons.apartment_rounded);
 }
 
 Widget _statusChip(bool active) => InventoryBadge(

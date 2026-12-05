@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../facilities/data/models/building.dart';
@@ -329,7 +330,7 @@ class _MapControls extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
     elevation: 2,
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: AppRadius.medium,
     clipBehavior: Clip.antiAlias,
     child: Column(
       mainAxisSize: MainAxisSize.min,

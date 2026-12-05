@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/report_status.dart';
@@ -178,13 +179,7 @@ class _StatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: look.ink,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppShadows.resting,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -822,7 +817,7 @@ class _SubmittedCard extends StatelessWidget {
             children: [
               for (final url in report.photoUrls)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.large,
                   child: Image.network(
                     url,
                     width: 88,
@@ -894,9 +889,9 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
+    decoration: const BoxDecoration(
+      borderRadius: AppRadius.large,
+      boxShadow: [
         BoxShadow(
           color: Color(0x33000000),
           blurRadius: 8,
@@ -910,7 +905,7 @@ class _RateButton extends StatelessWidget {
         backgroundColor: AppColors.accentGold,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(56),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       ),
       icon: const Icon(Icons.star_border_rounded, size: 22),
       label: Text('Rate this Service', style: AppTextStyles.trackingAction),
@@ -935,7 +930,7 @@ class _NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.large,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.trackingNoteFill,
@@ -974,14 +969,8 @@ class _PlainCard extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1005,17 +994,11 @@ class _GoldEdgeCard extends StatelessWidget {
   // border only on a square box.
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,

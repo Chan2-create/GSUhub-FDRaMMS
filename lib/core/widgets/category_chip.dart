@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 
 import '../constants/app_text_styles.dart';
 import '../constants/damage_categories.dart';
@@ -84,7 +85,7 @@ class CategoryChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: colors.background,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           shortLabelOf(category),

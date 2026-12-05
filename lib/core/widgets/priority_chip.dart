@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_typography.dart';
 import '../enums/priority_level.dart';
 
@@ -74,7 +75,7 @@ class PriorityChip extends StatelessWidget {
           : const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: confirmed ? background : AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pill,
         border: Border.all(
           color: confirmed ? background : outlineColor,
           width: confirmed ? 1 : 1.2,

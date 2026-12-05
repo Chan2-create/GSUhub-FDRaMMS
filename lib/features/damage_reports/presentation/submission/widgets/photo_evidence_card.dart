@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/services/photo_picker_service.dart';
 import '../report_form_state.dart';
@@ -101,7 +102,7 @@ class _DropZone extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.xLarge,
         child: CustomPaint(
           painter: const _DashedBorderPainter(
             color: AppColors.accentGold,
@@ -113,7 +114,7 @@ class _DropZone extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               color: AppColors.dropZoneFill,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadius.xLarge,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -167,17 +168,11 @@ class _Thumbnail extends StatelessWidget {
           padding: const EdgeInsets.all(1),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.borderStrong),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                offset: Offset(0, 1),
-                blurRadius: 2,
-              ),
-            ],
+            borderRadius: AppRadius.large,
+            boxShadow: AppShadows.resting,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: AppRadius.large,
             child: Image.memory(
               photo.photo.bytes,
               fit: BoxFit.cover,

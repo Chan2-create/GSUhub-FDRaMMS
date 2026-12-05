@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/task_status.dart';
 import '../../../../core/routing/route_paths.dart';
@@ -349,11 +350,11 @@ class ProofThumbnails extends StatelessWidget {
               ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.medium,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.accentGold, width: 2),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                 ),
                 child: Image.network(
                   url,

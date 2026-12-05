@@ -3,31 +3,22 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/widgets/badges.dart';
 
 /// A red bubble with a number: the bell's unread count.
+/// The unread count on the bell: the shared badge, small and red.
 class _CountBubble extends StatelessWidget {
   const _CountBubble({required this.count});
 
   final int count;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 16),
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-    decoration: BoxDecoration(
-      color: AppColors.notificationBadge,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      count > 99 ? '99+' : '$count',
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        height: 1.3,
-      ),
-    ),
+  Widget build(BuildContext context) => CountBadge(
+    count: count,
+    compact: true,
+    fill: AppColors.notificationBadge,
+    ink: Colors.white,
   );
 }
 
@@ -84,15 +75,15 @@ class MobileHeader extends StatelessWidget {
                 // The logo's navy lettering on a light plate in the dark
                 // (2026-12-05), as the console's header does.
                 if (AppColors.brightness == Brightness.dark)
-                  Positioned(
+                  const Positioned(
                     left: 14,
                     top: 14,
                     width: 104,
                     height: 44,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F7FB),
-                        borderRadius: BorderRadius.circular(10),
+                        color: Color(0xFFF5F7FB),
+                        borderRadius: AppRadius.large,
                       ),
                     ),
                   ),

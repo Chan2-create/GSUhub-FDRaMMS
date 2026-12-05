@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/constants/app_typography.dart';
 import '../../../../../core/utils/result.dart';
@@ -347,7 +348,7 @@ class _Toggle extends StatelessWidget {
     padding: const EdgeInsets.all(2),
     decoration: BoxDecoration(
       color: on ? AppColors.toggleOnTrack : AppColors.toggleOffTrack,
-      borderRadius: BorderRadius.circular(9999),
+      borderRadius: AppRadius.pill,
     ),
     child: AnimatedAlign(
       duration: motionDuration(context, const Duration(milliseconds: 150)),

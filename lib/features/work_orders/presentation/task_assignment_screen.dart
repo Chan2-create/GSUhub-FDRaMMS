@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -125,7 +126,7 @@ class _UnassignedQueue extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.statusInProgressBackground,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.large,
               ),
               child: Text(
                 '$pending PENDING',
@@ -176,22 +177,16 @@ class _QueueCard extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, 1),
-            blurRadius: 2,
-          ),
-        ],
+        boxShadow: AppShadows.resting,
       ),
       // The design marks the card being acted on with a thick left edge.
       // Drawn as a clipped strip rather than a thicker BorderSide: a
       // border whose sides differ in colour cannot carry a borderRadius,
       // and Flutter throws at paint time if it does.
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         // IntrinsicHeight so the accent strip runs the full height of the
         // card, which is sized by its content.
         child: IntrinsicHeight(
@@ -307,7 +302,7 @@ class _SelectButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.textSecondary,
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       ),
       child: Text(switch ((needsReview, isSelected)) {
         (true, _) => 'Review type and priority',
@@ -353,7 +348,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -447,7 +442,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(12),
+                bottom: Radius.circular(AppRadius.lg),
               ),
             ),
             padding: const EdgeInsets.all(16),
@@ -569,8 +564,8 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
                       horizontal: 17,
                       vertical: 9,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.large,
                     ),
                   ),
                   child: Text(

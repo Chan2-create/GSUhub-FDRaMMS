@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
@@ -216,7 +217,7 @@ class _FilterBar extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -248,11 +249,11 @@ class _FilterBar extends StatelessWidget {
               color: AppColors.surfaceMuted,
               shape: RoundedRectangleBorder(
                 side: BorderSide(color: AppColors.borderStrong),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppRadius.small,
               ),
               child: InkWell(
                 onTap: onPickRange,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppRadius.small,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -306,10 +307,10 @@ class _Pill extends StatelessWidget {
     selected: selected,
     child: Material(
       color: selected ? AppColors.primary : AppColors.statusNeutralBackground,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Text(
@@ -366,22 +367,16 @@ class _List extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    offset: Offset(0, 1),
-                    blurRadius: 1,
-                  ),
-                ],
+                borderRadius: AppRadius.small,
+                boxShadow: AppShadows.resting,
               ),
               child: OutlinedButton(
                 onPressed: onLoadOlder,
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.surface,
                   side: BorderSide(color: AppColors.borderStrong),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.small,
                   ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 32,
@@ -411,7 +406,7 @@ class _Message extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     child: Text(text, style: AppTextStyles.pageSubtitle),
   );
@@ -510,7 +505,7 @@ class _NoticeRow extends ConsumerWidget {
           height: 48,
           decoration: BoxDecoration(
             color: tileColor,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.large,
           ),
           alignment: Alignment.center,
           child: SvgPicture.asset(
@@ -581,7 +576,7 @@ class _NoticeRow extends ConsumerWidget {
       ],
     );
 
-    final radius = BorderRadius.circular(8);
+    const radius = AppRadius.medium;
     return Semantics(
       button: true,
       label: unread ? 'Unread: ${notice.title}' : notice.title,
@@ -589,13 +584,7 @@ class _NoticeRow extends ConsumerWidget {
           ? DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    offset: Offset(0, 1),
-                    blurRadius: 1,
-                  ),
-                ],
+                boxShadow: AppShadows.resting,
               ),
               child: ClipRRect(
                 borderRadius: radius,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -414,7 +415,7 @@ class _ReporterType extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           chosen?.label ?? 'None chosen',

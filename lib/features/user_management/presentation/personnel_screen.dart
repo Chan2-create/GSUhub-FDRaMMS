@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/filter_select.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/person_avatar.dart';
 import '../../../core/widgets/scroll_when_narrow.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/table_pagination.dart';
 import '../data/models/app_user.dart';
@@ -153,29 +155,10 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
     final controller = ref.read(personnelDirectoryViewProvider.notifier);
     final trade = view.trade;
 
-    final search = TextField(
+    final search = SearchField(
       controller: _search,
+      hint: 'Search by name or specialization...',
       onChanged: controller.setSearch,
-      style: AppType.bodyLarge,
-      decoration: InputDecoration(
-        isDense: true,
-        hintText: 'Search by name or specialization...',
-        hintStyle: AppType.bodyLarge.copyWith(color: AppColors.textMuted),
-        filled: true,
-        fillColor: AppColors.surface,
-        prefixIcon: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 11, 0),
-          child: SvgPicture.asset(
-            'assets/icons/search.svg',
-            width: 18,
-            height: 18,
-          ),
-        ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 41),
-        contentPadding: const EdgeInsets.symmetric(vertical: 15),
-        border: _border,
-        enabledBorder: _border,
-      ),
     );
     final availability = Wrap(
       spacing: 12,
@@ -218,7 +201,7 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
                   ? AppColors.filterButtonBackground
                   : AppColors.primary,
               border: Border.all(color: AppColors.borderStrong),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: AppRadius.small,
             ),
             child: SvgPicture.asset(
               'assets/icons/filter_list.svg',
@@ -236,7 +219,7 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.filterBarBackground,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.small,
       ),
       // On a phone the search takes the whole row and the filters go
       // under it.
@@ -265,11 +248,6 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
             ),
     );
   }
-
-  static final OutlineInputBorder _border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(4),
-    borderSide: BorderSide(color: AppColors.borderStrong),
-  );
 }
 
 /// Column shares from the design's header cells (224/199/134/178/183/216),
@@ -301,14 +279,8 @@ class _StaffTable extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, 1),
-            blurRadius: 2,
-          ),
-        ],
+        borderRadius: AppRadius.medium,
+        boxShadow: AppShadows.resting,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -470,7 +442,7 @@ class _StaffRow extends StatelessWidget {
                   height: 8,
                   decoration: BoxDecoration(
                     color: dot,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadius.large,
                   ),
                 ),
                 const SizedBox(width: 8),

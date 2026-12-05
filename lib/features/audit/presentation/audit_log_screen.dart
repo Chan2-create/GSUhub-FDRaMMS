@@ -18,6 +18,7 @@ import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/filter_select.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/table_pagination.dart';
@@ -229,17 +230,10 @@ class AuditLogScreen extends ConsumerWidget {
                             FilterOption(value: id, label: name),
                         ],
                       ),
-                      SizedBox(
+                      SearchField(
                         width: 280,
-                        child: TextField(
-                          onChanged: controller.setSearch,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            hintText: 'Search what was done, or a record',
-                            prefixIcon: Icon(Icons.search_rounded, size: 18),
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
+                        hint: 'Search what was done, or a record',
+                        onChanged: controller.setSearch,
                       ),
                     ],
                   ),

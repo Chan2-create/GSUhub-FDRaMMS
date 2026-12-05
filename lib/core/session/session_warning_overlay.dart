@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/session_policy.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_typography.dart';
 import 'inactivity_monitor.dart';
 import 'session_watch.dart';
@@ -77,7 +78,7 @@ class _SessionWarning extends StatelessWidget {
                   color: AppColors.surface,
                   elevation: 12,
                   shadowColor: Colors.black54,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: AppRadius.xLarge,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
                     child: Column(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/navigation/unsaved_work.dart';
@@ -162,17 +163,11 @@ class _JobCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
+        borderRadius: AppRadius.large,
+        boxShadow: AppShadows.resting,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -228,7 +223,7 @@ class _JobCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.linkIndigo,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: AppRadius.large,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -350,8 +345,8 @@ class _RatingFormState extends ConsumerState<_RatingForm>
             filled: true,
             fillColor: AppColors.ratingCommentFill,
             contentPadding: const EdgeInsets.all(16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadius.large,
               borderSide: BorderSide.none,
             ),
           ),
@@ -374,9 +369,7 @@ class _RatingFormState extends ConsumerState<_RatingForm>
               alpha: 0.45,
             ),
             minimumSize: const Size.fromHeight(56),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           ),
           child: state.isSubmitting
               ? const SizedBox.square(
