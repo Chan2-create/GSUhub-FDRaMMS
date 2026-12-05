@@ -150,7 +150,10 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                   : context.go(
                       RoutePaths.personnelWorkOrderFor(widget.workOrderId),
                     ),
-              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.myReportsTitle,
+              ),
             ),
             Expanded(
               child: Semantics(
@@ -209,7 +212,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
               const Expanded(child: _Label('Additional Materials Needed')),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _add,
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add Material'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.accentGold,
@@ -245,7 +248,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                               _requestId = null;
                             }),
                       icon: Icon(
-                        Icons.delete_outline,
+                        Icons.delete_outline_rounded,
                         color: AppColors.personnelUrgentText,
                       ),
                     ),
@@ -280,7 +283,7 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                 labelText: 'Note for GSU (optional)',
                 hintText: 'e.g. Floor sealant needed for the lobby area.',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -573,7 +576,7 @@ class _AddMaterialSheetState extends ConsumerState<_AddMaterialSheet> {
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Search materials',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(Icons.search_rounded),
                     border: OutlineInputBorder(),
                   ),
                 ),

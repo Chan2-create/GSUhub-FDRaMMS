@@ -88,7 +88,8 @@ void main() {
 
     FontWeight? weightOf(Finder text) =>
         tester.widget<Text>(text).style?.fontWeight;
-    expect(weightOf(find.textContaining('was approved')), FontWeight.w700);
+    // Semibold since the redesign's type scale (2026-12-05; was w700).
+    expect(weightOf(find.textContaining('was approved')), FontWeight.w600);
     expect(
       weightOf(find.textContaining('received your report')),
       FontWeight.w400,
@@ -124,7 +125,7 @@ void main() {
           .widget<Text>(find.textContaining('was approved'))
           .style
           ?.fontWeight,
-      FontWeight.w700,
+      FontWeight.w600,
     );
   });
 

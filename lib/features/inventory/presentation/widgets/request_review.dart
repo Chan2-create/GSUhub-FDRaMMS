@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/material_request_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
@@ -63,10 +64,7 @@ class MaterialRequestCard extends ConsumerWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                DisplayId.materialRequest(request.id),
-                style: AppTextStyles.inventoryCellStrong,
-              ),
+              Text(DisplayId.materialRequest(request.id), style: AppType.label),
               _StatusBadge(status: status),
               Text(
                 '${request.requestedByName} · '

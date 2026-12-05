@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/enums/tool_status.dart';
 import '../../../core/utils/quantity_format.dart';
@@ -317,9 +318,7 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value ?? '—',
-              style: AppTextStyles.inventoryStatValue.copyWith(
-                color: valueColor,
-              ),
+              style: AppType.display.copyWith(color: valueColor),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -642,7 +641,7 @@ class _MaterialCard extends StatelessWidget {
                       color: AppColors.inventoryPhotoFill,
                       child: photo == null
                           ? Icon(
-                              Icons.inventory_2_outlined,
+                              Icons.inventory_2_rounded,
                               size: 56,
                               color: AppColors.inventoryHeading,
                             )
@@ -651,7 +650,7 @@ class _MaterialCard extends StatelessWidget {
                               fit: BoxFit.cover,
                               semanticLabel: 'Photo of ${item.name}',
                               errorBuilder: (_, _, _) => Icon(
-                                Icons.inventory_2_outlined,
+                                Icons.inventory_2_rounded,
                                 size: 56,
                                 color: AppColors.inventoryHeading,
                               ),
@@ -676,7 +675,7 @@ class _MaterialCard extends StatelessWidget {
                           onPressed: () =>
                               showDeleteMaterialDialog(context, item),
                           icon: Icon(
-                            Icons.delete_outline,
+                            Icons.delete_outline_rounded,
                             size: 18,
                             color: AppColors.inventoryLabel,
                           ),
@@ -697,7 +696,7 @@ class _MaterialCard extends StatelessWidget {
                       height: 48,
                       child: Text(
                         item.name,
-                        style: AppTextStyles.inventoryCardName,
+                        style: AppType.subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

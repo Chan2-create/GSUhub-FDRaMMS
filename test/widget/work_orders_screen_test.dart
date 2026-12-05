@@ -115,7 +115,7 @@ void main() {
 
   group('moving a work order', () {
     Future<void> moveVia(WidgetTester tester, String target) async {
-      await tester.tap(find.byIcon(Icons.more_horiz).first);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Move to $target'));
       await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
     testWidgets('offers only the moves the lifecycle allows', (tester) async {
       await pump(tester, [order(id: 'w1', title: 'Window Gasket')]);
 
-      await tester.tap(find.byIcon(Icons.more_horiz).first);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
       await tester.pumpAndSettle();
 
       // Pending goes to In Progress and nowhere else.
@@ -212,7 +212,7 @@ void main() {
         ),
       ]);
 
-      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Archive'), findsOneWidget);
       expect(find.textContaining('Move to'), findsNothing);

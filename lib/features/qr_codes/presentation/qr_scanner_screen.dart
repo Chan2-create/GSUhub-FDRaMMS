@@ -67,7 +67,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         IconButton(
           tooltip: 'Torch',
           onPressed: _controller.toggleTorch,
-          icon: const Icon(Icons.flashlight_on_outlined),
+          icon: const Icon(Icons.flashlight_on_rounded),
         ),
       ],
     ),

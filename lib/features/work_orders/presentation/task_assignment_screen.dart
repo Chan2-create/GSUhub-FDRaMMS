@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/account_status.dart';
@@ -139,7 +140,7 @@ class _UnassignedQueue extends ConsumerWidget {
         AsyncValueView<List<DamageReport>>(
           value: reports,
           isEmpty: (list) => list.isEmpty,
-          emptyIcon: Icons.task_alt_outlined,
+          emptyIcon: Icons.task_alt_rounded,
           emptyMessage:
               'No reports are waiting for assignment. Reports appear here '
               'once they have been approved.',
@@ -217,10 +218,7 @@ class _QueueCard extends ConsumerWidget {
                                   style: AppTextStyles.queueCardId,
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  report.title,
-                                  style: AppTextStyles.queueCardTitle,
-                                ),
+                                Text(report.title, style: AppType.title),
                               ],
                             ),
                           ),
@@ -371,7 +369,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
                 Expanded(
                   child: Text(
                     'Personnel availability',
-                    style: AppTextStyles.panelTitle,
+                    style: AppType.bodyLarge,
                   ),
                 ),
                 PopupMenuButton<DamageCategory?>(
@@ -408,7 +406,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
             child: AsyncValueView<List<AppUser>>(
               value: ref.watch(personnelStreamProvider),
               isEmpty: (people) => people.isEmpty,
-              emptyIcon: Icons.people_outline,
+              emptyIcon: Icons.people_outline_rounded,
               emptyMessage: 'No utility personnel accounts exist yet. Add them on the Personnel page.',
               onRetry: () => ref.invalidate(personnelStreamProvider),
               data: (people) {
@@ -430,7 +428,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
                         : 'No ${trade.assignedPersonnelLabel} accounts. '
                               'When nobody can take the work, reschedule '
                               'the report on its page.',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   );
                 }
 
@@ -504,11 +502,11 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(person.fullName, style: AppTextStyles.personName),
+                Text(person.fullName, style: AppType.subtitle),
                 Text(
                   person.specialization?.assignedPersonnelLabel ??
                       'No trade recorded',
-                  style: AppTextStyles.personRole,
+                  style: AppType.bodySmall,
                 ),
               ],
             ),
@@ -516,7 +514,7 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
           Expanded(
             child: Text(
               '${person.activeTaskCount} active',
-              style: AppTextStyles.taskCount.copyWith(
+              style: AppType.body.copyWith(
                 color: isActive ? null : AppColors.textFaint,
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/personnel_availability.dart';
@@ -127,7 +128,7 @@ Future<void> confirmStatusChange(
               Text(
                 'They still hold $work active work order'
                 '${work == 1 ? '' : 's'}, which will stay assigned to them.',
-                style: AppTextStyles.bodySmall.copyWith(
+                style: AppType.bodySmall.copyWith(
                   color: AppColors.priorityHighForeground,
                 ),
               ),
@@ -287,7 +288,7 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
               const SizedBox(height: 12),
               Text(
                 message,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                style: AppType.bodySmall.copyWith(color: AppColors.error),
               ),
             ],
           ],
@@ -445,7 +446,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                 if (!_isEdit) ...[
                   Text(
                     'They will be emailed a link to set their own password.',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -482,7 +483,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                       helperText: lock ?? roleNotice,
                       helperMaxLines: 3,
                       helperStyle: roleNotice != null && lock == null
-                          ? AppTextStyles.bodySmall.copyWith(
+                          ? AppType.bodySmall.copyWith(
                               color: AppColors.accountPending,
                             )
                           : null,
@@ -556,7 +557,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                     title: Text('On leave', style: AppTextStyles.fieldValue),
                     subtitle: Text(
                       'Shown as on leave in the personnel directory.',
-                      style: AppTextStyles.bodySmall,
+                      style: AppType.bodySmall,
                     ),
                   ),
                 ],
@@ -564,9 +565,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                   const SizedBox(height: 12),
                   Text(
                     message,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.error,
-                    ),
+                    style: AppType.bodySmall.copyWith(color: AppColors.error),
                   ),
                 ],
               ],

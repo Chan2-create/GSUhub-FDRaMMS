@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/item_condition.dart';
 import '../../../../core/enums/tool_status.dart';
@@ -793,7 +794,7 @@ class DateTimeField extends StatelessWidget {
         children: [
           TextButton.icon(
             onPressed: enabled ? () => _pickDate(context) : null,
-            icon: const Icon(Icons.event_outlined, size: 18),
+            icon: const Icon(Icons.event_rounded, size: 18),
             label: Text(
               value == null
                   ? 'Pick a date'
@@ -802,7 +803,7 @@ class DateTimeField extends StatelessWidget {
           ),
           TextButton.icon(
             onPressed: enabled ? () => _pickTime(context) : null,
-            icon: const Icon(Icons.schedule_outlined, size: 18),
+            icon: const Icon(Icons.schedule_rounded, size: 18),
             label: Text(
               value == null ? 'Time' : DateFormat('h:mm a').format(value),
             ),
@@ -812,7 +813,7 @@ class DateTimeField extends StatelessWidget {
             IconButton(
               tooltip: 'Clear',
               onPressed: enabled ? () => onChanged(null) : null,
-              icon: const Icon(Icons.close, size: 18),
+              icon: const Icon(Icons.close_rounded, size: 18),
             ),
         ],
       ),
@@ -977,7 +978,7 @@ class _ToolDetails extends ConsumerWidget {
           children: [
             InventoryBadge.tool(tool.status),
             const SizedBox(width: 12),
-            Text(tool.toolCode, style: AppTextStyles.inventoryCellStrong),
+            Text(tool.toolCode, style: AppType.label),
           ],
         ),
         const SizedBox(height: 16),
@@ -995,7 +996,7 @@ class _ToolDetails extends ConsumerWidget {
           children: [
             OutlinedButton.icon(
               onPressed: () => showToolFormDialog(context, tool: tool),
-              icon: const Icon(Icons.edit_outlined, size: 18),
+              icon: const Icon(Icons.edit_rounded, size: 18),
               label: const Text('Edit'),
             ),
             if (tool.status == ToolStatus.available)
@@ -1006,7 +1007,7 @@ class _ToolDetails extends ConsumerWidget {
                   ToolStatus.inRepair,
                   'Sent ${tool.name} to repair.',
                 ),
-                icon: const Icon(Icons.build_outlined, size: 18),
+                icon: const Icon(Icons.build_rounded, size: 18),
                 label: const Text('Send to repair'),
               ),
             if (tool.status == ToolStatus.inRepair)
@@ -1017,7 +1018,7 @@ class _ToolDetails extends ConsumerWidget {
                   ToolStatus.available,
                   '${tool.name} is back on the shelf.',
                 ),
-                icon: const Icon(Icons.check_circle_outline, size: 18),
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
                 label: const Text('Back from repair'),
               ),
             if (tool.status == ToolStatus.available ||
@@ -1056,12 +1057,12 @@ class _ToolDetails extends ConsumerWidget {
                     );
                   }
                 },
-                icon: const Icon(Icons.block, size: 18),
+                icon: const Icon(Icons.block_rounded, size: 18),
                 label: const Text('Retire'),
               ),
             OutlinedButton.icon(
               onPressed: () => showQrLabelDialog(context, QrLabel.tool(tool)),
-              icon: const Icon(Icons.qr_code_2_outlined, size: 18),
+              icon: const Icon(Icons.qr_code_2_rounded, size: 18),
               label: const Text('QR label'),
             ),
             OutlinedButton.icon(
@@ -1072,7 +1073,7 @@ class _ToolDetails extends ConsumerWidget {
                   navigator.pop();
                 }
               },
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
               label: const Text('Delete'),
             ),
           ],
@@ -1128,7 +1129,7 @@ class _ToolDetails extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           names[loan.borrowedBy] ?? 'A technician',
-                          style: AppTextStyles.inventoryCellStrong,
+                          style: AppType.label,
                         ),
                         subtitle: Text(
                           'Out ${when.format(loan.borrowedAt.toLocal())}'

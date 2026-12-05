@@ -174,9 +174,9 @@ class _JobCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: const Border(
               top: BorderSide(color: AppColors.accentGold, width: 4),
             ),
           ),
@@ -234,7 +234,7 @@ class _JobCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
-                                Icons.handyman_outlined,
+                                Icons.handyman_rounded,
                                 size: 11,
                                 color: Colors.white,
                               ),

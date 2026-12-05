@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
+import '../../../../../core/constants/app_typography.dart';
 import '../../../../../core/utils/result.dart';
 import '../../../../../core/widgets/filter_select.dart';
 import '../../../../../core/widgets/motion.dart';
@@ -102,7 +103,7 @@ class LocationCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (building != null) ...[
-                  Text('$building, $campus', style: AppTextStyles.placeName),
+                  Text('$building, $campus', style: AppType.title),
                   const SizedBox(height: 4),
                 ],
                 Text(

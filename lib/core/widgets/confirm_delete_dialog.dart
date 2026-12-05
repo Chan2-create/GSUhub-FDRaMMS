@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../utils/result.dart';
 
 /// Asks before a delete or an archive, does it, and says how it went
@@ -98,7 +99,7 @@ class _ConfirmDeleteDialogState extends State<_ConfirmDeleteDialog> {
             const SizedBox(height: 12),
             Text(
               message,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+              style: AppType.bodySmall.copyWith(color: AppColors.error),
             ),
           ],
         ],

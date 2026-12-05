@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
@@ -42,12 +43,16 @@ class PossibleDuplicatesCard extends ConsumerWidget {
         child: _Frame(
           child: Row(
             children: [
-              Icon(Icons.call_merge, size: 18, color: AppColors.duplicateFlag),
+              Icon(
+                Icons.call_merge_rounded,
+                size: 18,
+                color: AppColors.duplicateFlag,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Merged as a duplicate of ${DisplayId.report(parentId)}.',
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppType.bodySmall.copyWith(
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -79,7 +84,7 @@ class PossibleDuplicatesCard extends ConsumerWidget {
                 child: Text(
                   'Possible duplicates could not be checked: '
                   '${failure.message}',
-                  style: AppTextStyles.bodySmall,
+                  style: AppType.bodySmall,
                 ),
               ),
               TextButton(
@@ -152,7 +157,7 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.content_copy_outlined,
+                      Icons.content_copy_rounded,
                       size: 18,
                       color: AppColors.duplicateFlag,
                     ),
@@ -166,7 +171,9 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
                       ),
                     ),
                     Icon(
-                      _open ? Icons.expand_less : Icons.expand_more,
+                      _open
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
                       color: AppColors.textSecondary,
                     ),
                   ],
@@ -178,7 +185,7 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
             Text(
               'Same place, filed close together, with the same damage type '
               'or similar wording. Nothing is merged until you decide.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
             for (final candidate in widget.candidates) ...[
               const SizedBox(height: 10),
@@ -297,9 +304,7 @@ class _CandidateRowState extends ConsumerState<_CandidateRow> {
                   ),
                   child: Text(
                     DisplayId.report(other.id),
-                    style: AppTextStyles.monoIdentifier.copyWith(
-                      color: AppColors.primary,
-                    ),
+                    style: AppType.mono.copyWith(color: AppColors.primary),
                   ),
                 ),
                 StatusChip.report(other.status),
@@ -315,7 +320,7 @@ class _CandidateRowState extends ConsumerState<_CandidateRow> {
             const SizedBox(height: 2),
             Text(
               '${other.reporterName} · ${reasons.join(' · ')}',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
             const SizedBox(height: 8),
             Wrap(

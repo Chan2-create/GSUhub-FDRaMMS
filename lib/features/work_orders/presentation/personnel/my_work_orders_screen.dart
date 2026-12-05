@@ -41,7 +41,10 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
               onPressed: () => context.canPop()
                   ? context.pop()
                   : context.go(RoutePaths.personnelDashboard),
-              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.myReportsTitle,
+              ),
             ),
             Semantics(
               header: true,
@@ -69,7 +72,7 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
             child: Skeleton.cards(height: 124),
           ),
           isEmpty: (orders) => orders.isEmpty,
-          emptyIcon: Icons.assignment_outlined,
+          emptyIcon: Icons.assignment_rounded,
           emptyMessage:
               'No work orders yet. Work GSU assigns to you appears here.',
           data: (orders) =>
@@ -107,7 +110,9 @@ class _ViewToggle extends StatelessWidget {
                 button: true,
                 selected: board == value,
                 child: Material(
-                  color: board == value ? Colors.white : Colors.transparent,
+                  color: board == value
+                      ? AppColors.surface
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),

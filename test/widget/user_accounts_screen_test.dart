@@ -126,7 +126,10 @@ void main() {
         matching: find.byType(Row),
       );
       await tester.tap(
-        find.descendant(of: row.first, matching: find.byIcon(Icons.more_vert)),
+        find.descendant(
+          of: row.first,
+          matching: find.byIcon(Icons.more_vert_rounded),
+        ),
       );
       await tester.pumpAndSettle();
     }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
@@ -123,9 +124,7 @@ class _Detail extends ConsumerWidget {
                 children: [
                   Text(
                     DisplayId.report(report.id),
-                    style: AppTextStyles.monoIdentifier.copyWith(
-                      color: AppColors.textFaint,
-                    ),
+                    style: AppType.mono.copyWith(color: AppColors.textFaint),
                   ),
                   const SizedBox(height: 4),
                   Text(report.title, style: AppTextStyles.pageTitle),
@@ -351,9 +350,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
         OutlinedButton.icon(
           onPressed: _busy ? null : () => confirmReportArchive(context, report),
           icon: Icon(
-            report.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
+            report.isArchived ? Icons.unarchive_rounded : Icons.archive_rounded,
             size: 18,
           ),
           label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
@@ -473,14 +470,16 @@ class _StepChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            done ? Icons.check_circle : Icons.circle_outlined,
+            done
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
             size: 16,
             color: color,
           ),
           const SizedBox(width: 6),
           Text(
             '$number. $label',
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppType.bodySmall.copyWith(
               color: color,
               fontWeight: current ? FontWeight.w600 : null,
             ),
@@ -517,7 +516,7 @@ class _StartReviewNote extends StatelessWidget {
       child: Text(
         'Press Start review to check the classification and confirm or '
         'change the official priority here.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       ),
     ),
   );
@@ -540,7 +539,7 @@ class _AssignedNotice extends StatelessWidget {
     trailing: OutlinedButton.icon(
       onPressed: () =>
           context.go(RoutePaths.adminWorkOrderDetailFor(workOrderId)),
-      icon: const Icon(Icons.open_in_new, size: 18),
+      icon: const Icon(Icons.open_in_new_rounded, size: 18),
       label: const Text('Open work order'),
     ),
     child: const SizedBox.shrink(),
@@ -665,7 +664,7 @@ class _ClassificationCard extends StatelessWidget {
           if (_classificationNote(official, chosen, suggested) case final note?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(note, style: AppTextStyles.bodySmall),
+              child: Text(note, style: AppType.bodySmall),
             ),
           const SizedBox(height: 12),
           _Field(
@@ -682,7 +681,7 @@ class _ClassificationCard extends StatelessWidget {
           if (_priorityNote(officialPriority) case final note?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(note, style: AppTextStyles.bodySmall),
+              child: Text(note, style: AppType.bodySmall),
             ),
           if (officialPriority != null && reviewedAt != null)
             Padding(
@@ -690,7 +689,7 @@ class _ClassificationCard extends StatelessWidget {
               child: Text(
                 'Reviewed ${_when.format(reviewedAt.toLocal())}. Who, and '
                 'any reason given, are in the history.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ),
           const _CardDivider(),
@@ -802,7 +801,7 @@ class _SourcedPriority extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       PriorityChip(level: level, confirmed: confirmed),
-      Text(source, style: AppTextStyles.bodySmall),
+      Text(source, style: AppType.bodySmall),
     ],
   );
 }
@@ -826,7 +825,7 @@ class _AwaitingReviewNote extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 1),
           child: Icon(
-            Icons.hourglass_top_outlined,
+            Icons.hourglass_top_rounded,
             size: 16,
             color: AppColors.textFaint,
           ),
@@ -837,9 +836,7 @@ class _AwaitingReviewNote extends StatelessWidget {
             'Awaiting administrative review. The values below are the '
             "requestor's own until an administrator confirms or changes "
             'them.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textPrimary,
-            ),
+            style: AppType.bodySmall.copyWith(color: AppColors.textPrimary),
           ),
         ),
       ],
@@ -929,7 +926,7 @@ class _PhotoEvidence extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               'No photos were attached to this report.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
           )
         : Wrap(
@@ -1066,7 +1063,7 @@ class _HistoryRow extends StatelessWidget {
     // On a phone the time goes under the entry: beside it, a long stamp
     // ("Nov 12, 2026 · 10:42 PM") left the entry no room at all.
     final compact = Breakpoints.isCompact(context);
-    final stamp = Text(timestamp, style: AppTextStyles.bodySmall);
+    final stamp = Text(timestamp, style: AppType.bodySmall);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -1074,7 +1071,11 @@ class _HistoryRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 6, right: 12),
-            child: Icon(Icons.circle, size: 8, color: AppColors.textFaint),
+            child: Icon(
+              Icons.circle_rounded,
+              size: 8,
+              color: AppColors.textFaint,
+            ),
           ),
           Expanded(
             child: Column(
@@ -1082,9 +1083,8 @@ class _HistoryRow extends StatelessWidget {
               children: [
                 Text(title, style: AppTextStyles.fieldValue),
                 for (final line in details)
-                  Text(line, style: AppTextStyles.bodySmall),
-                if (subtitle != null)
-                  Text(subtitle!, style: AppTextStyles.bodySmall),
+                  Text(line, style: AppType.bodySmall),
+                if (subtitle != null) Text(subtitle!, style: AppType.bodySmall),
                 if (compact) stamp,
               ],
             ),
@@ -1107,7 +1107,7 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label.toUpperCase(), style: AppTextStyles.fieldLabel),
+      Text(label.toUpperCase(), style: AppType.caps),
       const SizedBox(height: 4),
       child ?? Text(value ?? '—', style: AppTextStyles.fieldValue),
     ],

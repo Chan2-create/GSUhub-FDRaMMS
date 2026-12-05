@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/routing/route_paths.dart';
 import 'auth_controller.dart';
@@ -903,12 +904,12 @@ class _HeadingBlock extends StatelessWidget {
         runSpacing: 10,
         children: [
           _FeaturePill(
-            icon: Icons.fact_check_outlined,
+            icon: Icons.fact_check_rounded,
             label: 'Facility reports',
           ),
-          _FeaturePill(icon: Icons.handyman_outlined, label: 'Work orders'),
+          _FeaturePill(icon: Icons.handyman_rounded, label: 'Work orders'),
           _FeaturePill(
-            icon: Icons.update_outlined,
+            icon: Icons.update_rounded,
             label: 'Maintenance updates',
           ),
         ],
@@ -1071,7 +1072,7 @@ class _DesktopLoginHero extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.keyboard_double_arrow_down,
+                                    Icons.keyboard_double_arrow_down_rounded,
                                     size: 18,
                                     color: _Ink.brand,
                                   ),
@@ -1213,15 +1214,15 @@ class _DesktopHeroCopy extends StatelessWidget {
         runSpacing: 7,
         children: [
           _DesktopFeatureTag(
-            icon: Icons.fact_check_outlined,
+            icon: Icons.fact_check_rounded,
             label: 'Facility reports',
           ),
           _DesktopFeatureTag(
-            icon: Icons.handyman_outlined,
+            icon: Icons.handyman_rounded,
             label: 'Work orders',
           ),
           _DesktopFeatureTag(
-            icon: Icons.update_outlined,
+            icon: Icons.update_rounded,
             label: 'Maintenance updates',
           ),
         ],
@@ -1401,7 +1402,7 @@ class _HeroDashboardScreen extends StatelessWidget {
                 color: _Ink.muted,
               ),
               SizedBox(width: 6),
-              Icon(Icons.account_circle_outlined, size: 11, color: _Ink.muted),
+              Icon(Icons.account_circle_rounded, size: 11, color: _Ink.muted),
             ],
           ),
         ),
@@ -1414,22 +1415,14 @@ class _HeroDashboardScreen extends StatelessWidget {
                 child: const Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    Icon(Icons.dashboard_outlined, size: 11, color: _Ink.brand),
+                    Icon(Icons.dashboard_rounded, size: 11, color: _Ink.brand),
                     Icon(
-                      Icons.assignment_outlined,
+                      Icons.assignment_rounded,
                       size: 11,
                       color: _Ink.fainter,
                     ),
-                    Icon(
-                      Icons.handyman_outlined,
-                      size: 11,
-                      color: _Ink.fainter,
-                    ),
-                    Icon(
-                      Icons.insights_outlined,
-                      size: 11,
-                      color: _Ink.fainter,
-                    ),
+                    Icon(Icons.handyman_rounded, size: 11, color: _Ink.fainter),
+                    Icon(Icons.insights_rounded, size: 11, color: _Ink.fainter),
                   ],
                 ),
               ),
@@ -1639,7 +1632,7 @@ class _HeroPhoneScreen extends StatelessWidget {
                   child: const Row(
                     children: [
                       Icon(
-                        Icons.assignment_turned_in_outlined,
+                        Icons.assignment_turned_in_rounded,
                         size: 8,
                         color: _Ink.brand,
                       ),
@@ -1694,7 +1687,7 @@ class _SystemInformationSection extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.dashboard_customize_outlined,
+                    Icons.dashboard_customize_rounded,
                     size: 16,
                     color: _Ink.brand,
                   ),
@@ -1761,17 +1754,17 @@ class _SystemInformationSection extends StatelessWidget {
                   _WorkflowStep(
                     number: '01',
                     title: 'Report',
-                    icon: Icons.add_a_photo_outlined,
+                    icon: Icons.add_a_photo_rounded,
                   ),
                   _WorkflowStep(
                     number: '02',
                     title: 'Review',
-                    icon: Icons.fact_check_outlined,
+                    icon: Icons.fact_check_rounded,
                   ),
                   _WorkflowStep(
                     number: '03',
                     title: 'Assign',
-                    icon: Icons.assignment_ind_outlined,
+                    icon: Icons.assignment_ind_rounded,
                   ),
                   _WorkflowStep(
                     number: '04',
@@ -1799,7 +1792,7 @@ class _SystemInformationSection extends StatelessWidget {
               narrowFloor: 280.0,
               cards: [
                 _CapabilityCard(
-                  icon: Icons.fact_check_outlined,
+                  icon: Icons.fact_check_rounded,
                   title: 'Damage reports & review',
                   description:
                       'Review reported issues alongside their location, '
@@ -1808,7 +1801,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'visible to the admin team.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.handyman_outlined,
+                  icon: Icons.handyman_rounded,
                   title: 'Work orders & assignments',
                   description:
                       'Coordinate maintenance work from a shared queue. '
@@ -1817,7 +1810,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'completion.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.apartment_outlined,
+                  icon: Icons.apartment_rounded,
                   title: 'Facilities & equipment',
                   description:
                       'Organize campus buildings, rooms and equipment '
@@ -1825,7 +1818,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'to the place or asset that needs attention.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.groups_2_outlined,
+                  icon: Icons.groups_2_rounded,
                   title: 'Personnel & user accounts',
                   description:
                       'Maintain personnel and account records, review '
@@ -1834,7 +1827,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'the system.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.inventory_2_outlined,
+                  icon: Icons.inventory_2_rounded,
                   title: 'Inventory & tools',
                   description:
                       'Keep track of materials, stock levels, tool loans, '
@@ -1842,7 +1835,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'what is available and what may need attention.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.insights_outlined,
+                  icon: Icons.insights_rounded,
                   title: 'Insights & accountability',
                   description:
                       'Review operational trends such as report volume, '
@@ -1868,7 +1861,7 @@ class _SystemInformationSection extends StatelessWidget {
               narrowFloor: 240.0,
               cards: [
                 _CapabilityCard(
-                  icon: Icons.admin_panel_settings_outlined,
+                  icon: Icons.admin_panel_settings_rounded,
                   title: 'Administrators',
                   description:
                       'Review facility reports, prioritize issues, '
@@ -1876,7 +1869,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'moving across campus.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.engineering_outlined,
+                  icon: Icons.engineering_rounded,
                   title: 'Maintenance personnel',
                   description:
                       'Receive assigned work, update progress and '
@@ -1884,7 +1877,7 @@ class _SystemInformationSection extends StatelessWidget {
                       'service tasks.',
                 ),
                 _CapabilityCard(
-                  icon: Icons.campaign_outlined,
+                  icon: Icons.campaign_rounded,
                   title: 'Reporters',
                   description:
                       'Submit facility damage details and follow the '
@@ -1909,7 +1902,7 @@ class _SystemInformationSection extends StatelessWidget {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.school_outlined, size: 30, color: Colors.white),
+                  Icon(Icons.school_rounded, size: 30, color: Colors.white),
                   SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -2098,7 +2091,7 @@ class _DashboardPreview extends StatelessWidget {
                                   width: width,
                                   child: const _DashboardPreviewStat(
                                     label: 'Total reports',
-                                    icon: Icons.assignment_outlined,
+                                    icon: Icons.assignment_rounded,
                                     color: _Ink.violet,
                                   ),
                                 ),
@@ -2106,7 +2099,7 @@ class _DashboardPreview extends StatelessWidget {
                                   width: width,
                                   child: const _DashboardPreviewStat(
                                     label: 'Needs review',
-                                    icon: Icons.rate_review_outlined,
+                                    icon: Icons.rate_review_rounded,
                                     color: _Ink.amber,
                                   ),
                                 ),
@@ -2139,7 +2132,7 @@ class _DashboardPreview extends StatelessWidget {
                                   width: width,
                                   child: const _DashboardPreviewChart(
                                     title: 'Reports by status',
-                                    icon: Icons.donut_small_outlined,
+                                    icon: Icons.donut_small_rounded,
                                   ),
                                 ),
                                 SizedBox(
@@ -2184,24 +2177,24 @@ class _DashboardPreviewSidebar extends StatelessWidget {
         Row(children: [_MockupBrandMark(width: 96, height: 31)]),
         SizedBox(height: 26),
         _DashboardPreviewNavItem(
-          icon: Icons.dashboard_outlined,
+          icon: Icons.dashboard_rounded,
           label: 'Dashboard',
           selected: true,
         ),
         _DashboardPreviewNavItem(
-          icon: Icons.assignment_outlined,
+          icon: Icons.assignment_rounded,
           label: 'Damage reports',
         ),
         _DashboardPreviewNavItem(
-          icon: Icons.handyman_outlined,
+          icon: Icons.handyman_rounded,
           label: 'Work orders',
         ),
         _DashboardPreviewNavItem(
-          icon: Icons.apartment_outlined,
+          icon: Icons.apartment_rounded,
           label: 'Facilities',
         ),
         _DashboardPreviewNavItem(
-          icon: Icons.insights_outlined,
+          icon: Icons.insights_rounded,
           label: 'Analytics',
         ),
       ],
@@ -2350,7 +2343,7 @@ class _DashboardPreviewChart extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.more_horiz, size: 18, color: _Ink.fainter),
+            const Icon(Icons.more_horiz_rounded, size: 18, color: _Ink.fainter),
           ],
         ),
         const SizedBox(height: 12),
@@ -2638,7 +2631,7 @@ class _SignInCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
-                          Icons.admin_panel_settings_outlined,
+                          Icons.admin_panel_settings_rounded,
                           color: _Ink.brand,
                           size: 24,
                         ),
@@ -2696,7 +2689,7 @@ class _SignInCard extends StatelessWidget {
                       message: state.errorMessage!,
                       background: AppColors.statusPendingBackground,
                       foreground: AppColors.statusPendingForeground,
-                      icon: Icons.error_outline,
+                      icon: Icons.error_outline_rounded,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -2705,7 +2698,7 @@ class _SignInCard extends StatelessWidget {
                       message: state.sessionNotice!,
                       background: AppColors.statusNeutralBackground,
                       foreground: AppColors.statusNeutralForeground,
-                      icon: Icons.timer_off_outlined,
+                      icon: Icons.timer_off_rounded,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -2714,7 +2707,7 @@ class _SignInCard extends StatelessWidget {
                       message: state.infoMessage!,
                       background: AppColors.statusResolvedBackground,
                       foreground: AppColors.statusResolvedForeground,
-                      icon: Icons.mark_email_read_outlined,
+                      icon: Icons.mark_email_read_rounded,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -2732,7 +2725,7 @@ class _SignInCard extends StatelessWidget {
                   _Field(
                     controller: emailController,
                     hint: 'Email',
-                    prefixIcon: Icons.email_outlined,
+                    prefixIcon: Icons.email_rounded,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.username],
                     validator: validateEmail,
@@ -2768,8 +2761,8 @@ class _SignInCard extends StatelessWidget {
                       color: _Ink.muted,
                       icon: Icon(
                         obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                            ? Icons.visibility_rounded
+                            : Icons.visibility_off_rounded,
                         size: 20,
                       ),
                       tooltip: obscurePassword
@@ -2873,11 +2866,7 @@ class _SignInCard extends StatelessWidget {
                     ),
                     child: const Row(
                       children: [
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 20,
-                          color: _Ink.brand,
-                        ),
+                        Icon(Icons.shield_rounded, size: 20, color: _Ink.brand),
                         SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -3022,7 +3011,7 @@ class _Banner extends StatelessWidget {
         Expanded(
           child: Text(
             message,
-            style: AppTextStyles.bodySmall.copyWith(color: foreground),
+            style: AppType.bodySmall.copyWith(color: foreground),
           ),
         ),
       ],

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/session_policy.dart';
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import 'inactivity_monitor.dart';
 import 'session_watch.dart';
 
@@ -94,7 +94,7 @@ class _SessionWarning extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                Icons.timer_outlined,
+                                Icons.timer_rounded,
                                 color: AppColors.primary,
                                 size: 22,
                               ),
@@ -103,7 +103,7 @@ class _SessionWarning extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 'Still there?',
-                                style: AppTextStyles.sectionTitle,
+                                style: AppType.subtitle,
                               ),
                             ),
                           ],
@@ -116,7 +116,7 @@ class _SessionWarning extends StatelessWidget {
                           'For your security, GSUhub signs you out after '
                           '${SessionPolicy.inactivityLimit.inMinutes} '
                           'minutes without activity.',
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppType.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                             height: 1.45,
                           ),
@@ -132,7 +132,7 @@ class _SessionWarning extends StatelessWidget {
                               children: [
                                 Text(
                                   countdown,
-                                  style: AppTextStyles.statValue.copyWith(
+                                  style: AppType.display.copyWith(
                                     color: AppColors.primary,
                                     fontFeatures: const [
                                       FontFeature.tabularFigures(),
@@ -142,7 +142,7 @@ class _SessionWarning extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Text(
                                   'until you are signed out',
-                                  style: AppTextStyles.bodySmall.copyWith(
+                                  style: AppType.bodySmall.copyWith(
                                     color: AppColors.textMuted,
                                   ),
                                 ),

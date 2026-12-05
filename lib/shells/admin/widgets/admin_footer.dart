@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../features/settings/presentation/support_providers.dart';
 
@@ -21,7 +21,7 @@ class AdminFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
     final contact = ref.watch(supportContactProvider);
-    final style = AppTextStyles.bodySmall;
+    final style = AppType.bodySmall;
 
     return DecoratedBox(
       decoration: BoxDecoration(

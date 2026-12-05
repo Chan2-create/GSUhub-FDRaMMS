@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
@@ -225,14 +226,14 @@ class _NothingOnTheMap extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.map_outlined, size: 40, color: AppColors.textFaint),
+          Icon(Icons.map_rounded, size: 40, color: AppColors.textFaint),
           const SizedBox(height: 12),
           Text(
             includeFinished
                 ? 'No report has a geo-tag to show yet.'
                 : 'No open report has a geo-tag to show.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
         ],
       ),
@@ -309,14 +310,14 @@ class _ReportRow extends StatelessWidget {
           children: [
             Text(
               report.title,
-              style: AppTextStyles.tableCellStrong,
+              style: AppType.label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
               placeOf(report),
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -364,9 +365,9 @@ class _SelectedReport extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(DisplayId.report(report.id), style: AppTextStyles.bodySmall),
+        Text(DisplayId.report(report.id), style: AppType.bodySmall),
         const SizedBox(height: 2),
-        Text(report.title, style: AppTextStyles.sectionTitle),
+        Text(report.title, style: AppType.subtitle),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -411,7 +412,7 @@ class _SelectedReport extends StatelessWidget {
               '${_filed.format(report.submittedAt.toLocal())}',
         ),
         const SizedBox(height: 14),
-        Text('PHOTO EVIDENCE', style: AppTextStyles.fieldLabel),
+        Text('PHOTO EVIDENCE', style: AppType.caps),
         const SizedBox(height: 6),
         _Photos(urls: report.photoUrls),
         const SizedBox(height: 20),
@@ -439,7 +440,7 @@ class _SelectedReport extends StatelessWidget {
       dividerUnderHeader: true,
       trailing: TextButton.icon(
         onPressed: onBack,
-        icon: const Icon(Icons.arrow_back, size: 16),
+        icon: const Icon(Icons.arrow_back_rounded, size: 16),
         label: const Text('All reports'),
       ),
       contentPadding: scrolls ? EdgeInsets.zero : const EdgeInsets.all(24),
@@ -464,12 +465,12 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label.toUpperCase(), style: AppTextStyles.fieldLabel),
+      Text(label.toUpperCase(), style: AppType.caps),
       const SizedBox(height: 4),
       Text(value, style: AppTextStyles.fieldValue),
       if (note != null) ...[
         const SizedBox(height: 2),
-        Text(note!, style: AppTextStyles.bodySmall),
+        Text(note!, style: AppType.bodySmall),
       ],
     ],
   );
@@ -489,7 +490,7 @@ class _Photos extends StatelessWidget {
     if (urls.isEmpty) {
       return Text(
         'No photos were attached to this report.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       );
     }
     final more = urls.length - _shown;
@@ -505,7 +506,7 @@ class _Photos extends StatelessWidget {
             height: 90,
             semanticLabel: 'Photo evidence',
           ),
-        if (more > 0) Text('+$more more', style: AppTextStyles.bodySmall),
+        if (more > 0) Text('+$more more', style: AppType.bodySmall),
       ],
     );
   }
@@ -531,7 +532,7 @@ class _Notes extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 1, right: 8),
               child: Icon(
-                Icons.info_outline,
+                Icons.info_outline_rounded,
                 size: 16,
                 color: AppColors.textMuted,
               ),
@@ -543,7 +544,7 @@ class _Notes extends StatelessWidget {
                 'weak, so read it together with the facility, the location '
                 'description and the photos. The round markers are the '
                 'buildings.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ),
           ],
@@ -558,7 +559,7 @@ class _Notes extends StatelessWidget {
               'report${missing == 1 ? ' was' : 's were'} filed without '
               'a geo-tag and ${missing == 1 ? 'is' : 'are'} not on the '
               'map; the list above has them.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
           ),
         ],

@@ -321,7 +321,7 @@ class _MenuButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Open navigation',
     onPressed: () => Scaffold.of(context).openDrawer(),
-    icon: Icon(Icons.menu, color: AppColors.textMuted),
+    icon: Icon(Icons.menu_rounded, color: AppColors.textMuted),
   );
 }
 
@@ -364,9 +364,9 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
           MenuItemButton(
             onPressed: () => _export(format),
             leadingIcon: Icon(switch (format) {
-              ExportFormat.csv => Icons.table_rows_outlined,
-              ExportFormat.xlsx => Icons.grid_on_outlined,
-              ExportFormat.pdf => Icons.picture_as_pdf_outlined,
+              ExportFormat.csv => Icons.table_rows_rounded,
+              ExportFormat.xlsx => Icons.grid_on_rounded,
+              ExportFormat.pdf => Icons.picture_as_pdf_rounded,
             }, size: 18),
             child: Text('${format.label} (.${format.extension})'),
           ),

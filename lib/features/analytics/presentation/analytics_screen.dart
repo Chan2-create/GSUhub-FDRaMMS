@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/category_donut.dart';
@@ -220,6 +221,6 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 160,
-    child: Center(child: Text(message, style: AppTextStyles.bodySmall)),
+    child: Center(child: Text(message, style: AppType.bodySmall)),
   );
 }

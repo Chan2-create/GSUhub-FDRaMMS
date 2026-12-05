@@ -241,7 +241,8 @@ abstract final class AppColors {
   static const Color textOnDark = Color(0xFFFFFFFF);
 
   /// Placeholder text in login form fields.
-  static const Color textPlaceholder = Color(0x61000000);
+  static Color get textPlaceholder =>
+      _dark ? const Color(0x61FFFFFF) : const Color(0x61000000);
 
   // --- report status ---
   // Chip fills and foregrounds for the Recent Reports table. Mapped from
@@ -574,35 +575,41 @@ abstract final class AppColors {
   static const Color formFieldTint = Color(0x45C8960C);
 
   /// Placeholder text in those boxes (`rgba(117,118,131,.5)`).
-  static const Color formPlaceholder = Color(0x80757683);
+  static Color get formPlaceholder =>
+      _dark ? const Color(0x80AEACC8) : const Color(0x80757683);
 
   /// The screen title, back arrow, DAMAGE DESCRIPTION label and the photo
   /// prompt — black at 72%.
-  static const Color textStrong = Color(0xB8000000);
+  static Color get textStrong =>
+      _dark ? const Color(0xE6FFFFFF) : const Color(0xB8000000);
 
   /// The photo drop zone's fill (`rgba(255,255,255,.5)`).
   static Color get dropZoneFill =>
       _dark ? const Color(0x26FFFFFF) : const Color(0x80FFFFFF);
 
   /// The circle behind the camera glyph (`rgba(26,58,143,.1)`).
-  static const Color cameraCircle = Color(0x1A1A3A8F);
+  static Color get cameraCircle =>
+      _dark ? const Color(0x1FA8A2EA) : const Color(0x1A1A3A8F);
 
   /// The navy wash over the map preview (`rgba(0,35,111,.05)`).
   static Color get mapWash =>
       _dark ? const Color(0x149DB4FF) : const Color(0x0D00236F);
 
   /// "Tap to adjust location on map" underline (`rgba(0,35,111,.4)`).
-  static const Color mapLinkUnderline = Color(0x6600236F);
+  static Color get mapLinkUnderline =>
+      _dark ? const Color(0x66A8A2EA) : const Color(0x6600236F);
 
   /// Glow under Submit Report (`rgba(0,35,111,.2)`).
-  static const Color submitGlow = Color(0x3300236F);
+  static Color get submitGlow =>
+      _dark ? const Color(0x334A42C0) : const Color(0x3300236F);
 
   /// The header's bell.
   static Color get mobileBell =>
       _dark ? const Color(0xFFEDECF8) : const Color(0xFF000613);
 
   /// AUTO-CAPTURE switched on: a black track.
-  static const Color toggleOnTrack = Color(0xFF000000);
+  static Color get toggleOnTrack =>
+      _dark ? const Color(0xFF4A42C0) : const Color(0xFF000000);
 
   /// Switched off. The design draws only the on state; this is the
   /// border grey, so the track still reads as a control.
@@ -652,10 +659,12 @@ abstract final class AppColors {
   static const Color authFooter = Color(0xFF9A9BC3);
 
   /// "Create Account", and a report card's location on My Reports.
-  static const Color warmHeading = Color(0xFF201B12);
+  static Color get warmHeading =>
+      _dark ? const Color(0xFFEDECF8) : const Color(0xFF201B12);
 
   /// Sign-up labels and copy, and My Reports' category text.
-  static const Color warmText = Color(0xFF4F4634);
+  static Color get warmText =>
+      _dark ? const Color(0xFFC9C7DD) : const Color(0xFF4F4634);
 
   /// Sign-up input outline.
   static const Color signUpInputBorder = Color(0xFFD3C5AE);
@@ -667,22 +676,27 @@ abstract final class AppColors {
   static const Color signUpDivider = Color(0xFFEFECE6);
 
   /// "Login" on the sign-up card.
-  static const Color linkIndigo = Color(0xFF534EC4);
+  static Color get linkIndigo =>
+      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF534EC4);
 
   /// The sign-up footer line.
   static const Color signUpFooter = Color(0xFF89877F);
 
   /// The greeting and a report row's location on the home screen.
-  static const Color homeText = Color(0xFF474747);
+  static Color get homeText =>
+      _dark ? const Color(0xFFC9C7DD) : const Color(0xFF474747);
 
   /// A report row's time on the home screen.
-  static const Color homeTextMuted = Color(0xFF5E5E5E);
+  static Color get homeTextMuted =>
+      _dark ? const Color(0xFFAEACC8) : const Color(0xFF5E5E5E);
 
   /// "Recent Reports".
-  static const Color homeSectionTitle = Color(0xFF343638);
+  static Color get homeSectionTitle =>
+      _dark ? const Color(0xFFEDECF8) : const Color(0xFF343638);
 
   /// A report row's square when the report has no photo.
-  static const Color reportThumbPlaceholder = Color(0xFF5E74A4);
+  static Color get reportThumbPlaceholder =>
+      _dark ? const Color(0xFF2A2760) : const Color(0xFF5E74A4);
 
   /// The banner's purple wash over the campus photo.
   static const Color bannerWash = Color(0xFF766FBA);
@@ -702,50 +716,62 @@ abstract final class AppColors {
       _dark ? const Color(0xFFEDECF8) : const Color(0xFF3F4143);
 
   /// The search box and the category pill on My Reports.
-  static const Color warmFill = Color(0xFFF1E7D8);
+  static Color get warmFill =>
+      _dark ? const Color(0xFF2E2A22) : const Color(0xFFF1E7D8);
 
   /// The search placeholder.
-  static const Color searchPlaceholder = Color(0xFF807A72);
+  static Color get searchPlaceholder =>
+      _dark ? const Color(0xFF9E9BBC) : const Color(0xFF807A72);
 
   /// "Submitted: Oct 24, 2023".
-  static const Color warmMuted = Color(0xFF817662);
+  static Color get warmMuted =>
+      _dark ? const Color(0xFFAEACC8) : const Color(0xFF817662);
 
   // --- faculty and staff app: report detail and timeline (Figma 169:1355,
   // Objective 3.B), sampled from the exported frame ---
 
   /// A progress step not reached yet: its ring and the line leading to it;
   /// also the timeline's rail and its oldest dot.
-  static const Color trackingRail = Color(0xFFD3C5AE);
+  static Color get trackingRail =>
+      _dark ? const Color(0xFF3D3A60) : const Color(0xFFD3C5AE);
 
   /// The fill of a progress step not reached yet.
-  static const Color trackingUpcomingFill = Color(0xFFEBE1D3);
+  static Color get trackingUpcomingFill =>
+      _dark ? const Color(0xFF2E2A22) : const Color(0xFFEBE1D3);
 
   /// The icon on a progress step not reached yet.
-  static const Color trackingUpcomingIcon = Color(0xFF625947);
+  static Color get trackingUpcomingIcon =>
+      _dark ? const Color(0xFFC9C7DD) : const Color(0xFF625947);
 
   /// The current step's label, and the label on a note from GSU ("ADMIN
   /// FOLLOW-UP").
-  static const Color trackingAccentText = Color(0xFF795900);
+  static Color get trackingAccentText =>
+      _dark ? const Color(0xFFE2B53B) : const Color(0xFF795900);
 
   /// Behind a note from GSU on the timeline.
-  static const Color trackingNoteFill = Color(0xFFFFF8DC);
+  static Color get trackingNoteFill =>
+      _dark ? const Color(0xFF3A2E0D) : const Color(0xFFFFF8DC);
 
   // --- faculty and staff app: Notifications (Figma 169:1459, 3.B) ---
 
   /// The tick on a "work completed" notice, read or not.
-  static const Color alertCompleted = Color(0xFF1C5EAD);
+  static Color get alertCompleted =>
+      _dark ? const Color(0xFF93C5FD) : const Color(0xFF1C5EAD);
 
   // --- faculty and staff app: Ratings (Figma 169:1797, Objective 3.C),
   // sampled from the exported frame ---
 
   /// The work order number, date and room line on the rating card.
-  static const Color ratingMeta = Color(0xFF474747);
+  static Color get ratingMeta =>
+      _dark ? const Color(0xFFC9C7DD) : const Color(0xFF474747);
 
   /// "Comments", and each rating's name.
-  static const Color ratingLabel = Color(0xFF3B33AC);
+  static Color get ratingLabel =>
+      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF3B33AC);
 
   /// The comment box.
-  static const Color ratingCommentFill = Color(0xFFF5F5F5);
+  static Color get ratingCommentFill =>
+      _dark ? const Color(0xFF1C1B38) : const Color(0xFFF5F5F5);
 
   // --- maintenance personnel app (Objective 5; Figures 24 and 25, Chris's
   // exports Group 39, 41, 42, 43 and 47), sampled from the frames ---

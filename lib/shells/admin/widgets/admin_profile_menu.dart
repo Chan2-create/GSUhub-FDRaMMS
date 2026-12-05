@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/theme_choice.dart';
@@ -127,7 +128,7 @@ class AdminProfileMenu extends ConsumerWidget {
                     if (email.isNotEmpty)
                       Text(
                         email,
-                        style: AppTextStyles.bodySmall,
+                        style: AppType.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -144,15 +145,21 @@ class AdminProfileMenu extends ConsumerWidget {
         const PopupMenuDivider(height: 1),
         const PopupMenuItem(
           value: _Action.profile,
-          child: _Entry(icon: Icons.person_outline, label: 'My profile'),
+          child: _Entry(
+            icon: Icons.person_outline_rounded,
+            label: 'My profile',
+          ),
         ),
         const PopupMenuItem(
           value: _Action.password,
-          child: _Entry(icon: Icons.lock_outline, label: 'Change password'),
+          child: _Entry(
+            icon: Icons.lock_outline_rounded,
+            label: 'Change password',
+          ),
         ),
         const PopupMenuItem(
           value: _Action.settings,
-          child: _Entry(icon: Icons.settings_outlined, label: 'Settings'),
+          child: _Entry(icon: Icons.settings_rounded, label: 'Settings'),
         ),
         const PopupMenuItem(
           value: _Action.help,
@@ -163,7 +170,7 @@ class AdminProfileMenu extends ConsumerWidget {
         PopupMenuItem(
           enabled: false,
           height: 32,
-          child: Text('Theme', style: AppTextStyles.bodySmall),
+          child: Text('Theme', style: AppType.bodySmall),
         ),
         for (final (choice, action) in const [
           (ThemeChoice.light, _Action.themeLight),
@@ -179,7 +186,7 @@ class AdminProfileMenu extends ConsumerWidget {
         PopupMenuItem(
           value: _Action.signOut,
           child: _Entry(
-            icon: Icons.logout,
+            icon: Icons.logout_rounded,
             label: 'Logout',
             color: AppColors.error,
           ),
@@ -236,7 +243,7 @@ class _RolePill extends StatelessWidget {
     ),
     child: Text(
       label,
-      style: AppTextStyles.bodySmall.copyWith(
+      style: AppType.bodySmall.copyWith(
         color: AppColors.primary,
         fontWeight: FontWeight.w600,
       ),
@@ -262,7 +269,7 @@ class _GoldCircle extends StatelessWidget {
     ),
     child: initials == null
         ? Icon(
-            Icons.person,
+            Icons.person_rounded,
             size: size * 0.58,
             color: AppColors.sidebarBackground,
           )
@@ -316,7 +323,7 @@ class _AccountButtonState extends State<_AccountButton> {
           if (widget.chevron) ...[
             const SizedBox(width: 2),
             Icon(
-              Icons.expand_more,
+              Icons.expand_more_rounded,
               size: 18,
               color: _hovered ? AppColors.textPrimary : AppColors.textMuted,
             ),

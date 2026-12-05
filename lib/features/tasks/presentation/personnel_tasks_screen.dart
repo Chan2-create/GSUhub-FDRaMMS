@@ -35,7 +35,10 @@ class PersonnelTasksScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Back to Home',
               onPressed: () => context.go(RoutePaths.personnelDashboard),
-              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.myReportsTitle,
+              ),
             ),
             const SizedBox(width: 8),
             Semantics(

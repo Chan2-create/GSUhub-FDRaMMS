@@ -93,7 +93,7 @@ void main() {
 
       expect(find.byTooltip('Possible duplicate of #REP-2'), findsOneWidget);
       expect(find.byTooltip('Possible duplicate of #REP-1'), findsOneWidget);
-      expect(find.byIcon(Icons.content_copy_outlined), findsNWidgets(2));
+      expect(find.byIcon(Icons.content_copy_rounded), findsNWidgets(2));
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/utils/quantity_format.dart';
@@ -73,7 +74,7 @@ class AllocatedMaterialsCard extends ConsumerWidget {
                     material.line.quantity,
                     material.line.unitOfMeasurement,
                   ),
-                  style: AppTextStyles.inventoryCellStrong,
+                  style: AppType.label,
                 ),
                 if (open)
                   IconButton(
@@ -93,7 +94,7 @@ class AllocatedMaterialsCard extends ConsumerWidget {
                         );
                       }
                     },
-                    icon: const Icon(Icons.close, size: 18),
+                    icon: const Icon(Icons.close_rounded, size: 18),
                   ),
               ],
             ),

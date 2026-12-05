@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../data/models/tool_request.dart';
@@ -108,7 +109,7 @@ class ToolRequestHistoryRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${request.kind.label} · $technician',
-                  style: AppTextStyles.inventoryCellStrong,
+                  style: AppType.label,
                 ),
               ),
               ToolTransactionChip(request.statusAt(DateTime.now())),
@@ -224,7 +225,7 @@ class _OpenRequestRow extends ConsumerWidget {
             ),
             Text(
               '${request.toolName} · ${request.toolCode}',
-              style: AppTextStyles.inventoryCellStrong,
+              style: AppType.label,
             ),
           ],
         ),

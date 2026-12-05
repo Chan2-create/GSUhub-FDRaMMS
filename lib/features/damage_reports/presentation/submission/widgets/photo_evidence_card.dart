@@ -38,12 +38,12 @@ class PhotoEvidenceCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(Icons.photo_camera_rounded),
               title: const Text('Take photo'),
               onTap: () => Navigator.of(context).pop(PhotoSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(Icons.photo_library_rounded),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(PhotoSource.gallery),
             ),
@@ -122,7 +122,7 @@ class _DropZone extends StatelessWidget {
                   width: 48,
                   height: 48,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.cameraCircle,
                     shape: BoxShape.circle,
                   ),
@@ -187,7 +187,7 @@ class _Thumbnail extends StatelessWidget {
               semanticLabel: 'Photo ${photo.id + 1}',
               errorBuilder: (_, _, _) => ColoredBox(
                 color: AppColors.surfaceMuted,
-                child: const Icon(Icons.broken_image_outlined),
+                child: const Icon(Icons.broken_image_rounded),
               ),
             ),
           ),

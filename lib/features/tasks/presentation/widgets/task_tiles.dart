@@ -364,7 +364,7 @@ class ProofThumbnails extends StatelessWidget {
                     width: size,
                     height: size,
                     child: Icon(
-                      Icons.broken_image_outlined,
+                      Icons.broken_image_rounded,
                       color: AppColors.textMuted,
                     ),
                   ),

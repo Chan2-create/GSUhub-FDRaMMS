@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/di/repository_providers.dart';
@@ -297,23 +297,18 @@ class _AuditTable extends StatelessWidget {
       AppTableColumn(
         label: 'When',
         width: 190,
-        cell: (entry) => Text(
-          _when.format(entry.timestamp.toLocal()),
-          style: AppTextStyles.tableCell,
-        ),
+        cell: (entry) =>
+            Text(_when.format(entry.timestamp.toLocal()), style: AppType.body),
       ),
       AppTableColumn(
         label: 'Who',
-        cell: (entry) =>
-            Text(entry.actorName, style: AppTextStyles.tableCellStrong),
+        cell: (entry) => Text(entry.actorName, style: AppType.label),
       ),
       AppTableColumn(
         label: 'Action',
         width: 140,
-        cell: (entry) => Text(
-          auditActionLabel(entry.action),
-          style: AppTextStyles.tableCell,
-        ),
+        cell: (entry) =>
+            Text(auditActionLabel(entry.action), style: AppType.body),
       ),
       AppTableColumn(
         label: 'Record',
@@ -323,7 +318,7 @@ class _AuditTable extends StatelessWidget {
           final text =
               '${auditRecordLabel(entry.entityType)} ${_shownId(entry)}';
           return path == null
-              ? Text(text, style: AppTextStyles.tableCell)
+              ? Text(text, style: AppType.body)
               : TextButton(
                   onPressed: () => context.go(path),
                   style: TextButton.styleFrom(
@@ -332,9 +327,7 @@ class _AuditTable extends StatelessWidget {
                   ),
                   child: Text(
                     text,
-                    style: AppTextStyles.tableCell.copyWith(
-                      color: AppColors.primary,
-                    ),
+                    style: AppType.body.copyWith(color: AppColors.primary),
                   ),
                 );
         },
@@ -342,8 +335,7 @@ class _AuditTable extends StatelessWidget {
       AppTableColumn(
         label: 'What happened',
         flex: 3,
-        cell: (entry) =>
-            Text(entry.description, style: AppTextStyles.tableCell),
+        cell: (entry) => Text(entry.description, style: AppType.body),
       ),
     ],
   );

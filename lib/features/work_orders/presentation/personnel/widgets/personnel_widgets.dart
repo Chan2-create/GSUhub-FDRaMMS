@@ -207,12 +207,12 @@ Future<List<PickedPhoto>?> pickPhotos(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(Icons.photo_camera_rounded),
             title: const Text('Take photo'),
             onTap: () => Navigator.of(context).pop(PhotoSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(Icons.photo_library_rounded),
             title: const Text('Choose from gallery'),
             onTap: () => Navigator.of(context).pop(PhotoSource.gallery),
           ),

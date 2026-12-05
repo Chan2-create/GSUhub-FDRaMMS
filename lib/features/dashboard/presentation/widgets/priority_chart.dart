@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../dashboard_providers.dart';
 
@@ -120,7 +121,7 @@ class _Bar extends StatelessWidget {
             width: 32,
             child: Text(
               '$total',
-              style: AppTextStyles.barLabel,
+              style: AppType.label,
               textAlign: TextAlign.right,
             ),
           ),

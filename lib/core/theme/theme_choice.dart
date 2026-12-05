@@ -7,9 +7,9 @@ import '../services/storage/browser_storage.dart';
 /// choice in the account menu, remembered per browser. The phone apps
 /// stay light whatever is chosen.
 enum ThemeChoice {
-  light('Light', Icons.light_mode_outlined),
-  dark('Dark', Icons.dark_mode_outlined),
-  system('System', Icons.brightness_auto_outlined);
+  light('Light', Icons.light_mode_rounded),
+  dark('Dark', Icons.dark_mode_rounded),
+  system('System', Icons.brightness_auto_rounded);
 
   const ThemeChoice(this.label, this.icon);
 

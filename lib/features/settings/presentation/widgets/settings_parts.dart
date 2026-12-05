@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 
 /// The pieces every Settings tab is built from (2026-11-14), so the three
 /// read as one page: the same save bar in the same place, the same
@@ -50,17 +51,17 @@ class SettingsSaveBar extends StatelessWidget {
     final (icon, color, text) = switch (state) {
       // Readable amber, not gold: gold is for accents (2026-12-01).
       SettingsSaveState.unsaved => (
-        Icons.edit_outlined,
+        Icons.edit_rounded,
         AppColors.statusWorkingInk,
         ['Unsaved changes.', ?unsavedNote].join(' '),
       ),
       SettingsSaveState.saved => (
-        Icons.check_circle_outline,
+        Icons.check_circle_outline_rounded,
         AppColors.statusResolvedForeground,
         'All changes saved.',
       ),
       SettingsSaveState.defaults => (
-        Icons.info_outline,
+        Icons.info_outline_rounded,
         AppColors.textSecondary,
         'The defaults are in use until you save.',
       ),
@@ -84,7 +85,7 @@ class SettingsSaveBar extends StatelessWidget {
               children: [
                 Icon(icon, size: 18, color: color),
                 const SizedBox(width: 8),
-                Flexible(child: Text(text, style: AppTextStyles.bodySmall)),
+                Flexible(child: Text(text, style: AppType.bodySmall)),
               ],
             ),
             // A Wrap, so the two buttons stack in a narrow window.
@@ -138,7 +139,7 @@ class SettingsGroup extends StatelessWidget {
       ),
       if (description case final text?) ...[
         const SizedBox(height: 2),
-        Text(text, style: AppTextStyles.bodySmall),
+        Text(text, style: AppType.bodySmall),
       ],
       const SizedBox(height: 12),
       child,
@@ -164,9 +165,13 @@ class SettingsNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 18, color: AppColors.textSecondary),
+          Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
           const SizedBox(width: 12),
-          Expanded(child: Text(message, style: AppTextStyles.bodySmall)),
+          Expanded(child: Text(message, style: AppType.bodySmall)),
         ],
       ),
     ),

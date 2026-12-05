@@ -62,7 +62,7 @@ class MyReportsScreen extends ConsumerWidget {
               AsyncValueView<List<DamageReport>>(
                 value: reports,
                 isEmpty: (list) => list.isEmpty,
-                emptyIcon: Icons.assignment_outlined,
+                emptyIcon: Icons.assignment_rounded,
                 emptyMessage:
                     'You have not filed any reports yet. Tap + to report '
                     'facility damage.',
@@ -131,7 +131,7 @@ class _SearchBoxState extends State<_SearchBox> {
     padding: const EdgeInsets.only(left: 8, right: 4),
     child: Row(
       children: [
-        const Icon(Icons.search, color: AppColors.accentGold, size: 22),
+        const Icon(Icons.search_rounded, color: AppColors.accentGold, size: 22),
         const SizedBox(width: 6),
         Expanded(
           child: TextField(
@@ -254,7 +254,7 @@ class _ReportCard extends StatelessWidget {
     final category = shownCategoryOf(report);
 
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       elevation: 1,

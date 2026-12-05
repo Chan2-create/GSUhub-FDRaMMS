@@ -46,7 +46,7 @@ class RowMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
     tooltip: tooltip,
-    icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+    icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.iconMuted),
     position: PopupMenuPosition.under,
     // Sized to the row, not to a 48 px touch target that would make
     // every row taller than its text.

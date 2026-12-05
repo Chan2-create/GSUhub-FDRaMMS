@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/widgets/category_chip.dart';
@@ -59,7 +60,7 @@ class TopIssuesTable extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 32),
           child: Text(
             'No reports have been submitted this month yet.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
         )
       else
@@ -116,10 +117,7 @@ class _IssueRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          TopIssuesTable._cell(
-            0,
-            Text('#$rank', style: AppTextStyles.issueRank),
-          ),
+          TopIssuesTable._cell(0, Text('#$rank', style: AppType.subtitle)),
           TopIssuesTable._cell(
             1,
             Row(
@@ -129,7 +127,7 @@ class _IssueRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     category?.label ?? 'Unclassified',
-                    style: AppTextStyles.issueName,
+                    style: AppType.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -148,7 +146,7 @@ class _IssueRow extends StatelessWidget {
           ),
           TopIssuesTable._cell(
             3,
-            Text('${issue.count}', style: AppTextStyles.issueCount),
+            Text('${issue.count}', style: AppType.subtitle),
             center: true,
           ),
           TopIssuesTable._cell(
@@ -189,7 +187,7 @@ class _IssueIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Icon(
-        known == null ? Icons.help_outline : CategoryChip.iconOf(known),
+        known == null ? Icons.help_outline_rounded : CategoryChip.iconOf(known),
         size: 16,
         color: colors.foreground,
       ),
@@ -206,17 +204,17 @@ class _TrendIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, color, meaning) = switch (trend) {
       IssueTrend.up => (
-        Icons.arrow_upward,
+        Icons.arrow_upward_rounded,
         AppColors.trendUp,
         'More than last month',
       ),
       IssueTrend.flat => (
-        Icons.remove,
+        Icons.remove_rounded,
         AppColors.trendFlat,
         'Same as last month',
       ),
       IssueTrend.down => (
-        Icons.arrow_downward,
+        Icons.arrow_downward_rounded,
         AppColors.trendDown,
         'Fewer than last month',
       ),

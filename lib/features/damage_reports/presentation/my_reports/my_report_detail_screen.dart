@@ -229,9 +229,9 @@ class _ProgressSteps extends StatelessWidget {
   final ReportProgress progress;
 
   static const _steps = [
-    ('Submitted', Icons.check),
-    ('Active', Icons.handyman_outlined),
-    ('Finished', Icons.done_all),
+    ('Submitted', Icons.check_rounded),
+    ('Active', Icons.handyman_rounded),
+    ('Finished', Icons.done_all_rounded),
   ];
 
   int get _current => switch (progress) {
@@ -421,13 +421,13 @@ class _ReportCard extends StatelessWidget {
               Expanded(
                 child: building == null
                     ? const SizedBox.shrink()
-                    : _Place(icon: Icons.apartment_outlined, text: building),
+                    : _Place(icon: Icons.apartment_rounded, text: building),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: room == null
                     ? const SizedBox.shrink()
-                    : _Place(icon: Icons.meeting_room_outlined, text: room),
+                    : _Place(icon: Icons.meeting_room_rounded, text: room),
               ),
             ],
           ),
@@ -603,7 +603,11 @@ class _UpdatesTimeline extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.history, size: 20, color: AppColors.accentGold),
+            const Icon(
+              Icons.history_rounded,
+              size: 20,
+              color: AppColors.accentGold,
+            ),
             const SizedBox(width: 8),
             Text('Updates Timeline', style: AppTextStyles.trackingSectionTitle),
           ],
@@ -721,7 +725,7 @@ class _TimelineItem extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isOldest ? AppColors.trackingRail : AppColors.accentGold,
-              border: Border.all(color: Colors.white, width: 3),
+              border: Border.all(color: AppColors.surface, width: 3),
               boxShadow: const [
                 BoxShadow(color: Color(0x1F000000), blurRadius: 2),
               ],
@@ -825,12 +829,12 @@ class _SubmittedCard extends StatelessWidget {
                     height: 88,
                     fit: BoxFit.cover,
                     semanticLabel: 'Photo of the damage',
-                    errorBuilder: (_, _, _) => const SizedBox.square(
+                    errorBuilder: (_, _, _) => SizedBox.square(
                       dimension: 88,
                       child: ColoredBox(
                         color: AppColors.reportThumbPlaceholder,
-                        child: Icon(
-                          Icons.broken_image_outlined,
+                        child: const Icon(
+                          Icons.broken_image_rounded,
                           color: Colors.white,
                         ),
                       ),
@@ -908,7 +912,7 @@ class _RateButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(56),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      icon: const Icon(Icons.star_border, size: 22),
+      icon: const Icon(Icons.star_border_rounded, size: 22),
       label: Text('Rate this Service', style: AppTextStyles.trackingAction),
     ),
   );
@@ -933,9 +937,11 @@ class _NoteCard extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(12),
     child: DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.trackingNoteFill,
-        border: Border(left: BorderSide(color: AppColors.accentGold, width: 4)),
+        border: const Border(
+          left: BorderSide(color: AppColors.accentGold, width: 4),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
@@ -967,7 +973,7 @@ class _PlainCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       boxShadow: const [
         BoxShadow(
@@ -1011,9 +1017,9 @@ class _GoldEdgeCard extends StatelessWidget {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: const Border(
             left: BorderSide(color: AppColors.accentGold, width: 4),
           ),
         ),

@@ -64,7 +64,7 @@ class PersonnelMaterialsScreen extends ConsumerWidget {
           loading: Skeleton.cards(count: 2, height: 72),
           onRetry: () => ref.invalidate(myWorkOrdersProvider),
           isEmpty: (list) => !list.any((order) => MyWork.isOpen(order.status)),
-          emptyIcon: Icons.inventory_2_outlined,
+          emptyIcon: Icons.inventory_2_rounded,
           emptyMessage: 'No open work orders to record materials on.',
           data: (list) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +176,7 @@ class _ToolLoans extends ConsumerWidget {
     loading: Skeleton.cards(count: 1, height: 72),
     onRetry: () => ref.invalidate(myToolLoansProvider),
     isEmpty: (loans) => loans.isEmpty,
-    emptyIcon: Icons.handyman_outlined,
+    emptyIcon: Icons.handyman_rounded,
     emptyMessage:
         'You have no tools out. Tap + to scan a tool, or borrow one from a '
         'work order.',
@@ -279,7 +279,7 @@ class _WorkOrderMaterials extends ConsumerWidget {
             onRetry: () =>
                 ref.invalidate(recordedMaterialsProvider(workOrder.id)),
             isEmpty: (list) => list.isEmpty,
-            emptyIcon: Icons.inventory_2_outlined,
+            emptyIcon: Icons.inventory_2_rounded,
             emptyMessage: 'Nothing recorded yet.',
             data: (list) => Column(
               children: [

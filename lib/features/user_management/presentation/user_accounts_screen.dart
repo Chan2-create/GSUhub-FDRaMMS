@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/enums/account_status.dart';
@@ -128,7 +129,7 @@ class _Tab extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: selected ? AppTextStyles.tabActive : AppTextStyles.tabInactive,
+          style: selected ? AppTextStyles.tabActive : AppType.body,
         ),
       ),
     ),
@@ -222,7 +223,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
           ),
           FilledButton.icon(
             onPressed: () => showCreateAccountDialog(context),
-            icon: const Icon(Icons.add, size: 14),
+            icon: const Icon(Icons.add_rounded, size: 14),
             label: Text(
               'Create utility account',
               style: AppTextStyles.accountsButton,
@@ -300,7 +301,7 @@ class _AccountsTable extends ConsumerWidget {
                 AsyncValueView<List<AppUser>>(
                   value: page,
                   isEmpty: (people) => people.isEmpty,
-                  emptyIcon: Icons.person_search_outlined,
+                  emptyIcon: Icons.person_search_rounded,
                   emptyMessage:
                       view.search.trim().isNotEmpty || view.role != null
                       ? 'No accounts match these filters. Clear a filter to see more.'
@@ -376,7 +377,7 @@ class _AccountRow extends ConsumerWidget {
             0,
             Text(
               isSelf ? '${person.fullName} (you)' : person.fullName,
-              style: AppTextStyles.accountName.copyWith(
+              style: AppType.label.copyWith(
                 color: inactive ? AppColors.inactiveForeground : null,
               ),
               maxLines: 2,
@@ -405,7 +406,7 @@ class _AccountRow extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Signed up as ${person.role.signUpLabel}',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   ),
                 ],
               ],
@@ -534,7 +535,7 @@ class _RowMenu extends ConsumerWidget {
     final pending = person.accountStatus == AccountStatus.pending;
     return PopupMenuButton<_RowAction>(
       tooltip: 'Account actions',
-      icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+      icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.iconMuted),
       onSelected: (action) => switch (action) {
         _RowAction.edit => showEditAccountDialog(
           context,

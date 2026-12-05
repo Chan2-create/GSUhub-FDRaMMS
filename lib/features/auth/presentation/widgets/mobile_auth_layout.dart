@@ -444,8 +444,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
                         : null,
                     icon: Icon(
                       _hidden
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
                       size: 20,
                       color: AppColors.warmText,
                     ),
@@ -652,10 +652,10 @@ class _Requirement extends StatelessWidget {
           children: [
             Icon(
               met
-                  ? Icons.check_circle
+                  ? Icons.check_circle_rounded
                   : failed
-                  ? Icons.error_outline
-                  : Icons.radio_button_unchecked,
+                  ? Icons.error_outline_rounded
+                  : Icons.radio_button_unchecked_rounded,
               size: 14,
               color: color,
             ),

@@ -141,7 +141,7 @@ void main() {
       await pumpShell(tester);
 
       expect(find.byTooltip('Sign out'), findsNothing);
-      expect(find.byIcon(Icons.logout), findsNothing);
+      expect(find.byIcon(Icons.logout_rounded), findsNothing);
     });
   });
 
@@ -228,7 +228,10 @@ void main() {
         reason: 'Ramon Dela Cruz',
       );
       expect(
-        find.descendant(of: button, matching: find.byIcon(Icons.expand_more)),
+        find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.expand_more_rounded),
+        ),
         findsOneWidget,
       );
     });

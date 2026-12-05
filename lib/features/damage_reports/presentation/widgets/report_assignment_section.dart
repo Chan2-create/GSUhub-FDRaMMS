@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/section_card.dart';
 import '../../../settings/presentation/holiday_providers.dart';
@@ -46,7 +47,7 @@ class ReportAssignmentSection extends ConsumerWidget {
       trailing: OutlinedButton.icon(
         key: const ValueKey('schedule-report'),
         onPressed: () => showScheduleDialog(context, ref, report),
-        icon: const Icon(Icons.event_outlined, size: 18),
+        icon: const Icon(Icons.event_rounded, size: 18),
         label: Text(report.isRescheduled ? 'Change schedule' : 'Schedule'),
       ),
       child: Column(
@@ -60,7 +61,7 @@ class ReportAssignmentSection extends ConsumerWidget {
             Text(
               'Confirm the damage type and the official priority in the '
               'review above before assigning the work.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             )
           else
             AsyncValueView<List<AppUser>>(
@@ -74,7 +75,7 @@ class ReportAssignmentSection extends ConsumerWidget {
                     'No ${category!.assignedPersonnelLabel} account is '
                     'registered. Schedule the report until one can take '
                     'it, or add one in User Accounts.',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   );
                 }
                 return Column(
@@ -117,7 +118,7 @@ class ScheduledNotice extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 1),
           child: Icon(
-            Icons.event_repeat_outlined,
+            Icons.event_repeat_rounded,
             size: 18,
             color: AppColors.statusReviewForeground,
           ),
@@ -128,7 +129,7 @@ class ScheduledNotice extends StatelessWidget {
             'Scheduled for '
             '${_date.format(report.rescheduledTo!.toLocal())}: '
             '${report.rescheduleReason ?? 'no reason recorded'}',
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppType.bodySmall.copyWith(
               color: AppColors.statusReviewForeground,
             ),
           ),
@@ -246,7 +247,7 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
               'report stays approved, waiting for the date; the requestor '
               'sees the date and the reason. Weekdays only: Saturdays, '
               'Sundays and the holidays in Settings cannot be picked.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
             const SizedBox(height: 16),
             TextField(
@@ -287,13 +288,13 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
             if (_dateError case final message?)
               Text(
                 message,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                style: AppType.bodySmall.copyWith(color: AppColors.error),
               ),
             if (_error case final message?) ...[
               const SizedBox(height: 12),
               Text(
                 message,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                style: AppType.bodySmall.copyWith(color: AppColors.error),
               ),
             ],
           ],

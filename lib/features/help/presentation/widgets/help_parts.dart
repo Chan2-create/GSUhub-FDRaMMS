@@ -165,7 +165,7 @@ class SupportContactDetails extends ConsumerWidget {
           if (contact.office.isNotEmpty)
             line(Icons.apartment_rounded, 'Office', contact.office),
           if (contact.phone.isNotEmpty)
-            line(Icons.call_outlined, 'Phone', contact.phone),
+            line(Icons.call_rounded, 'Phone', contact.phone),
           if (contact.email.isNotEmpty)
             line(Icons.mail_outline_rounded, 'Email', contact.email),
         ],

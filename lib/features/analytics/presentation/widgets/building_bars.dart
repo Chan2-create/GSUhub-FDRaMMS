@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../analytics_summary.dart';
 
 /// "Reports by Building" (Figma `85:4095`): the busiest locations as
@@ -65,7 +66,7 @@ class _BuildingBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text('${building.count}', style: AppTextStyles.barRowValue),
+          Text('${building.count}', style: AppType.label),
         ],
       ),
       const SizedBox(height: 6),

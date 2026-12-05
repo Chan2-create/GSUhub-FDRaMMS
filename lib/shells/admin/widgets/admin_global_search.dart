@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/utils/result.dart';
 import '../../../features/damage_reports/data/models/damage_report.dart';
 import '../../../features/damage_reports/presentation/report_providers.dart';
@@ -167,7 +167,7 @@ class _GroupHeader extends StatelessWidget {
     header: true,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(label, style: AppTextStyles.tableHeader),
+      child: Text(label, style: AppType.caps),
     ),
   );
 }
@@ -180,6 +180,6 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(16),
-    child: Text(text, style: AppTextStyles.bodySmall),
+    child: Text(text, style: AppType.bodySmall),
   );
 }

@@ -113,10 +113,10 @@ void main() {
     );
 
     expect(find.text('FOR REVIEW'), findsOneWidget);
-    expect(find.byIcon(Icons.fact_check_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.fact_check_rounded), findsOneWidget);
     expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
     expect(find.text('Scheduled'), findsOneWidget);
-    expect(find.byIcon(Icons.event_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.event_rounded), findsOneWidget);
     final label = tester.widget<Text>(find.text('FOR REVIEW'));
     expect(label.style?.color, StatusLook.of(ReportStatus.forReview).ink);
   });

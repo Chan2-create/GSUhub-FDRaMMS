@@ -438,7 +438,7 @@ class _PreassignedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => _Section(
     title: 'Pre-assigned Materials',
-    icon: Icons.assignment_outlined,
+    icon: Icons.assignment_rounded,
     action: _GoldOutlineButton(
       icon: Icons.playlist_add_rounded,
       label: 'Request Materials',
@@ -450,7 +450,7 @@ class _PreassignedCard extends ConsumerWidget {
       loadingHeight: 40,
       onRetry: () => ref.invalidate(allocatedMaterialsProvider(workOrder.id)),
       isEmpty: (list) => list.isEmpty,
-      emptyIcon: Icons.assignment_outlined,
+      emptyIcon: Icons.assignment_rounded,
       emptyMessage:
           'Nothing set aside by GSU. Request what the job needs; approved '
           'materials appear here.',
@@ -486,7 +486,7 @@ class _MaterialsCard extends ConsumerWidget {
       final used = latest?.materialsUsed ?? const <MaterialUsage>[];
       return _Section(
         title: 'Materials Used',
-        icon: Icons.inventory_2_outlined,
+        icon: Icons.inventory_2_rounded,
         child: used.isEmpty
             ? Text(
                 'No materials were recorded.',
@@ -508,7 +508,7 @@ class _MaterialsCard extends ConsumerWidget {
 
     return _Section(
       title: 'Materials Used',
-      icon: Icons.inventory_2_outlined,
+      icon: Icons.inventory_2_rounded,
       action: _GoldOutlineButton(
         icon: Icons.add_shopping_cart_rounded,
         label: 'Record Material',
@@ -520,7 +520,7 @@ class _MaterialsCard extends ConsumerWidget {
         loadingHeight: 40,
         onRetry: () => ref.invalidate(recordedMaterialsProvider(workOrder.id)),
         isEmpty: (list) => list.isEmpty,
-        emptyIcon: Icons.inventory_2_outlined,
+        emptyIcon: Icons.inventory_2_rounded,
         emptyMessage:
             'None yet. Record what you use, or scan its code with the gold '
             'button; it comes off stock when you submit.',
@@ -656,7 +656,7 @@ class _ToolsCard extends ConsumerWidget {
 
     return _Section(
       title: 'Tools With You',
-      icon: Icons.handyman_outlined,
+      icon: Icons.handyman_rounded,
       action: open
           // Borrowed by scanning the tool (2026-11-16): the scan is the
           // record that this tool, and no other, changed hands.
@@ -966,7 +966,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               : const Icon(Icons.check_circle_rounded),
           label: Text(_busy ? 'Submitting…' : 'Mark Complete'),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.textPrimary,
+            backgroundColor: AppColors.primaryFill,
+            foregroundColor: AppColors.onPrimary,
             minimumSize: const Size.fromHeight(56),
             textStyle: AppTextStyles.personnelSection.copyWith(
               color: Colors.white,
@@ -1006,7 +1007,7 @@ class _PickedPhotoTile extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => const SizedBox(
               width: 96,
               height: 96,
-              child: Icon(Icons.image_outlined),
+              child: Icon(Icons.image_rounded),
             ),
           ),
         ),
@@ -1052,7 +1053,7 @@ class _UploadTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(
-                Icons.add_a_photo_outlined,
+                Icons.add_a_photo_rounded,
                 color: AppColors.accentGold,
               ),
               const SizedBox(height: 6),
@@ -1116,7 +1117,7 @@ class _SubmittedReport extends StatelessWidget {
 
     return _Section(
       title: 'Accomplishment Report',
-      icon: Icons.assignment_turned_in_outlined,
+      icon: Icons.assignment_turned_in_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

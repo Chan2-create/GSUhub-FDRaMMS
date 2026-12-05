@@ -188,16 +188,24 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
 
     // --- fields ---
+    // One border that changes with the field's state, rather than a border
+    // per state: a state border in the theme would override a field that
+    // turns its border off (border: InputBorder.none) or draws its own box.
+    // Not filled by default, for the same reason; a field asks for
+    // filled: true and gets the surface colour.
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: outline(AppColors.inputOutline),
-      enabledBorder: outline(AppColors.inputOutline),
-      focusedBorder: outline(AppColors.primary, 2),
-      errorBorder: outline(AppColors.danger),
-      focusedErrorBorder: outline(AppColors.danger, 2),
-      disabledBorder: outline(AppColors.border),
+      border: WidgetStateInputBorder.resolveWith((states) {
+        final error = states.contains(WidgetState.error);
+        if (states.contains(WidgetState.disabled)) {
+          return outline(AppColors.border);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return outline(error ? AppColors.danger : AppColors.primary, 2);
+        }
+        return outline(error ? AppColors.danger : AppColors.inputOutline);
+      }),
       labelStyle: AppType.body,
       floatingLabelStyle: AppType.bodySmall.copyWith(
         color: AppColors.primary,

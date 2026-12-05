@@ -96,7 +96,7 @@ class _HolidaysSettingsSectionState
               OutlinedButton.icon(
                 key: const ValueKey('new-holiday-day'),
                 onPressed: _adding ? null : _pickDay,
-                icon: const Icon(Icons.event_outlined, size: 18),
+                icon: const Icon(Icons.event_rounded, size: 18),
                 label: Text(
                   _day == null ? 'Choose date' : _shown.format(_day!),
                 ),
@@ -212,7 +212,7 @@ class _HolidayRowState extends ConsumerState<_HolidayRow> {
           IconButton(
             tooltip: 'Remove ${holiday.name}',
             onPressed: _busy ? null : _remove,
-            icon: const Icon(Icons.delete_outline, size: 20),
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
           ),
         ],
       ),

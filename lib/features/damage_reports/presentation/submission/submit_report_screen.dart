@@ -267,8 +267,8 @@ class _TitleRow extends StatelessWidget {
           IconButton(
             tooltip: 'Scan a facility QR code',
             onPressed: onScan,
-            icon: const Icon(
-              Icons.qr_code_scanner,
+            icon: Icon(
+              Icons.qr_code_scanner_rounded,
               size: 22,
               color: AppColors.textStrong,
             ),
@@ -416,7 +416,7 @@ class _DescriptionField extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FormLabel('Damage description', color: AppColors.textStrong),
+        FormLabel('Damage description', color: AppColors.textStrong),
         const SizedBox(height: 5),
         TintedTextBox(
           padding: const EdgeInsets.all(17),
@@ -484,10 +484,10 @@ class _SubmitButton extends StatelessWidget {
             height: 56,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(15),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
                   color: AppColors.submitGlow,
-                  offset: Offset(0, 8),
+                  offset: const Offset(0, 8),
                   blurRadius: 8,
                 ),
               ],

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/app_typography.dart';
 import '../../core/routing/route_paths.dart';
 import 'command_palette.dart';
 
@@ -167,18 +167,15 @@ Future<void> showShortcutList(BuildContext context) => showDialog<void>(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: 150,
-                    child: Text(keys, style: AppTextStyles.monoIdentifier),
-                  ),
-                  Expanded(child: Text(what, style: AppTextStyles.tableCell)),
+                  SizedBox(width: 150, child: Text(keys, style: AppType.mono)),
+                  Expanded(child: Text(what, style: AppType.body)),
                 ],
               ),
             ),
           const SizedBox(height: 8),
           Text(
             'The single keys do nothing while you are typing in a field.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
         ],
       ),

@@ -275,7 +275,7 @@ class _ItemPickerState extends ConsumerState<_ItemPicker> {
           controller: widget.search,
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: Icon(Icons.search_rounded),
             hintText: 'Search materials',
             border: OutlineInputBorder(),
             isDense: true,

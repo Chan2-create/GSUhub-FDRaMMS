@@ -551,7 +551,7 @@ class ToolSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(Icons.handyman_outlined, color: AppColors.personnelTitle),
+      Icon(Icons.handyman_rounded, color: AppColors.personnelTitle),
       const SizedBox(width: 12),
       Expanded(
         child: Column(

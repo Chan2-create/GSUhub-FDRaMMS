@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/app_typography.dart';
 import '../../core/di/repository_providers.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/utils/result.dart';
@@ -307,15 +307,15 @@ class _Card extends StatelessWidget {
             children: [
               Text(
                 'Step ${step + 1} of ${tourSteps.length}',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 6),
               Semantics(
                 header: true,
-                child: Text(current.title, style: AppTextStyles.sectionTitle),
+                child: Text(current.title, style: AppType.subtitle),
               ),
               const SizedBox(height: 8),
-              Text(current.body, style: AppTextStyles.tableCell),
+              Text(current.body, style: AppType.body),
               const SizedBox(height: 16),
               // Skip at the left, Back and Next at the right; one above the
               // other on a card too narrow for both.
@@ -398,13 +398,13 @@ class ReplayTourSection extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.tour_outlined, color: AppColors.accentGold),
+          const Icon(Icons.tour_rounded, color: AppColors.accentGold),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'The six-step tour of the console, as a new administrator sees '
               'it on their first sign-in.',
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
           const SizedBox(width: 12),

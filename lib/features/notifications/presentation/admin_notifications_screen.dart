@@ -279,7 +279,7 @@ class _FilterBar extends StatelessWidget {
               IconButton(
                 tooltip: 'Show all dates',
                 onPressed: onClearRange,
-                icon: const Icon(Icons.close, size: 16),
+                icon: const Icon(Icons.close_rounded, size: 16),
                 color: AppColors.iconMuted,
               ),
           ],

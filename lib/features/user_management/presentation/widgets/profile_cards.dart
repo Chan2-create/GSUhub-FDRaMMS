@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/personnel_availability.dart';
 import '../../../../core/enums/user_role.dart';
@@ -108,7 +109,7 @@ class ProfileHeaderCard extends StatelessWidget {
               Text(
                 person.email,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -117,7 +118,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   _Pill(
-                    icon: Icons.badge_outlined,
+                    icon: Icons.badge_rounded,
                     label: person.role.profileLabel,
                     background: AppColors.surfaceSunken,
                     foreground: AppColors.primary,
@@ -134,19 +135,19 @@ class ProfileHeaderCard extends StatelessWidget {
 
   static Widget _statusPill(AccountStatus status) => switch (status) {
     AccountStatus.active => _Pill(
-      icon: Icons.check_circle_outline,
+      icon: Icons.check_circle_outline_rounded,
       label: 'Active account',
       background: AppColors.statusResolvedBackground,
       foreground: AppColors.statusResolvedForeground,
     ),
     AccountStatus.pending => _Pill(
-      icon: Icons.hourglass_empty,
+      icon: Icons.hourglass_empty_rounded,
       label: 'Awaiting approval',
       background: AppColors.surfaceSunken,
       foreground: AppColors.textSecondary,
     ),
     AccountStatus.inactive => _Pill(
-      icon: Icons.block,
+      icon: Icons.block_rounded,
       label: 'Inactive account',
       background: AppColors.statusPendingBackground,
       foreground: AppColors.statusPendingForeground,
@@ -173,15 +174,15 @@ class ProfileSections extends StatelessWidget {
       _Section(
         title: 'Contact',
         rows: [
-          _Row(Icons.mail_outline, 'Email', person.email),
+          _Row(Icons.mail_outline_rounded, 'Email', person.email),
           _Row(
-            Icons.phone_outlined,
+            Icons.phone_rounded,
             'Contact number',
             person.contactNumber ?? _none,
             faint: person.contactNumber == null,
           ),
           _Row(
-            Icons.apartment_outlined,
+            Icons.apartment_rounded,
             'Department',
             person.department ?? _none,
             faint: person.department == null,
@@ -194,13 +195,13 @@ class ProfileSections extends StatelessWidget {
           title: 'Work',
           rows: [
             _Row(
-              Icons.handyman_outlined,
+              Icons.handyman_rounded,
               'Specialization',
               person.specialization?.label ?? 'Not set',
               faint: person.specialization == null,
             ),
             _Row(
-              Icons.event_available_outlined,
+              Icons.event_available_rounded,
               'Availability',
               switch (person.availability) {
                 PersonnelAvailability.available => 'Available',
@@ -213,7 +214,7 @@ class ProfileSections extends StatelessWidget {
             // The count is of open work orders, whatever the field is
             // called (docs/data_dictionary.md).
             _Row(
-              Icons.assignment_outlined,
+              Icons.assignment_rounded,
               'Open work orders',
               person.activeTaskCount == 1
                   ? '1 work order'
@@ -226,9 +227,9 @@ class ProfileSections extends StatelessWidget {
       _Section(
         title: 'Account',
         rows: [
-          _Row(Icons.badge_outlined, 'Role', person.role.profileLabel),
+          _Row(Icons.badge_rounded, 'Role', person.role.profileLabel),
           _Row(
-            Icons.verified_user_outlined,
+            Icons.verified_user_rounded,
             'Status',
             switch (person.accountStatus) {
               AccountStatus.active => 'Active',
@@ -237,7 +238,7 @@ class ProfileSections extends StatelessWidget {
             },
           ),
           _Row(
-            Icons.event_outlined,
+            Icons.event_rounded,
             'Member since',
             _joined.format(person.createdAt.toLocal()),
           ),
@@ -285,10 +286,7 @@ class _Section extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: AppTextStyles.sectionTitle),
-          ),
+          Semantics(header: true, child: Text(title, style: AppType.subtitle)),
           const SizedBox(height: 6),
           for (final (index, row) in rows.indexed) ...[
             if (index > 0) Divider(height: 1, color: AppColors.borderSubtle),
@@ -310,10 +308,7 @@ class _Section extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          row.label.toUpperCase(),
-                          style: AppTextStyles.fieldLabel,
-                        ),
+                        Text(row.label.toUpperCase(), style: AppType.caps),
                         const SizedBox(height: 2),
                         Text(
                           row.value,
@@ -354,7 +349,7 @@ class _Note extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 1, right: 10),
           child: Icon(
-            Icons.info_outline,
+            Icons.info_outline_rounded,
             size: 18,
             color: AppColors.textSecondary,
           ),
@@ -362,9 +357,7 @@ class _Note extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppType.bodySmall.copyWith(color: AppColors.textSecondary),
           ),
         ),
       ],
@@ -403,7 +396,7 @@ class _Pill extends StatelessWidget {
           child: Text(
             label,
             maxLines: 2,
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppType.bodySmall.copyWith(
               color: foreground,
               fontWeight: FontWeight.w600,
             ),

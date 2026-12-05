@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/di/service_providers.dart';
@@ -155,13 +156,11 @@ class _FilterStripState extends ConsumerState<_FilterStrip> {
     final search = TextField(
       controller: _search,
       onChanged: controller.setSearch,
-      style: AppTextStyles.filterStripText,
+      style: AppType.bodyLarge,
       decoration: InputDecoration(
         isDense: true,
         hintText: 'Search by name or specialization...',
-        hintStyle: AppTextStyles.filterStripText.copyWith(
-          color: AppColors.textMuted,
-        ),
+        hintStyle: AppType.bodyLarge.copyWith(color: AppColors.textMuted),
         filled: true,
         fillColor: AppColors.surface,
         prefixIcon: Padding(
@@ -339,7 +338,7 @@ class _StaffTable extends ConsumerWidget {
                 AsyncValueView<List<AppUser>>(
                   value: page,
                   isEmpty: (people) => people.isEmpty,
-                  emptyIcon: Icons.engineering_outlined,
+                  emptyIcon: Icons.engineering_rounded,
                   emptyMessage: filtering
                       ? 'No personnel match these filters. Clear a filter to see more.'
                       : 'No utility personnel yet. Use Add Personnel to '
@@ -439,7 +438,7 @@ class _StaffRow extends StatelessWidget {
                     children: [
                       Text(
                         person.fullName,
-                        style: AppTextStyles.staffName,
+                        style: AppType.subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -456,7 +455,7 @@ class _StaffRow extends StatelessWidget {
           _cell(
             1,
             trade == null
-                ? Text('—', style: AppTextStyles.staffContact)
+                ? Text('—', style: AppType.body)
                 : Align(
                     alignment: Alignment.centerLeft,
                     child: CategoryChip(category: trade),
@@ -500,7 +499,7 @@ class _StaffRow extends StatelessWidget {
               message: person.contactNumber ?? person.email,
               child: Text(
                 person.email,
-                style: AppTextStyles.staffContact,
+                style: AppType.body,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/errors/failures.dart';
@@ -311,7 +312,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
         padding: const EdgeInsets.only(left: 24),
         child: Text(
           _savedLine(widget.config.updatedAt, widget.config.updatedBy),
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ),
       child: Column(
@@ -324,7 +325,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
               color: AppColors.statusPendingBackground,
               child: Text(
                 problem,
-                style: AppTextStyles.bodySmall.copyWith(
+                style: AppType.bodySmall.copyWith(
                   color: AppColors.statusPendingForeground,
                 ),
               ),
@@ -341,7 +342,7 @@ class _PriorityEditorState extends ConsumerState<_PriorityEditor>
                     'Example: a report rated Severity 3, Safety risk 3, '
                     'Frequency 2, Location importance 2 would score '
                     '${sampleScore.toStringAsFixed(2)}',
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppType.bodySmall.copyWith(
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -602,7 +603,7 @@ class _DuplicateEditorState extends ConsumerState<_DuplicateEditor>
         padding: const EdgeInsets.only(left: 24),
         child: Text(
           _savedLine(widget.config.updatedAt, widget.config.updatedBy),
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ),
       // The card is a coloured box: the tiles paint on a Material of their
