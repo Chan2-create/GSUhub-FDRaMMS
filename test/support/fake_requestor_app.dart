@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/app.dart';
@@ -427,10 +428,13 @@ class RequestorHarness {
   /// Boots the app at [start] on a phone-sized screen.
   ///
   /// [settle] false leaves it at the first frame, for a loading state.
+  ///
+  /// [overrides] go on top of the harness's own.
   Future<void> pump(
     WidgetTester tester, {
     String start = RoutePaths.staffHome,
     bool settle = true,
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = const Size(390, 844)
@@ -470,6 +474,7 @@ class RequestorHarness {
           departmentRepositoryProvider.overrideWithValue(departments),
           if (monitor case final monitor?)
             inactivityMonitorProvider.overrideWithValue(monitor),
+          ...overrides,
         ],
         child: const GsuhubApp(),
       ),

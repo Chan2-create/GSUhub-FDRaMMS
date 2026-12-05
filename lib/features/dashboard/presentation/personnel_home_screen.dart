@@ -229,14 +229,20 @@ class _StatTile extends StatelessWidget {
                 Text(
                   label,
                   maxLines: 2,
+                  // Dark on the gold tile in both themes (2026-12-05).
                   style: AppTextStyles.personnelTileLabel.copyWith(
                     color: highlighted
-                        ? AppColors.trackingAccentText
+                        ? AppColors.onAccentGold
                         : AppColors.personnelBody,
                   ),
                 ),
                 const Spacer(),
-                Text('$value', style: AppTextStyles.personnelTileValue),
+                Text(
+                  '$value',
+                  style: AppTextStyles.personnelTileValue.copyWith(
+                    color: highlighted ? AppColors.onAccentGold : null,
+                  ),
+                ),
               ],
             ),
           ),

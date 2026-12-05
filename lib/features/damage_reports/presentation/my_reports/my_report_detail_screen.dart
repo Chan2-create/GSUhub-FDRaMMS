@@ -168,10 +168,14 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = StatusChip.requestorLabelOf(status, rescheduled: rescheduled);
-    // The colour and icon of the word, as on its chip (2026-12-01); white
-    // on the ink, which every status keeps at 4.5:1 or more.
+    // The colour and icon of the word, as on its chip (2026-12-01). On the
+    // ink: white in the light theme, and the status's own fill in the dark
+    // one, where the ink is light (2026-12-05). Both at 4.5:1 or more.
     final look = StatusLook.ofRequestor(status, rescheduled: rescheduled);
     final icon = look.icon;
+    final onInk = AppColors.brightness == Brightness.dark
+        ? look.fill
+        : Colors.white;
 
     return Container(
       height: 40,
@@ -184,12 +188,12 @@ class _StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: Colors.white),
+          Icon(icon, size: 18, color: onInk),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               label,
-              style: AppTextStyles.trackingStatus,
+              style: AppTextStyles.trackingStatus.copyWith(color: onInk),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -558,7 +562,7 @@ class _StaffCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: AppColors.primaryFill,
                             borderRadius: BorderRadius.circular(17),
                           ),
                           child: Text(

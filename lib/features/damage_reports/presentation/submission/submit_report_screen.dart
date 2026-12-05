@@ -300,7 +300,7 @@ class _DetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormCard(
-    color: AppColors.primary,
+    color: AppColors.brandPanel,
     shadow: true,
     padding: const EdgeInsets.fromLTRB(8, 9, 8, 9),
     child: Column(
@@ -494,7 +494,7 @@ class _SubmitButton extends StatelessWidget {
               ],
             ),
             child: Material(
-              color: AppColors.primary,
+              color: AppColors.primaryFill,
               borderRadius: AppRadius.xLarge,
               clipBehavior: Clip.antiAlias,
               child: InkWell(

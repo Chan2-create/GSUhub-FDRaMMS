@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
@@ -106,10 +107,12 @@ class PersonnelHarness {
       (await read(TableNames.workOrders, id))['status'] as String?;
 
   /// Boots the app at [start], phone-sized unless [size] says otherwise.
+  /// [overrides] go on top of the harness's own.
   Future<void> pump(
     WidgetTester tester, {
     String start = RoutePaths.personnelDashboard,
     Size size = const Size(390, 844),
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -175,6 +178,7 @@ class PersonnelHarness {
           sessionRepositoryProvider.overrideWithValue(sessions),
           if (monitor case final monitor?)
             inactivityMonitorProvider.overrideWithValue(monitor),
+          ...overrides,
         ],
         child: const GsuhubApp(),
       ),

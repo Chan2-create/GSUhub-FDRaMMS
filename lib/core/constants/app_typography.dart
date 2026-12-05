@@ -117,6 +117,7 @@ abstract final class AppType {
   /// it sits, such as a button's label or a chip's word.
   static TextStyle uncoloured(TextStyle style) => TextStyle(
     fontFamily: style.fontFamily,
+    fontFamilyFallback: style.fontFamilyFallback,
     fontSize: style.fontSize,
     height: style.height,
     fontWeight: style.fontWeight,

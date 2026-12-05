@@ -168,6 +168,12 @@ abstract final class AppColors {
   /// (2026-12-02): the same navy in the light theme; in the dark, a blue
   /// white still reads on, where [primary] is light enough to read as
   /// text.
+  /// A navy panel under white text, as the faculty app's report form
+  /// draws its sections (2026-12-05): deep navy in both themes, where
+  /// [primary] turns light in the dark one.
+  static Color get brandPanel =>
+      _dark ? const Color(0xFF211C5E) : const Color(0xFF2D2683);
+
   static Color get primaryFill =>
       _dark ? const Color(0xFF4A42C0) : const Color(0xFF2D2683);
 

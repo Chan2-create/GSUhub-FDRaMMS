@@ -318,7 +318,15 @@ class _HeaderCell extends StatelessWidget {
     flex: _columns[column],
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Text(text, style: AppTextStyles.accountsHeader),
+      // One line: a heading may run into its cell's padding rather than
+      // break mid-word (ACTIONS in the narrowest column).
+      child: Text(
+        text,
+        style: AppTextStyles.accountsHeader,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+      ),
     ),
   );
 }
@@ -460,8 +468,8 @@ class _StatusLabel extends StatelessWidget {
 
   final AccountStatus status;
 
-  // The shared badge (2026-12-05): the word, an icon, and the state's
-  // colour.
+  // The shared badge (2026-12-05): the word in the state's colour; no
+  // icon, as the column is narrow.
   @override
   Widget build(BuildContext context) => AppBadge(
     label: status.label,
@@ -469,11 +477,6 @@ class _StatusLabel extends StatelessWidget {
       AccountStatus.active => NoticeTone.success,
       AccountStatus.inactive => NoticeTone.neutral,
       AccountStatus.pending => NoticeTone.warning,
-    },
-    icon: switch (status) {
-      AccountStatus.active => Icons.check_circle_rounded,
-      AccountStatus.inactive => Icons.block_rounded,
-      AccountStatus.pending => Icons.hourglass_top_rounded,
     },
   );
 }

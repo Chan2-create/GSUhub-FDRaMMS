@@ -57,7 +57,7 @@ class PhotoEvidenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormCard(
-    color: AppColors.primary,
+    color: AppColors.brandPanel,
     padding: const EdgeInsets.fromLTRB(12, 23, 12, 11),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

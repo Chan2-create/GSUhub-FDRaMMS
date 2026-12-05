@@ -5,7 +5,7 @@ import '../services/storage/browser_storage.dart';
 
 /// Light, dark, or as the computer is set (2026-12-02): the console's
 /// choice in the account menu, remembered per browser. The phone apps
-/// stay light whatever is chosen.
+/// follow the phone's own setting instead (2026-12-05).
 enum ThemeChoice {
   light('Light', Icons.light_mode_rounded),
   dark('Dark', Icons.dark_mode_rounded),

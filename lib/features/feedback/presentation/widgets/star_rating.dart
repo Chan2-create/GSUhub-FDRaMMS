@@ -85,7 +85,9 @@ class _Star extends StatelessWidget {
     final icon = Icon(
       filled ? Icons.star_rounded : Icons.star_outline_rounded,
       size: size,
-      color: filled ? AppColors.accentGold : AppColors.trackingRail,
+      // An empty star at 3:1, as a control's edge must be (2026-12-05; was
+      // the timeline's pale rail).
+      color: filled ? AppColors.accentGold : AppColors.inputOutline,
     );
     if (onTap == null) return icon;
 

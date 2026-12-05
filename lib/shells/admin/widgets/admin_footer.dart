@@ -11,8 +11,9 @@ import '../../../features/settings/presentation/support_providers.dart';
 
 /// The console's footer (2026-12-02): the version, the university, and
 /// who to ask for help, as set in Settings. On a narrow window the three
-/// wrap onto more lines; on a phone the university's line is left out, so
-/// the footer takes one line of the small screen (2026-12-05).
+/// wrap onto more lines. On a phone only the support line is kept, the
+/// one with something to do, so the footer takes one line of the small
+/// screen (2026-12-05).
 class AdminFooter extends ConsumerWidget {
   const AdminFooter({super.key});
 
@@ -41,10 +42,11 @@ class AdminFooter extends ConsumerWidget {
           runSpacing: AppSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              version == null ? 'GSUhub Admin' : 'GSUhub Admin v$version',
-              style: style,
-            ),
+            if (!phone)
+              Text(
+                version == null ? 'GSUhub Admin' : 'GSUhub Admin v$version',
+                style: style,
+              ),
             if (!phone) Text(owner, style: style),
             if (contact.isEmpty)
               // A setting not yet made, said plainly, with the way to it:

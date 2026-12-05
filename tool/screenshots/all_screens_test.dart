@@ -1,0 +1,172 @@
+// Every screen of the three apps, light and dark, for the redesign's final
+// check (2026-12-05). Not part of `flutter test`: it lives outside test/
+// and writes PNGs. Run from the repo root:
+//
+//   flutter test tool/screenshots/all_screens_test.dart --update-goldens \
+//     --dart-define=SHOTS_DIR=docs/screenshots/redesign/final
+//
+// The console at a desktop and a phone width; the phone apps at a phone's.
+// Drawn by Flutter with the app's real fonts and icons, from the sample
+// data the tests use (test/support): no account or database is touched.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gsuhub/core/constants/app_colors.dart';
+import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/routing/route_paths.dart';
+
+import '../../test/support/app_fonts.dart';
+import '../../test/support/fake_notifications.dart';
+import '../../test/support/fake_personnel_app.dart';
+import '../../test/support/fake_requestor_app.dart';
+import '../../test/support/seeded_console.dart';
+import 'shot_support.dart';
+
+const String _dir = String.fromEnvironment(
+  'SHOTS_DIR',
+  defaultValue: 'docs/screenshots/redesign/final',
+);
+
+String _slug(String name) =>
+    name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
+
+/// The phone (or computer) set to dark.
+void _phoneDark(WidgetTester tester) {
+  tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+}
+
+void main() {
+  setUpAll(() async {
+    await loadAppFonts();
+    await loadIconFont();
+  });
+  tearDown(() => AppColors.brightness = Brightness.light);
+
+  // ------------------------------------------------------------ console
+
+  const consolePages = {
+    'Dashboard': RoutePaths.adminDashboard,
+    'Damage Reports': RoutePaths.adminReports,
+    'Report detail': '/admin/reports/rep-2',
+    'Report to review': '/admin/reports/rep-new',
+    'Work Orders': RoutePaths.adminWorkOrders,
+    'Work order detail': '/admin/work-orders/wo-2',
+    'Task Assignment': RoutePaths.adminTaskAssignment,
+    'Map View': RoutePaths.adminMapView,
+    'Inventory': RoutePaths.adminInventory,
+    'Facilities': RoutePaths.adminFacilities,
+    'Personnel': RoutePaths.adminPersonnel,
+    'Analytics': RoutePaths.adminAnalytics,
+    'User Accounts': RoutePaths.adminUsers,
+    'Notifications': RoutePaths.adminNotifications,
+    'Audit Log': RoutePaths.adminAudit,
+    'Settings': RoutePaths.adminSettings,
+    'My profile': RoutePaths.adminProfile,
+    'Help': RoutePaths.adminHelp,
+  };
+
+  for (final MapEntry(key: page, value: path) in consolePages.entries) {
+    for (final (label, size) in [
+      ('desktop', const Size(1440, 1000)),
+      ('phone', const Size(390, 844)),
+    ]) {
+      for (final dark in [false, true]) {
+        final name =
+            'console_${_slug(page)}_${label}_${dark ? 'dark' : 'light'}';
+        testWidgets(name, (tester) async {
+          // The harness boots the app at a route, which the app takes for
+          // a phone app; so dark comes the phone apps' way here, from the
+          // system's setting. The same tokens draw it.
+          if (dark) _phoneDark(tester);
+          final app = await seededConsole();
+          await app.pump(tester, start: path, size: size);
+          await shoot(tester, _dir, name);
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ faculty
+
+  const facultyPages = {
+    'Sign in': RoutePaths.staffLogin,
+    'Sign up': RoutePaths.staffSignUp,
+    'Home': RoutePaths.staffHome,
+    'Report damage': RoutePaths.staffSubmitReport,
+    'My reports': RoutePaths.staffMyReports,
+    'Report tracking': '/staff/reports/r-1',
+    'Rate the service': '/staff/reports/r-2/rate',
+    'Notifications': RoutePaths.staffAlerts,
+    'Profile': RoutePaths.staffProfile,
+    'Help': RoutePaths.staffHelp,
+  };
+
+  for (final MapEntry(key: page, value: path) in facultyPages.entries) {
+    final signedOut =
+        path == RoutePaths.staffLogin || path == RoutePaths.staffSignUp;
+    // Signed out, the sign-in pages are light whatever the phone is set to.
+    for (final dark in [false, if (!signedOut) true]) {
+      final name = 'faculty_${_slug(page)}_phone_${dark ? 'dark' : 'light'}';
+      testWidgets(name, (tester) async {
+        if (dark) _phoneDark(tester);
+        final app = RequestorHarness(
+          signedIn: signedOut ? null : fakeRequestor,
+          reports: [
+            fakeMyReport(
+              'r-1',
+              status: ReportStatus.inProgress,
+              location:
+                  'College of Engineering and Technology Building, '
+                  'Room 302',
+              title: 'Air conditioner leaking water onto the projector',
+              workOrderId: 'wo-1',
+            ),
+            fakeMyReport(
+              'r-2',
+              status: ReportStatus.completed,
+              workOrderId: 'wo-2',
+            ),
+            fakeMyReport(
+              'r-3',
+              status: ReportStatus.rejected,
+              rejectionReason: 'Already reported by another faculty member.',
+            ),
+          ],
+          notices: [
+            fakeNotice('n-1', reportId: 'r-1'),
+            fakeNotice('n-2'),
+          ],
+        );
+        await app.pump(tester, start: path);
+        await shoot(tester, _dir, name);
+      });
+    }
+  }
+
+  // ------------------------------------------------------------ utility
+
+  const utilityPages = {
+    'Home': RoutePaths.personnelDashboard,
+    'Tasks': RoutePaths.personnelTasks,
+    'My work orders': RoutePaths.personnelWorkOrders,
+    'Work order': '/personnel/work-orders/wo-1',
+    'Record materials': '/personnel/work-orders/wo-1/materials',
+    'Materials and tools': RoutePaths.personnelMaterials,
+    'Notifications': RoutePaths.personnelAlerts,
+    'Profile': RoutePaths.personnelProfile,
+  };
+
+  for (final MapEntry(key: page, value: path) in utilityPages.entries) {
+    for (final dark in [false, true]) {
+      final name = 'utility_${_slug(page)}_phone_${dark ? 'dark' : 'light'}';
+      testWidgets(name, (tester) async {
+        if (dark) _phoneDark(tester);
+        final app = PersonnelHarness();
+        await app.seedJob();
+        await app.pump(tester, start: path);
+        await shoot(tester, _dir, name);
+      });
+    }
+  }
+}

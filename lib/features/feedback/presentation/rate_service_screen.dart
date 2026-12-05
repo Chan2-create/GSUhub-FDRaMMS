@@ -222,7 +222,7 @@ class _JobCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.linkIndigo,
+                            color: AppColors.primaryFill,
                             borderRadius: AppRadius.large,
                           ),
                           child: Row(

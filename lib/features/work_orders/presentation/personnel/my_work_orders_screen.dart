@@ -10,6 +10,7 @@ import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../data/models/work_order.dart';
@@ -320,10 +321,13 @@ class WorkOrderCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
+            // The damage type in its own colours and icon, as everywhere
+            // else (2026-12-05).
             PersonnelChip(
               workOrder.category.label,
-              background: AppColors.personnelWorkOrderCard,
-              foreground: AppColors.personnelChip,
+              background: CategoryChip.colorsOf(workOrder.category).background,
+              foreground: CategoryChip.colorsOf(workOrder.category).foreground,
+              icon: CategoryChip.iconOf(workOrder.category),
             ),
             PriorityTag(workOrder.priority),
           ],
