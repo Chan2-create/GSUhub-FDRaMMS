@@ -151,6 +151,20 @@ void main() {
       expect(AppViewport.consoleScale, 0.9);
     });
 
+    // The sign-in page (2026-12-04): a public page with its own type
+    // scale, drawn at full size on every screen.
+    test('draws the sign-in page at full size, every other page as before', () {
+      expect(AppViewport.isFullSizePage(RoutePaths.adminLogin), isTrue);
+      expect(AppViewport.isFullSizePage(RoutePaths.adminDashboard), isFalse);
+      expect(AppViewport.isFullSizePage(RoutePaths.staffLogin), isFalse);
+      for (final width in const [360.0, 720.0, 1536.0, 2560.0]) {
+        expect(
+          AppViewport.scaleFor(phonePage: false, width: width, fullSize: true),
+          1,
+        );
+      }
+    });
+
     testWidgets('on a laptop is laid out in a larger window and fills the '
         'glass', (tester) async {
       phoneTextSize(tester, 1.1);

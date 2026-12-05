@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/shells/admin/admin_shell.dart';
+import 'package:gsuhub/shells/admin/shell/bar_controls.dart';
+import 'package:gsuhub/shells/admin/shell/sidebar_brand.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_nav_items.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
@@ -56,16 +60,20 @@ void main() {
       // Without a container of the page area's own, that was the whole
       // shell: sidebar and top bar went unread (found during 4.C).
       expect(find.bySemanticsLabel('Settings'), findsOneWidget);
-      expect(find.bySemanticsLabel('GSU Administration'), findsOneWidget);
+      expect(find.bySemanticsLabel(SidebarBrand.logoLabel), findsOneWidget);
       semantics.dispose();
     });
 
     testWidgets('lists every navigation destination', (tester) async {
       await pumpShell(tester);
 
-      expect(find.text('GSU Administration'), findsOneWidget);
+      expect(
+        find.image(const AssetImage(SidebarBrand.wordmarkAsset)),
+        findsOneWidget,
+      );
       for (final group in adminNavGroups) {
         expect(
+          // Sentence case since 2026-12-04.
           find.text(group.label),
           findsOneWidget,
           reason: 'group ${group.label} missing',
@@ -117,6 +125,17 @@ void main() {
       // The 2.A sidebar (node 196:534) has no such item, so the screen
       // would otherwise have no way in. The one deliberate deviation.
       expect(find.text('Work Order Management'), findsWidgets);
+      // Drawn with the frame's one icon set since 2026-12-04.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is SvgPicture &&
+              w.bytesLoader is SvgAssetLoader &&
+              (w.bytesLoader as SvgAssetLoader).assetName ==
+                  ShellIcons.workOrders,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('has no Map View or Notifications item (2026-11-26)', (
@@ -141,7 +160,7 @@ void main() {
       await pumpShell(tester);
 
       expect(find.byTooltip('Sign out'), findsNothing);
-      expect(find.byIcon(Icons.logout_rounded), findsNothing);
+      expect(find.byIcon(Icons.logout), findsNothing);
     });
   });
 
@@ -227,10 +246,16 @@ void main() {
         findsOneWidget,
         reason: 'Ramon Dela Cruz',
       );
+      // The chevron, a Lucide icon since 2026-12-04.
       expect(
         find.descendant(
           of: button,
-          matching: find.byIcon(Icons.expand_more_rounded),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is SvgPicture &&
+                (widget.bytesLoader as SvgAssetLoader).assetName ==
+                    ShellIcons.chevronDown,
+          ),
         ),
         findsOneWidget,
       );
@@ -239,13 +264,12 @@ void main() {
     testWidgets('Settings opens the Settings page', (tester) async {
       await pumpShell(tester);
       await openMenu(tester);
-      // In the menu, and in the sidebar's footer since 2026-12-01.
-      expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));
+      expect(find.text('Ramon Dela Cruz'), findsOneWidget);
       // The sidebar has a Settings entry too; the menu's is the one in a
       // menu item.
       await tester.tap(
         find.descendant(
-          of: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+          of: find.byType(PopoverRow),
           matching: find.text('Settings'),
         ),
       );
@@ -283,19 +307,26 @@ void main() {
   });
 
   group('top bar', () {
-    testWidgets('runs the full width, the logo over the sidebar, as drawn', (
-      tester,
-    ) async {
+    testWidgets('sits in the inset panel beside the sidebar', (tester) async {
       await pumpShell(tester);
 
+      // Since 2026-12-04 the sidebar sits on the navy canvas, and the top
+      // bar heads one rounded panel inset from the window's other edges.
+      final sidebar = tester.getRect(find.byType(AdminSidebar));
       final bar = tester.getRect(find.byType(AdminTopBar));
-      expect(bar.width, 1440);
+      expect(sidebar.top, 0);
+      expect(sidebar.height, 1400);
+      expect(bar.top, closeTo(ShellMetrics.panelInset, 1e-6));
+      expect(bar.left, sidebar.right);
+      expect(bar.right, closeTo(1440 - ShellMetrics.panelInset, 1e-6));
       expect(bar.height, AdminTopBar.height);
-      expect(find.bySemanticsLabel('GSUhub'), findsOneWidget);
-      // The gold rule sits between the header and the sidebar: 4 px, an
-      // accent rather than a band, since the redesign (2026-12-05; it was
-      // 13 px).
-      expect(tester.getRect(find.byType(AdminSidebar)).top, bar.bottom + 4);
+      expect(
+        find.descendant(
+          of: find.byType(AdminSidebar),
+          matching: find.image(const AssetImage(SidebarBrand.wordmarkAsset)),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('names the current page once', (tester) async {
@@ -308,16 +339,20 @@ void main() {
     });
 
     testWidgets(
-      'no Report New Damage (reports come from the phone app), and Export '
-      'Data is on Analytics, not in the bar (2026-12-05)',
+      'offers Export Data, and no Report New Damage: reports come from the '
+      'phone app',
       (tester) async {
         await pumpShell(tester);
 
+        expect(find.text('Export data'), findsOneWidget);
         expect(find.text('Report New Damage'), findsNothing);
-        // It exports Analytics' period, so it sits on Analytics now
-        // (analytics_export_formats_test); from every other page it is in
-        // the command palette (command_palette_test).
-        expect(find.text('Export data'), findsNothing);
+        // 2.C: the export works from every page.
+        expect(
+          tester
+              .widget<BarButton>(find.widgetWithText(BarButton, 'Export data'))
+              .onPressed,
+          isNotNull,
+        );
       },
     );
   });

@@ -93,6 +93,13 @@ void main() {
         AppRouteGuard.signedOutLocationFor('/staff/reports'),
         '/staff/login?redirect=%2Fstaff%2Freports',
       );
+      expect(
+        AppRouteGuard.signedOutLocationFor(
+          '/admin/reports',
+          showInactivityNotice: true,
+        ),
+        '/admin/login?redirect=%2Fadmin%2Freports&notice=inactivity',
+      );
     });
 
     test('with nothing to remember on the page sign-in opens anyway', () {

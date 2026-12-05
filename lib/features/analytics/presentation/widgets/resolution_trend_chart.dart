@@ -1,16 +1,19 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/theme/dashboard_tokens.dart';
+import '../../../../shells/admin/dashboard/status_chip.dart';
 import '../analytics_summary.dart';
 
-/// "Average Resolution Time by Month" (Figma `85:4140`): a smoothed line
-/// through each month's average, points marked, the change from the first
-/// month with data to the last shown as a badge.
+/// "Average resolution time by month": a monthly trend with a readable
+/// days axis and its points, in the Dashboard's series navy (restyled
+/// 2026-12-05).
 ///
-/// Hand-painted, like the dashboard's donut: one line and six points do not
+/// Hand-painted, like the dashboard's donut: one line and twelve points do not
 /// justify a charting dependency, and a painter draws them as vectors, so
 /// they stay sharp at any display density.
 class ResolutionTrendChart extends StatelessWidget {
@@ -36,10 +39,12 @@ class ResolutionTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = DateFormat('MMM');
+    final yearLabel = DateFormat('yy');
     final described = months
         .map(
           (m) =>
               '${label.format(m.month)} '
+              '${m.month.year} '
               '${m.value == null ? 'none completed' : '${m.value!.toStringAsFixed(1)} days'}',
         )
         .join(', ');
@@ -50,19 +55,28 @@ class ResolutionTrendChart extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 184,
+            height: 176,
             width: double.infinity,
             child: CustomPaint(painter: _LinePainter(months: months)),
           ),
           const SizedBox(height: 15),
           Row(
             children: [
-              for (final month in months)
+              const SizedBox(width: _LinePainter._axisWidth),
+              for (final (i, month) in months.indexed)
                 Expanded(
-                  child: Text(
-                    label.format(month.month).toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.chartAxisLabel,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      // The year only where it starts, and on the first.
+                      i == 0 || month.month.month == 1
+                          ? "${label.format(month.month)} '${yearLabel.format(month.month)}"
+                          : label.format(month.month),
+                      textAlign: TextAlign.center,
+                      style: DashText.caption.copyWith(
+                        color: DashColors.toneInk(DashTone.ended),
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -85,25 +99,10 @@ class ResolutionBadge extends StatelessWidget {
   final bool improved;
 
   @override
-  Widget build(BuildContext context) {
-    final foreground = improved
-        ? AppColors.statusResolvedForeground
-        : AppColors.statusPendingForeground;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: improved
-            ? AppColors.trendGoodBackground
-            : AppColors.trendBadBackground,
-        border: Border.all(color: foreground.withValues(alpha: 0.25)),
-        borderRadius: AppRadius.small,
-      ),
-      child: Text(
-        text,
-        style: AppTextStyles.chartBadge.copyWith(color: foreground),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ToneChip(
+    label: text[0].toUpperCase() + text.substring(1).toLowerCase(),
+    tone: improved ? DashTone.done : DashTone.danger,
+  );
 }
 
 class _LinePainter extends CustomPainter {
@@ -111,7 +110,9 @@ class _LinePainter extends CustomPainter {
 
   final List<MonthlyValue<double?>> months;
 
-  static const double _pointRadius = 5.5;
+  static const double _axisWidth = 42;
+  static const double _pointRadius = 4;
+  static const double _plotVerticalPadding = 12;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -119,52 +120,136 @@ class _LinePainter extends CustomPainter {
     final present = [for (final value in values) ?value];
     if (present.isEmpty) return;
 
-    var low = present.reduce((a, b) => a < b ? a : b);
-    var high = present.reduce((a, b) => a > b ? a : b);
-    if (high - low < 0.5) {
-      // A flat or single-point series still gets a band to sit in, rather
-      // than dividing by nothing.
-      low -= 0.5;
-      high += 0.5;
-    }
-    final pad = (high - low) * 0.15;
-    low = (low - pad).clamp(0, double.infinity);
-    high += pad;
+    final plot = Rect.fromLTRB(
+      _axisWidth,
+      _plotVerticalPadding,
+      size.width,
+      size.height - _plotVerticalPadding,
+    );
+    final maxValue = present.reduce((a, b) => a > b ? a : b);
+    final step = _niceStep(maxValue / 4);
+    final axisMaximum = (maxValue / step).ceil() * step;
+    final chartMaximum = axisMaximum > 0 ? axisMaximum : step;
 
-    // One x slot per month, matching the labels beneath (each an equal
-    // share of the width, point centred in it).
-    final slot = size.width / values.length;
-    final points = <Offset>[
-      for (var i = 0; i < values.length; i++)
-        if (values[i] != null)
-          Offset(
-            slot * i + slot / 2,
-            _pointRadius +
-                (size.height - 2 * _pointRadius) *
-                    (1 - (values[i]! - low) / (high - low)),
+    final accent = DashColors.series.first;
+    final grid = Paint()
+      ..color = DashColors.divider
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..isAntiAlias = true;
+
+    for (var i = 0; i <= 4; i++) {
+      final value = chartMaximum * i / 4;
+      final y = plot.bottom - plot.height * i / 4;
+      final isBaseline = i == 0;
+      canvas.drawLine(
+        Offset(plot.left, y),
+        Offset(plot.right, y),
+        Paint()
+          ..color = isBaseline ? DashColors.rule : grid.color
+          ..strokeWidth = 1,
+      );
+      final tick = TextPainter(
+        text: TextSpan(
+          text: _formatTick(value),
+          style: DashText.caption.copyWith(
+            fontSize: 11,
+            color: DashColors.toneInk(DashTone.ended),
           ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: _axisWidth - 7);
+      tick.paint(
+        canvas,
+        Offset(_axisWidth - tick.width - 7, y - tick.height / 2),
+      );
+    }
+
+    final points = <Offset?>[
+      for (var i = 0; i < values.length; i++)
+        values[i] == null
+            ? null
+            : Offset(
+                plot.left + plot.width * (i + 0.5) / values.length,
+                plot.bottom -
+                    plot.height * (values[i]! / chartMaximum).clamp(0, 1),
+              ),
     ];
 
     final line = Paint()
-      ..color = AppColors.chartLine
+      ..color = accent
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    if (points.length > 1) canvas.drawPath(_smooth(points), line);
-
-    final fill = Paint()..color = AppColors.chartLine;
-    final ring = Paint()
-      ..color = AppColors.surface
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+    final segments = <List<Offset>>[];
+    var segment = <Offset>[];
     for (final point in points) {
+      if (point == null) {
+        if (segment.isNotEmpty) segments.add(segment);
+        segment = [];
+      } else {
+        segment.add(point);
+      }
+    }
+    if (segment.isNotEmpty) segments.add(segment);
+
+    for (final run in segments.where((points) => points.length > 1)) {
+      final trend = _smooth(run);
+      final area = Path.from(trend)
+        ..lineTo(run.last.dx, plot.bottom)
+        ..lineTo(run.first.dx, plot.bottom)
+        ..close();
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: 0.18),
+              accent.withValues(alpha: 0),
+            ],
+          ).createShader(plot),
+      );
+      canvas.drawPath(trend, line);
+    }
+
+    for (final point in points.whereType<Offset>()) {
       canvas
-        ..drawCircle(point, _pointRadius, fill)
-        ..drawCircle(point, _pointRadius, ring);
+        ..drawCircle(point, _pointRadius, Paint()..color = accent)
+        ..drawCircle(
+          point,
+          _pointRadius,
+          Paint()
+            ..color = AppColors.surface
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.75,
+        );
     }
   }
+
+  static double _niceStep(double roughStep) {
+    if (roughStep <= 0) return 1;
+    final magnitude = math
+        .pow(10, (math.log(roughStep) / math.ln10).floor())
+        .toDouble();
+    final normalized = roughStep / magnitude;
+    final factor = normalized <= 1
+        ? 1
+        : normalized <= 2
+        ? 2
+        : normalized <= 5
+        ? 5
+        : 10;
+    return factor * magnitude;
+  }
+
+  static String _formatTick(double value) => value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toStringAsFixed(1);
 
   /// A Catmull-Rom curve through [points], as cubic Béziers — smooth like
   /// the design's line, and passing exactly through every month's value.

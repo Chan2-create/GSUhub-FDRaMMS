@@ -8,6 +8,7 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
+import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -93,9 +94,15 @@ void main() {
       find.descendant(of: row('User Accounts').first, matching: find.text('1')),
       findsOneWidget,
     );
-    // No Notifications item; the bell holds the whole list, with a number.
+    // No Notifications item; the top-bar bell holds the whole list.
     expect(sidebarText('Notifications'), findsNothing);
-    expect(find.byTooltip('4 unread notifications'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AdminTopBar),
+        matching: find.byTooltip('4 unread notifications'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opening a section reads its notices, and only those', (

@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+
+import '../theme/web_look.dart';
 
 /// GSUhub colour tokens, lifted from the Figma design
 /// (`sKEnh4SncUyOQFT9JJgy3W`, nodes `194:504` login and `196:534` admin
@@ -9,6 +12,8 @@ import 'package:flutter/material.dart';
 /// **semantic** — what the colour is for, not what it looks like or where
 /// it happened to appear first — so that a future palette change is a
 /// one-file edit rather than a hunt for `#241597` across the codebase.
+/// Where the web console's redesign and the phone apps' design system
+/// disagree, a token gives each its own ([WebLook]; 2026-12-05).
 abstract final class AppColors {
   /// Which palette the themed colours answer with (2026-12-02): set by
   /// the app from the console's Light / Dark / System choice before
@@ -154,15 +159,18 @@ abstract final class AppColors {
 
   /// Sidebar and login background. The DOrSU deep indigo (2026-12-05: the
   /// groupmates' sidebar colour, 3a67920, made the brand's).
-  static const Color sidebarBackground = Color(0xFF211C5E);
+  static const Color sidebarBackground = kIsWeb
+      ? Color(0xFF241597)
+      : Color(0xFF211C5E);
 
   /// Gold used for the sidebar's active item and the accent bar beneath
   /// the top app bar.
   static const Color accentGold = Color(0xFFC8960C);
 
   /// Primary action colour — outlined buttons, links, chart series.
-  static Color get primary =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683);
+  static Color get primary => WebLook.on
+      ? (_dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683));
 
   /// [primary] where it fills a button or a badge under white text
   /// (2026-12-02): the same navy in the light theme; in the dark, a blue
@@ -174,13 +182,15 @@ abstract final class AppColors {
   static Color get brandPanel =>
       _dark ? const Color(0xFF211C5E) : const Color(0xFF2D2683);
 
-  static Color get primaryFill =>
-      _dark ? const Color(0xFF4A42C0) : const Color(0xFF2D2683);
+  static Color get primaryFill => WebLook.on
+      ? (_dark ? const Color(0xFF3451C6) : const Color(0xFF00236F))
+      : (_dark ? const Color(0xFF4A42C0) : const Color(0xFF2D2683));
 
   /// A card's outline (2026-12-02): a soft black in the light theme, which
   /// would vanish in the dark.
-  static Color get cardOutline =>
-      _dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC);
+  static Color get cardOutline => WebLook.on
+      ? (_dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0))
+      : (_dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC));
 
   /// Call-to-action fill (the "Report New Damage" button).
   static const Color ctaAmber = Color(0xFFFDCC14);
@@ -193,56 +203,68 @@ abstract final class AppColors {
 
   // --- surfaces ---
 
-  static Color get surface =>
-      _dark ? const Color(0xFF161530) : const Color(0xFFFFFFFF);
-  static Color get pageBackground =>
-      _dark ? const Color(0xFF0D0C1C) : const Color(0xFFF6F6FB);
+  static Color get surface => WebLook.on
+      ? (_dark ? const Color(0xFF161C2A) : const Color(0xFFFFFFFF))
+      : (_dark ? const Color(0xFF161530) : const Color(0xFFFFFFFF));
+  static Color get pageBackground => WebLook.on
+      ? (_dark ? const Color(0xFF0F1420) : const Color(0xFFF8FAFC))
+      : (_dark ? const Color(0xFF0D0C1C) : const Color(0xFFF6F6FB));
 
   /// Table header fill.
-  static Color get surfaceMuted =>
-      _dark ? const Color(0xFF1C1B38) : const Color(0xFFF7F7FB);
+  static Color get surfaceMuted => WebLook.on
+      ? (_dark ? const Color(0xFF1B2232) : const Color(0xFFF8FAFC))
+      : (_dark ? const Color(0xFF1C1B38) : const Color(0xFFF7F7FB));
 
   /// Card and panel borders.
-  static Color get border =>
-      _dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC);
+  static Color get border => WebLook.on
+      ? (_dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0))
+      : (_dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC));
 
   /// Hairline rules inside tables.
-  static Color get borderSubtle =>
-      _dark ? const Color(0xFF232142) : const Color(0xFFEEEEF5);
+  static Color get borderSubtle => WebLook.on
+      ? (_dark ? const Color(0xFF222A3B) : const Color(0xFFF1F5F9))
+      : (_dark ? const Color(0xFF232142) : const Color(0xFFEEEEF5));
 
   /// The faint shadow under the top bar's white card (Figma 196:743),
   /// the only edge it shows against the white header.
-  static Color get topBarShadow =>
-      _dark ? const Color(0x66000000) : const Color(0x14110E33);
+  static Color get topBarShadow => WebLook.on
+      ? (_dark ? const Color(0x66000000) : const Color(0x1F0F172A))
+      : (_dark ? const Color(0x66000000) : const Color(0x14110E33));
 
   /// Track behind a progress bar.
-  static Color get trackBackground =>
-      _dark ? const Color(0xFF232142) : const Color(0xFFEEEEF5);
+  static Color get trackBackground => WebLook.on
+      ? (_dark ? const Color(0xFF222A3B) : const Color(0xFFF1F5F9))
+      : (_dark ? const Color(0xFF232142) : const Color(0xFFEEEEF5));
 
   /// Filled portion of a "previous period" bar.
-  static Color get trackComparison =>
-      _dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC);
+  static Color get trackComparison => WebLook.on
+      ? (_dark ? const Color(0xFF2C3548) : const Color(0xFFE2E8F0))
+      : (_dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC));
 
   // --- text ---
 
   /// Headings and primary values.
-  static Color get textPrimary =>
-      _dark ? const Color(0xFFEDECF8) : const Color(0xFF17172B);
+  static Color get textPrimary => WebLook.on
+      ? (_dark ? const Color(0xFFE6EAF2) : const Color(0xFF0B1C30))
+      : (_dark ? const Color(0xFFEDECF8) : const Color(0xFF17172B));
 
   /// Body copy and table cells.
-  static Color get textSecondary =>
-      _dark ? const Color(0xFFC9C7DD) : const Color(0xFF45455C);
+  static Color get textSecondary => WebLook.on
+      ? (_dark ? const Color(0xFFC1C8D6) : const Color(0xFF475569))
+      : (_dark ? const Color(0xFFC9C7DD) : const Color(0xFF45455C));
 
   /// Supporting copy, column headers.
-  static Color get textMuted =>
-      _dark ? const Color(0xFFAEACC8) : const Color(0xFF5A5A73);
+  static Color get textMuted => WebLook.on
+      ? (_dark ? const Color(0xFFA8B2C3) : const Color(0xFF64748B))
+      : (_dark ? const Color(0xFFAEACC8) : const Color(0xFF5A5A73));
 
   /// Timestamps, unit labels, de-emphasised captions.
   /// Was #94A3B8, 2.6:1 on white (2026-12-01): too light for the category
   /// under a report's title or "4 DAYS AGO". Now 4.75:1 on white and 4.5:1
   /// on [surfaceMuted], WCAG AA; checked in text_contrast_test.dart.
-  static Color get textFaint =>
-      _dark ? const Color(0xFF9E9BBC) : const Color(0xFF686882);
+  static Color get textFaint => WebLook.on
+      ? (_dark ? const Color(0xFF9AA5B8) : const Color(0xFF667489))
+      : (_dark ? const Color(0xFF9E9BBC) : const Color(0xFF686882));
 
   static const Color textOnDark = Color(0xFFFFFFFF);
 
@@ -363,8 +385,9 @@ abstract final class AppColors {
   // The four coloured left-edge rules on the dashboard stat cards, in the
   // order the design places them.
 
-  static Color get statAccentTotal =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683);
+  static Color get statAccentTotal => WebLook.on
+      ? (_dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683));
   static Color get statAccentNeedsReview =>
       _dark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
   static Color get statAccentInProgress =>
@@ -404,8 +427,9 @@ abstract final class AppColors {
   // --- activity feed dots ---
 
   static const Color activityPositive = Color(0xFF22C55E);
-  static Color get activityInfo =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683);
+  static Color get activityInfo => WebLook.on
+      ? (_dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683));
   static Color get activityNeutral =>
       _dark ? const Color(0xFF7B8799) : const Color(0xFF94A3B8);
 
@@ -423,24 +447,29 @@ abstract final class AppColors {
   static Color get inputOutline =>
       _dark ? const Color(0xFF6E6B96) : const Color(0xFF8A8AA0);
 
-  static Color get borderStrong =>
-      _dark ? const Color(0xFF3D3A60) : const Color(0xFFCBCBD9);
+  static Color get borderStrong => WebLook.on
+      ? (_dark ? const Color(0xFF3A4459) : const Color(0xFFC4C5D3))
+      : (_dark ? const Color(0xFF3D3A60) : const Color(0xFFCBCBD9));
 
   /// Filter pills and the pagination strip — a barely-blue white.
-  static Color get surfaceTint =>
-      _dark ? const Color(0xFF1A1936) : const Color(0xFFFAFAFE);
+  static Color get surfaceTint => WebLook.on
+      ? (_dark ? const Color(0xFF18203A) : const Color(0xFFF8F9FF))
+      : (_dark ? const Color(0xFF1A1936) : const Color(0xFFFAFAFE));
 
   /// Recessed panels: the work-order filter bar and Kanban columns.
-  static Color get surfaceSunken =>
-      _dark ? const Color(0xFF12112A) : const Color(0xFFF1F1F7);
+  static Color get surfaceSunken => WebLook.on
+      ? (_dark ? const Color(0xFF121826) : const Color(0xFFF1F4FB))
+      : (_dark ? const Color(0xFF12112A) : const Color(0xFFF1F1F7));
 
   /// Segmented-toggle track and the work-order assignee avatar.
-  static Color get surfaceControl =>
-      _dark ? const Color(0xFF24224A) : const Color(0xFFEBEBF3);
+  static Color get surfaceControl => WebLook.on
+      ? (_dark ? const Color(0xFF232B3D) : const Color(0xFFEBEEF5))
+      : (_dark ? const Color(0xFF24224A) : const Color(0xFFEBEBF3));
 
   /// Neutral count badge on the Pending and For Review columns.
-  static Color get badgeNeutral =>
-      _dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC);
+  static Color get badgeNeutral => WebLook.on
+      ? (_dark ? const Color(0xFF2C3548) : const Color(0xFFDFE2E9))
+      : (_dark ? const Color(0xFF2D2B4D) : const Color(0xFFE2E2EC));
 
   /// Soft amber: the active view toggle and the In Progress count badge.
   static const Color highlightAmber = Color(0xFFFED65B);
@@ -451,16 +480,18 @@ abstract final class AppColors {
       _dark ? const Color(0xFFE3C35A) : const Color(0xFF745B00);
 
   /// Row-action icons in the reports table.
-  static Color get iconMuted =>
-      _dark ? const Color(0xFFA3A1BE) : const Color(0xFF6E6E88);
+  static Color get iconMuted => WebLook.on
+      ? (_dark ? const Color(0xFF939DB0) : const Color(0xFF757683))
+      : (_dark ? const Color(0xFFA3A1BE) : const Color(0xFF6E6E88));
 
   /// The left edge on the report card currently selected for assignment.
   static Color get cardSelectedAccent =>
       _dark ? const Color(0xFFF87171) : const Color(0xFFEF4444);
 
   /// Initials tile behind an active person's avatar.
-  static Color get avatarBackground =>
-      _dark ? const Color(0xFF24224A) : const Color(0xFFEDEBFC);
+  static Color get avatarBackground => WebLook.on
+      ? (_dark ? const Color(0xFF1E2A44) : const Color(0xFFEFF6FF))
+      : (_dark ? const Color(0xFF24224A) : const Color(0xFFEDEBFC));
 
   /// Personnel status: dot and label for an active account…
   static const Color presenceActive = Color(0xFF10B981);
@@ -497,15 +528,18 @@ abstract final class AppColors {
   static const Color presenceBusy = ctaAmber;
 
   /// The personnel search-and-filter strip, and its square filter button.
-  static Color get filterBarBackground =>
-      _dark ? const Color(0xFF1B1A3A) : const Color(0xFFF1F0FC);
-  static Color get filterButtonBackground =>
-      _dark ? const Color(0xFF24224A) : const Color(0xFFE7E5FB);
+  static Color get filterBarBackground => WebLook.on
+      ? (_dark ? const Color(0xFF1B2547) : const Color(0xFFE5EEFF))
+      : (_dark ? const Color(0xFF1B1A3A) : const Color(0xFFF1F0FC));
+  static Color get filterButtonBackground => WebLook.on
+      ? (_dark ? const Color(0xFF1F2F4D) : const Color(0xFFD3E4FE))
+      : (_dark ? const Color(0xFF24224A) : const Color(0xFFE7E5FB));
 
   /// Table header rows and the alternate-row stripe (nodes 200:4316 and
   /// 89:4626 share the value).
-  static Color get tableStripe =>
-      _dark ? const Color(0xFF1A1936) : const Color(0xFFF8F8FC);
+  static Color get tableStripe => WebLook.on
+      ? (_dark ? const Color(0xFF1A2236) : const Color(0xFFF8FAFC))
+      : (_dark ? const Color(0xFF1A1936) : const Color(0xFFF8F8FC));
 
   /// Analytics KPI trend chips (node 85:3649). The design draws only the
   /// favourable case; the unfavourable one mirrors it in red.
@@ -520,12 +554,14 @@ abstract final class AppColors {
   static const Color progressFill = activityPositive;
 
   /// Resolution-time line and its points (node 85:4146).
-  static Color get chartLine =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF3B33A6);
+  static Color get chartLine => WebLook.on
+      ? (_dark ? const Color(0xFF8FA8FF) : const Color(0xFF1A3A8F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF3B33A6));
 
   /// The "Top Reported Issues" card's title strip.
-  static Color get tableTitleBar =>
-      _dark ? const Color(0xFF1A1936) : const Color(0xFFFAFAFE);
+  static Color get tableTitleBar => WebLook.on
+      ? (_dark ? const Color(0xFF182033) : const Color(0xFFFBFCFD))
+      : (_dark ? const Color(0xFF1A1936) : const Color(0xFFFAFAFE));
 
   /// Arrow colours in the issues table's TREND column.
   static Color get trendUp => error;
@@ -550,10 +586,12 @@ abstract final class AppColors {
   static const Color roleAdminDot = Color(0xFFA855F7);
 
   /// An inactive account's row, chip and status (node 89:4843).
-  static Color get inactiveRowBackground =>
-      _dark ? const Color(0xFF131229) : const Color(0xFFF7F7FA);
-  static Color get inactiveChipBackground =>
-      _dark ? const Color(0xFF24224A) : const Color(0xFFEEEEF4);
+  static Color get inactiveRowBackground => WebLook.on
+      ? (_dark ? const Color(0xFF141A26) : const Color(0xFFF7F9FB))
+      : (_dark ? const Color(0xFF131229) : const Color(0xFFF7F7FA));
+  static Color get inactiveChipBackground => WebLook.on
+      ? (_dark ? const Color(0xFF232B3D) : const Color(0xFFEEF1F6))
+      : (_dark ? const Color(0xFF24224A) : const Color(0xFFEEEEF4));
   static Color get inactiveForeground =>
       _dark ? const Color(0xFF7D879A) : const Color(0xFFA2ACB9);
 
@@ -859,8 +897,9 @@ abstract final class AppColors {
       _dark ? const Color(0xFFB8C0D0) : const Color(0xFF444652);
 
   /// Section headings and in-stock quantities.
-  static Color get inventoryHeading =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683);
+  static Color get inventoryHeading => WebLook.on
+      ? (_dark ? const Color(0xFF9DB4FF) : const Color(0xFF00236F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683));
 
   /// A low quantity's number.
   static Color get inventoryLowQuantity =>
@@ -913,10 +952,12 @@ abstract final class AppColors {
 
   /// An unread notice's fill, and the navy of its left edge, its record
   /// number and its bell tile.
-  static Color get notificationUnreadFill =>
-      _dark ? const Color(0xFF201E45) : const Color(0xFFF4F3FE);
-  static Color get notificationAccent =>
-      _dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683);
+  static Color get notificationUnreadFill => WebLook.on
+      ? (_dark ? const Color(0xFF1B2547) : const Color(0xFFEEF2FF))
+      : (_dark ? const Color(0xFF201E45) : const Color(0xFFF4F3FE));
+  static Color get notificationAccent => WebLook.on
+      ? (_dark ? const Color(0xFF9DB4FF) : const Color(0xFF1A3A8F))
+      : (_dark ? const Color(0xFFA8A2EA) : const Color(0xFF2D2683));
 
   /// The words of an unread notice.
   static Color get notificationBody =>
@@ -938,4 +979,23 @@ abstract final class AppColors {
       _dark ? const Color(0xFF45191C) : const Color(0xFFFEE2E2);
   static Color get notificationPriorityText =>
       _dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
+
+  // The web sign-in page's own colours (2026-12-04).
+
+  /// Login subtitle, field hints, and footer copy on white surfaces (WCAG AA).
+  static const Color loginSecondaryText = Color(0xFF475569);
+
+  /// Login field labels on white surfaces.
+  static const Color loginLabelText = Color(0xFF273247);
+
+  /// Inline login validation and authentication errors.
+  static const Color loginErrorText = Color(0xFFB91C1C);
+
+  /// Muted blue surface and foreground for the login inactivity notice.
+  static const Color loginNoticeBackground = Color(0xFFEAF1FF);
+  static const Color loginNoticeForeground = Color(0xFF173E82);
+
+  /// High-visibility table and panel outlines (the web console's).
+  static Color get borderEmphasis =>
+      _dark ? const Color(0xFF566276) : const Color(0xFF94A3B8);
 }

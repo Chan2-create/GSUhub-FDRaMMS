@@ -71,8 +71,10 @@ GoRouter buildAppRouter({
     // --- Admin (web) — WBS Objective 2 ---
     GoRoute(
       path: RoutePaths.adminLogin,
-      builder: (context, state) =>
-          AdminLoginScreen(redirectTo: AppRouteGuard.redirectTargetOf(state)),
+      builder: (context, state) => AdminLoginScreen(
+        redirectTo: AppRouteGuard.redirectTargetOf(state),
+        showInactivityNotice: AppRouteGuard.showInactivityNoticeOf(state),
+      ),
     ),
     ShellRoute(
       builder: (context, state, child) => AdminShell(child: child),
