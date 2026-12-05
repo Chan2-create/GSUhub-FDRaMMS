@@ -299,7 +299,11 @@ class _ReportRow extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+        // In line with the card's title.
+        padding: const EdgeInsets.symmetric(
+          horizontal: SectionCard.inset,
+          vertical: 14,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

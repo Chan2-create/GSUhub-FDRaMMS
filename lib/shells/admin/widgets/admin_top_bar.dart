@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/widgets/themed_svg.dart';
@@ -143,10 +143,7 @@ class AdminTopBar extends StatelessWidget {
     children: [
       const _Hairline(),
       const SizedBox(width: 20),
-      Semantics(
-        header: true,
-        child: Text(pageTitle, style: AppTextStyles.topBarTitle),
-      ),
+      Semantics(header: true, child: Text(pageTitle, style: AppType.subtitle)),
       if (pageControls case final controls?) ...[
         const SizedBox(width: 16),
         controls,
@@ -174,10 +171,7 @@ class AdminTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                today,
-                style: AppTextStyles.topBarMeta.copyWith(fontSize: 12),
-              ),
+              Text(today, style: AppType.bodySmall.copyWith(fontSize: 12)),
             ],
           ),
         ),
@@ -217,7 +211,7 @@ class AdminTopBar extends StatelessWidget {
       Expanded(
         child: Text(
           pageTitle,
-          style: AppTextStyles.topBarTitle,
+          style: AppType.subtitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -358,7 +352,7 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
       width: widget.iconOnly ? 14 : 12,
       height: widget.iconOnly ? 14 : 12,
       colorFilter: ColorFilter.mode(
-        widget.iconOnly ? AppColors.primary : Colors.white,
+        widget.iconOnly ? AppColors.primary : AppColors.onPrimary,
         BlendMode.srcIn,
       ),
     );
@@ -394,18 +388,18 @@ class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
                   children: [
                     Text(
                       'Export data',
-                      style: AppTextStyles.buttonLabel.copyWith(
-                        color: Colors.white,
-                      ),
+                      style: AppType.label.copyWith(color: AppColors.onPrimary),
                     ),
                     const SizedBox(width: 4),
                     const Icon(Icons.arrow_drop_down_rounded, size: 18),
                   ],
                 ),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: AppColors.primary),
+                  // The fill under white text: primary itself turns light
+                  // in the dark theme (2026-12-05).
+                  backgroundColor: AppColors.primaryFill,
+                  foregroundColor: AppColors.onPrimary,
+                  side: BorderSide(color: AppColors.primaryFill),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   minimumSize: const Size(0, 40),
                   shape: RoundedRectangleBorder(

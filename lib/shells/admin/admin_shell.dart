@@ -135,7 +135,8 @@ class AdminShell extends ConsumerWidget {
                       : null,
                 ),
                 // The gold rule the design runs beneath the top bar.
-                Container(height: 13, color: AppColors.accentGold),
+                // Gold as an accent, not a band (2026-12-05: was 13 px).
+                Container(height: 4, color: AppColors.accentGold),
                 // Offline, or the live channel down a while (2026-12-02): the
                 // phone apps' banner, across the whole console.
                 const OfflineBanner(watchLiveSync: true),

@@ -36,7 +36,7 @@ class MobileTitleRow extends StatelessWidget {
             'assets/icons/mobile_back.svg',
             width: 16,
             height: 16,
-            colorFilter: const ColorFilter.mode(
+            colorFilter: ColorFilter.mode(
               AppColors.myReportsTitle,
               BlendMode.srcIn,
             ),

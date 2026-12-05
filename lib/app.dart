@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,9 +11,9 @@ import 'core/routing/route_paths.dart';
 import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
+import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
 import 'core/widgets/launch_splash.dart';
-import 'core/widgets/reduced_motion_transitions.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'shells/app_viewport.dart';
 
@@ -27,6 +26,14 @@ import 'shells/app_viewport.dart';
 /// provider so tests — which never run as web — can boot either one.
 final startLocationProvider = Provider<String?>(
   (ref) => kIsWeb ? null : RoutePaths.staffHome,
+);
+
+/// Whether the phone apps follow the phone's light or dark setting
+/// (2026-12-05). Off until every phone screen draws from the colour
+/// tokens (the redesign's Phase 3); the redesign's screenshots turn it on
+/// to preview them.
+final phoneAppsFollowSystemThemeProvider = Provider<bool>(
+  (ref) => const bool.fromEnvironment('GSUHUB_PHONE_DARK'),
 );
 
 /// The app's [GoRouter].
@@ -88,16 +95,14 @@ class GsuhubApp extends ConsumerWidget {
     // palette set here, before anything below is drawn.
     // Signed in, too: the sign-in page is the manuscript's Figure 13, drawn
     // light over its photo, whatever is chosen.
-    final console =
-        ref.watch(startLocationProvider) == null &&
-        ref.watch(authStateProvider).value != null;
+    final signedIn = ref.watch(authStateProvider).value != null;
+    final console = ref.watch(startLocationProvider) == null && signedIn;
+    final platform =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
     final brightness = console
-        ? ref
-              .watch(themeChoiceProvider)
-              .resolve(
-                MediaQuery.maybePlatformBrightnessOf(context) ??
-                    Brightness.light,
-              )
+        ? ref.watch(themeChoiceProvider).resolve(platform)
+        : signedIn && ref.watch(phoneAppsFollowSystemThemeProvider)
+        ? platform
         : Brightness.light;
     AppColors.brightness = brightness;
 
@@ -138,83 +143,9 @@ class GsuhubApp extends ConsumerWidget {
   ///
   /// The colour tokens must already answer for [brightness]
   /// ([AppColors.brightness]), as they do once [build] has set it.
-  static ThemeData theme([Brightness brightness = Brightness.light]) {
-    final base = ThemeData(
-      useMaterial3: true,
-      brightness: brightness,
-      // The brand's navy, in both: Material derives a light primary from it
-      // for the dark theme.
-      colorSchemeSeed: const Color(0xFF00236F),
-      scaffoldBackgroundColor: AppColors.pageBackground,
-      fontFamily: 'Public Sans',
-    );
-
-    return base.copyWith(
-      // Material's smallest sizes, a step up for reading (2026-11-25):
-      // helper and error text under fields, tooltips, small labels.
-      // The console is also drawn at 90%, which made 11px read as 10.
-      textTheme: base.textTheme.copyWith(
-        bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 13),
-        labelMedium: base.textTheme.labelMedium?.copyWith(fontSize: 13),
-        labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
-      ),
-      // Disabled controls appear throughout the admin UI in 2.A — every
-      // nav item and top-bar action that belongs to a later objective —
-      // so their treatment is set once here rather than per widget.
-      tooltipTheme: const TooltipThemeData(waitDuration: Duration.zero),
-      // Each platform's own page transition, as Flutter chooses it (on
-      // Android Material 3's fade-forwards, with predictive back), and
-      // none under reduced motion, which the framework does not do by
-      // itself (§39).
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: ReducedMotionTransitions(
-            PredictiveBackPageTransitionsBuilder(),
-          ),
-          TargetPlatform.iOS: ReducedMotionTransitions(
-            CupertinoPageTransitionsBuilder(),
-          ),
-          TargetPlatform.macOS: ReducedMotionTransitions(
-            CupertinoPageTransitionsBuilder(),
-          ),
-          TargetPlatform.windows: ReducedMotionTransitions(
-            ZoomPageTransitionsBuilder(),
-          ),
-          TargetPlatform.linux: ReducedMotionTransitions(
-            ZoomPageTransitionsBuilder(),
-          ),
-          TargetPlatform.fuchsia: ReducedMotionTransitions(
-            ZoomPageTransitionsBuilder(),
-          ),
-        },
-      ),
-      dividerTheme: DividerThemeData(
-        color: AppColors.border,
-        space: 1,
-        thickness: 1,
-      ),
-      // Keyboard focus, visible on every control (2026-12-01): Material's
-      // own focus layer is a faint tint. Buttons gain a 2px ring while
-      // focused; rows, tiles and links a stronger tint.
-      focusColor: AppColors.primary.withValues(alpha: 0.16),
-      textButtonTheme: TextButtonThemeData(style: _focusRing()),
-      filledButtonTheme: FilledButtonThemeData(style: _focusRing()),
-      elevatedButtonTheme: ElevatedButtonThemeData(style: _focusRing()),
-      iconButtonTheme: IconButtonThemeData(style: _focusRing()),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: _focusRing(normal: BorderSide(color: base.colorScheme.outline)),
-      ),
-    );
-  }
-
-  /// A 2px primary ring while focused, [normal] otherwise.
-  static ButtonStyle _focusRing({BorderSide? normal}) => ButtonStyle(
-    side: WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.focused)
-          ? BorderSide(color: AppColors.primary, width: 2)
-          : normal,
-    ),
-  );
+  static ThemeData theme([Brightness brightness = Brightness.light]) =>
+      // The design system's theme (2026-12-05): lib/core/theme/app_theme.dart.
+      buildAppTheme(brightness);
 }
 
 /// Has everything beneath draw again when the palette changes (2026-12-02).

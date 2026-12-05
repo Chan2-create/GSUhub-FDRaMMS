@@ -72,6 +72,12 @@ void main() {
   Future<void> submit(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(FilledButton, 'LOGIN'));
     await tester.pumpAndSettle();
+    // A successful sign-in says so for a moment, then moves on by itself
+    // (2026-12-05).
+    if (find.text('Login successful').evaluate().isNotEmpty) {
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+    }
   }
 
   group('layout', () {
@@ -210,7 +216,11 @@ void main() {
         'admin@dorsu.edu.ph',
       );
       await tester.enterText(find.byType(TextFormField).last, 'password123');
-      await submit(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'LOGIN'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login successful'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
 
       expect(auth.signInCallCount, 1);
       expect(auth.lastEmail, 'admin@dorsu.edu.ph');

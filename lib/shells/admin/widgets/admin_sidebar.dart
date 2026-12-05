@@ -12,15 +12,17 @@ import '../../page_refresh.dart';
 import '../onboarding_tour.dart';
 import 'admin_nav_items.dart';
 
-const Color _sidebarSurface = Color(0xFF211C5E);
-const Color _sidebarFooterSurface = Color(0xFF1B174F);
-const Color _sidebarSelected = Color(0xFF342C78);
-const Color _sidebarSelectedHover = Color(0xFF43398B);
+// The sidebar's colours are tokens (2026-12-05; were constants here): the
+// groupmates' indigo (3a67920), with dark values.
+Color get _sidebarSurface => AppColors.sidebarSurface;
+Color get _sidebarFooterSurface => AppColors.sidebarSurfaceDeep;
+Color get _sidebarSelected => AppColors.sidebarSelected;
+Color get _sidebarSelectedHover => AppColors.sidebarSelectedHover;
 const Color _sidebarAccent = AppColors.accentGold;
-const Color _sidebarBrandIcon = Color(0xFF40358F);
-const Color _sidebarInk = Color(0xFFF8F7FF);
-const Color _sidebarMuted = Color(0xFFC4C0DE);
-const Color _sidebarHover = Color(0xFF2C275F);
+Color get _sidebarBrandIcon => AppColors.sidebarBrandIcon;
+const Color _sidebarInk = AppColors.sidebarInk;
+const Color _sidebarMuted = AppColors.sidebarMuted;
+Color get _sidebarHover => AppColors.sidebarHover;
 
 /// Persistent admin navigation rail (Figma node `196:534`).
 ///
@@ -68,9 +70,11 @@ class AdminSidebar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: rail ? railWidth : width,
     child: Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _sidebarSurface,
-        border: Border(right: BorderSide(color: Color(0x334B477A))),
+        border: const Border(
+          right: BorderSide(color: AppColors.sidebarDivider),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,12 +93,12 @@ class AdminSidebar extends StatelessWidget {
                     ),
                     child: const Icon(
                       Icons.grid_view_rounded,
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 11),
-                  Expanded(
+                  const Expanded(
                     child: Text(
                       'GSU Administration',
                       style: TextStyle(
@@ -127,7 +131,10 @@ class AdminSidebar extends StatelessWidget {
                     if (rail)
                       const Padding(
                         padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        child: Divider(height: 1, color: Color(0x33FFFFFF)),
+                        child: Divider(
+                          height: 1,
+                          color: AppColors.sidebarDivider,
+                        ),
                       )
                     else
                       Padding(
@@ -245,7 +252,7 @@ class _NavTileState extends State<_NavTile> {
             : SystemMouseCursors.basic,
         borderRadius: BorderRadius.circular(12),
         hoverColor: Colors.transparent,
-        splashColor: const Color(0x22C8960C),
+        splashColor: AppColors.sidebarSplash,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
@@ -261,7 +268,7 @@ class _NavTileState extends State<_NavTile> {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _hovered ? const Color(0x558E84D0) : Colors.transparent,
+              color: _hovered ? AppColors.sidebarHoverRing : Colors.transparent,
             ),
             boxShadow: _hovered
                 ? const [
@@ -332,7 +339,7 @@ class _NavTileState extends State<_NavTile> {
                     child: Text(
                       badge > 99 ? '99+' : '$badge',
                       style: AppTextStyles.badgeText.copyWith(
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     ),
                   ),
@@ -389,7 +396,7 @@ class _NavTileState extends State<_NavTile> {
             : SystemMouseCursors.basic,
         borderRadius: BorderRadius.circular(12),
         hoverColor: Colors.transparent,
-        splashColor: const Color(0x22C8960C),
+        splashColor: AppColors.sidebarSplash,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
@@ -405,7 +412,7 @@ class _NavTileState extends State<_NavTile> {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _hovered ? const Color(0x558E84D0) : Colors.transparent,
+              color: _hovered ? AppColors.sidebarHoverRing : Colors.transparent,
             ),
             boxShadow: _hovered
                 ? const [
@@ -447,7 +454,7 @@ class _NavTileState extends State<_NavTile> {
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
                         style: AppTextStyles.badgeText.copyWith(
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                         ),
                       ),
                     ),
@@ -509,9 +516,11 @@ class _UserFooter extends ConsumerWidget {
     if (rail) {
       return Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: _sidebarFooterSurface,
-          border: Border(top: BorderSide(color: Color(0x554B477A))),
+          border: const Border(
+            top: BorderSide(color: AppColors.sidebarDivider),
+          ),
         ),
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Center(
@@ -528,7 +537,7 @@ class _UserFooter extends ConsumerWidget {
               child: Text(
                 _initials(displayName),
                 style: AppTextStyles.sidebarFooterName.copyWith(
-                  color: Colors.white,
+                  color: AppColors.onPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -541,9 +550,9 @@ class _UserFooter extends ConsumerWidget {
 
     return Container(
       height: 76,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _sidebarFooterSurface,
-        border: Border(top: BorderSide(color: Color(0x554B477A))),
+        border: const Border(top: BorderSide(color: AppColors.sidebarDivider)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
@@ -559,7 +568,7 @@ class _UserFooter extends ConsumerWidget {
             child: Text(
               _initials(displayName),
               style: AppTextStyles.sidebarFooterName.copyWith(
-                color: Colors.white,
+                color: AppColors.onPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -583,7 +592,7 @@ class _UserFooter extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
+                  const Text(
                     'System Administrator',
                     style: TextStyle(
                       fontFamily: 'Poppins',

@@ -1276,7 +1276,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Reports", the tab title beside the back arrow.
-  static TextStyle get myReportsTitle => const TextStyle(
+  static TextStyle get myReportsTitle => TextStyle(
     fontFamily: _display,
     fontSize: 20,
     fontWeight: FontWeight.w500,
@@ -1620,7 +1620,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Skip", underlined.
-  static TextStyle get ratingSkip => const TextStyle(
+  static TextStyle get ratingSkip => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w500,
@@ -1633,7 +1633,7 @@ abstract final class AppTextStyles {
 
   /// "Good morning, Marcus Wright"; page titles ("Tasks", "My Work
   /// Orders").
-  static TextStyle get personnelGreeting => const TextStyle(
+  static TextStyle get personnelGreeting => TextStyle(
     fontFamily: _ui,
     fontSize: 20,
     fontWeight: FontWeight.w700,
@@ -1643,7 +1643,7 @@ abstract final class AppTextStyles {
 
   /// "Ready to tackle today's maintenance?", and other lines under a
   /// title.
-  static TextStyle get personnelSubtitle => const TextStyle(
+  static TextStyle get personnelSubtitle => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1652,7 +1652,7 @@ abstract final class AppTextStyles {
   );
 
   /// "Today's To-Do", "My Work Orders".
-  static TextStyle get personnelSection => const TextStyle(
+  static TextStyle get personnelSection => TextStyle(
     fontFamily: _ui,
     fontSize: 18,
     fontWeight: FontWeight.w700,
@@ -1661,7 +1661,7 @@ abstract final class AppTextStyles {
   );
 
   /// A stat tile's name.
-  static TextStyle get personnelTileLabel => const TextStyle(
+  static TextStyle get personnelTileLabel => TextStyle(
     fontFamily: _ui,
     fontSize: 13,
     fontWeight: FontWeight.w500,
@@ -1670,7 +1670,7 @@ abstract final class AppTextStyles {
   );
 
   /// A stat tile's number.
-  static TextStyle get personnelTileValue => const TextStyle(
+  static TextStyle get personnelTileValue => TextStyle(
     fontFamily: _ui,
     fontSize: 30,
     fontWeight: FontWeight.w700,
@@ -1679,7 +1679,7 @@ abstract final class AppTextStyles {
   );
 
   /// A card's title: a task, a work order.
-  static TextStyle get personnelCardTitle => const TextStyle(
+  static TextStyle get personnelCardTitle => TextStyle(
     fontFamily: _ui,
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -1688,7 +1688,7 @@ abstract final class AppTextStyles {
   );
 
   /// A card's body text.
-  static TextStyle get personnelCardBody => const TextStyle(
+  static TextStyle get personnelCardBody => TextStyle(
     fontFamily: _ui,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -1697,7 +1697,7 @@ abstract final class AppTextStyles {
   );
 
   /// Small capitals: chips, labels ("DAMAGE DESCRIPTION").
-  static TextStyle get personnelChip => const TextStyle(
+  static TextStyle get personnelChip => TextStyle(
     fontFamily: _ui,
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -1707,7 +1707,7 @@ abstract final class AppTextStyles {
   );
 
   /// A work order's number ("WO-…"), on cards.
-  static TextStyle get personnelWorkOrderId => const TextStyle(
+  static TextStyle get personnelWorkOrderId => TextStyle(
     fontFamily: _mono,
     fontSize: 13,
     fontWeight: FontWeight.w600,

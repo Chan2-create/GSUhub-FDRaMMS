@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,14 +16,65 @@ const double _loginCardWidth = 560;
 const double _loginCardHeight = 580;
 const double _loginFieldHeight = 60;
 const double _loginLeftInset = 0.07;
-const Color _loginOverlay = Color(0xBF2A12A3);
-const Color _loginCardFill = Color(0xEBFFFFFF);
-const Color _loginFieldFill = Color(0xFFF8F7FC);
-const Color _loginFieldBorder = Color(0xFFD8D6E3);
-const Color _loginFieldHint = Color(0xFF77748D);
-const Color _loginFieldLabel = Color(0xFF3B384E);
-const Color _loginButtonColor = Color(0xFF2B1A9E);
 const double _scrollToTopThreshold = 200;
+
+/// The sign-in page's colours, in one place (2026-12-05). The page is
+/// always drawn light, so these are fixed rather than theme tokens. The
+/// ~70 shades typed by hand before were folded into these: shades that
+/// differed by four RGB units or less, which no one can see, became one.
+/// The overview's small capitals over each part, and each part's title.
+const TextStyle _eyebrowStyle = TextStyle(
+  fontFamily: 'Poppins',
+  fontSize: 12,
+  fontWeight: FontWeight.w700,
+  letterSpacing: 1,
+  color: _Ink.muted,
+);
+const TextStyle _sectionTitleStyle = TextStyle(
+  fontFamily: 'Poppins',
+  fontSize: 25,
+  fontWeight: FontWeight.w600,
+  color: _Ink.heading,
+);
+
+abstract final class _Ink {
+  static const Color brand = Color(0xFF2B1A9E);
+  static const Color brandDeep = Color(0xFF241597);
+  static const Color brandBright = Color(0xFF3C2AB2);
+  static const Color violet = Color(0xFF5442C2);
+  static const Color violetSoft = Color(0xFF6D5BD0);
+  static const Color lavender = Color(0xFF8978DF);
+  static const Color lavenderLine = Color(0xFFCBC5F1);
+  static const Color lavenderTint = Color(0xFFDFDAFF);
+  static const Color tintStrong = Color(0xFFE8E4FF);
+  static const Color tint = Color(0xFFECE9FF);
+  static const Color tintSoft = Color(0xFFF0EEFA);
+  static const Color display = Color(0xFF282832);
+  static const Color headingDeep = Color(0xFF17162A);
+  static const Color heading = Color(0xFF201D3A);
+  static const Color title = Color(0xFF25223D);
+  static const Color ink = Color(0xFF35324C);
+  static const Color inkSoft = Color(0xFF383744);
+  static const Color mockInk = Color(0xFF292837);
+  static const Color label = Color(0xFF3B384E);
+  static const Color bodyDeep = Color(0xFF565367);
+  static const Color bodyStrong = Color(0xFF5F5D70);
+  static const Color body = Color(0xFF686579);
+  static const Color muted = Color(0xFF77758A);
+  static const Color faint = Color(0xFF85829B);
+  static const Color fainter = Color(0xFF9896A7);
+  static const Color ghost = Color(0xFFA8A8B5);
+  static const Color ghostLight = Color(0xFFB8B8C5);
+  static const Color fieldBorder = Color(0xFFD8D6E3);
+  static const Color lineStrong = Color(0xFFE2DFF0);
+  static const Color line = Color(0xFFE7E5F0);
+  static const Color lineSoft = Color(0xFFECEAF2);
+  static const Color surface = Color(0xFFF8F7FC);
+  static const Color amber = Color(0xFFB36A14);
+  static const Color rose = Color(0xFFAD4552);
+  static const Color overlay = Color(0xBF2A12A3);
+  static const Color cardFill = Color(0xEBFFFFFF);
+}
 
 /// Admin login: manuscript Figure 13 (§3.5 System Design; Figma node
 /// `194:504`).
@@ -278,7 +331,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                     tooltip: 'Back to top',
                     onPressed: _scrollToTop,
                     backgroundColor: Colors.white,
-                    foregroundColor: _loginButtonColor,
+                    foregroundColor: _Ink.brand,
                     child: const Icon(Icons.keyboard_double_arrow_up_rounded),
                   ),
                 ),
@@ -336,7 +389,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
     insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: Color(0xFFE7E4F0)),
+      side: const BorderSide(color: _Ink.line),
     ),
     titlePadding: const EdgeInsets.fromLTRB(28, 28, 28, 12),
     contentPadding: const EdgeInsets.fromLTRB(28, 0, 28, 8),
@@ -348,13 +401,13 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFFECE9FF),
+            color: _Ink.tint,
             borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(
             Icons.lock_reset_rounded,
             size: 24,
-            color: _loginButtonColor,
+            color: _Ink.brand,
           ),
         ),
         const SizedBox(width: 14),
@@ -368,7 +421,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
                   fontFamily: 'Poppins',
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF25233A),
+                  color: _Ink.title,
                 ),
               ),
               SizedBox(height: 2),
@@ -379,7 +432,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
-                  color: _loginButtonColor,
+                  color: _Ink.brand,
                 ),
               ),
             ],
@@ -402,7 +455,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 height: 1.6,
-                color: Color(0xFF686579),
+                color: _Ink.body,
               ),
             ),
             const SizedBox(height: 20),
@@ -411,33 +464,33 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
               autofocus: true,
               keyboardType: TextInputType.emailAddress,
               style: AppTextStyles.loginFieldValue,
-              cursorColor: _loginButtonColor,
+              cursorColor: _Ink.brand,
               decoration: InputDecoration(
                 labelText: 'Email',
                 hintText: 'you@example.com',
                 labelStyle: const TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
-                  color: Color(0xFF686579),
+                  color: _Ink.body,
                 ),
                 hintStyle: const TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
-                  color: _loginFieldHint,
+                  color: _Ink.muted,
                 ),
                 prefixIcon: const Icon(
                   Icons.mail_outline_rounded,
-                  color: Color(0xFF85829B),
+                  color: _Ink.faint,
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF8F7FC),
+                fillColor: _Ink.surface,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 18,
                 ),
-                border: _Field._border(_loginFieldBorder),
-                enabledBorder: _Field._border(_loginFieldBorder),
-                focusedBorder: _Field._border(_loginButtonColor, width: 1.75),
+                border: _Field._border(_Ink.fieldBorder),
+                enabledBorder: _Field._border(_Ink.fieldBorder),
+                focusedBorder: _Field._border(_Ink.brand, width: 1.75),
                 errorBorder: _Field._border(AppColors.error),
                 focusedErrorBorder: _Field._border(AppColors.error, width: 2),
               ),
@@ -451,7 +504,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF5F5D70),
+          foregroundColor: _Ink.bodyStrong,
           minimumSize: const Size(96, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -466,7 +519,7 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
           }
         },
         style: FilledButton.styleFrom(
-          backgroundColor: _loginButtonColor,
+          backgroundColor: _Ink.brand,
           foregroundColor: Colors.white,
           minimumSize: const Size(140, 48),
           shape: RoundedRectangleBorder(
@@ -510,7 +563,7 @@ String? validatePassword(String? value) {
 /// above centre so the figures, not the rock, are in view. It fades in on
 /// load; not under reduced motion.
 class _CampusBackdrop extends StatelessWidget {
-  const _CampusBackdrop({this.overlay = _loginOverlay});
+  const _CampusBackdrop({this.overlay = _Ink.overlay});
 
   static const String photo = 'assets/images/login_monument.jpg';
 
@@ -625,7 +678,7 @@ class _LogoBar extends StatelessWidget {
             const SizedBox(
               width: 1,
               height: 34,
-              child: ColoredBox(color: Color(0xFFE4E1EF)),
+              child: ColoredBox(color: _Ink.line),
             ),
             const SizedBox(width: 14),
             const Expanded(
@@ -641,7 +694,7 @@ class _LogoBar extends StatelessWidget {
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.1,
-                      color: Color(0xFF77748D),
+                      color: _Ink.muted,
                     ),
                   ),
                   SizedBox(height: 3),
@@ -655,7 +708,7 @@ class _LogoBar extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.3,
                       height: 1.2,
-                      color: _loginButtonColor,
+                      color: _Ink.brand,
                     ),
                   ),
                 ],
@@ -668,8 +721,39 @@ class _LogoBar extends StatelessWidget {
   );
 }
 
-class _LoginSuccessDialog extends StatelessWidget {
+/// "Login successful" (19dab1f), then the console (2026-12-05): it moves
+/// on by itself after [_pause], so signing in needs no second click;
+/// Continue moves on at once.
+class _LoginSuccessDialog extends StatefulWidget {
   const _LoginSuccessDialog();
+
+  @override
+  State<_LoginSuccessDialog> createState() => _LoginSuccessDialogState();
+}
+
+class _LoginSuccessDialogState extends State<_LoginSuccessDialog> {
+  static const Duration _pause = Duration(milliseconds: 1200);
+  Timer? _timer;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_pause, _close);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _close() {
+    if (_closed || !mounted) return;
+    _closed = true;
+    _timer?.cancel();
+    Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) => Dialog(
@@ -681,7 +765,7 @@ class _LoginSuccessDialog extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE7E4F3)),
+        border: Border.all(color: _Ink.line),
         boxShadow: const [
           BoxShadow(
             color: Color(0x330B1238),
@@ -698,14 +782,10 @@ class _LoginSuccessDialog extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: const BoxDecoration(
-              color: Color(0xFFECE9FF),
+              color: _Ink.tint,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: _loginButtonColor,
-              size: 34,
-            ),
+            child: const Icon(Icons.check_rounded, color: _Ink.brand, size: 34),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -715,7 +795,7 @@ class _LoginSuccessDialog extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 22,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF25223D),
+              color: _Ink.title,
             ),
           ),
           const SizedBox(height: 10),
@@ -726,7 +806,7 @@ class _LoginSuccessDialog extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 14,
               height: 1.6,
-              color: Color(0xFF686579),
+              color: _Ink.body,
             ),
           ),
           const SizedBox(height: 28),
@@ -734,9 +814,9 @@ class _LoginSuccessDialog extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: _close,
               style: FilledButton.styleFrom(
-                backgroundColor: _loginButtonColor,
+                backgroundColor: _Ink.brand,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -975,7 +1055,7 @@ class _DesktopLoginHero extends StatelessWidget {
                       child: Material(
                         color: Colors.white,
                         shape: const StadiumBorder(
-                          side: BorderSide(color: Color(0xFFE2DFF0)),
+                          side: BorderSide(color: _Ink.lineStrong),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
@@ -993,7 +1073,7 @@ class _DesktopLoginHero extends StatelessWidget {
                                   Icon(
                                     Icons.keyboard_double_arrow_down,
                                     size: 18,
-                                    color: _loginButtonColor,
+                                    color: _Ink.brand,
                                   ),
                                   SizedBox(width: 8),
                                   Text(
@@ -1003,7 +1083,7 @@ class _DesktopLoginHero extends StatelessWidget {
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: Color(0xFF5F5D70),
+                                      color: _Ink.bodyStrong,
                                     ),
                                   ),
                                 ],
@@ -1025,7 +1105,7 @@ class _DesktopLoginHero extends StatelessWidget {
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF625F70),
+                          color: _Ink.bodyStrong,
                         ),
                       ),
                     ),
@@ -1039,8 +1119,8 @@ class _DesktopLoginHero extends StatelessWidget {
           flex: pageWidth >= 1500 ? 40 : 43,
           child: Container(
             decoration: const BoxDecoration(
-              color: Color(0xFFF5F4F9),
-              border: Border(left: BorderSide(color: Color(0xFFE7E4F0))),
+              color: _Ink.surface,
+              border: Border(left: BorderSide(color: _Ink.line)),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1070,7 +1150,7 @@ class _DesktopHeroCopy extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
-          color: _loginButtonColor,
+          color: _Ink.brand,
         ),
       ),
       SizedBox(height: 16),
@@ -1084,7 +1164,7 @@ class _DesktopHeroCopy extends StatelessWidget {
             fontSize: 58,
             height: 1.05,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF282832),
+            color: _Ink.display,
           ),
         ),
       ),
@@ -1095,7 +1175,7 @@ class _DesktopHeroCopy extends StatelessWidget {
             TextSpan(text: 'Facility care, '),
             TextSpan(
               text: 'made clearer.',
-              style: TextStyle(color: _loginButtonColor),
+              style: TextStyle(color: _Ink.brand),
             ),
           ],
         ),
@@ -1103,7 +1183,7 @@ class _DesktopHeroCopy extends StatelessWidget {
           fontFamily: 'Poppins',
           fontSize: 21,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF383744),
+          color: _Ink.inkSoft,
         ),
       ),
       SizedBox(height: 10),
@@ -1114,7 +1194,7 @@ class _DesktopHeroCopy extends StatelessWidget {
           fontFamily: 'Poppins',
           fontSize: 16,
           height: 1.65,
-          color: Color(0xFF575563),
+          color: _Ink.bodyDeep,
         ),
       ),
       SizedBox(height: 10),
@@ -1124,7 +1204,7 @@ class _DesktopHeroCopy extends StatelessWidget {
           fontFamily: 'Poppins',
           fontSize: 15,
           height: 1.5,
-          color: Color(0xFF696677),
+          color: _Ink.body,
         ),
       ),
       SizedBox(height: 18),
@@ -1160,14 +1240,14 @@ class _DesktopFeatureTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     decoration: BoxDecoration(
-      color: const Color(0xFFF0EEFA),
+      color: _Ink.tintSoft,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFFE4E1F0)),
+      border: Border.all(color: _Ink.line),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: _loginButtonColor),
+        Icon(icon, size: 16, color: _Ink.brand),
         const SizedBox(width: 5),
         Text(
           label,
@@ -1175,7 +1255,7 @@ class _DesktopFeatureTag extends StatelessWidget {
             fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF565367),
+            color: _Ink.bodyDeep,
           ),
         ),
       ],
@@ -1205,7 +1285,7 @@ class _HeroDashboardMockup extends StatelessWidget {
                 height: screenHeight,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF292837),
+                  color: _Ink.mockInk,
                   borderRadius: BorderRadius.circular(13),
                   boxShadow: const [
                     BoxShadow(
@@ -1229,12 +1309,12 @@ class _HeroDashboardMockup extends StatelessWidget {
                 height: 18,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFD8D8E0), Color(0xFFB8B8C5)],
+                    colors: [_Ink.fieldBorder, _Ink.ghostLight],
                   ),
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(9),
                   ),
-                  border: Border.all(color: const Color(0xFFA8A8B5)),
+                  border: Border.all(color: _Ink.ghost),
                 ),
               ),
             ),
@@ -1246,7 +1326,7 @@ class _HeroDashboardMockup extends StatelessWidget {
                 height: 185,
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF292837),
+                  color: _Ink.mockInk,
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: const [
                     BoxShadow(
@@ -1273,7 +1353,7 @@ class _HeroDashboardMockup extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE7E5F0)),
+                  border: Border.all(color: _Ink.line),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x101D164A),
@@ -1289,7 +1369,7 @@ class _HeroDashboardMockup extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: _loginButtonColor,
+                    color: _Ink.brand,
                   ),
                 ),
               ),
@@ -1318,14 +1398,10 @@ class _HeroDashboardScreen extends StatelessWidget {
               Icon(
                 Icons.notifications_none_rounded,
                 size: 11,
-                color: Color(0xFF77758A),
+                color: _Ink.muted,
               ),
               SizedBox(width: 6),
-              Icon(
-                Icons.account_circle_outlined,
-                size: 11,
-                color: Color(0xFF77758A),
-              ),
+              Icon(Icons.account_circle_outlined, size: 11, color: _Ink.muted),
             ],
           ),
         ),
@@ -1334,29 +1410,25 @@ class _HeroDashboardScreen extends StatelessWidget {
             children: [
               Container(
                 width: 26,
-                color: const Color(0xFFF6F5F9),
+                color: _Ink.surface,
                 child: const Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    Icon(
-                      Icons.dashboard_outlined,
-                      size: 11,
-                      color: _loginButtonColor,
-                    ),
+                    Icon(Icons.dashboard_outlined, size: 11, color: _Ink.brand),
                     Icon(
                       Icons.assignment_outlined,
                       size: 11,
-                      color: Color(0xFF9896A7),
+                      color: _Ink.fainter,
                     ),
                     Icon(
                       Icons.handyman_outlined,
                       size: 11,
-                      color: Color(0xFF9896A7),
+                      color: _Ink.fainter,
                     ),
                     Icon(
                       Icons.insights_outlined,
                       size: 11,
-                      color: Color(0xFF9896A7),
+                      color: _Ink.fainter,
                     ),
                   ],
                 ),
@@ -1373,7 +1445,7 @@ class _HeroDashboardScreen extends StatelessWidget {
                           fontFamily: 'Poppins',
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF29263F),
+                          color: _Ink.title,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -1394,9 +1466,9 @@ class _HeroDashboardScreen extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFCFBFE),
+                            color: _Ink.surface,
                             borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: const Color(0xFFECEAF2)),
+                            border: Border.all(color: _Ink.lineSoft),
                           ),
                           child: const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1407,7 +1479,7 @@ class _HeroDashboardScreen extends StatelessWidget {
                                   fontFamily: 'Poppins',
                                   fontSize: 6,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF656278),
+                                  color: _Ink.body,
                                 ),
                               ),
                               SizedBox(height: 3),
@@ -1453,9 +1525,9 @@ class _HeroDashboardMetric extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: const Color(0xFFF9F8FC),
+      color: _Ink.surface,
       borderRadius: BorderRadius.circular(4),
-      border: Border.all(color: const Color(0xFFECEAF2)),
+      border: Border.all(color: _Ink.lineSoft),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1467,7 +1539,7 @@ class _HeroDashboardMetric extends StatelessWidget {
           style: const TextStyle(
             fontFamily: 'Poppins',
             fontSize: 6,
-            color: Color(0xFF77758A),
+            color: _Ink.muted,
           ),
         ),
         const Text(
@@ -1477,7 +1549,7 @@ class _HeroDashboardMetric extends StatelessWidget {
             fontSize: 10,
             height: 1,
             fontWeight: FontWeight.w700,
-            color: _loginButtonColor,
+            color: _Ink.brand,
           ),
         ),
       ],
@@ -1495,7 +1567,7 @@ class _HeroChartBar extends StatelessWidget {
     width: 7,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFF8978DF),
+      color: _Ink.lavender,
       borderRadius: BorderRadius.circular(3),
     ),
   );
@@ -1515,7 +1587,7 @@ class _HeroPhoneScreen extends StatelessWidget {
             children: [
               _MockupBrandMark(width: 28, height: 10),
               Spacer(),
-              Icon(Icons.menu_rounded, size: 9, color: Color(0xFF77758A)),
+              Icon(Icons.menu_rounded, size: 9, color: _Ink.muted),
             ],
           ),
         ),
@@ -1531,7 +1603,7 @@ class _HeroPhoneScreen extends StatelessWidget {
                     fontFamily: 'Poppins',
                     fontSize: 6,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF29263F),
+                    color: _Ink.title,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1561,7 +1633,7 @@ class _HeroPhoneScreen extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0EEFA),
+                    color: _Ink.tintSoft,
                     borderRadius: BorderRadius.circular(3),
                   ),
                   child: const Row(
@@ -1569,7 +1641,7 @@ class _HeroPhoneScreen extends StatelessWidget {
                       Icon(
                         Icons.assignment_turned_in_outlined,
                         size: 8,
-                        color: _loginButtonColor,
+                        color: _Ink.brand,
                       ),
                       SizedBox(width: 3),
                       Expanded(
@@ -1581,7 +1653,7 @@ class _HeroPhoneScreen extends StatelessWidget {
                             fontFamily: 'Poppins',
                             fontSize: 5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF565367),
+                            color: _Ink.bodyDeep,
                           ),
                         ),
                       ),
@@ -1604,7 +1676,7 @@ class _SystemInformationSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    color: const Color(0xFFF7F6FB),
+    color: _Ink.surface,
     padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 80),
     child: Center(
       child: ConstrainedBox(
@@ -1615,7 +1687,7 @@ class _SystemInformationSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFECE9FF),
+                color: _Ink.tint,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Row(
@@ -1624,7 +1696,7 @@ class _SystemInformationSection extends StatelessWidget {
                   Icon(
                     Icons.dashboard_customize_outlined,
                     size: 16,
-                    color: _loginButtonColor,
+                    color: _Ink.brand,
                   ),
                   SizedBox(width: 8),
                   Text(
@@ -1634,7 +1706,7 @@ class _SystemInformationSection extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1,
-                      color: _loginButtonColor,
+                      color: _Ink.brand,
                     ),
                   ),
                 ],
@@ -1648,7 +1720,7 @@ class _SystemInformationSection extends StatelessWidget {
                 fontSize: 36,
                 height: 1.18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF201D3A),
+                color: _Ink.heading,
               ),
             ),
             const SizedBox(height: 14),
@@ -1663,20 +1735,14 @@ class _SystemInformationSection extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   height: 1.75,
-                  color: Color(0xFF656278),
+                  color: _Ink.body,
                 ),
               ),
             ),
             const SizedBox(height: 46),
             const Text(
               'A CLEAR PATH FROM ISSUE TO RESOLUTION',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: Color(0xFF77758A),
-              ),
+              style: _eyebrowStyle,
             ),
             const SizedBox(height: 16),
             Container(
@@ -1685,7 +1751,7 @@ class _SystemInformationSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE7E5F0)),
+                border: Border.all(color: _Ink.line),
               ),
               child: const Wrap(
                 spacing: 14,
@@ -1720,204 +1786,118 @@ class _SystemInformationSection extends StatelessWidget {
             const SizedBox(height: 54),
             const Text(
               'TOOLS FOR EVERY STAGE OF THE WORK',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: Color(0xFF77758A),
-              ),
+              style: _eyebrowStyle,
             ),
             const SizedBox(height: 12),
             const Text(
               'A practical view of campus operations.',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 25,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF201D3A),
-              ),
+              style: _sectionTitleStyle,
             ),
             const SizedBox(height: 24),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 900
-                    ? 3
-                    : constraints.maxWidth >= 600
-                    ? 2
-                    : 1;
-                const gap = 18.0;
-                final cardHeight = constraints.maxWidth >= 900 ? 260.0 : 280.0;
-                final cardWidth =
-                    (constraints.maxWidth - gap * (columns - 1)) / columns;
-
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.fact_check_outlined,
-                        title: 'Damage reports & review',
-                        description:
-                            'Review reported issues alongside their location, '
-                            'description, damage type and priority. Assess '
-                            'submissions and keep report status and follow-up '
-                            'visible to the admin team.',
-                      ),
-                    ),
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.handyman_outlined,
-                        title: 'Work orders & assignments',
-                        description:
-                            'Coordinate maintenance work from a shared queue. '
-                            'Assign personnel, set priorities and target dates, '
-                            'then track work through its progress and '
-                            'completion.',
-                      ),
-                    ),
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.apartment_outlined,
-                        title: 'Facilities & equipment',
-                        description:
-                            'Organize campus buildings, rooms and equipment '
-                            'in one directory. Keep service activity connected '
-                            'to the place or asset that needs attention.',
-                      ),
-                    ),
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.groups_2_outlined,
-                        title: 'Personnel & user accounts',
-                        description:
-                            'Maintain personnel and account records, review '
-                            'availability and assignments, and support '
-                            'role-appropriate access for the people who use '
-                            'the system.',
-                      ),
-                    ),
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.inventory_2_outlined,
-                        title: 'Inventory & tools',
-                        description:
-                            'Keep track of materials, stock levels, tool loans, '
-                            'repairs and requests so administrators can see '
-                            'what is available and what may need attention.',
-                      ),
-                    ),
-                    SizedBox(
-                      height: cardHeight,
-                      width: cardWidth,
-                      child: const _CapabilityCard(
-                        icon: Icons.insights_outlined,
-                        title: 'Insights & accountability',
-                        description:
-                            'Review operational trends such as report volume, '
-                            'resolution time and completion. Notifications and '
-                            'the audit log help administrators stay informed '
-                            'and review recorded actions.',
-                      ),
-                    ),
-                  ],
-                );
-              },
+            const _CardGrid(
+              floor: 260.0,
+              narrowFloor: 280.0,
+              cards: [
+                _CapabilityCard(
+                  icon: Icons.fact_check_outlined,
+                  title: 'Damage reports & review',
+                  description:
+                      'Review reported issues alongside their location, '
+                      'description, damage type and priority. Assess '
+                      'submissions and keep report status and follow-up '
+                      'visible to the admin team.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.handyman_outlined,
+                  title: 'Work orders & assignments',
+                  description:
+                      'Coordinate maintenance work from a shared queue. '
+                      'Assign personnel, set priorities and target dates, '
+                      'then track work through its progress and '
+                      'completion.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.apartment_outlined,
+                  title: 'Facilities & equipment',
+                  description:
+                      'Organize campus buildings, rooms and equipment '
+                      'in one directory. Keep service activity connected '
+                      'to the place or asset that needs attention.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.groups_2_outlined,
+                  title: 'Personnel & user accounts',
+                  description:
+                      'Maintain personnel and account records, review '
+                      'availability and assignments, and support '
+                      'role-appropriate access for the people who use '
+                      'the system.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Inventory & tools',
+                  description:
+                      'Keep track of materials, stock levels, tool loans, '
+                      'repairs and requests so administrators can see '
+                      'what is available and what may need attention.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.insights_outlined,
+                  title: 'Insights & accountability',
+                  description:
+                      'Review operational trends such as report volume, '
+                      'resolution time and completion. Notifications and '
+                      'the audit log help administrators stay informed '
+                      'and review recorded actions.',
+                ),
+              ],
             ),
             const SizedBox(height: 54),
             const Text(
               'BUILT FOR THE PEOPLE BEHIND CAMPUS CARE',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-                color: Color(0xFF77758A),
-              ),
+              style: _eyebrowStyle,
             ),
             const SizedBox(height: 12),
             const Text(
               'One workspace, clear responsibilities.',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 25,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF201D3A),
-              ),
+              style: _sectionTitleStyle,
             ),
             const SizedBox(height: 24),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 900
-                    ? 3
-                    : constraints.maxWidth >= 600
-                    ? 2
-                    : 1;
-                const gap = 18.0;
-                final cardWidth =
-                    (constraints.maxWidth - gap * (columns - 1)) / columns;
-                final cardHeight = constraints.maxWidth >= 900 ? 220.0 : 240.0;
-
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    SizedBox(
-                      width: cardWidth,
-                      height: cardHeight,
-                      child: const _CapabilityCard(
-                        icon: Icons.admin_panel_settings_outlined,
-                        title: 'Administrators',
-                        description:
-                            'Review facility reports, prioritize issues, '
-                            'coordinate assignments and monitor the work '
-                            'moving across campus.',
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      height: cardHeight,
-                      child: const _CapabilityCard(
-                        icon: Icons.engineering_outlined,
-                        title: 'Maintenance personnel',
-                        description:
-                            'Receive assigned work, update progress and '
-                            'coordinate materials or tools needed to complete '
-                            'service tasks.',
-                      ),
-                    ),
-                    SizedBox(
-                      width: cardWidth,
-                      height: cardHeight,
-                      child: const _CapabilityCard(
-                        icon: Icons.campaign_outlined,
-                        title: 'Reporters',
-                        description:
-                            'Submit facility damage details and follow the '
-                            'progress of issues reported to the university.',
-                      ),
-                    ),
-                  ],
-                );
-              },
+            const _CardGrid(
+              floor: 220.0,
+              narrowFloor: 240.0,
+              cards: [
+                _CapabilityCard(
+                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'Administrators',
+                  description:
+                      'Review facility reports, prioritize issues, '
+                      'coordinate assignments and monitor the work '
+                      'moving across campus.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.engineering_outlined,
+                  title: 'Maintenance personnel',
+                  description:
+                      'Receive assigned work, update progress and '
+                      'coordinate materials or tools needed to complete '
+                      'service tasks.',
+                ),
+                _CapabilityCard(
+                  icon: Icons.campaign_outlined,
+                  title: 'Reporters',
+                  description:
+                      'Submit facility damage details and follow the '
+                      'progress of issues reported to the university.',
+                ),
+              ],
             ),
             const SizedBox(height: 42),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF241597),
+                color: _Ink.brandDeep,
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: const [
                   BoxShadow(
@@ -1970,7 +1950,7 @@ class _SystemInformationSection extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
-                  color: Color(0xFF77758A),
+                  color: _Ink.muted,
                 ),
               ),
             ),
@@ -2003,7 +1983,7 @@ class _DashboardPreview extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF201D3A),
+                  color: _Ink.heading,
                 ),
               ),
               SizedBox(height: 6),
@@ -2012,7 +1992,7 @@ class _DashboardPreview extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
-                  color: Color(0xFF656278),
+                  color: _Ink.body,
                 ),
               ),
             ],
@@ -2020,7 +2000,7 @@ class _DashboardPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFECE9FF),
+              color: _Ink.tint,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
@@ -2030,7 +2010,7 @@ class _DashboardPreview extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.6,
-                color: _loginButtonColor,
+                color: _Ink.brand,
               ),
             ),
           ),
@@ -2043,9 +2023,9 @@ class _DashboardPreview extends StatelessWidget {
           return Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: const Color(0xFFFCFBFE),
+              color: _Ink.surface,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E0EC)),
+              border: Border.all(color: _Ink.lineStrong),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x101D164A),
@@ -2076,7 +2056,7 @@ class _DashboardPreview extends StatelessWidget {
                                       fontFamily: 'Poppins',
                                       fontSize: 20,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF25223D),
+                                      color: _Ink.title,
                                     ),
                                   ),
                                   SizedBox(height: 3),
@@ -2085,7 +2065,7 @@ class _DashboardPreview extends StatelessWidget {
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
-                                      color: Color(0xFF77758A),
+                                      color: _Ink.muted,
                                     ),
                                   ),
                                 ],
@@ -2093,7 +2073,7 @@ class _DashboardPreview extends StatelessWidget {
                             ),
                             Icon(
                               Icons.notifications_none_rounded,
-                              color: Color(0xFF77758A),
+                              color: _Ink.muted,
                             ),
                           ],
                         ),
@@ -2119,7 +2099,7 @@ class _DashboardPreview extends StatelessWidget {
                                   child: const _DashboardPreviewStat(
                                     label: 'Total reports',
                                     icon: Icons.assignment_outlined,
-                                    color: Color(0xFF5442C2),
+                                    color: _Ink.violet,
                                   ),
                                 ),
                                 SizedBox(
@@ -2127,7 +2107,7 @@ class _DashboardPreview extends StatelessWidget {
                                   child: const _DashboardPreviewStat(
                                     label: 'Needs review',
                                     icon: Icons.rate_review_outlined,
-                                    color: Color(0xFFB36A14),
+                                    color: _Ink.amber,
                                   ),
                                 ),
                                 SizedBox(
@@ -2135,7 +2115,7 @@ class _DashboardPreview extends StatelessWidget {
                                   child: const _DashboardPreviewStat(
                                     label: 'Stuck reports',
                                     icon: Icons.hourglass_bottom_rounded,
-                                    color: Color(0xFFAD4552),
+                                    color: _Ink.rose,
                                   ),
                                 ),
                               ],
@@ -2194,8 +2174,8 @@ class _DashboardPreviewSidebar extends StatelessWidget {
     width: 158,
     padding: const EdgeInsets.fromLTRB(12, 18, 12, 18),
     decoration: const BoxDecoration(
-      color: Color(0xFFF5F4F9),
-      border: Border(right: BorderSide(color: Color(0xFFE8E6EF))),
+      color: _Ink.surface,
+      border: Border(right: BorderSide(color: _Ink.line)),
     ),
     child: const Column(
       mainAxisSize: MainAxisSize.min,
@@ -2245,16 +2225,12 @@ class _DashboardPreviewNavItem extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 7),
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
     decoration: BoxDecoration(
-      color: selected ? const Color(0xFFE8E4FF) : Colors.transparent,
+      color: selected ? _Ink.tintStrong : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
       children: [
-        Icon(
-          icon,
-          size: 15,
-          color: selected ? _loginButtonColor : const Color(0xFF77758A),
-        ),
+        Icon(icon, size: 15, color: selected ? _Ink.brand : _Ink.muted),
         const SizedBox(width: 7),
         Expanded(
           child: Text(
@@ -2265,7 +2241,7 @@ class _DashboardPreviewNavItem extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 10,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? _loginButtonColor : const Color(0xFF656278),
+              color: selected ? _Ink.brand : _Ink.body,
             ),
           ),
         ),
@@ -2292,7 +2268,7 @@ class _DashboardPreviewStat extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(11),
-      border: Border.all(color: const Color(0xFFEAE8F1)),
+      border: Border.all(color: _Ink.line),
     ),
     child: Row(
       children: [
@@ -2318,7 +2294,7 @@ class _DashboardPreviewStat extends StatelessWidget {
                 style: const TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 10,
-                  color: Color(0xFF77758A),
+                  color: _Ink.muted,
                 ),
               ),
               const Text(
@@ -2328,7 +2304,7 @@ class _DashboardPreviewStat extends StatelessWidget {
                   fontSize: 20,
                   height: 1.15,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF25223D),
+                  color: _Ink.title,
                 ),
               ),
             ],
@@ -2352,14 +2328,14 @@ class _DashboardPreviewChart extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(11),
-      border: Border.all(color: const Color(0xFFEAE8F1)),
+      border: Border.all(color: _Ink.line),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 15, color: _loginButtonColor),
+            Icon(icon, size: 15, color: _Ink.brand),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
@@ -2370,11 +2346,11 @@ class _DashboardPreviewChart extends StatelessWidget {
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF35324C),
+                  color: _Ink.ink,
                 ),
               ),
             ),
-            const Icon(Icons.more_horiz, size: 18, color: Color(0xFF9693A6)),
+            const Icon(Icons.more_horiz, size: 18, color: _Ink.fainter),
           ],
         ),
         const SizedBox(height: 12),
@@ -2388,7 +2364,7 @@ class _DashboardPreviewChart extends StatelessWidget {
                   width: 18,
                   height: height,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6D5BD0).withValues(alpha: 0.18),
+                    color: _Ink.violetSoft.withValues(alpha: 0.18),
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(5),
                     ),
@@ -2421,10 +2397,10 @@ class _WorkflowStep extends StatelessWidget {
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: const Color(0xFFECE9FF),
+          color: _Ink.tint,
           borderRadius: BorderRadius.circular(11),
         ),
-        child: Icon(icon, size: 19, color: _loginButtonColor),
+        child: Icon(icon, size: 19, color: _Ink.brand),
       ),
       const SizedBox(width: 10),
       Column(
@@ -2437,7 +2413,7 @@ class _WorkflowStep extends StatelessWidget {
               fontSize: 9,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: Color(0xFF85829B),
+              color: _Ink.faint,
             ),
           ),
           Text(
@@ -2446,12 +2422,58 @@ class _WorkflowStep extends StatelessWidget {
               fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF29263F),
+              color: _Ink.title,
             ),
           ),
         ],
       ),
     ],
+  );
+}
+
+/// The overview's cards three, two or one to a row, as the width allows
+/// (2026-12-05: one grid in place of two hand-written copies). Each card
+/// is at least [floor] tall — [narrowFloor] below 900 wide — and grows
+/// when its text needs more, instead of overflowing.
+class _CardGrid extends StatelessWidget {
+  const _CardGrid({
+    required this.cards,
+    required this.floor,
+    required this.narrowFloor,
+  });
+
+  final List<Widget> cards;
+  final double floor;
+  final double narrowFloor;
+
+  static const double _gap = 18;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final columns = width >= 900
+          ? 3
+          : width >= 600
+          ? 2
+          : 1;
+      final cardWidth = (width - _gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [
+          for (final card in cards)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: width >= 900 ? floor : narrowFloor,
+                minWidth: cardWidth,
+                maxWidth: cardWidth,
+              ),
+              child: card,
+            ),
+        ],
+      );
+    },
   );
 }
 
@@ -2495,9 +2517,7 @@ class _CapabilityCardState extends State<_CapabilityCard> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _isHovered
-                  ? const Color(0xFFCBC5F1)
-                  : const Color(0xFFE7E5F0),
+              color: _isHovered ? _Ink.lavenderLine : _Ink.line,
             ),
             boxShadow: [
               BoxShadow(
@@ -2517,12 +2537,10 @@ class _CapabilityCardState extends State<_CapabilityCard> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: _isHovered
-                      ? const Color(0xFFDFDAFF)
-                      : const Color(0xFFECE9FF),
+                  color: _isHovered ? _Ink.lavenderTint : _Ink.tint,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(widget.icon, size: 22, color: _loginButtonColor),
+                child: Icon(widget.icon, size: 22, color: _Ink.brand),
               ),
               const SizedBox(height: 18),
               Text(
@@ -2531,7 +2549,7 @@ class _CapabilityCardState extends State<_CapabilityCard> {
                   fontFamily: 'Poppins',
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF25223D),
+                  color: _Ink.title,
                 ),
               ),
               const SizedBox(height: 9),
@@ -2541,7 +2559,7 @@ class _CapabilityCardState extends State<_CapabilityCard> {
                   fontFamily: 'Poppins',
                   fontSize: 13,
                   height: 1.65,
-                  color: Color(0xFF686579),
+                  color: _Ink.body,
                 ),
               ),
             ],
@@ -2584,7 +2602,7 @@ class _SignInCard extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: _loginCardHeight),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: _loginCardFill,
+        color: _Ink.cardFill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xBFFFFFFF)),
         boxShadow: const [
@@ -2616,12 +2634,12 @@ class _SignInCard extends StatelessWidget {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECE9FF),
+                          color: _Ink.tint,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.admin_panel_settings_outlined,
-                          color: _loginButtonColor,
+                          color: _Ink.brand,
                           size: 24,
                         ),
                       ),
@@ -2636,7 +2654,7 @@ class _SignInCard extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
-                              color: _loginButtonColor,
+                              color: _Ink.brand,
                             ),
                           ),
                           SizedBox(height: 2),
@@ -2645,7 +2663,7 @@ class _SignInCard extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
-                              color: Color(0xFF747187),
+                              color: _Ink.muted,
                             ),
                           ),
                         ],
@@ -2660,7 +2678,7 @@ class _SignInCard extends StatelessWidget {
                       fontSize: 26,
                       fontWeight: FontWeight.w600,
                       height: 1.2,
-                      color: Color(0xFF17162A),
+                      color: _Ink.headingDeep,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -2669,7 +2687,7 @@ class _SignInCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
-                      color: Color(0xFF77758A),
+                      color: _Ink.muted,
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -2707,7 +2725,7 @@ class _SignInCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.7,
-                      color: _loginFieldLabel,
+                      color: _Ink.label,
                     ),
                   ),
                   const SizedBox(height: 7),
@@ -2730,7 +2748,7 @@ class _SignInCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.7,
-                      color: _loginFieldLabel,
+                      color: _Ink.label,
                     ),
                   ),
                   const SizedBox(height: 7),
@@ -2747,7 +2765,7 @@ class _SignInCard extends StatelessWidget {
                     onSubmitted: (_) => onSubmit(),
                     suffix: IconButton(
                       onPressed: onToggleObscure,
-                      color: _loginFieldHint,
+                      color: _Ink.muted,
                       icon: Icon(
                         obscurePassword
                             ? Icons.visibility_outlined
@@ -2767,7 +2785,7 @@ class _SignInCard extends StatelessWidget {
                       onPressed: state.isSubmitting ? null : onSubmit,
                       style:
                           FilledButton.styleFrom(
-                            backgroundColor: _loginButtonColor,
+                            backgroundColor: _Ink.brand,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -2778,8 +2796,8 @@ class _SignInCard extends StatelessWidget {
                           ).copyWith(
                             backgroundColor: WidgetStateProperty.resolveWith(
                               (states) => states.contains(WidgetState.hovered)
-                                  ? const Color(0xFF3C2AB2)
-                                  : _loginButtonColor,
+                                  ? _Ink.brandBright
+                                  : _Ink.brand,
                             ),
                             elevation: WidgetStateProperty.resolveWith(
                               (states) =>
@@ -2836,7 +2854,7 @@ class _SignInCard extends StatelessWidget {
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
-                            color: _loginButtonColor,
+                            color: _Ink.brand,
                           ),
                         ),
                       ),
@@ -2849,16 +2867,16 @@ class _SignInCard extends StatelessWidget {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F1FC),
+                      color: _Ink.tintSoft,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE7E4F3)),
+                      border: Border.all(color: _Ink.line),
                     ),
                     child: const Row(
                       children: [
                         Icon(
                           Icons.shield_outlined,
                           size: 20,
-                          color: _loginButtonColor,
+                          color: _Ink.brand,
                         ),
                         SizedBox(width: 10),
                         Expanded(
@@ -2871,7 +2889,7 @@ class _SignInCard extends StatelessWidget {
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF35324C),
+                                  color: _Ink.ink,
                                 ),
                               ),
                               SizedBox(height: 2),
@@ -2880,7 +2898,7 @@ class _SignInCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 11,
-                                  color: Color(0xFF77758A),
+                                  color: _Ink.muted,
                                 ),
                               ),
                             ],
@@ -2944,25 +2962,25 @@ class _Field extends StatelessWidget {
       hintText: hint,
       hintStyle: AppTextStyles.loginFieldPlaceholder.copyWith(
         fontSize: 16,
-        color: _loginFieldHint,
+        color: _Ink.muted,
       ),
       filled: true,
       isDense: true,
-      fillColor: _loginFieldFill,
+      fillColor: _Ink.surface,
       constraints: const BoxConstraints(minHeight: _loginFieldHeight),
       // A faint indigo under the pointer; the border's own change to the
       // focused colour is animated by the field itself.
       hoverColor: const Color(0x0A2B1A9E),
       prefixIcon: prefixIcon == null
           ? null
-          : Icon(prefixIcon, color: const Color(0xFF85829B), size: 22),
+          : Icon(prefixIcon, color: _Ink.faint, size: 22),
       prefixIconConstraints: const BoxConstraints(minWidth: 52),
       suffixIcon: suffix,
       suffixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: _border(_loginFieldBorder),
-      enabledBorder: _border(_loginFieldBorder),
-      focusedBorder: _border(_loginButtonColor, width: 1.75),
+      border: _border(_Ink.fieldBorder),
+      enabledBorder: _border(_Ink.fieldBorder),
+      focusedBorder: _border(_Ink.brand, width: 1.75),
       errorBorder: _border(AppColors.error),
       focusedErrorBorder: _border(AppColors.error, width: 2),
     ),

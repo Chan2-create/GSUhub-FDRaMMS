@@ -334,7 +334,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
       expect(find.text('Report Details'), findsNothing);
-      expect(find.text('Recent Reports'), findsOneWidget);
+      expect(find.text('Recent reports'), findsOneWidget);
     });
 
     for (final (label, path) in facultyTabs) {

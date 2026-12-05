@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../enums/report_status.dart';
 import '../enums/work_order_status.dart';
 
@@ -133,9 +134,9 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.look,
     this.style,
-    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    this.radius = 2,
-    this.iconSize = 12,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    this.radius = 999,
+    this.iconSize = 13,
   });
 
   /// Chip for a damage report's lifecycle status.
@@ -224,9 +225,9 @@ class StatusChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: (style ?? AppTextStyles.statusChip).copyWith(
-                color: look.ink,
-              ),
+              // The scale's small capitals (2026-12-05).
+              style: (style ?? AppType.caps.copyWith(letterSpacing: 0.4))
+                  .copyWith(color: look.ink),
               overflow: TextOverflow.ellipsis,
             ),
           ),

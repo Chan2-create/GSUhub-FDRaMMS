@@ -76,24 +76,22 @@ void main() {
       expect(find.textContaining('Submit Damage'), findsNothing);
       expect(find.text('My Reports'), findsNothing);
       expect(find.text('View All'), findsNothing);
-      // The overview follows the greeting card, 16 apart as everything
-      // else on the page, and the recent reports follow it.
-      final greeting = find.ancestor(
-        of: find.text('Hello, Maria Santos'),
-        matching: find.byType(Container),
-      );
-      final overview = find.ancestor(
-        of: find.text('Reports Overview'),
-        matching: find.byType(Container),
+      // The overview is part of the greeting card (2026-12-05), and the
+      // recent reports follow that card: one section gap (24), nothing
+      // left where the tiles were.
+      final card = find
+          .ancestor(
+            of: find.text('Reports Overview'),
+            matching: find.byType(Container),
+          )
+          .last;
+      expect(
+        find.descendant(of: card, matching: find.text('Hello, Maria Santos')),
+        findsOneWidget,
       );
       expect(
-        tester.getTopLeft(overview.first).dy -
-            tester.getBottomLeft(greeting.first).dy,
-        16,
-      );
-      expect(
-        tester.getTopLeft(find.text('Recent Reports')).dy,
-        tester.getBottomLeft(overview.first).dy + 16,
+        tester.getTopLeft(find.text('Recent reports')).dy,
+        tester.getBottomLeft(card).dy + 24,
       );
     });
 
@@ -111,10 +109,18 @@ void main() {
       await app.pump(tester);
 
       expect(find.text('Reports Overview'), findsOneWidget);
-      expect(
-        find.text('1 Active • 1 In-Progress • 2 Completed'),
-        findsOneWidget,
+      // Three tiles; a screen reader hears them as one sentence.
+      final counts = find.bySemanticsLabel(
+        '1 Active • 1 In-Progress • 2 Completed',
       );
+      expect(counts, findsOneWidget);
+      for (final tile in ['Active', 'In progress', 'Completed']) {
+        expect(
+          find.descendant(of: counts, matching: find.text(tile)),
+          findsOneWidget,
+          reason: tile,
+        );
+      }
       // Only their own were asked for.
       expect(app.reports.reporterQueries.toSet(), {fakeRequestor.uid});
     });
@@ -149,7 +155,7 @@ void main() {
 
       expect(find.textContaining('No reports yet'), findsOneWidget);
       expect(
-        find.text('0 Active • 0 In-Progress • 0 Completed'),
+        find.bySemanticsLabel('0 Active • 0 In-Progress • 0 Completed'),
         findsOneWidget,
       );
     });
@@ -302,7 +308,7 @@ void main() {
       final app = withHistory();
       await app.pump(tester);
       expect(
-        find.text('1 Active • 1 In-Progress • 2 Completed'),
+        find.bySemanticsLabel('1 Active • 1 In-Progress • 2 Completed'),
         findsOneWidget,
       );
 
@@ -310,7 +316,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('0 Active • 2 In-Progress • 2 Completed'),
+        find.bySemanticsLabel('0 Active • 2 In-Progress • 2 Completed'),
         findsOneWidget,
       );
       expect(find.text('Pending'), findsNothing);
@@ -582,6 +588,9 @@ void main() {
 
     expect(currentPath(tester), RoutePaths.staffHome);
     expect(find.text('Engineering Building, Room 203'), findsOneWidget);
-    expect(find.text('1 Active • 0 In-Progress • 0 Completed'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('1 Active • 0 In-Progress • 0 Completed'),
+      findsOneWidget,
+    );
   });
 }

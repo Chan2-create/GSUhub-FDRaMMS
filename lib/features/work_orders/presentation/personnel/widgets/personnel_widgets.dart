@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_text_styles.dart';
+import '../../../../../core/constants/app_spacing.dart';
+import '../../../../../core/constants/app_typography.dart';
 import '../../../../../core/di/service_providers.dart';
 import '../../../../../core/enums/priority_level.dart';
 import '../../../../../core/enums/work_order_status.dart';
@@ -12,41 +13,57 @@ import '../../../../../core/widgets/status_chip.dart';
 
 /// Building blocks the personnel pages share (Objective 5; Figures 24–25).
 
-/// A white card with rounded corners and, optionally, a coloured left
-/// edge — the to-do and work-order cards.
+/// The Utility app's card (2026-12-05: the design system's card): the
+/// surface, a hairline border, a resting shadow and, for a card that needs
+/// the technician, a coloured left edge.
 class PersonnelCard extends StatelessWidget {
   const PersonnelCard({
     required this.child,
     super.key,
     this.edge,
-    this.color = Colors.white,
+    this.color,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
   });
 
   final Widget child;
   final Color? edge;
-  final Color color;
+
+  /// A ground of its own; the surface by default.
+  final Color? color;
+
   final EdgeInsets padding;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final edgeColor = edge;
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: edgeColor == null
-                ? null
-                : Border(left: BorderSide(color: edgeColor, width: 4)),
-          ),
-          child: Padding(padding: padding, child: child),
+    final fill = color;
+    Widget content = Padding(padding: padding, child: child);
+    if (edgeColor != null) {
+      content = IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: edgeColor),
+            Expanded(child: content),
+          ],
         ),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.large,
+        boxShadow: fill == null ? AppShadows.resting : null,
+      ),
+      child: Material(
+        color: fill ?? AppColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.large,
+          side: BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(onTap: onTap, child: content),
       ),
     );
   }
@@ -57,28 +74,48 @@ class PersonnelChip extends StatelessWidget {
   const PersonnelChip(
     this.label, {
     super.key,
-    this.background = AppColors.personnelChip,
-    this.foreground = AppColors.personnelChipText,
+    this.background,
+    this.foreground,
+    this.icon,
   });
 
   final String label;
-  final Color background;
-  final Color foreground;
+
+  /// Its ground and ink; neutral by default.
+  final Color? background;
+  final Color? foreground;
+
+  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Text(
-        label.toUpperCase(),
-        style: AppTextStyles.personnelChip.copyWith(color: foreground),
+  Widget build(BuildContext context) {
+    final ink = foreground ?? AppColors.textSecondary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background ?? AppColors.surfaceControl,
+        borderRadius: AppRadius.pill,
       ),
-    ),
-  );
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon case final glyph?) ...[
+              ExcludeSemantics(child: Icon(glyph, size: 13, color: ink)),
+              const SizedBox(width: 4),
+            ],
+            // Wraps when the room is narrow, as the chip always did.
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                style: AppType.caps.copyWith(color: ink, letterSpacing: 0.4),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A work order's priority as Figure 25 words it: "HIGH PRIORITY" in red
@@ -95,14 +132,11 @@ class PriorityTag extends StatelessWidget {
   Widget build(BuildContext context) => isUrgent(priority)
       ? PersonnelChip(
           priority == PriorityLevel.critical ? 'Critical' : 'High priority',
-          background: AppColors.personnelUrgentFill,
-          foreground: AppColors.personnelUrgentText,
+          background: AppColors.dangerFill,
+          foreground: AppColors.danger,
+          icon: Icons.priority_high_rounded,
         )
-      : const PersonnelChip(
-          'Standard',
-          background: AppColors.personnelToggleTrack,
-          foreground: AppColors.homeSectionTitle,
-        );
+      : const PersonnelChip('Standard');
 }
 
 /// How the personnel app names a work order's status.
@@ -125,20 +159,14 @@ class UploadProofButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
+  // The theme's outlined button (2026-12-05), 48 tall for a thumb.
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: onPressed,
-    icon: const Icon(Icons.upload_rounded, size: 16),
+    icon: const Icon(Icons.upload_rounded, size: 18),
     label: const Text('Upload Proof'),
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.trackingAccentText,
-      side: const BorderSide(color: AppColors.personnelProofBorder),
-      backgroundColor: Colors.white,
-      minimumSize: const Size(48, 40),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      textStyle: AppTextStyles.personnelCardBody.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      minimumSize: const Size(48, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
     ),
   );
 }
@@ -156,7 +184,7 @@ class PersonnelSectionTitle extends StatelessWidget {
       Expanded(
         child: Semantics(
           header: true,
-          child: Text(title, style: AppTextStyles.personnelSection),
+          child: Text(title, style: AppType.title),
         ),
       ),
       ?trailing,

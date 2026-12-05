@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_spacing.dart';
+import '../constants/app_typography.dart';
 import '../constants/breakpoints.dart';
 
 /// Bordered white panel with a heading and an optional trailing action —
@@ -14,12 +15,17 @@ class SectionCard extends StatelessWidget {
     super.key,
     this.subtitle,
     this.trailing,
-    this.contentPadding = const EdgeInsets.all(24),
-    this.headerPadding = const EdgeInsets.fromLTRB(24, 16, 24, 17),
+    this.contentPadding = const EdgeInsets.fromLTRB(inset, 4, inset, inset),
+    this.headerPadding = const EdgeInsets.fromLTRB(inset, 18, inset, 14),
     this.dividerUnderHeader = false,
     this.titleStyle,
     this.headerColor,
   });
+
+  /// How far the title and the content sit in from the card's sides.
+  /// Rows that run edge to edge (contentPadding zero) pad themselves by
+  /// this, to line up with the title.
+  static const double inset = 20;
 
   final String title;
   final String? subtitle;
@@ -42,18 +48,14 @@ class SectionCard extends StatelessWidget {
   final Color? headerColor;
 
   @override
+  // The design system's card (2026-12-05): the surface, a hairline
+  // border, a resting shadow, the 12-pixel radius.
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.large,
       border: Border.all(color: AppColors.border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          offset: Offset(0, 1),
-          blurRadius: 1,
-        ),
-      ],
+      boxShadow: AppShadows.resting,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +68,9 @@ class SectionCard extends StatelessWidget {
             color: headerColor,
             borderRadius: headerColor == null
                 ? null
-                : const BorderRadius.vertical(top: Radius.circular(8)),
+                : const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.lg),
+                  ),
             border: dividerUnderHeader
                 ? Border(bottom: BorderSide(color: AppColors.borderSubtle))
                 : null,
@@ -99,10 +103,13 @@ class SectionCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(title, style: titleStyle ?? AppTextStyles.sectionTitle),
+      Semantics(
+        header: true,
+        child: Text(title, style: titleStyle ?? AppType.title),
+      ),
       if (subtitle != null) ...[
-        const SizedBox(height: 4),
-        Text(subtitle!, style: AppTextStyles.bodySmall),
+        const SizedBox(height: 2),
+        Text(subtitle!, style: AppType.bodySmall),
       ],
     ],
   );

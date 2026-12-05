@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 
 /// The end of a table row in the console (§34): a **View** button, then
 /// one ⋮ menu with what else the row can do. The Damage Reports and Work
@@ -17,14 +17,15 @@ class RowViewButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.accentOlive,
-      side: BorderSide(color: AppColors.accentOlive),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      minimumSize: Size.zero,
+      foregroundColor: AppColors.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      minimumSize: const Size(0, 32),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
     ),
-    child: Text('View', style: AppTextStyles.rowActionText),
+    child: Text(
+      'View',
+      style: AppType.label.copyWith(fontSize: 13, color: AppColors.primary),
+    ),
   );
 }
 
@@ -80,7 +81,7 @@ class RowMenuEntry extends StatelessWidget {
         const SizedBox(height: 2),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 260),
-          child: Text(reason, style: AppTextStyles.tableCellCaption),
+          child: Text(reason, style: AppType.bodySmall),
         ),
       ],
     );
