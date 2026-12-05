@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
@@ -11,7 +12,6 @@ import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/core/theme/theme_choice.dart';
 import 'package:gsuhub/core/widgets/priority_chip.dart';
 import 'package:gsuhub/core/widgets/status_chip.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 

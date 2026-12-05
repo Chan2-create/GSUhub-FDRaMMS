@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/app.dart';
@@ -8,7 +9,6 @@ import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/auth/presentation/admin_login_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_admin_backend.dart';

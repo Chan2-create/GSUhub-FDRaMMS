@@ -1,11 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_requestor_app.dart';
 
@@ -15,8 +16,11 @@ void main() {
   const id = 'rep-0042';
   final finishedAt = DateTime.now().subtract(const Duration(hours: 2));
 
+  /// [confirmation]: the requestor's answer to "is it fixed?"
+  /// (2026-12-05), which rating waits for.
   RequestorHarness completedJob({
     ReportStatus status = ReportStatus.completed,
+    RepairConfirmation? confirmation = RepairConfirmation.fixed,
   }) {
     final app = RequestorHarness(
       reports: [
@@ -27,7 +31,11 @@ void main() {
           category: DamageCategory.airConditioning,
           reviewedBy: 'admin-1',
           workOrderId: 'wo-0042',
-        ).copyWith(facilityName: 'Engineering Building'),
+        ).copyWith(
+          facilityName: 'Engineering Building',
+          requestorConfirmation: confirmation,
+          confirmedAt: confirmation == null ? null : finishedAt,
+        ),
       ],
     );
     app.reports.record(
@@ -97,14 +105,15 @@ void main() {
     expect(enabled(tester, submit()), isFalse);
     expect(find.text('Rate all three to submit.'), findsOneWidget);
 
+    // GSU's workmanship words (2026-12-05).
     await tapStar(tester, 'Response time', 4);
-    expect(find.text('Very Good'), findsOneWidget);
+    expect(find.text('Very Satisfactory'), findsOneWidget);
     await tapStar(tester, 'Service quality', 1);
     expect(find.text('Poor'), findsOneWidget);
     expect(enabled(tester, submit()), isFalse);
 
     await tapStar(tester, 'Overall satisfaction', 5);
-    expect(find.text('Excellent'), findsOneWidget);
+    expect(find.text('Outstanding'), findsOneWidget);
     expect(enabled(tester, submit()), isTrue);
     expect(find.text('Rate all three to submit.'), findsNothing);
   });
@@ -141,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cannot reach the server.'), findsOneWidget);
-    expect(find.text('Very Good'), findsNWidgets(2));
+    expect(find.text('Very Satisfactory'), findsNWidgets(2));
     expect(enabled(tester, submit()), isTrue);
     expect(app.reports.byId(id)?.status, ReportStatus.completed);
   });
@@ -180,10 +189,28 @@ void main() {
     await open(tester, app);
 
     expect(find.text('You rated this service'), findsOneWidget);
-    expect(find.text('Fair'), findsOneWidget);
-    expect(find.text('Good'), findsOneWidget);
-    expect(find.text('Excellent'), findsOneWidget);
+    expect(find.text('Unsatisfactory'), findsOneWidget);
+    expect(find.text('Satisfactory'), findsOneWidget);
+    expect(find.text('Outstanding'), findsOneWidget);
     expect(find.text('"Slow to start, great result."'), findsOneWidget);
+    expect(submit(), findsNothing);
+  });
+
+  testWidgets('rating waits for the answer to "is it fixed?"', (tester) async {
+    await open(tester, completedJob(confirmation: null));
+    expect(
+      find.textContaining('First tell GSU whether the repair is fixed'),
+      findsOneWidget,
+    );
+    expect(submit(), findsNothing);
+  });
+
+  testWidgets('a repair said not fixed cannot be rated yet', (tester) async {
+    await open(tester, completedJob(confirmation: RepairConfirmation.notFixed));
+    expect(
+      find.textContaining('You said the repair is not fixed'),
+      findsOneWidget,
+    );
     expect(submit(), findsNothing);
   });
 
@@ -212,6 +239,7 @@ void main() {
 
     expect(find.text('Your rating'), findsOneWidget);
     expect(find.text('Rate this Service'), findsNothing);
-    expect(find.text('Closed'), findsWidgets);
+    // The timeline's last step, as GSU's form names it (2026-12-05).
+    expect(find.text('Rated'), findsWidgets);
   });
 }

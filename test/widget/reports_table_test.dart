@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,6 @@ import 'package:gsuhub/features/facilities/data/models/facility.dart';
 import 'package:gsuhub/features/facilities/presentation/facility_directory.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 

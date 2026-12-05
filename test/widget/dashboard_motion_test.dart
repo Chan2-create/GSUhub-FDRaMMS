@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/shells/admin/dashboard/dashboard_motion.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// The dashboard's motion (2026-12-04): parts fade up once, the page in
 /// under 400 ms, charts draw in once; none of it under reduced motion.

@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/app.dart';
@@ -10,6 +13,7 @@ import 'package:gsuhub/core/di/repository_providers.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/errors/failures.dart';
@@ -18,6 +22,7 @@ import 'package:gsuhub/core/services/auth_service.dart';
 import 'package:gsuhub/core/services/connectivity_service.dart';
 import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_submission.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
@@ -26,7 +31,6 @@ import 'package:gsuhub/features/notifications/data/models/app_notification.dart'
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/user_management/data/repositories/user_repository.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'fake_config_repository.dart';
 import 'fake_departments.dart';
@@ -210,6 +214,53 @@ class FakeRequestorReportRepository extends FakeSubmittingReportRepository {
   void record(String reportId, StatusChange change) {
     (_histories[reportId] ??= []).add(change);
     _changes.add(null);
+  }
+
+  /// What the requestor answered to "is it fixed?", for assertions.
+  final confirmations = <({String reportId, bool fixed, String? reason})>[];
+
+  /// As app.confirm_repair: the answer on the report and its timeline
+  /// (2026-12-05).
+  @override
+  Future<Result<void>> confirmRepair({
+    required String reportId,
+    required bool fixed,
+    required AuditActor actor,
+    String? reason,
+    String? photoUrl,
+  }) async {
+    final report = _reports[reportId];
+    if (report == null) {
+      return const Result.failure(NotFoundFailure('No such report.'));
+    }
+    final clean = reason?.trim();
+    if (!fixed && (clean == null || clean.isEmpty)) {
+      return const Result.failure(
+        ValidationFailure('Say what is still wrong, so GSU can fix it.'),
+      );
+    }
+    confirmations.add((reportId: reportId, fixed: fixed, reason: clean));
+    final now = clock.now().toUtc();
+    _reports[reportId] = report.copyWith(
+      requestorConfirmation: fixed
+          ? RepairConfirmation.fixed
+          : RepairConfirmation.notFixed,
+      confirmationNote: fixed ? null : clean,
+      confirmationPhotoUrl: photoUrl,
+      confirmedAt: now,
+    );
+    record(
+      reportId,
+      StatusChange(
+        id: 'confirm-${confirmations.length}',
+        status: ReportStatus.completed,
+        event: fixed ? TimelineEvent.confirmed : TimelineEvent.notFixed,
+        changedAt: now,
+        changedBy: actor.id,
+        note: fixed ? null : clean,
+      ),
+    );
+    return const Result.success(null);
   }
 
   /// The current answer, then a fresh one after every change.
@@ -427,10 +478,13 @@ class RequestorHarness {
   /// Boots the app at [start] on a phone-sized screen.
   ///
   /// [settle] false leaves it at the first frame, for a loading state.
+  ///
+  /// [overrides] go on top of the harness's own.
   Future<void> pump(
     WidgetTester tester, {
     String start = RoutePaths.staffHome,
     bool settle = true,
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = const Size(390, 844)
@@ -470,6 +524,7 @@ class RequestorHarness {
           departmentRepositoryProvider.overrideWithValue(departments),
           if (monitor case final monitor?)
             inactivityMonitorProvider.overrideWithValue(monitor),
+          ...overrides,
         ],
         child: const GsuhubApp(),
       ),

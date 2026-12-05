@@ -1,10 +1,10 @@
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_providers.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_period.dart';
-import 'package:material_ui/material_ui.dart' show DateTimeRange;
 
 /// The dashboard's period (2026-12-01) and the Damage Reports address a
 /// dashboard card opens.

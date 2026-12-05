@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/enums/material_request_status.dart';
@@ -150,8 +151,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                   : context.go(
                       RoutePaths.personnelWorkOrderFor(widget.workOrderId),
                     ),
-              icon: const Icon(
-                Icons.arrow_back,
+              icon: Icon(
+                Icons.arrow_back_rounded,
                 color: AppColors.myReportsTitle,
               ),
             ),
@@ -212,13 +213,13 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
               const Expanded(child: _Label('Additional Materials Needed')),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _add,
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add Material'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.accentGold,
                   side: const BorderSide(color: AppColors.accentGold, width: 2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.large,
                   ),
                 ),
               ),
@@ -247,8 +248,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                               _needed.remove(line);
                               _requestId = null;
                             }),
-                      icon: const Icon(
-                        Icons.delete_outline,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
                         color: AppColors.personnelUrgentText,
                       ),
                     ),
@@ -283,10 +284,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
                 labelText: 'Note for GSU (optional)',
                 hintText: 'e.g. Floor sealant needed for the lobby area.',
                 filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                fillColor: AppColors.surface,
+                border: const OutlineInputBorder(borderRadius: AppRadius.large),
               ),
             ),
           ],
@@ -322,8 +321,8 @@ class _MaterialRequestScreenState extends ConsumerState<MaterialRequestScreen>
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.textPrimary,
               minimumSize: const Size.fromHeight(56),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.large,
               ),
             ),
             child: Text(_busy ? 'Sending…' : 'Submit Request'),
@@ -392,12 +391,12 @@ class _AllocatedRow extends StatelessWidget {
           if (item case final item?) ...[
             const SizedBox(height: 4),
             item.isLowStock
-                ? const PersonnelChip(
+                ? PersonnelChip(
                     'LOW STOCK',
                     background: AppColors.personnelUrgentFill,
                     foreground: AppColors.personnelUrgentText,
                   )
-                : const PersonnelChip(
+                : PersonnelChip(
                     'AVAILABLE',
                     background: AppColors.personnelStockFill,
                     foreground: AppColors.personnelStockText,
@@ -448,7 +447,7 @@ class _RequestCard extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: fill,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: AppRadius.xLarge,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -576,7 +575,7 @@ class _AddMaterialSheetState extends ConsumerState<_AddMaterialSheet> {
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Search materials',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(Icons.search_rounded),
                     border: OutlineInputBorder(),
                   ),
                 ),

@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/widgets/status_chip.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Every status its own colour and icon, readable (2026-12-01).
 void main() {
@@ -113,10 +113,10 @@ void main() {
     );
 
     expect(find.text('FOR REVIEW'), findsOneWidget);
-    expect(find.byIcon(Icons.fact_check_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.fact_check_rounded), findsOneWidget);
     expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
     expect(find.text('Scheduled'), findsOneWidget);
-    expect(find.byIcon(Icons.event_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.event_rounded), findsOneWidget);
     final label = tester.widget<Text>(find.text('FOR REVIEW'));
     expect(label.style?.color, StatusLook.of(ReportStatus.forReview).ink);
   });

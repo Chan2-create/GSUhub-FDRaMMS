@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
@@ -12,7 +13,6 @@ import 'package:gsuhub/shells/admin/dashboard/insights_panel.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/recent_reports_table.dart';
 import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -199,7 +199,7 @@ void main() {
 
     expect(find.text('4 counted'), findsOneWidget);
     expect(find.byKey(const ValueKey('status-counted-badge')), findsOneWidget);
-    expect(find.text('Show 4 empty statuses'), findsOneWidget);
+    expect(find.text('Show 5 empty statuses'), findsOneWidget);
     // The stacked bar is drawn, not collapsed to nothing (2026-12-04).
     final bar = find.bySemanticsLabel(RegExp(r'^4 reports: '));
     expect(bar, findsOneWidget);

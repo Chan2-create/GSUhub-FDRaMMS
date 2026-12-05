@@ -44,6 +44,7 @@ abstract final class DashboardScope {
     ReportStatus.approved,
     ReportStatus.assigned,
     ReportStatus.inProgress,
+    ReportStatus.onHold,
     ReportStatus.forReview,
     ReportStatus.completed,
     ReportStatus.closed,

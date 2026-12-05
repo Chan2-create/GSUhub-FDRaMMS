@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +19,6 @@ import 'package:gsuhub/features/damage_reports/presentation/widgets/stuck_badge.
 import 'package:gsuhub/features/facilities/presentation/maintenance_history.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -12,6 +12,7 @@ import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
 import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../user_management/presentation/departments_settings_section.dart';
 import 'holidays_settings_section.dart';
+import 'repair_confirmation_settings_section.dart';
 import 'stuck_settings_section.dart';
 import 'support_settings_section.dart';
 import 'weekly_summary_settings_section.dart';
@@ -31,6 +32,9 @@ enum SettingsTab {
 
   /// How long a report may wait before it is flagged (2026-12-01).
   stuck('Stuck reports', 760),
+
+  /// When an unanswered repair confirms itself (2026-12-05).
+  confirmation('Repair confirmation', 760),
 
   /// Who to ask for help with GSUhub (2026-12-02).
   support('Support contact', 760),
@@ -108,6 +112,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     SettingsTab.departments => const DepartmentsSettingsSection(),
     SettingsTab.holidays => const HolidaysSettingsSection(),
     SettingsTab.stuck => StuckSettingsSection(
+      onUnsavedChanged: (unsaved) => _report(tab, unsaved: unsaved),
+    ),
+    SettingsTab.confirmation => RepairConfirmationSettingsSection(
       onUnsavedChanged: (unsaved) => _report(tab, unsaved: unsaved),
     ),
     SettingsTab.support => SupportSettingsSection(

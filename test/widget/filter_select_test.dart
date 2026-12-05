@@ -1,7 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/widgets/filter_select.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// The "All …" option is how a filter is cleared, and it carries no value.
 /// A popup menu treats a null selection as a cancel, so the option has to

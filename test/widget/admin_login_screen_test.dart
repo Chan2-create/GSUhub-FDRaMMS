@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +12,6 @@ import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/auth/presentation/admin_login_screen.dart';
 import 'package:gsuhub/features/auth/presentation/explore_system_section.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_admin_backend.dart' show FakeSignInPersistence;
@@ -91,6 +91,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A successful sign-in says so for a moment, then moves on by itself
+    // (2026-12-05).
+    if (find.text('Login successful').evaluate().isNotEmpty) {
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+    }
   }
 
   group('layout', () {
@@ -448,7 +454,11 @@ void main() {
         'admin@dorsu.edu.ph',
       );
       await tester.enterText(find.byType(TextFormField).last, 'password123');
-      await submit(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'LOGIN'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login successful'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
 
       expect(auth.signInCallCount, 1);
       expect(auth.lastEmail, 'admin@dorsu.edu.ph');

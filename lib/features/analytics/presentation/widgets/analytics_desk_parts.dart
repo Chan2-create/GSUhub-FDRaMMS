@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/enums/date_range_filter.dart';
 import '../../../../core/theme/dashboard_tokens.dart';

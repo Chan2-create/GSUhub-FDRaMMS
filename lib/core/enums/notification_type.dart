@@ -56,7 +56,21 @@ enum NotificationType {
   toolOverdue,
 
   /// To both: a request was cancelled, or lapsed uncollected.
-  toolRequestCancelled;
+  toolRequestCancelled,
+
+  // From GSU's paper forms (2026-12-05; *_workflow_additions.sql): work
+  // put on hold or resumed, the requestor's answer to "is it fixed?", and
+  // materials returned unused. The administrators'.
+
+  workOnHold,
+
+  workResumed,
+
+  repairConfirmed,
+
+  reworkRequested,
+
+  materialsReturned;
 
   /// Whether this is about a tool request.
   bool get isAboutTools => switch (this) {

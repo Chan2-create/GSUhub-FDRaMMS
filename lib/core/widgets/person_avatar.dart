@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
 import '../constants/app_text_styles.dart';
 import '../utils/initials.dart';
 
@@ -37,7 +38,7 @@ class PersonAvatar extends StatelessWidget {
     decoration: BoxDecoration(
       color: isActive ? AppColors.avatarBackground : AppColors.borderSubtle,
       shape: ringColor == null ? BoxShape.rectangle : BoxShape.circle,
-      borderRadius: ringColor == null ? BorderRadius.circular(12) : null,
+      borderRadius: ringColor == null ? AppRadius.large : null,
       border: ringColor == null
           ? null
           : Border.all(color: ringColor!, width: 2),

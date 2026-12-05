@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../inventory/data/models/inventory_item.dart';
@@ -11,6 +12,7 @@ import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/personnel/personnel_providers.dart';
 import '../../work_orders/presentation/personnel/personnel_work_controller.dart';
 import '../../work_orders/presentation/personnel/widgets/personnel_widgets.dart';
+import '../data/models/recorded_material.dart';
 
 /// Recording a material as used on a work order (Objective 5.C), from a
 /// scan or a work order's page. Not in the design: a plain sheet in the
@@ -19,6 +21,52 @@ import '../../work_orders/presentation/personnel/widgets/personnel_widgets.dart'
 /// With no [item], the technician picks one from the inventory; with no
 /// [workOrderId], one of their open work orders. [current] is a quantity
 /// already recorded, to start from.
+/// Changes the amount of [material] recorded on [workOrderId]: the record
+/// sheet, with the item and its amount filled in.
+Future<void> editRecordedMaterial(
+  BuildContext context,
+  WidgetRef ref, {
+  required String workOrderId,
+  required RecordedMaterial material,
+}) async {
+  final item = await ref
+      .read(inventoryRepositoryProvider)
+      .getItemById(material.inventoryItemId);
+  if (!context.mounted) return;
+  switch (item) {
+    case Success(:final value):
+      await showRecordMaterialSheet(
+        context,
+        workOrderId: workOrderId,
+        item: value,
+        current: material.usage.quantityUsed,
+      );
+    case Error(:final failure):
+      showPersonnelMessage(context, failure.message, isError: true);
+  }
+}
+
+/// Takes [material] off what is recorded on [workOrderId].
+Future<void> removeRecordedMaterial(
+  BuildContext context,
+  WidgetRef ref, {
+  required String workOrderId,
+  required RecordedMaterial material,
+}) async {
+  final result = await ref
+      .read(personnelWorkControllerProvider)
+      .removeMaterial(
+        workOrderId: workOrderId,
+        inventoryItemId: material.inventoryItemId,
+      );
+  if (!context.mounted) return;
+  reportOutcome(
+    context,
+    result,
+    success: '${material.usage.itemName} removed.',
+  );
+}
+
 Future<void> showRecordMaterialSheet(
   BuildContext context, {
   String? workOrderId,
@@ -234,12 +282,12 @@ class StockChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => item.isLowStock
-      ? const PersonnelChip(
+      ? PersonnelChip(
           'Low stock',
           background: AppColors.personnelUrgentFill,
           foreground: AppColors.personnelUrgentText,
         )
-      : const PersonnelChip(
+      : PersonnelChip(
           'Available',
           background: AppColors.personnelStockFill,
           foreground: AppColors.personnelStockText,
@@ -275,7 +323,7 @@ class _ItemPickerState extends ConsumerState<_ItemPicker> {
           controller: widget.search,
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: Icon(Icons.search_rounded),
             hintText: 'Search materials',
             border: OutlineInputBorder(),
             isDense: true,

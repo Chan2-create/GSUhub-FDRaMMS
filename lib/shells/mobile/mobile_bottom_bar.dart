@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
@@ -246,7 +246,11 @@ class _ActionButton extends StatelessWidget {
             onTap: onPressed,
             child: SizedBox.square(
               dimension: size,
-              child: const Icon(Icons.add, color: Colors.white, size: 28),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
             ),
           ),
         ),

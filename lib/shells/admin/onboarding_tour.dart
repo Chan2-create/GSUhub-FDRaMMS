@@ -1,11 +1,12 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/constants/app_typography.dart';
 import '../../core/di/repository_providers.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/utils/result.dart';
@@ -295,7 +296,7 @@ class _Card extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       elevation: 8,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Semantics(
@@ -307,15 +308,15 @@ class _Card extends StatelessWidget {
             children: [
               Text(
                 'Step ${step + 1} of ${tourSteps.length}',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 6),
               Semantics(
                 header: true,
-                child: Text(current.title, style: AppTextStyles.sectionTitle),
+                child: Text(current.title, style: AppType.subtitle),
               ),
               const SizedBox(height: 8),
-              Text(current.body, style: AppTextStyles.tableCell),
+              Text(current.body, style: AppType.body),
               const SizedBox(height: 16),
               // Skip at the left, Back and Next at the right; one above the
               // other on a card too narrow for both.
@@ -367,13 +368,16 @@ class _Dim extends CustomPainter {
             PathOperation.difference,
             page,
             Path()..addRRect(
-              RRect.fromRectAndRadius(hole, const Radius.circular(10)),
+              RRect.fromRectAndRadius(
+                hole,
+                const Radius.circular(AppRadius.lg),
+              ),
             ),
           );
     canvas.drawPath(shade, Paint()..color = const Color(0x8C000000));
     if (hole != null) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(hole, const Radius.circular(10)),
+        RRect.fromRectAndRadius(hole, const Radius.circular(AppRadius.lg)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
@@ -393,18 +397,18 @@ class ReplayTourSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Material(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.large,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.tour_outlined, color: AppColors.accentGold),
+          const Icon(Icons.tour_rounded, color: AppColors.accentGold),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'The six-step tour of the console, as a new administrator sees '
               'it on their first sign-in.',
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
           const SizedBox(width: 12),

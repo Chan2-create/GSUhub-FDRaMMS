@@ -1,9 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../enums/report_status.dart';
 import '../enums/work_order_status.dart';
+import '../theme/web_look.dart';
 
 /// How a status looks: a pale [fill], a dark [ink] for its words and
 /// icon, and an [icon] of its own, so a status is never told by colour
@@ -32,27 +34,32 @@ class StatusLook {
     ReportStatus.underReview => StatusLook(
       fill: AppColors.statusUnderReviewFill,
       ink: AppColors.statusUnderReviewInk,
-      icon: Icons.rate_review_outlined,
+      icon: Icons.rate_review_rounded,
     ),
     ReportStatus.approved => StatusLook(
       fill: AppColors.statusApprovedFill,
       ink: AppColors.statusApprovedInk,
-      icon: Icons.thumb_up_alt_outlined,
+      icon: Icons.thumb_up_alt_rounded,
     ),
     ReportStatus.assigned => StatusLook(
       fill: AppColors.statusAssignedFill,
       ink: AppColors.statusAssignedInk,
-      icon: Icons.assignment_ind_outlined,
+      icon: Icons.assignment_ind_rounded,
     ),
     ReportStatus.inProgress => StatusLook(
       fill: AppColors.statusWorkingFill,
       ink: AppColors.statusWorkingInk,
       icon: Icons.construction_rounded,
     ),
+    ReportStatus.onHold => StatusLook(
+      fill: AppColors.statusOnHoldFill,
+      ink: AppColors.statusOnHoldInk,
+      icon: Icons.pause_circle_rounded,
+    ),
     ReportStatus.forReview => StatusLook(
       fill: AppColors.statusForReviewFill,
       ink: AppColors.statusForReviewInk,
-      icon: Icons.fact_check_outlined,
+      icon: Icons.fact_check_rounded,
     ),
     ReportStatus.completed => StatusLook(
       fill: AppColors.statusCompletedFill,
@@ -77,7 +84,7 @@ class StatusLook {
     ReportStatus.archived => StatusLook(
       fill: AppColors.statusEndedFill,
       ink: AppColors.statusEndedInk,
-      icon: Icons.archive_outlined,
+      icon: Icons.archive_rounded,
     ),
   };
 
@@ -86,6 +93,7 @@ class StatusLook {
   static StatusLook ofWorkOrder(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.pending => of(ReportStatus.submitted),
     WorkOrderStatus.inProgress => of(ReportStatus.inProgress),
+    WorkOrderStatus.onHold => of(ReportStatus.onHold),
     WorkOrderStatus.forReview => of(ReportStatus.forReview),
     WorkOrderStatus.completed => of(ReportStatus.completed),
   };
@@ -102,9 +110,10 @@ class StatusLook {
       return StatusLook(
         fill: AppColors.statusApprovedFill,
         ink: AppColors.statusApprovedInk,
-        icon: Icons.event_outlined,
+        icon: Icons.event_rounded,
       );
     }
+    if (status == ReportStatus.onHold) return of(status);
     return switch (status.progress) {
       ReportProgress.pending => of(status),
       ReportProgress.inProgress => of(ReportStatus.inProgress),
@@ -133,19 +142,31 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.look,
     this.style,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    this.radius = 999,
+    this.iconSize = 13,
+  }) : subtle = false;
+
+  /// The web console's chip (2026-12-05): a 14 radius, roomier, in the
+  /// console's type; [subtle] softens the fill for a dense table.
+  const StatusChip._web({
+    required this.label,
+    required this.look,
     this.subtle = false,
-    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    this.radius = 14,
-    this.iconSize = 14,
-  });
+  }) : style = null,
+       padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+       radius = 14,
+       iconSize = 14;
 
   /// Chip for a damage report's lifecycle status.
   factory StatusChip.report(ReportStatus status, {bool subtle = false}) =>
-      StatusChip._(
-        label: status.label,
-        look: StatusLook.of(status),
-        subtle: subtle,
-      );
+      WebLook.on
+      ? StatusChip._web(
+          label: status.label,
+          look: StatusLook.of(status),
+          subtle: subtle,
+        )
+      : StatusChip._(label: status.label, look: StatusLook.of(status));
 
   /// Chip for a report in the faculty and staff app (Objective 3.A): what
   /// it calls the status ([requestorLabelOf]), in that word's colour.
@@ -172,8 +193,12 @@ class StatusChip extends StatelessWidget {
   }
 
   /// Chip for a work order's status.
-  factory StatusChip.workOrder(WorkOrderStatus status) =>
-      StatusChip._(label: status.label, look: StatusLook.ofWorkOrder(status));
+  factory StatusChip.workOrder(WorkOrderStatus status) => WebLook.on
+      ? StatusChip._web(
+          label: status.label,
+          look: StatusLook.ofWorkOrder(status),
+        )
+      : StatusChip._(label: status.label, look: StatusLook.ofWorkOrder(status));
 
   final String label;
   final StatusLook look;
@@ -202,6 +227,9 @@ class StatusChip extends StatelessWidget {
     bool rescheduled = false,
   }) {
     if (status == ReportStatus.underReview) return 'Under Review';
+    // Paused, with a reason the page gives (2026-12-05): never "In
+    // Progress" while nobody is working on it.
+    if (status == ReportStatus.onHold) return 'On Hold';
     // Given its date on the report page (2026-11-26): a schedule.
     if (rescheduled && status == ReportStatus.approved) return 'Scheduled';
     final progress = status.progress;
@@ -230,9 +258,13 @@ class StatusChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: (style ?? AppTextStyles.statusChip).copyWith(
-                color: look.ink,
-              ),
+              // The scale's small capitals (2026-12-05).
+              style:
+                  (style ??
+                          (WebLook.on
+                              ? AppTextStyles.statusChip
+                              : AppType.caps.copyWith(letterSpacing: 0.4)))
+                      .copyWith(color: look.ink),
               overflow: TextOverflow.ellipsis,
             ),
           ),

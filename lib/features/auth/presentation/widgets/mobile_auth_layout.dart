@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/account_validation.dart';
 import '../../../../core/widgets/press_scale.dart';
@@ -444,8 +445,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
                         : null,
                     icon: Icon(
                       _hidden
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
                       size: 20,
                       color: AppColors.warmText,
                     ),
@@ -487,7 +488,7 @@ class AuthFieldBox extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.authInputFill,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       border: style.border == null
           ? null
           : Border.all(color: hasError ? AppColors.error : style.border!),
@@ -652,10 +653,10 @@ class _Requirement extends StatelessWidget {
           children: [
             Icon(
               met
-                  ? Icons.check_circle
+                  ? Icons.check_circle_rounded
                   : failed
-                  ? Icons.error_outline
-                  : Icons.radio_button_unchecked,
+                  ? Icons.error_outline_rounded
+                  : Icons.radio_button_unchecked_rounded,
               size: 14,
               color: color,
             ),
@@ -734,7 +735,7 @@ class AuthButton extends StatelessWidget {
       height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
           boxShadow: [
             BoxShadow(
               color: color.withValues(alpha: 0.3),
@@ -748,9 +749,7 @@ class AuthButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: color,
             disabledBackgroundColor: color.withValues(alpha: 0.7),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           ),
           child: busy
               ? const SizedBox.square(
@@ -809,7 +808,7 @@ class AuthNotice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           message,

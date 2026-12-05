@@ -97,7 +97,10 @@ class MyWork {
 
   /// Work the technician can still act on.
   static bool isOpen(WorkOrderStatus status) =>
-      status == WorkOrderStatus.pending || status == WorkOrderStatus.inProgress;
+      status == WorkOrderStatus.pending ||
+      status == WorkOrderStatus.inProgress ||
+      // Paused, still the technician's (2026-12-05).
+      status == WorkOrderStatus.onHold;
 }
 
 /// [MyWork], once both its lists have loaded.

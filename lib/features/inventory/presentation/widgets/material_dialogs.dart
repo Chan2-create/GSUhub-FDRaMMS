@@ -1,11 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/di/service_providers.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/services/photo_picker_service.dart';
@@ -409,7 +410,7 @@ class _MaterialFormDialogState extends ConsumerState<_MaterialFormDialog> {
                 children: [
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _pickPhoto,
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    icon: const Icon(Icons.add_photo_alternate_rounded),
                     label: Text(
                       _photo != null || currentPhoto != null
                           ? 'Change photo'
@@ -920,23 +921,23 @@ class _MaterialDetails extends ConsumerWidget {
           children: [
             OutlinedButton.icon(
               onPressed: () => showMaterialFormDialog(context, item: item),
-              icon: const Icon(Icons.edit_outlined, size: 18),
+              icon: const Icon(Icons.edit_rounded, size: 18),
               label: const Text('Edit'),
             ),
             OutlinedButton.icon(
               onPressed: () => showDeliveryDialog(context, item),
-              icon: const Icon(Icons.add_shopping_cart_outlined, size: 18),
+              icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
               label: const Text('Record delivery'),
             ),
             OutlinedButton.icon(
               onPressed: () => showStockCountDialog(context, item),
-              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              icon: const Icon(Icons.fact_check_rounded, size: 18),
               label: const Text('Record stock count'),
             ),
             OutlinedButton.icon(
               onPressed: () =>
                   showQrLabelDialog(context, QrLabel.material(item)),
-              icon: const Icon(Icons.qr_code_2_outlined, size: 18),
+              icon: const Icon(Icons.qr_code_2_rounded, size: 18),
               label: const Text('QR label'),
             ),
             OutlinedButton.icon(
@@ -947,7 +948,7 @@ class _MaterialDetails extends ConsumerWidget {
                   navigator.pop();
                 }
               },
-              icon: const Icon(Icons.delete_outline, size: 18),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
               label: const Text('Delete'),
             ),
           ],
@@ -1022,10 +1023,7 @@ class _HistoryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${entry.type.label} · $who',
-                  style: AppTextStyles.inventoryCellStrong,
-                ),
+                Text('${entry.type.label} · $who', style: AppType.label),
                 if (entry.notes case final notes?)
                   Text(notes, style: AppTextStyles.inventoryStatNote),
                 if (workOrderId != null)
@@ -1050,7 +1048,7 @@ class _HistoryRow extends StatelessWidget {
             children: [
               Text(
                 '$sign${QuantityFormat.amount(change.abs())}',
-                style: AppTextStyles.inventoryCellStrong.copyWith(
+                style: AppType.label.copyWith(
                   color: change > 0
                       ? AppColors.inventoryInStockText
                       : AppColors.inventoryRepairText,

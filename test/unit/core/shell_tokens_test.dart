@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/shells/app_viewport.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// The console frame's tokens (2026-12-04): written in on-screen pixels,
 /// and readable on the navy canvas.

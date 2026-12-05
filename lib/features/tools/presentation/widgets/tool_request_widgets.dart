@@ -1,9 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../data/models/tool_request.dart';
@@ -108,7 +110,7 @@ class ToolRequestHistoryRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${request.kind.label} · $technician',
-                  style: AppTextStyles.inventoryCellStrong,
+                  style: AppType.label,
                 ),
               ),
               ToolTransactionChip(request.statusAt(DateTime.now())),
@@ -176,7 +178,7 @@ class ToolRequestsPanel extends ConsumerWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             border: Border.all(color: AppColors.borderStrong),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.medium,
           ),
           child: Column(
             children: [
@@ -224,7 +226,7 @@ class _OpenRequestRow extends ConsumerWidget {
             ),
             Text(
               '${request.toolName} · ${request.toolCode}',
-              style: AppTextStyles.inventoryCellStrong,
+              style: AppType.label,
             ),
           ],
         ),

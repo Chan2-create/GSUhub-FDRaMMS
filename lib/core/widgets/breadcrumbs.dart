@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 
 /// One step of a [Breadcrumbs] trail: a page, and its address unless it is
 /// the page shown.
@@ -51,7 +51,7 @@ class Breadcrumbs extends StatelessWidget {
     if (path == null) {
       return Text(
         crumb.label,
-        style: AppTextStyles.bodySmall.copyWith(
+        style: AppType.bodySmall.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
         ),
@@ -64,7 +64,7 @@ class Breadcrumbs extends StatelessWidget {
         minimumSize: const Size(0, 32),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Text(crumb.label, style: AppTextStyles.linkText),
+      child: Text(crumb.label, style: AppType.label),
     );
   }
 }

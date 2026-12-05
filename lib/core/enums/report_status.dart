@@ -34,6 +34,10 @@ enum ReportStatus {
   /// Maintenance personnel are actively working the assigned work order.
   inProgress,
 
+  /// Its work order is on hold, with a reason the requestor sees
+  /// (2026-12-05).
+  onHold,
+
   /// Work has been performed and is awaiting Administrator sign-off.
   forReview,
 
@@ -53,28 +57,28 @@ enum ReportStatus {
   /// Terminal: withdrawn from active tracking without being resolved.
   archived;
 
-  static const Map<ReportStatus, Set<ReportStatus>> _allowedTransitions =
-      <ReportStatus, Set<ReportStatus>>{
-        ReportStatus.submitted: {ReportStatus.underReview, ReportStatus.merged},
-        ReportStatus.underReview: {
-          ReportStatus.approved,
-          ReportStatus.merged,
-          ReportStatus.rejected,
-          ReportStatus.archived,
-        },
-        ReportStatus.approved: {ReportStatus.assigned},
-        ReportStatus.assigned: {ReportStatus.inProgress},
-        ReportStatus.inProgress: {ReportStatus.forReview},
-        ReportStatus.forReview: {
-          ReportStatus.completed,
-          ReportStatus.inProgress,
-        },
-        ReportStatus.completed: {ReportStatus.closed},
-        ReportStatus.closed: <ReportStatus>{},
-        ReportStatus.merged: <ReportStatus>{},
-        ReportStatus.rejected: <ReportStatus>{},
-        ReportStatus.archived: <ReportStatus>{},
-      };
+  static const Map<ReportStatus, Set<ReportStatus>>
+  _allowedTransitions = <ReportStatus, Set<ReportStatus>>{
+    ReportStatus.submitted: {ReportStatus.underReview, ReportStatus.merged},
+    ReportStatus.underReview: {
+      ReportStatus.approved,
+      ReportStatus.merged,
+      ReportStatus.rejected,
+      ReportStatus.archived,
+    },
+    ReportStatus.approved: {ReportStatus.assigned},
+    ReportStatus.assigned: {ReportStatus.inProgress},
+    ReportStatus.inProgress: {ReportStatus.forReview, ReportStatus.onHold},
+    ReportStatus.onHold: {ReportStatus.inProgress},
+    ReportStatus.forReview: {ReportStatus.completed, ReportStatus.inProgress},
+    // Closed once rated; back in progress when GSU reopens it for
+    // rework (2026-12-05).
+    ReportStatus.completed: {ReportStatus.closed, ReportStatus.inProgress},
+    ReportStatus.closed: <ReportStatus>{},
+    ReportStatus.merged: <ReportStatus>{},
+    ReportStatus.rejected: <ReportStatus>{},
+    ReportStatus.archived: <ReportStatus>{},
+  };
 
   /// Whether a report currently in this status may transition to [next].
   bool canTransitionTo(ReportStatus next) =>
@@ -98,6 +102,7 @@ enum ReportStatus {
     ReportStatus.approved => 'APPROVED',
     ReportStatus.assigned => 'ASSIGNED',
     ReportStatus.inProgress => 'IN PROGRESS',
+    ReportStatus.onHold => 'ON HOLD',
     ReportStatus.forReview => 'FOR REVIEW',
     ReportStatus.completed => 'COMPLETED',
     ReportStatus.closed => 'CLOSED',
@@ -114,6 +119,7 @@ enum ReportStatus {
     ReportStatus.approved => 'Approved',
     ReportStatus.assigned => 'Assigned',
     ReportStatus.inProgress => 'In Progress',
+    ReportStatus.onHold => 'On Hold',
     ReportStatus.forReview => 'For Review',
     ReportStatus.completed => 'Completed',
     ReportStatus.closed => 'Closed',
@@ -132,9 +138,11 @@ enum ReportStatus {
     ReportStatus.approved => 'Approved',
     ReportStatus.assigned => 'Personnel assigned',
     ReportStatus.inProgress => 'Work started',
-    ReportStatus.forReview => 'Work done, being checked',
-    ReportStatus.completed => 'Completed',
-    ReportStatus.closed => 'Closed',
+    ReportStatus.onHold => 'On hold',
+    // The words of the steps GSU's forms name (2026-12-05).
+    ReportStatus.forReview => 'Work submitted for review',
+    ReportStatus.completed => 'Approved and signed off',
+    ReportStatus.closed => 'Rated',
     ReportStatus.merged => 'Merged with an existing report',
     ReportStatus.rejected => 'Not accepted',
     ReportStatus.archived => 'Archived',
@@ -148,6 +156,7 @@ enum ReportStatus {
     ReportStatus.approved ||
     ReportStatus.assigned ||
     ReportStatus.inProgress ||
+    ReportStatus.onHold ||
     ReportStatus.forReview => true,
     ReportStatus.completed ||
     ReportStatus.closed ||
@@ -165,6 +174,7 @@ enum ReportStatus {
     ReportStatus.approved ||
     ReportStatus.assigned ||
     ReportStatus.inProgress ||
+    ReportStatus.onHold ||
     ReportStatus.forReview => ReportProgress.inProgress,
     ReportStatus.completed || ReportStatus.closed => ReportProgress.completed,
     ReportStatus.merged ||

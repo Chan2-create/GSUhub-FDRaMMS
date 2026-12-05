@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/notification_type.dart';
 import 'package:gsuhub/core/errors/failures.dart';
@@ -6,7 +7,6 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/notification_service.dart';
 import 'package:gsuhub/shells/mobile/mobile_header.dart';
 import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_notifications.dart';
 import '../support/fake_requestor_app.dart';
@@ -88,7 +88,8 @@ void main() {
 
     FontWeight? weightOf(Finder text) =>
         tester.widget<Text>(text).style?.fontWeight;
-    expect(weightOf(find.textContaining('was approved')), FontWeight.w700);
+    // Semibold since the redesign's type scale (2026-12-05; was w700).
+    expect(weightOf(find.textContaining('was approved')), FontWeight.w600);
     expect(
       weightOf(find.textContaining('received your report')),
       FontWeight.w400,
@@ -124,7 +125,7 @@ void main() {
           .widget<Text>(find.textContaining('was approved'))
           .style
           ?.fontWeight,
-      FontWeight.w700,
+      FontWeight.w600,
     );
   });
 

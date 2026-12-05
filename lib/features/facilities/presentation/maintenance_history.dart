@@ -1,10 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/quantity_format.dart';
@@ -102,7 +102,7 @@ class _HistoryDialog extends ConsumerWidget {
             child: Text(
               'No damage reports about it yet. Reports filed for it, and the '
               'work done on them, will be listed here.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
           );
         }
@@ -119,11 +119,11 @@ class _HistoryDialog extends ConsumerWidget {
       AsyncData(value: Error(:final failure)) => Text(
         'Could not load the history: ${failure.message} Close this and '
         'try again.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       ),
       AsyncError() => Text(
         'Could not load the history. Close this and try again.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       ),
       _ => const Center(child: CircularProgressIndicator()),
     };
@@ -178,7 +178,7 @@ class _EntryTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${DisplayId.report(report.id)} · ${report.title}',
-                    style: AppTextStyles.tableCellStrong,
+                    style: AppType.label,
                   ),
                 ),
                 StatusChip.report(report.status),
@@ -192,8 +192,27 @@ class _EntryTile extends StatelessWidget {
                 if (doneBy != null) 'Done by $doneBy',
                 _outcome,
               ].join(' · '),
-              style: AppTextStyles.tableCellCaption,
+              style: AppType.bodySmall,
             ),
+            // What the technician found (2026-12-05): the history's most
+            // useful line the next time it breaks.
+            if (workOrder?.diagnosis case final diagnosis?) ...[
+              const SizedBox(height: 4),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Diagnosis: ',
+                      style: AppType.bodySmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextSpan(text: diagnosis),
+                  ],
+                ),
+                style: AppType.bodySmall,
+              ),
+            ],
             if (workOrder != null) _Materials(workOrderId: workOrder.id),
           ],
         ),
@@ -220,9 +239,7 @@ class _Materials extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Text(
         'Materials: ${used.map((m) => '${m.usage.itemName} × ${QuantityFormat.withUnit(m.usage.quantityUsed, m.usage.unitOfMeasurement)}').join(', ')}',
-        style: AppTextStyles.tableCellCaption.copyWith(
-          color: AppColors.textSecondary,
-        ),
+        style: AppType.bodySmall.copyWith(color: AppColors.textSecondary),
       ),
     );
   }

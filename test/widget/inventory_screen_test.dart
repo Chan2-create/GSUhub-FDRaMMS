@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/item_condition.dart';
@@ -11,7 +12,6 @@ import 'package:gsuhub/features/inventory/data/models/material_line.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';

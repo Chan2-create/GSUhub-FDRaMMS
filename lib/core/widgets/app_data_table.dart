@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_spacing.dart';
+import '../constants/app_typography.dart';
 import 'scroll_when_narrow.dart';
 
 /// One column in an [AppDataTable].
@@ -84,7 +85,10 @@ class AppDataTable<T> extends StatelessWidget {
     required this.columns,
     required this.rows,
     super.key,
-    this.rowPadding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    this.rowPadding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 16,
+    ),
     this.scrollable = true,
     this.sortKey,
     this.ascending = true,
@@ -163,7 +167,10 @@ class AppDataTable<T> extends StatelessWidget {
       color: AppColors.surfaceMuted,
       border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 18,
+    ),
     child: Row(
       children: [
         if (selection case final selection?) _selectAll(selection),
@@ -177,10 +184,7 @@ class AppDataTable<T> extends StatelessWidget {
   );
 
   Widget _headerCell(AppTableColumn<T> column) {
-    final label = Text(
-      column.label.toUpperCase(),
-      style: AppTextStyles.tableHeader,
-    );
+    final label = Text(column.label.toUpperCase(), style: AppType.caps);
     final key = column.sortKey;
     final sort = onSort;
     if (key == null || sort == null) return label;
@@ -194,7 +198,7 @@ class AppDataTable<T> extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: () => sort(key),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.small,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           child: Row(

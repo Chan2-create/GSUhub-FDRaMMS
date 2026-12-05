@@ -1,13 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/theme/brand_colors.dart';
 import '../../../../core/theme/dashboard_tokens.dart';
 import '../../../../core/theme/shell_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../shells/admin/dashboard/kpi_tile.dart';
-import '../../../../shells/admin/shell/shell_icon.dart';
 import '../../presentation/report_providers.dart';
 import 'reports_desktop_tokens.dart';
 
@@ -28,54 +25,15 @@ class ReportsDesktopHeader extends StatelessWidget {
           children: [
             Text('Damage Reports', style: DashText.pageTitle),
             const SizedBox(height: DashMetrics.headerGap),
+            // No Create report button (2026-12-05, as on main): it was
+            // always disabled, as reports are filed from the faculty app,
+            // and read as a broken action. The subtitle says so instead.
             Text(
-              'Review and manage incoming campus facility issues.',
+              'Review and manage the campus facility issues that faculty '
+              'and staff report from the mobile app.',
               style: DashText.body,
             ),
           ],
-        ),
-      ),
-      Tooltip(
-        message:
-            'Reports are submitted by faculty and staff from the mobile '
-            'app — not from the admin console.',
-        child: SizedBox(
-          height: ReportsDeskMetrics.mainActionHeight,
-          child: FilledButton.icon(
-            onPressed: null,
-            style: ButtonStyle(
-              minimumSize: const WidgetStatePropertyAll(
-                Size(0, ReportsDeskMetrics.mainActionHeight),
-              ),
-              padding: const WidgetStatePropertyAll(
-                EdgeInsets.symmetric(horizontal: 20),
-              ),
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    ReportsDeskMetrics.controlRadius,
-                  ),
-                ),
-              ),
-              backgroundColor: WidgetStatePropertyAll(AppColors.primaryFill),
-              foregroundColor: const WidgetStatePropertyAll(BrandColors.white),
-              side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? BorderSide(
-                        color: DashColors.focusRing,
-                        width: ReportsDeskMetrics.focusWidth,
-                      )
-                    : BorderSide.none,
-              ),
-              textStyle: WidgetStatePropertyAll(DashText.button),
-            ),
-            icon: const ShellIcon(
-              ShellIcons.reportFiled,
-              color: BrandColors.white,
-              size: 18,
-            ),
-            label: const Text('Create report'),
-          ),
         ),
       ),
     ],

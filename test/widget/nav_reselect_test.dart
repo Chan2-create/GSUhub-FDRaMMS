@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
@@ -13,7 +15,6 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
 import 'package:gsuhub/shells/mobile/mobile_bottom_bar.dart';
 import 'package:gsuhub/shells/page_refresh.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_personnel_app.dart';
@@ -334,7 +335,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
       expect(find.text('Report Details'), findsNothing);
-      expect(find.text('Recent Reports'), findsOneWidget);
+      expect(find.text('Recent reports'), findsOneWidget);
     });
 
     for (final (label, path) in facultyTabs) {
@@ -398,6 +399,10 @@ void main() {
             status: ReportStatus.completed,
             reviewedBy: 'admin-1',
             workOrderId: 'wo-1',
+          ).copyWith(
+            // Confirmed fixed: rating follows (2026-12-05).
+            requestorConfirmation: RepairConfirmation.fixed,
+            confirmedAt: DateTime.utc(2026, 9, 2),
           ),
         ],
       ).pump(tester, start: RoutePaths.staffRateReportFor('rep-1'));

@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/shells/app_viewport.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_personnel_app.dart';
 import '../support/fake_requestor_app.dart';

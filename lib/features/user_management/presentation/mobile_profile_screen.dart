@@ -1,8 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
@@ -95,8 +96,8 @@ class MobileProfileScreen extends ConsumerWidget {
                   foregroundColor: AppColors.primary,
                   side: BorderSide(color: AppColors.primary),
                   minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.large,
                   ),
                 ),
               ),

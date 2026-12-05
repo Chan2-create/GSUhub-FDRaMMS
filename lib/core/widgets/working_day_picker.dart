@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Working days for scheduling (2026-11-26): every scheduling date picker
 /// in the console opens through [showWorkingDayPicker], so a Saturday, a

@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +16,6 @@ import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/shell/shell_icon.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_requestor_app.dart';

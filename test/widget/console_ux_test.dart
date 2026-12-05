@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
@@ -6,7 +7,6 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/errors/supabase_error_mapper.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/core/widgets/async_value_view.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Phase 6 of the console brief (2026-12-01): visible keyboard focus and
 /// errors that say what to do next.

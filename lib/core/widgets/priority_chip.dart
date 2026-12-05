@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_spacing.dart';
+import '../constants/app_typography.dart';
 import '../enums/priority_level.dart';
 
 /// Priority pill for reports and work orders (Figma `196:1371`).
@@ -56,7 +57,11 @@ class PriorityChip extends StatelessWidget {
   /// the fill, lest it become white-on-white.
   static Color inkFor(PriorityLevel level) {
     final (background, foreground) = paletteFor(level);
-    return level == PriorityLevel.critical ? background : foreground;
+    if (level != PriorityLevel.critical) return foreground;
+    // The fill's deep red vanishes on the dark surface (2026-12-05).
+    return AppColors.brightness == Brightness.dark
+        ? AppColors.danger
+        : background;
   }
 
   @override
@@ -67,15 +72,21 @@ class PriorityChip extends StatelessWidget {
     final chip = Container(
       padding: dense
           ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
-          : const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: confirmed ? background : AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: confirmed ? null : Border.all(color: outlineColor),
+        borderRadius: AppRadius.pill,
+        border: Border.all(
+          color: confirmed ? background : outlineColor,
+          width: confirmed ? 1 : 1.2,
+        ),
       ),
+      // The scale's small capitals (2026-12-05); the word names the level,
+      // so the colour is never alone.
       child: Text(
         confirmed ? level.label : '${level.label}*',
-        style: (dense ? AppTextStyles.badgeText : AppTextStyles.priorityChip)
+        style: AppType.caps
+            .copyWith(fontSize: dense ? 11 : 12, letterSpacing: 0.4)
             .copyWith(color: confirmed ? foreground : outlineColor),
       ),
     );

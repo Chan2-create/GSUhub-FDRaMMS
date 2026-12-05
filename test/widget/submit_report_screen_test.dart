@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
@@ -12,10 +13,10 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/submit_report_screen.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';
+import '../support/fake_holidays.dart';
 import '../support/fake_report_form_backend.dart';
 
 /// The Report Damage screen (Figma `165:137`, Objective 3.C), end to end
@@ -70,6 +71,7 @@ void main() {
           damageReportRepositoryProvider.overrideWithValue(reports),
           facilityRepositoryProvider.overrideWithValue(facilities),
           configRepositoryProvider.overrideWithValue(FakeConfigRepository()),
+          holidayRepositoryProvider.overrideWithValue(FakeHolidayRepository()),
           // No network in tests: an empty tile layer, and a scanner and
           // pin picker that answer at once.
           mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
@@ -186,12 +188,38 @@ void main() {
     expect(filed.facilityId, 'fac-eng-203');
     expect(filed.photoUrls, hasLength(1));
     expect(filed.coordinates, isNull, reason: 'the geo-tag was left off');
+    expect(filed.dateNeeded, isNull, reason: 'the date needed is optional');
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     expect(find.text('Cracked window pane'), findsNothing);
     expect(find.text('Select Building'), findsOneWidget);
+  });
+
+  testWidgets('the date needed, when chosen, goes with the report', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await fillIn(tester);
+
+    expect(find.text('DATE NEEDED (OPTIONAL)'), findsOneWidget);
+    await tapVisible(tester, find.text('Choose a date'));
+    // The first working day the picker offers.
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a date'), findsNothing);
+    expect(find.byTooltip('Clear the date needed'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Submit Report'));
+
+    final needed = reports.submissions.single.submission.dateNeeded;
+    expect(needed, isNotNull);
+    expect(needed!.weekday, lessThanOrEqualTo(DateTime.friday));
+    expect(
+      DateUtils.dateOnly(needed).isBefore(DateUtils.dateOnly(DateTime.now())),
+      isFalse,
+    );
   });
 
   testWidgets('auto-capture attaches the position and shows it on the map', (

@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
@@ -36,7 +36,7 @@ class MobileTitleRow extends StatelessWidget {
             'assets/icons/mobile_back.svg',
             width: 16,
             height: 16,
-            colorFilter: const ColorFilter.mode(
+            colorFilter: ColorFilter.mode(
               AppColors.myReportsTitle,
               BlendMode.srcIn,
             ),

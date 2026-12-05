@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/enums/notification_type.dart';
@@ -8,7 +9,6 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 

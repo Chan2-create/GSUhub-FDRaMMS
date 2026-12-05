@@ -1,9 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/core/widgets/async_value_view.dart';
 import 'package:gsuhub/core/widgets/skeleton.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Skeletons in place of spinners (§38): the shape of the content while
 /// it loads, one thing to a screen reader, still under reduced motion.

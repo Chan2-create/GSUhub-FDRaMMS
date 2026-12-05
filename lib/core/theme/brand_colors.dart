@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// The DOrSU / GSUhub brand palette (2026-12-04), sampled from the two
 /// marks rather than chosen by eye:

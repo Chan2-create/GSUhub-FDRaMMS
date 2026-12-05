@@ -1,10 +1,11 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/enums/notification_type.dart';
@@ -114,7 +115,7 @@ class _MobileAlertsScreenState extends ConsumerState<MobileAlertsScreen> {
               AsyncValueView<List<AppNotification>>(
                 value: notifications,
                 isEmpty: (list) => list.isEmpty,
-                emptyIcon: Icons.notifications_none,
+                emptyIcon: Icons.notifications_none_rounded,
                 emptyMessage: widget.emptyMessage,
                 onRetry: () => ref.invalidate(myNotificationsProvider),
                 loading: Skeleton.cards(count: 4, height: 88, gap: 10),
@@ -178,11 +179,11 @@ class _AlertCard extends ConsumerWidget {
     final unread = !notice.isRead;
     return switch (notice.type) {
       NotificationType.maintenanceCompleted => (
-        Icons.check_circle_outline,
+        Icons.check_circle_outline_rounded,
         AppColors.alertCompleted,
       ),
       NotificationType.workOrderAssigned || NotificationType.taskAssigned => (
-        Icons.person_outline,
+        Icons.person_outline_rounded,
         unread ? AppColors.linkIndigo : AppColors.warmMuted,
       ),
       // GSU asking the technician to collect or return a tool (2026-11-16);
@@ -191,7 +192,7 @@ class _AlertCard extends ConsumerWidget {
       NotificationType.toolReturnRequested ||
       NotificationType.toolReturnDue ||
       NotificationType.toolRequestCancelled => (
-        Icons.handyman_outlined,
+        Icons.handyman_rounded,
         unread ? AppColors.linkIndigo : AppColors.warmMuted,
       ),
       NotificationType.toolOverdue => (
@@ -210,8 +211,13 @@ class _AlertCard extends ConsumerWidget {
       NotificationType.accountRequested ||
       NotificationType.toolCheckoutConfirmed ||
       NotificationType.toolReturned ||
-      NotificationType.toolCheckoutPending => (
-        Icons.notifications_none,
+      NotificationType.toolCheckoutPending ||
+      NotificationType.workOnHold ||
+      NotificationType.workResumed ||
+      NotificationType.repairConfirmed ||
+      NotificationType.reworkRequested ||
+      NotificationType.materialsReturned => (
+        Icons.notifications_none_rounded,
         unread ? AppColors.trackingAccentText : AppColors.warmMuted,
       ),
     };
@@ -277,19 +283,13 @@ class _AlertCard extends ConsumerWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x14000000),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
+          borderRadius: AppRadius.large,
+          boxShadow: AppShadows.resting,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
           child: Material(
-            color: unread ? AppColors.trackingNoteFill : Colors.white,
+            color: unread ? AppColors.trackingNoteFill : AppColors.surface,
             child: InkWell(
               onTap: () => _open(context, ref),
               child: DecoratedBox(
@@ -338,8 +338,8 @@ class _PermissionPrompt extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.surface,
+          borderRadius: AppRadius.large,
           border: Border.all(color: AppColors.trackingRail),
         ),
         child: Padding(
@@ -350,8 +350,8 @@ class _PermissionPrompt extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.notifications_off_outlined,
+                  Icon(
+                    Icons.notifications_off_rounded,
                     size: 22,
                     color: AppColors.warmMuted,
                   ),

@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/constants/damage_categories.dart';
 import '../../../../../core/widgets/category_chip.dart';
@@ -56,18 +57,38 @@ class HomeCategoryPill extends StatelessWidget {
 
   final DamageCategory category;
 
+  // In the category's own colours, with its icon (2026-12-05): the same
+  // look as the console's category chip, light and dark.
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(11),
-    ),
-    child: Text(
-      requestorCategoryLabel(category),
-      style: AppTextStyles.requestorChip.copyWith(color: Colors.white),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = CategoryChip.colorsOf(category);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: AppRadius.pill,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              CategoryChip.iconOf(category),
+              size: 13,
+              color: colors.foreground,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            requestorCategoryLabel(category),
+            style: AppTextStyles.requestorChip.copyWith(
+              color: colors.foreground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// My Reports' category pill: brown on sand (Figma `169:1251`).
@@ -81,7 +102,7 @@ class MyReportsCategoryPill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: AppColors.warmFill,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.xLarge,
     ),
     child: Text(
       requestorCategoryLabel(category),

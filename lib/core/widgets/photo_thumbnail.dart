@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
@@ -61,7 +61,7 @@ class PhotoThumbnail extends StatelessWidget {
               // Storage can refuse or the file can be gone; a broken image
               // icon says more than a blank rectangle.
               errorBuilder: (context, error, stack) =>
-                  placeholder(Icons.broken_image_outlined),
+                  placeholder(Icons.broken_image_rounded),
             ),
           ),
         ),

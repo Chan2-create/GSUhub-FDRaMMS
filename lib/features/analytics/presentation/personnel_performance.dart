@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/date_range_filter.dart';
@@ -14,6 +14,7 @@ import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../feedback/data/models/service_feedback.dart';
+import '../../feedback/presentation/widgets/star_rating.dart';
 import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_directory_providers.dart';
@@ -295,7 +296,9 @@ class PersonnelPerformanceSection extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       '${rating.toStringAsFixed(1)} of '
-                      '${ServiceFeedback.maxRating} (${row.ratings})',
+                      '${ServiceFeedback.maxRating}, '
+                      '${ratingWordForAverage(rating)} '
+                      '(${row.ratings})',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: figures,

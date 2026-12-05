@@ -125,6 +125,8 @@ void main() {
     report('x3', ReportStatus.archived),
     // Archived by an administrator after it was closed: archived, once.
     report('x4', ReportStatus.closed, archivedAt: now.toUtc()),
+    // Paused work (2026-12-05): open, so counted.
+    report('i', ReportStatus.onHold, official: PriorityLevel.critical),
   ];
 
   group('one set of reports', () {
@@ -139,7 +141,7 @@ void main() {
       final donutTotal = slices.fold<int>(0, (sum, s) => sum + s.count);
       final chartTotal = priorities.fold<int>(0, (sum, p) => sum + p.total);
 
-      expect(counts.total, 8);
+      expect(counts.total, 9);
       expect(donutTotal, counts.total);
       expect(chartTotal, counts.total);
     });
@@ -151,7 +153,7 @@ void main() {
       // a is Plumbing; the rejected x1 is Plumbing too, and not counted.
       final plumbing = slices.singleWhere((s) => s.label == 'Plumbing');
       expect(plumbing.count, 1);
-      expect(plumbing.share, 1 / 8);
+      expect(plumbing.share, 1 / 9);
       expect(
         slices.fold<double>(0, (sum, s) => sum + s.share),
         closeTo(1, 1e-9),

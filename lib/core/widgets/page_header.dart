@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../constants/breakpoints.dart';
 
 /// How every console page opens (§36): its name, one line of what it is
@@ -37,13 +37,13 @@ class PageHeader extends StatelessWidget {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: AppTextStyles.pageTitle),
-        ),
+        Semantics(header: true, child: Text(title, style: AppType.headline)),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
-          Text(subtitle, style: AppTextStyles.pageSubtitle),
+          Text(
+            subtitle,
+            style: AppType.body.copyWith(color: AppColors.textMuted),
+          ),
         ],
       ],
     );
@@ -66,8 +66,7 @@ class PageHeader extends StatelessWidget {
 }
 
 /// A page's primary action, the same on every page that has one: the
-/// brand's navy, square corners, the design's 16 px label, with or
-/// without an icon; [outlined] for the secondary kind (Print all labels,
+/// theme's filled button (2026-12-05), with or without an icon; [outlined] for the secondary kind (Print all labels,
 /// Mark All as Read) beside the filled kind (Add Personnel).
 class PageActionButton extends StatelessWidget {
   const PageActionButton({
@@ -84,24 +83,20 @@ class PageActionButton extends StatelessWidget {
   final bool outlined;
 
   static const EdgeInsets _padding = EdgeInsets.symmetric(
-    horizontal: 24,
+    horizontal: 20,
     vertical: 12,
   );
 
+  // The theme's buttons (2026-12-05), a little larger as a page's own.
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(4),
-    );
-    final text = Text(label, style: AppTextStyles.ctaLabel);
+    final text = Text(label);
     final icon = this.icon;
+    const style = ButtonStyle(
+      padding: WidgetStatePropertyAll(_padding),
+      minimumSize: WidgetStatePropertyAll(Size(64, 44)),
+    );
     if (outlined) {
-      final style = OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        side: BorderSide(color: AppColors.primary),
-        padding: _padding,
-        shape: shape,
-      );
       return icon == null
           ? OutlinedButton(onPressed: onPressed, style: style, child: text)
           : OutlinedButton.icon(
@@ -111,12 +106,6 @@ class PageActionButton extends StatelessWidget {
               style: style,
             );
     }
-    final style = FilledButton.styleFrom(
-      backgroundColor: AppColors.primaryFill,
-      foregroundColor: AppColors.textOnDark,
-      padding: _padding,
-      shape: shape,
-    );
     return icon == null
         ? FilledButton(onPressed: onPressed, style: style, child: text)
         : FilledButton.icon(

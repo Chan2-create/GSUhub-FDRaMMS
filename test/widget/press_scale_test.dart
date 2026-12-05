@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/widgets/press_scale.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// The phone's buttons shrink a little under the finger (§38), and the
 /// button underneath still gets its tap.

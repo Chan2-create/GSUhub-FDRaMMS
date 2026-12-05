@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -82,7 +82,7 @@ class RequestorHelpScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             HelpSection(
-              icon: Icons.flag_outlined,
+              icon: Icons.flag_rounded,
               title: 'What each status means',
               children: [
                 _Status(
@@ -151,7 +151,7 @@ class RequestorHelpScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const HelpSection(
-              icon: Icons.qr_code_scanner,
+              icon: Icons.qr_code_scanner_rounded,
               title: 'Scanning a QR code',
               children: [
                 HelpStep(

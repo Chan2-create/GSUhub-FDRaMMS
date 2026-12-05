@@ -1,9 +1,8 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoPageTransitionsBuilder;
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_colors.dart';
 import 'core/di/service_providers.dart';
@@ -13,7 +12,9 @@ import 'core/routing/route_paths.dart';
 import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
+import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
+import 'core/theme/web_look.dart';
 import 'core/widgets/launch_splash.dart';
 import 'core/widgets/reduced_motion_transitions.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
@@ -29,6 +30,11 @@ import 'shells/app_viewport.dart';
 final startLocationProvider = Provider<String?>(
   (ref) => kIsWeb ? null : RoutePaths.staffHome,
 );
+
+/// Whether the phone apps follow the phone's light or dark setting: yes,
+/// since every phone screen draws from the colour tokens (the redesign,
+/// 2026-12-05). A provider, so a test can hold them light.
+final phoneAppsFollowSystemThemeProvider = Provider<bool>((ref) => true);
 
 /// The app's [GoRouter].
 ///
@@ -84,21 +90,19 @@ class GsuhubApp extends ConsumerWidget {
     // And the session: signed out after 15 minutes without activity.
     ref.watch(sessionWatchProvider);
 
-    // Light, dark or as the computer is set (2026-12-02), on the console
-    // only: the phone apps stay light. The colour tokens answer with the
-    // palette set here, before anything below is drawn.
-    // Signed in, too: the sign-in page is the manuscript's Figure 13, drawn
-    // light over its photo, whatever is chosen.
-    final console =
-        ref.watch(startLocationProvider) == null &&
-        ref.watch(authStateProvider).value != null;
+    // Light, dark or as the computer is set (2026-12-02) on the console;
+    // the phone apps as the phone is set (2026-12-05). The colour tokens
+    // answer with the palette set here, before anything below is drawn.
+    // Signed in, too: the sign-in pages stay light — the console's is the
+    // manuscript's Figure 13, drawn over its photo — whatever is chosen.
+    final signedIn = ref.watch(authStateProvider).value != null;
+    final console = ref.watch(startLocationProvider) == null && signedIn;
+    final platform =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
     final brightness = console
-        ? ref
-              .watch(themeChoiceProvider)
-              .resolve(
-                MediaQuery.maybePlatformBrightnessOf(context) ??
-                    Brightness.light,
-              )
+        ? ref.watch(themeChoiceProvider).resolve(platform)
+        : signedIn && ref.watch(phoneAppsFollowSystemThemeProvider)
+        ? platform
         : Brightness.light;
     AppColors.brightness = brightness;
 
@@ -139,7 +143,14 @@ class GsuhubApp extends ConsumerWidget {
   ///
   /// The colour tokens must already answer for [brightness]
   /// ([AppColors.brightness]), as they do once [build] has set it.
-  static ThemeData theme([Brightness brightness = Brightness.light]) {
+  /// The web console keeps its own theme; the phone apps take the design
+  /// system's (lib/core/theme/app_theme.dart). See [WebLook].
+  static ThemeData theme([Brightness brightness = Brightness.light]) =>
+      WebLook.on ? _webTheme(brightness) : buildAppTheme(brightness);
+
+  /// The web console's theme (2026-12-04): Plus Jakarta Sans on the
+  /// brand navy, with a focus ring on every control.
+  static ThemeData _webTheme(Brightness brightness) {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,

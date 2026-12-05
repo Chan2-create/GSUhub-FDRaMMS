@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart' show IconData;
+import 'package:flutter/material.dart' show IconData;
 
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/shell_tokens.dart';

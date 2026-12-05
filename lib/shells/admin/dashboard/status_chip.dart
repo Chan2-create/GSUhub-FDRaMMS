@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/priority_level.dart';
@@ -20,6 +20,7 @@ String statusName(ReportStatus status) {
 DashTone statusTone(ReportStatus status) => switch (status) {
   ReportStatus.submitted ||
   ReportStatus.approved ||
+  ReportStatus.onHold ||
   ReportStatus.forReview => DashTone.waiting,
   ReportStatus.underReview ||
   ReportStatus.assigned ||

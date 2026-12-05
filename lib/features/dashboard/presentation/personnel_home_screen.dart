@@ -1,14 +1,16 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../shells/personnel/personnel_shell.dart';
 import '../../tasks/presentation/widgets/task_tiles.dart';
@@ -147,7 +149,10 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (work.today.isEmpty)
-          const _Empty('Nothing is due today. New tasks appear here.')
+          const _Empty(
+            'Nothing is due today. New tasks appear here.',
+            icon: Icons.task_alt_rounded,
+          )
         else
           for (final task in work.today) ...[
             TodoTile(task: task, workOrder: work.workOrders[task.workOrderId]),
@@ -166,7 +171,10 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         if (open.isEmpty)
-          const _Empty('No open work orders. New ones appear here.')
+          const _Empty(
+            'No open work orders. New ones appear here.',
+            icon: Icons.assignment_rounded,
+          )
         else
           SizedBox(
             height: 148,
@@ -207,7 +215,7 @@ class _StatTile extends StatelessWidget {
       color: highlighted
           ? AppColors.personnelHighlight
           : AppColors.personnelTile,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -221,14 +229,20 @@ class _StatTile extends StatelessWidget {
                 Text(
                   label,
                   maxLines: 2,
+                  // Dark on the gold tile in both themes (2026-12-05).
                   style: AppTextStyles.personnelTileLabel.copyWith(
                     color: highlighted
-                        ? AppColors.trackingAccentText
+                        ? AppColors.onAccentGold
                         : AppColors.personnelBody,
                   ),
                 ),
                 const Spacer(),
-                Text('$value', style: AppTextStyles.personnelTileValue),
+                Text(
+                  '$value',
+                  style: AppTextStyles.personnelTileValue.copyWith(
+                    color: highlighted ? AppColors.onAccentGold : null,
+                  ),
+                ),
               ],
             ),
           ),
@@ -249,7 +263,7 @@ class _WorkOrderCard extends StatelessWidget {
     width: 236,
     child: Material(
       color: AppColors.personnelWorkOrderCard,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () =>
@@ -305,12 +319,13 @@ class _WorkOrderCard extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty(this.message);
+  const _Empty(this.message, {required this.icon});
 
   final String message;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => PersonnelCard(
-    child: Text(message, style: AppTextStyles.personnelCardBody),
+    child: EmptyState(message: message, icon: icon, compact: true),
   );
 }

@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/shell_tokens.dart';

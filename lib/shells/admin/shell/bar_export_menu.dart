@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/shell_tokens.dart';
 import '../../../features/analytics/presentation/analytics_export.dart';

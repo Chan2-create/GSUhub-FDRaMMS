@@ -1,13 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../../shells/mobile/mobile_title_row.dart';
@@ -62,7 +64,7 @@ class MyReportsScreen extends ConsumerWidget {
               AsyncValueView<List<DamageReport>>(
                 value: reports,
                 isEmpty: (list) => list.isEmpty,
-                emptyIcon: Icons.assignment_outlined,
+                emptyIcon: Icons.assignment_rounded,
                 emptyMessage:
                     'You have not filed any reports yet. Tap + to report '
                     'facility damage.',
@@ -121,35 +123,15 @@ class _SearchBoxState extends State<_SearchBox> {
     super.dispose();
   }
 
+  // The shared search box (2026-12-05), as in the console; 48 tall for a
+  // thumb.
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
     height: 48,
-    decoration: BoxDecoration(
-      color: AppColors.warmFill,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    padding: const EdgeInsets.only(left: 8, right: 4),
-    child: Row(
-      children: [
-        const Icon(Icons.search, color: AppColors.accentGold, size: 22),
-        const SizedBox(width: 6),
-        Expanded(
-          child: TextField(
-            controller: _controller,
-            onChanged: widget.onChanged,
-            textInputAction: TextInputAction.search,
-            style: AppTextStyles.myReportsSearch,
-            decoration: InputDecoration(
-              hintText: 'Search your reports...',
-              hintStyle: AppTextStyles.myReportsSearch.copyWith(
-                color: AppColors.searchPlaceholder,
-              ),
-              border: InputBorder.none,
-              isCollapsed: true,
-            ),
-          ),
-        ),
-      ],
+    child: SearchField(
+      controller: _controller,
+      hint: 'Search your reports...',
+      onChanged: widget.onChanged,
     ),
   );
 }
@@ -254,8 +236,8 @@ class _ReportCard extends StatelessWidget {
     final category = shownCategoryOf(report);
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      color: AppColors.surface,
+      borderRadius: AppRadius.large,
       clipBehavior: Clip.antiAlias,
       elevation: 1,
       shadowColor: const Color(0x33000000),

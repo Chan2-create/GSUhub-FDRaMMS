@@ -6,6 +6,7 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_export.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_summary.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
 
 /// The Export Data file (Objective 2.C).
 void main() {
@@ -87,5 +88,62 @@ void main() {
     // An official priority not yet confirmed is marked as such.
     expect(rows.first, contains('HIGH (unconfirmed)'));
     expect(rows.last, startsWith('#REP-0001,'));
+  });
+
+  test("writes each rating with the job order form's word", () {
+    final now = DateTime(2026, 9, 25, 12);
+    final filed = DateTime(2026, 9, 10);
+    final report = DamageReport(
+      id: 'rep-0007',
+      reporterId: 'faculty-1',
+      reporterName: 'Maria Santos',
+      title: 'Broken door',
+      description: 'Seeded for test.',
+      requestorPriority: PriorityLevel.medium,
+      status: ReportStatus.closed,
+      category: DamageCategory.carpentry,
+      submittedAt: filed,
+      updatedAt: filed,
+    );
+    final unrated = report.copyWith(id: 'rep-0008');
+    final summary = AnalyticsSummary.compute(
+      reports: [report, unrated],
+      workOrders: const [],
+      context: DateFilterContext(range: DateRangeFilter.last30, now: now),
+    );
+
+    final rows = AnalyticsExport.buildRows(
+      summary: summary,
+      reports: [report, unrated],
+      workOrders: const [],
+      personnelNames: const {},
+      now: now,
+      feedback: {
+        'rep-0007': ServiceFeedback(
+          id: 'rep-0007',
+          workOrderId: 'wo-0007',
+          reportId: 'rep-0007',
+          submittedBy: 'faculty-1',
+          responseTimeRating: 3,
+          serviceQualityRating: 4,
+          overallSatisfactionRating: 5,
+          submittedAt: filed.add(const Duration(days: 2)),
+        ),
+      },
+    );
+
+    const columns = AnalyticsExport.reportColumns;
+    final workmanship = columns.indexOf('Workmanship rating');
+    final overall = columns.indexOf('Overall rating');
+    final rated = rows.singleWhere(
+      (row) => row.isNotEmpty && row.first == '#REP-0007',
+    );
+    expect(rated[workmanship], '4 – Very Satisfactory');
+    expect(rated[overall], '5 – Outstanding');
+    final blank = rows.singleWhere(
+      (row) => row.isNotEmpty && row.first == '#REP-0008',
+    );
+    expect(blank[workmanship], '');
+    expect(blank[overall], '');
   });
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
@@ -24,6 +24,7 @@ import '../../audit/data/models/audit_log_entry.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
+import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
@@ -144,6 +145,13 @@ class _Detail extends ConsumerWidget {
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: _gap),
           _AssignedNotice(report: report, workOrderId: workOrderId),
+          // What the technician found, and any hold (2026-12-05).
+          ReportWorkOrderDiagnosisCard(workOrderId: workOrderId),
+        ],
+        // Is it fixed? The requestor's answer, and rework (2026-12-05).
+        if (RequestorConfirmationCard.appliesTo(report)) ...[
+          const SizedBox(height: _gap),
+          RequestorConfirmationCard(report: report),
         ],
         const SizedBox(height: _gap),
         LayoutBuilder(
@@ -1230,6 +1238,14 @@ class _ReporterCard extends StatelessWidget {
           icon: Icons.event_outlined,
           value: dateFormat.format(report.submittedAt.toLocal()),
         ),
+        if (report.dateNeeded case final needed?) ...[
+          const _FieldDivider(),
+          _Field(
+            label: 'Date needed',
+            icon: Icons.event_available_outlined,
+            value: DateFormat('EEE, MMM d, y').format(needed),
+          ),
+        ],
         const _FieldDivider(),
         _Field(
           label: 'Last updated',

@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/di/repository_providers.dart';
@@ -55,6 +55,25 @@ class WorkOrderController {
         messenger,
         'Sign off the accomplishment report to complete this work order. '
         'It is reviewed once the technician has submitted it.',
+      );
+      return;
+    }
+    // On hold and back take a reason and a look at the work, on the work
+    // order's page (2026-12-05); rework starts from the report.
+    if (to == WorkOrderStatus.onHold ||
+        workOrder.status == WorkOrderStatus.onHold) {
+      _refuse(
+        messenger,
+        'Put work on hold, or resume it, from its work order: a hold takes '
+        'a reason.',
+      );
+      return;
+    }
+    if (workOrder.status == WorkOrderStatus.completed) {
+      _refuse(
+        messenger,
+        'Completed work reopens from its report, once the requestor says it '
+        'is not fixed.',
       );
       return;
     }

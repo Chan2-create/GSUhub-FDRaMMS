@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/data/live_sync.dart';
@@ -8,7 +9,6 @@ import 'package:gsuhub/core/services/connectivity_service.dart';
 import 'package:gsuhub/core/widgets/motion.dart';
 import 'package:gsuhub/core/widgets/offline_banner.dart';
 import 'package:gsuhub/shells/admin/widgets/first_load_bar.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _QuietChannel implements ChangeChannel {
   @override

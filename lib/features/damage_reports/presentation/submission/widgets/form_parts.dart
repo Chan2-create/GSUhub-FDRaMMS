@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 
 /// One of the form's coloured panels — navy for the details and photos,
@@ -28,7 +29,7 @@ class FormCard extends StatelessWidget {
     padding: padding,
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: AppRadius.xLarge,
       boxShadow: shadow
           ? const [
               BoxShadow(
@@ -93,14 +94,8 @@ class TintedTextBox extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.formFieldTint,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          offset: Offset(0, 1),
-          blurRadius: 2,
-        ),
-      ],
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: child,
   );

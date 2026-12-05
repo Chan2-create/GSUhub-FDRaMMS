@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/inventory_transaction_type.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';

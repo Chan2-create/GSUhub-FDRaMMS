@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/di/repository_providers.dart';
@@ -11,7 +12,6 @@ import 'package:gsuhub/features/facilities/data/repositories/facility_repository
 import 'package:gsuhub/features/facilities/presentation/facilities_screen.dart';
 import 'package:gsuhub/features/settings/data/models/holiday.dart';
 import 'package:gsuhub/features/settings/presentation/holidays_settings_section.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_holidays.dart';

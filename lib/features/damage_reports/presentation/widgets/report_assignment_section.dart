@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -13,6 +13,7 @@ import '../../../user_management/presentation/personnel_providers.dart';
 import '../../../work_orders/presentation/widgets/personnel_assignment.dart';
 import '../../data/models/damage_report.dart';
 import '../report_review_controller.dart';
+import 'date_needed_warning.dart';
 import 'report_detail_parts.dart';
 
 const double _px = 1 / ShellMetrics.consoleScale;
@@ -283,6 +284,10 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
                 message,
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
               ),
+            DateNeededWarning(
+              dateNeeded: widget.report.dateNeeded,
+              chosen: _date,
+            ),
             if (_error case final message?) ...[
               const SizedBox(height: 12),
               Text(

@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -54,7 +54,10 @@ class ScanResultScreen extends ConsumerWidget {
             onPressed: () => context.canPop()
                 ? context.pop()
                 : context.go(RoutePaths.personnelDashboard),
-            icon: const Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.myReportsTitle,
+            ),
           ),
           Expanded(
             child: Semantics(
@@ -192,7 +195,7 @@ class _ToolActions extends ConsumerWidget {
           const SizedBox(height: 16),
           button(
             'Confirm receipt',
-            Icons.verified_outlined,
+            Icons.verified_rounded,
             () => then(
               showConfirmCheckOutSheet(context, checkOut, scannedCode: code),
             ),
@@ -204,7 +207,7 @@ class _ToolActions extends ConsumerWidget {
           ],
           button(
             checkIn == null ? 'Return' : 'Confirm return',
-            Icons.assignment_return_outlined,
+            Icons.assignment_return_rounded,
             () => then(
               showReturnToolSheet(
                 context,
@@ -217,7 +220,7 @@ class _ToolActions extends ConsumerWidget {
         ] else if (tool.status.isIssuable)
           button(
             'Borrow',
-            Icons.handyman_outlined,
+            Icons.handyman_rounded,
             () => then(
               showBorrowToolSheet(context, tool: tool, scannedCode: code),
             ),

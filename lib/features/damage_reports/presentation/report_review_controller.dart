@@ -16,7 +16,10 @@ import 'report_providers.dart';
 /// decision another administrator makes shows in the history here as it
 /// does in the report above it (2026-11-16).
 final reportHistoryProvider =
-    FutureProvider.family<Result<List<AuditLogEntry>>, String>((ref, reportId) {
+    FutureProvider.family<Result<List<AuditLogEntry>>, String>((
+      ref,
+      reportId,
+    ) async {
       ref.watch(
         reportByIdProvider(reportId).select(
           (report) => switch (report.value) {
@@ -25,9 +28,35 @@ final reportHistoryProvider =
           },
         ),
       );
-      return ref
-          .watch(auditLogRepositoryProvider)
-          .getForEntity(entityType: 'damage_reports', entityId: reportId);
+      // With its work order's history (2026-12-05): the diagnosis, a hold
+      // and its resumption, the filing, the sign-off and any rework are
+      // the work order's, and belong on the report's timeline too.
+      final audit = ref.watch(auditLogRepositoryProvider);
+      final workOrderId = ref.watch(
+        reportByIdProvider(reportId).select(
+          (report) => switch (report.value) {
+            Success(:final value) => value.workOrderId,
+            _ => null,
+          },
+        ),
+      );
+      final own = await audit.getForEntity(
+        entityType: 'damage_reports',
+        entityId: reportId,
+      );
+      if (workOrderId == null) return own;
+      final work = await audit.getForEntity(
+        entityType: 'work_orders',
+        entityId: workOrderId,
+      );
+      return switch ((own, work)) {
+        (Success(value: final a), Success(value: final b)) => Result.success(
+          [...a, ...b]..sort((x, y) => y.timestamp.compareTo(x.timestamp)),
+        ),
+        // The report's own history still shows without its work order's.
+        (Success(), Error()) => own,
+        _ => own,
+      };
     });
 
 /// Applies the administrator's review decisions.

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
@@ -8,7 +9,6 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/work_orders/presentation/work_order_controller.dart';
 import 'package:gsuhub/features/work_orders/presentation/work_orders_screen.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
@@ -24,7 +24,7 @@ void main() {
     String? start,
   }) async {
     final app = PersonnelHarness(signedIn: fakeAdministrator);
-    await app.seedJob(status: status);
+    await app.seedJob(status: status, diagnosed: submitted);
     await app.data.addPersonnel(fakeAdministrator.uid, role: UserRole.admin);
     if (submitted) {
       final filed = await app.data.accomplishments.submit(

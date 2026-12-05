@@ -187,4 +187,23 @@ abstract interface class DamageReportRepository {
     required String otherReportId,
     required AuditActor actor,
   });
+
+  /// The requestor's answer once the work is signed off (2026-12-05):
+  /// [fixed], or not, with [reason] and maybe [photoUrl]. Not fixed tells
+  /// GSU; rating waits for fixed.
+  Future<Result<void>> confirmRepair({
+    required String reportId,
+    required bool fixed,
+    required AuditActor actor,
+    String? reason,
+    String? photoUrl,
+  });
+
+  /// GSU reopens completed work the requestor says is not fixed
+  /// (2026-12-05), with [note] for the technician.
+  Future<Result<void>> reopenForRework({
+    required String reportId,
+    required AuditActor actor,
+    String? note,
+  });
 }

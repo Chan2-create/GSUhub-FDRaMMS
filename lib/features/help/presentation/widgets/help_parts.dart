@@ -1,7 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../settings/presentation/support_providers.dart';
 
@@ -26,17 +27,11 @@ class HelpSection extends StatelessWidget {
   // border only on a square box.
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -165,7 +160,7 @@ class SupportContactDetails extends ConsumerWidget {
           if (contact.office.isNotEmpty)
             line(Icons.apartment_rounded, 'Office', contact.office),
           if (contact.phone.isNotEmpty)
-            line(Icons.call_outlined, 'Phone', contact.phone),
+            line(Icons.call_rounded, 'Phone', contact.phone),
           if (contact.email.isNotEmpty)
             line(Icons.mail_outline_rounded, 'Email', contact.email),
         ],

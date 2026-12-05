@@ -1,13 +1,17 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/service_providers.dart';
 import '../../../../core/enums/priority_level.dart';
+import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/routing/route_paths.dart';
+import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/relative_time.dart';
 import '../../../../core/utils/result.dart';
@@ -16,15 +20,21 @@ import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/text_entry_sheet.dart';
 import '../../../../shells/mobile/mobile_title_row.dart';
 import '../../../../shells/requestor/requestor_shell.dart';
+import '../../../classification/presentation/classification_providers.dart';
 import '../../../feedback/presentation/rating_controller.dart';
 import '../../../feedback/presentation/widgets/rating_summary.dart';
+import '../../../work_orders/presentation/workflow_controller.dart';
 import '../../data/models/damage_report.dart';
 import '../../data/models/status_change.dart';
+import '../submission/report_form_controller.dart';
 import 'my_reports_providers.dart';
 import 'report_timeline.dart';
 import 'widgets/report_pills.dart';
+
+part 'my_report_confirmation.dart';
 
 /// One of the requestor's reports and how it is progressing, live
 /// (Figma `169:1355`, Objective 3.B): its number and stage, the three-step
@@ -116,11 +126,19 @@ class _Tracking extends ConsumerWidget {
           const SizedBox(height: 16),
           _RescheduledCard(report: report),
         ],
+        if (report.status == ReportStatus.onHold) ...[
+          const SizedBox(height: 16),
+          _OnHoldCard(report: report),
+        ],
         const SizedBox(height: 24),
         if (progress == ReportProgress.closedOut)
           _ClosedNotice(report: report)
         else
           _ProgressSteps(progress: progress),
+        // What the requestor has to do ("Is it fixed?", then the rating)
+        // comes first, not three screens down (2026-12-05).
+        _ConfirmationSection(report: report),
+        _RatingSection(report: report),
         const SizedBox(height: 24),
         _ReportCard(report: report),
         AsyncValueView<List<StatusChange>>(
@@ -149,7 +167,6 @@ class _Tracking extends ConsumerWidget {
         _SubmittedCard(report: report),
         const SizedBox(height: 24),
         _ReviewCard(report: report),
-        _RatingSection(report: report),
       ],
     );
   }
@@ -167,10 +184,14 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = StatusChip.requestorLabelOf(status, rescheduled: rescheduled);
-    // The colour and icon of the word, as on its chip (2026-12-01); white
-    // on the ink, which every status keeps at 4.5:1 or more.
+    // The colour and icon of the word, as on its chip (2026-12-01). On the
+    // ink: white in the light theme, and the status's own fill in the dark
+    // one, where the ink is light (2026-12-05). Both at 4.5:1 or more.
     final look = StatusLook.ofRequestor(status, rescheduled: rescheduled);
     final icon = look.icon;
+    final onInk = AppColors.brightness == Brightness.dark
+        ? look.fill
+        : Colors.white;
 
     return Container(
       height: 40,
@@ -178,23 +199,17 @@ class _StatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: look.ink,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppShadows.resting,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: Colors.white),
+          Icon(icon, size: 18, color: onInk),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               label,
-              style: AppTextStyles.trackingStatus,
+              style: AppTextStyles.trackingStatus.copyWith(color: onInk),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -229,9 +244,9 @@ class _ProgressSteps extends StatelessWidget {
   final ReportProgress progress;
 
   static const _steps = [
-    ('Submitted', Icons.check),
-    ('Active', Icons.handyman_outlined),
-    ('Finished', Icons.done_all),
+    ('Submitted', Icons.check_rounded),
+    ('Active', Icons.handyman_rounded),
+    ('Finished', Icons.done_all_rounded),
   ];
 
   int get _current => switch (progress) {
@@ -421,13 +436,13 @@ class _ReportCard extends StatelessWidget {
               Expanded(
                 child: building == null
                     ? const SizedBox.shrink()
-                    : _Place(icon: Icons.apartment_outlined, text: building),
+                    : _Place(icon: Icons.apartment_rounded, text: building),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: room == null
                     ? const SizedBox.shrink()
-                    : _Place(icon: Icons.meeting_room_outlined, text: room),
+                    : _Place(icon: Icons.meeting_room_rounded, text: room),
               ),
             ],
           ),
@@ -563,7 +578,7 @@ class _StaffCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: AppColors.primaryFill,
                             borderRadius: BorderRadius.circular(17),
                           ),
                           child: Text(
@@ -603,7 +618,11 @@ class _UpdatesTimeline extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.history, size: 20, color: AppColors.accentGold),
+            const Icon(
+              Icons.history_rounded,
+              size: 20,
+              color: AppColors.accentGold,
+            ),
             const SizedBox(width: 8),
             Text('Updates Timeline', style: AppTextStyles.trackingSectionTitle),
           ],
@@ -671,7 +690,7 @@ class _TimelineItem extends StatelessWidget {
         'Reassigned to $person',
       final status when status != ReportStatus.assigned && person != null =>
         'Reassigned to $person',
-      _ => entry.status.timelineLabel,
+      _ => entry.label,
     };
   }
 
@@ -721,7 +740,7 @@ class _TimelineItem extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isOldest ? AppColors.trackingRail : AppColors.accentGold,
-              border: Border.all(color: Colors.white, width: 3),
+              border: Border.all(color: AppColors.surface, width: 3),
               boxShadow: const [
                 BoxShadow(color: Color(0x1F000000), blurRadius: 2),
               ],
@@ -800,6 +819,11 @@ class _SubmittedCard extends StatelessWidget {
           label: 'URGENCY YOU GAVE',
           value: _sentence(report.requestorPriority.label),
         ),
+        if (report.dateNeeded case final needed?)
+          _Field(
+            label: 'DATE NEEDED',
+            value: DateFormat('EEE, MMM d, y').format(needed),
+          ),
         if (suggested != null)
           _Field(label: 'DAMAGE TYPE YOU SUGGESTED', value: suggested.label),
         if (coordinates != null)
@@ -818,19 +842,19 @@ class _SubmittedCard extends StatelessWidget {
             children: [
               for (final url in report.photoUrls)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.large,
                   child: Image.network(
                     url,
                     width: 88,
                     height: 88,
                     fit: BoxFit.cover,
                     semanticLabel: 'Photo of the damage',
-                    errorBuilder: (_, _, _) => const SizedBox.square(
+                    errorBuilder: (_, _, _) => SizedBox.square(
                       dimension: 88,
                       child: ColoredBox(
                         color: AppColors.reportThumbPlaceholder,
-                        child: Icon(
-                          Icons.broken_image_outlined,
+                        child: const Icon(
+                          Icons.broken_image_rounded,
                           color: Colors.white,
                         ),
                       ),
@@ -873,7 +897,11 @@ class _RatingSection extends ConsumerWidget {
         ),
       );
     }
-    if (report.status != ReportStatus.completed) return const SizedBox.shrink();
+    // Rating follows "fixed" (2026-12-05): the database refuses it before.
+    if (report.status != ReportStatus.completed ||
+        report.requestorConfirmation != RepairConfirmation.fixed) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: _RateButton(reportId: report.id),
@@ -890,9 +918,9 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
+    decoration: const BoxDecoration(
+      borderRadius: AppRadius.large,
+      boxShadow: [
         BoxShadow(
           color: Color(0x33000000),
           blurRadius: 8,
@@ -906,9 +934,9 @@ class _RateButton extends StatelessWidget {
         backgroundColor: AppColors.accentGold,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(56),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       ),
-      icon: const Icon(Icons.star_border, size: 22),
+      icon: const Icon(Icons.star_border_rounded, size: 22),
       label: Text('Rate this Service', style: AppTextStyles.trackingAction),
     ),
   );
@@ -931,11 +959,13 @@ class _NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.large,
     child: DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.trackingNoteFill,
-        border: Border(left: BorderSide(color: AppColors.accentGold, width: 4)),
+        border: const Border(
+          left: BorderSide(color: AppColors.accentGold, width: 4),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
@@ -967,15 +997,9 @@ class _PlainCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      color: AppColors.surface,
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -999,21 +1023,15 @@ class _GoldEdgeCard extends StatelessWidget {
   // border only on a square box.
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
+      borderRadius: AppRadius.large,
+      boxShadow: AppShadows.resting,
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: const Border(
             left: BorderSide(color: AppColors.accentGold, width: 4),
           ),
         ),

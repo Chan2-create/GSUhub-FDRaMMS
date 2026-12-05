@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_providers.dart';
@@ -854,7 +854,7 @@ class _UniversityLockup extends StatelessWidget {
           decoration: const BoxDecoration(
             color: BrandColors.white,
             shape: BoxShape.circle,
-            boxShadow: AppShadows.raised,
+            boxShadow: AppShadows.lifted,
           ),
           child: ClipOval(
             child: Image.asset(

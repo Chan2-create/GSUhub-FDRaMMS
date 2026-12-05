@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
@@ -24,6 +24,11 @@ class SectionCard extends StatelessWidget {
     this.headerColor,
     this.headerLeading,
   });
+
+  /// How far the title and the content sit in from the card's sides.
+  /// Rows that run edge to edge pad themselves by this, to line up with
+  /// the title.
+  static const double inset = 24;
 
   final String title;
   final String? subtitle;

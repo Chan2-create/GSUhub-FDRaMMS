@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/enums/notification_type.dart';
 import '../../../core/routing/route_paths.dart';
@@ -254,6 +254,12 @@ String iconForNotice(NotificationType type) => switch (type) {
   NotificationType.toolOverdue ||
   NotificationType.toolCheckoutPending => ShellIcons.overdue,
   NotificationType.toolRequestCancelled => ShellIcons.cancelled,
+  // The repair workflow's notices (2026-12-05).
+  NotificationType.workOnHold ||
+  NotificationType.reworkRequested => ShellIcons.overdue,
+  NotificationType.workResumed => ShellIcons.workStarted,
+  NotificationType.repairConfirmed => ShellIcons.done,
+  NotificationType.materialsReturned => ShellIcons.inventory,
   NotificationType.toolCheckoutRequested ||
   NotificationType.toolReturnRequested ||
   NotificationType.toolCheckoutConfirmed ||

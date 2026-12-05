@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// The platform's own page transition, or none at all when the person has
 /// asked their system for reduced motion (§39).

@@ -1,9 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/task_status.dart';
 import '../../../../core/routing/route_paths.dart';
@@ -159,7 +160,7 @@ class _TaskTileState extends ConsumerState<TaskTile>
 
     final readOnly = widget.readOnly;
     return PersonnelCard(
-      color: done ? AppColors.trackingNoteFill : Colors.white,
+      color: done ? AppColors.accentGoldSoft : null,
       edge: task.status == TaskStatus.inProgress ? AppColors.accentGold : null,
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
       onTap: widget.opensWorkOrder ? openWorkOrder : null,
@@ -180,7 +181,7 @@ class _TaskTileState extends ConsumerState<TaskTile>
                   task.title,
                   style: AppTextStyles.personnelCardTitle.copyWith(
                     decoration: done ? TextDecoration.lineThrough : null,
-                    color: done ? AppColors.personnelBody : null,
+                    color: done ? AppColors.textMuted : null,
                   ),
                 ),
                 if (where != null) ...[
@@ -203,7 +204,7 @@ class _TaskTileState extends ConsumerState<TaskTile>
                     'Overdue — was due '
                     '${DateFormat('MMM d').format(task.dueDate!.toLocal())}',
                     style: AppTextStyles.personnelCardBody.copyWith(
-                      color: AppColors.personnelUrgentText,
+                      color: AppColors.danger,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -218,10 +219,10 @@ class _TaskTileState extends ConsumerState<TaskTile>
                 ],
                 if (done && task.proofPhotoUrls.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  const PersonnelChip(
+                  PersonnelChip(
                     'Proof submitted',
-                    background: AppColors.sidebarBackground,
-                    foreground: Colors.white,
+                    background: AppColors.primaryTintStrong,
+                    foreground: AppColors.primary,
                   ),
                 ],
                 if (busy) ...[
@@ -261,7 +262,7 @@ class _TodoTileState extends ConsumerState<TodoTile>
     final detail = task.description ?? workOrder?.title;
 
     return PersonnelCard(
-      color: done ? AppColors.personnelDoneCard : Colors.white,
+      color: done ? AppColors.surfaceMuted : null,
       edge: done ? null : AppColors.personnelHighlight,
       padding: const EdgeInsets.fromLTRB(4, 8, 14, 14),
       onTap: openWorkOrder,
@@ -278,7 +279,7 @@ class _TodoTileState extends ConsumerState<TodoTile>
                   task.title,
                   style: AppTextStyles.personnelCardTitle.copyWith(
                     decoration: done ? TextDecoration.lineThrough : null,
-                    color: done ? AppColors.personnelBody : null,
+                    color: done ? AppColors.textMuted : null,
                   ),
                 ),
                 if (detail != null) ...[
@@ -349,11 +350,11 @@ class ProofThumbnails extends StatelessWidget {
               ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.medium,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.accentGold, width: 2),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                 ),
                 child: Image.network(
                   url,
@@ -363,9 +364,9 @@ class ProofThumbnails extends StatelessWidget {
                   errorBuilder: (context, error, stackTrace) => SizedBox(
                     width: size,
                     height: size,
-                    child: const Icon(
-                      Icons.broken_image_outlined,
-                      color: AppColors.personnelBody,
+                    child: Icon(
+                      Icons.broken_image_rounded,
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ),

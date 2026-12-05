@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
+import 'badges.dart';
 import 'motion.dart';
 
 /// A row of tabs over a rule: the open one in the brand's navy over a gold
@@ -113,31 +114,15 @@ class _Tab extends StatelessWidget {
           children: [
             Text(
               label,
-              style: AppTextStyles.sectionTitle.copyWith(
+              style: AppType.label.copyWith(
+                fontSize: 15,
                 color: selected ? AppColors.primary : AppColors.textSecondary,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
             if (count != null) ...[
               const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.accentGold,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    '$count',
-                    style: AppTextStyles.badgeText.copyWith(
-                      color: AppColors.sidebarBackground,
-                    ),
-                  ),
-                ),
-              ),
+              CountBadge(count: count!, emphasis: true),
             ],
             if (marked) ...[
               const SizedBox(width: 8),

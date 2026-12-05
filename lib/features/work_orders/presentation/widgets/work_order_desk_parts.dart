@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/theme/dashboard_tokens.dart';
@@ -31,6 +31,7 @@ String workOrderStatusName(WorkOrderStatus status) =>
 DashTone workOrderTone(WorkOrderStatus status) => switch (status) {
   WorkOrderStatus.pending => DashTone.waiting,
   WorkOrderStatus.inProgress => DashTone.active,
+  WorkOrderStatus.onHold => DashTone.waiting,
   WorkOrderStatus.forReview => DashTone.waiting,
   WorkOrderStatus.completed => DashTone.done,
 };

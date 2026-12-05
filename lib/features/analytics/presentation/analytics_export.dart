@@ -1,10 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/di/repository_providers.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/enums/date_range_filter.dart';
 import '../../../core/errors/failures.dart';
@@ -13,6 +14,8 @@ import '../../../core/utils/result.dart';
 import '../../../core/utils/xlsx_writer.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
+import '../../feedback/data/models/service_feedback.dart';
+import '../../feedback/presentation/widgets/star_rating.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
@@ -72,6 +75,9 @@ abstract final class AnalyticsExport {
     'Assigned To',
     'Completed',
     'Resolution (days)',
+    // The requestor's ratings, with GSU's words (2026-12-05).
+    'Workmanship rating',
+    'Overall rating',
   ];
 
   static String buildCsv({
@@ -80,12 +86,14 @@ abstract final class AnalyticsExport {
     required List<WorkOrder> workOrders,
     required Map<String, String> personnelNames,
     required DateTime now,
+    Map<String, ServiceFeedback> feedback = const {},
   }) => buildRows(
     summary: summary,
     reports: reports,
     workOrders: workOrders,
     personnelNames: personnelNames,
     now: now,
+    feedback: feedback,
   ).map((row) => row.map(escape).join(',')).join('\r\n');
 
   /// The export's rows, the same in every format (2026-12-01): a title,
@@ -96,6 +104,7 @@ abstract final class AnalyticsExport {
     required List<WorkOrder> workOrders,
     required Map<String, String> personnelNames,
     required DateTime now,
+    Map<String, ServiceFeedback> feedback = const {},
   }) {
     final workOrderById = {for (final w in workOrders) w.id: w};
     final inRange =
@@ -138,6 +147,14 @@ abstract final class AnalyticsExport {
                 completed.difference(report.submittedAt).inMinutes /
                     Duration.minutesPerDay,
               ),
+        switch (feedback[report.id]) {
+          final rating? => ratingWithWord(rating.serviceQualityRating),
+          null => '',
+        },
+        switch (feedback[report.id]) {
+          final rating? => ratingWithWord(rating.overallSatisfactionRating),
+          null => '',
+        },
       ];
     }
 
@@ -214,6 +231,11 @@ class AnalyticsExportController {
 
     final range = _ref.read(analyticsRangeProvider);
     final now = DateTime.now();
+    // Every rating, matched to the period's reports by id: without them
+    // the rest still exports.
+    final ratings = await _ref
+        .read(feedbackRepositoryProvider)
+        .getInRange(from: DateTime(2000), to: now);
     final summary = AnalyticsSummary.compute(
       reports: reportList,
       workOrders: workOrderList,
@@ -231,6 +253,13 @@ class AnalyticsExportController {
           person.id: person.fullName,
       },
       now: now,
+      feedback: {
+        for (final rating in ratings.fold(
+          (list) => list,
+          (_) => const <ServiceFeedback>[],
+        ))
+          rating.reportId: rating,
+      },
     );
 
     final name = AnalyticsExport.fileName(range, now, format: format);

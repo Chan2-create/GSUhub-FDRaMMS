@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind, SemanticsAction, Tristate;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,6 @@ import 'package:gsuhub/core/theme/theme_choice.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_admin_backend.dart';
 

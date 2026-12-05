@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/shell_tokens.dart';
 import '../../../core/widgets/motion.dart';
@@ -53,30 +53,37 @@ class _SidebarEdgeHandleState extends State<SidebarEdgeHandle> {
   // cannot be reliably computed because of RenderFollowerLayer(s)". The
   // builder is laid out again each frame, so the handle still tracks the
   // edge while the sidebar folds.
+  //
+  // Only while its page is the one showing (2026-12-05): as the console
+  // gives way to the sign-in page, the window changes scale in the same
+  // frame, and an overlay child left in place was laid out against the
+  // old size ("size == theater.size").
   @override
-  Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
-    controller: _portal,
-    overlayChildBuilder: (context, info) {
-      final centre = MatrixUtils.transformPoint(
-        info.childPaintTransform,
-        info.childSize.center(Offset.zero),
-      );
-      const half = SidebarEdgeHandle.hitSize / 2;
-      return Stack(
-        children: [
-          Positioned(
-            left: centre.dx - half,
-            top: centre.dy - half,
-            child: _HandleButton(
-              folded: widget.folded,
-              onPressed: widget.onPressed,
-            ),
-          ),
-        ],
-      );
-    },
-    child: const SizedBox.shrink(),
-  );
+  Widget build(BuildContext context) => ModalRoute.isCurrentOf(context) == false
+      ? const SizedBox.shrink()
+      : OverlayPortal.overlayChildLayoutBuilder(
+          controller: _portal,
+          overlayChildBuilder: (context, info) {
+            final centre = MatrixUtils.transformPoint(
+              info.childPaintTransform,
+              info.childSize.center(Offset.zero),
+            );
+            const half = SidebarEdgeHandle.hitSize / 2;
+            return Stack(
+              children: [
+                Positioned(
+                  left: centre.dx - half,
+                  top: centre.dy - half,
+                  child: _HandleButton(
+                    folded: widget.folded,
+                    onPressed: widget.onPressed,
+                  ),
+                ),
+              ],
+            );
+          },
+          child: const SizedBox.shrink(),
+        );
 }
 
 class _HandleButton extends StatefulWidget {

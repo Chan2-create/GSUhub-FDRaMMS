@@ -66,23 +66,40 @@ class ReportNotice {
             ? 'Utility personnel were assigned to your report $report.'
             : '$personnelName was assigned to your report $report.',
       ),
-      ReportStatus.inProgress when from == ReportStatus.forReview =>
+      ReportStatus.inProgress
+          when from == ReportStatus.forReview || from == ReportStatus.onHold =>
         ReportNotice(
           type: NotificationType.statusUpdate,
           title: 'Work resumed',
           body: 'Work on your report $report has resumed.',
+        ),
+      // Rework (2026-12-05), when the requestor said it is not fixed.
+      ReportStatus.inProgress when from == ReportStatus.completed =>
+        ReportNotice(
+          type: NotificationType.statusUpdate,
+          title: 'Repair reopened',
+          body:
+              'GSU reopened the work on your report $report to fix what is '
+              'still wrong.',
         ),
       ReportStatus.inProgress => ReportNotice(
         type: NotificationType.statusUpdate,
         title: 'Work started',
         body: 'Work has started on your report $report.',
       ),
+      ReportStatus.onHold => ReportNotice(
+        type: NotificationType.statusUpdate,
+        title: 'Work on hold',
+        body: reason == null || reason.trim().isEmpty
+            ? 'Work on your report $report is on hold.'
+            : 'Work on your report $report is on hold: ${_clip(reason.trim())}',
+      ),
       ReportStatus.completed => ReportNotice(
         type: NotificationType.maintenanceCompleted,
         title: 'Work completed',
         body:
-            'The work on your report $report is complete. Open it to rate '
-            'the service.',
+            'The work on your report $report is complete. Open it to confirm '
+            'it is fixed, then rate the service.',
       ),
       ReportStatus.rejected => ReportNotice(
         type: NotificationType.statusUpdate,

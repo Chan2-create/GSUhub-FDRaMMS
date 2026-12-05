@@ -1,6 +1,26 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+
+/// The motion scale (2026-12-05; docs/design_system.md): three durations
+/// and two curves, for everything that moves. Each through
+/// [motionDuration], so none moves under reduced motion.
+abstract final class AppMotion {
+  /// A hover, a press, a colour change.
+  static const Duration fast = Duration(milliseconds: 120);
+
+  /// A tab, a page, an item appearing.
+  static const Duration base = Duration(milliseconds: 180);
+
+  /// A sheet, a dialog, a panel opening.
+  static const Duration slow = Duration(milliseconds: 260);
+
+  /// Things arriving and settling.
+  static const Curve enter = Curves.easeOutCubic;
+
+  /// Things moving from one place to another.
+  static const Curve move = Curves.easeInOutCubic;
+}
 
 /// [normal], or no time at all when the person has asked their system for
 /// reduced motion (2026-12-02). For implicit animations (AnimatedContainer

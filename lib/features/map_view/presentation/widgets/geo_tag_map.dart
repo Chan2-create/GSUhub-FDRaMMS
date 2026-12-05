@@ -1,10 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/services/location_service.dart';
 
 /// The map tiles behind the geo-tag preview and the pin picker.
@@ -88,7 +89,7 @@ class GeoTagMapPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Container(
     height: height,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.xLarge,
       border: Border.all(color: AppColors.borderStrong),
       boxShadow: const [
         BoxShadow(
@@ -106,7 +107,7 @@ class GeoTagMapPreview extends ConsumerWidget {
       ],
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: AppRadius.xLarge,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -141,7 +142,7 @@ class GeoTagLocating extends StatelessWidget {
     height: GeoTagMapPreview.height,
     decoration: BoxDecoration(
       color: AppColors.dropZoneFill,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.xLarge,
       border: Border.all(color: AppColors.borderStrong),
     ),
     child: const Center(

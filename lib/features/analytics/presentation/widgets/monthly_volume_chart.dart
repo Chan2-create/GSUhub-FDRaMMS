@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/dashboard_tokens.dart';
 import '../../../../core/theme/shell_tokens.dart';

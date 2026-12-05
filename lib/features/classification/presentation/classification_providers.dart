@@ -8,6 +8,7 @@ import '../../damage_reports/presentation/report_providers.dart';
 import '../data/models/classification_rules_config.dart';
 import '../data/models/duplicate_detection_config.dart';
 import '../data/models/prioritization_config.dart';
+import '../data/models/repair_confirmation_settings.dart';
 import '../domain/duplicate_detector.dart';
 import '../domain/keyword_classifier.dart';
 
@@ -177,3 +178,18 @@ final duplicateCandidatesProvider = Provider.autoDispose
             ),
           ),
     );
+
+/// The repair-confirmation setting, live.
+final repairConfirmationSettingsStreamProvider =
+    StreamProvider<Result<RepairConfirmationSettings>>(
+      (ref) =>
+          ref.watch(configRepositoryProvider).watchRepairConfirmationSettings(),
+    );
+
+/// The setting as it stands, or its default while it loads.
+final repairConfirmationSettingsProvider = Provider<RepairConfirmationSettings>(
+  (ref) => switch (ref.watch(repairConfirmationSettingsStreamProvider)) {
+    AsyncData(value: Success(:final value)) => value,
+    _ => RepairConfirmationSettings.defaults,
+  },
+);

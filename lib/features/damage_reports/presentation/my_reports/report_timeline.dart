@@ -15,6 +15,8 @@ class TimelineEntry {
     this.personnelName,
     this.personnelSpecialization,
     this.rescheduledTo,
+    this.event,
+    this.after,
   });
 
   factory TimelineEntry.of(StatusChange change) => TimelineEntry(
@@ -24,6 +26,7 @@ class TimelineEntry {
     personnelName: change.personnelName,
     personnelSpecialization: change.personnelSpecialization,
     rescheduledTo: change.rescheduledTo,
+    event: change.event,
   );
 
   final ReportStatus status;
@@ -40,6 +43,37 @@ class TimelineEntry {
   /// report (2026-11-26) rather than moved it; [note] says why.
   final DateTime? rescheduledTo;
 
+  /// A step, not a move: the diagnosis, the requestor's answer
+  /// (2026-12-05).
+  final TimelineEvent? event;
+
+  /// The status the report moved from, for a move: "In progress" after
+  /// On hold is the work resuming (2026-12-05).
+  final ReportStatus? after;
+
+  /// The step's name on the timeline.
+  String get label =>
+      event?.label ??
+      switch ((status, after)) {
+        (ReportStatus.inProgress, ReportStatus.onHold) => 'Resumed',
+        (ReportStatus.inProgress, ReportStatus.completed) =>
+          'Reopened for rework',
+        (ReportStatus.inProgress, ReportStatus.forReview) =>
+          'Sent back to finish',
+        _ => status.timelineLabel,
+      };
+
+  TimelineEntry _after(ReportStatus? previous) => TimelineEntry(
+    status: status,
+    at: at,
+    note: note,
+    personnelName: personnelName,
+    personnelSpecialization: personnelSpecialization,
+    rescheduledTo: rescheduledTo,
+    event: event,
+    after: previous,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is TimelineEntry &&
@@ -48,7 +82,9 @@ class TimelineEntry {
       other.note == note &&
       other.personnelName == personnelName &&
       other.personnelSpecialization == personnelSpecialization &&
-      other.rescheduledTo == rescheduledTo;
+      other.rescheduledTo == rescheduledTo &&
+      other.event == event &&
+      other.after == after;
 
   @override
   int get hashCode => Object.hash(
@@ -58,10 +94,12 @@ class TimelineEntry {
     personnelName,
     personnelSpecialization,
     rescheduledTo,
+    event,
+    after,
   );
 
   @override
-  String toString() => 'TimelineEntry($status at $at)';
+  String toString() => 'TimelineEntry(${event ?? status} at $at)';
 }
 
 /// A report's progress as the requestor sees it: its status history,
@@ -97,6 +135,15 @@ class ReportTimeline {
               : null,
         ),
       );
+    }
+
+    // Each move knows what it moved from: the last move before it, steps
+    // (a diagnosis, an answer) aside.
+    ReportStatus? previous;
+    for (var i = 0; i < steps.length; i++) {
+      final step = steps[i];
+      steps[i] = step._after(previous);
+      if (step.event == null) previous = step.status;
     }
 
     final newestFirst = steps.reversed.toList(growable: false);

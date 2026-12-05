@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -432,7 +432,10 @@ class _RoleField extends StatelessWidget {
                   style: placeholder,
                 ),
                 style: AppTextStyles.authInput,
-                icon: const Icon(Icons.expand_more, color: AppColors.warmText),
+                icon: Icon(
+                  Icons.expand_more_rounded,
+                  color: AppColors.warmText,
+                ),
                 selectedItemBuilder: (context) => [
                   for (final role in UserRole.signUpChoices)
                     Align(

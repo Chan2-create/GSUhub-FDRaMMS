@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../services/firebase/firebase_initializer.dart';
 
@@ -29,7 +29,7 @@ class StartupErrorScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.cloud_off, size: 48),
+                const Icon(Icons.cloud_off_rounded, size: 48),
                 const SizedBox(height: 16),
                 Text(
                   failure.summary,

@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/enums/work_order_status.dart';
@@ -42,7 +42,8 @@ class KanbanBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      const count = 4;
+      // One column a status, On Hold included (2026-12-05).
+      final count = WorkOrderStatus.values.length;
       final fitted = (constraints.maxWidth - _gap * (count - 1)) / count;
       final fits = fitted >= _minColumn;
       final width = fits ? fitted : _minColumn;

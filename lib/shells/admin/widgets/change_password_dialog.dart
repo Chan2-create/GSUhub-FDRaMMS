@@ -1,7 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/utils/account_validation.dart';
 import '../../../core/utils/result.dart';
@@ -81,7 +81,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
     suffixIcon: IconButton(
       tooltip: _hidden ? 'Show passwords' : 'Hide passwords',
       icon: Icon(
-        _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        _hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded,
       ),
       onPressed: () => setState(() => _hidden = !_hidden),
     ),
@@ -142,7 +142,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
                 liveRegion: true,
                 child: Text(
                   error,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppType.bodySmall.copyWith(
                     color: Theme.of(context).colorScheme.error,
                   ),
                 ),

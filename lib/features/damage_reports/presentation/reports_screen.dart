@@ -1,8 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -23,7 +22,6 @@ import '../../../core/widgets/row_menu.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/table_pagination.dart';
-import '../../../core/widgets/themed_svg.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
@@ -172,30 +170,14 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => PageHeader(
+  // No Create report button (2026-12-05): it was always disabled, as
+  // reports are filed from the faculty app (manuscript §1.5), and read as a
+  // broken action. The subtitle says where reports come from instead.
+  Widget build(BuildContext context) => const PageHeader(
     title: 'Damage Reports',
-    subtitle: 'Review and manage all incoming campus facility issues.',
-    action: Tooltip(
-      // Filing a report is a faculty/staff function (manuscript §1.5);
-      // the admin console has no documented path for creating one.
-      message:
-          'Reports are submitted by faculty and staff from the mobile '
-          'app — not from the admin console.',
-      child: PageActionButton(
-        label: 'Create report',
-        icon: SvgPicture.asset(
-          colorMapper: themedSvgColors,
-          'assets/icons/create_add.svg',
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(
-            AppColors.textOnDark,
-            BlendMode.srcIn,
-          ),
-        ),
-        onPressed: null,
-      ),
-    ),
+    subtitle:
+        'Review and manage the campus facility issues that faculty and '
+        'staff report from the mobile app.',
   );
 }
 

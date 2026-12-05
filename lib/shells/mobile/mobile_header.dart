@@ -1,33 +1,24 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/widgets/badges.dart';
 
 /// A red bubble with a number: the bell's unread count.
+/// The unread count on the bell: the shared badge, small and red.
 class _CountBubble extends StatelessWidget {
   const _CountBubble({required this.count});
 
   final int count;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 16),
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-    decoration: BoxDecoration(
-      color: AppColors.notificationBadge,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      count > 99 ? '99+' : '$count',
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        height: 1.3,
-      ),
-    ),
+  Widget build(BuildContext context) => CountBadge(
+    count: count,
+    compact: true,
+    fill: AppColors.notificationBadge,
+    ink: Colors.white,
   );
 }
 
@@ -81,6 +72,21 @@ class MobileHeader extends StatelessWidget {
               children: [
                 // The exported mark carries transparent margins, which is
                 // why the design places its 123px box above the top edge.
+                // The logo's navy lettering on a light plate in the dark
+                // (2026-12-05), as the console's header does.
+                if (AppColors.brightness == Brightness.dark)
+                  const Positioned(
+                    left: 14,
+                    top: 14,
+                    width: 104,
+                    height: 44,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(0xFFF5F7FB),
+                        borderRadius: AppRadius.large,
+                      ),
+                    ),
+                  ),
                 const Positioned(
                   left: 4,
                   top: -24,
@@ -100,7 +106,7 @@ class MobileHeader extends StatelessWidget {
                       key: helpKey,
                       tooltip: 'Help',
                       onPressed: () => context.push(help),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.help_outline_rounded,
                         size: 26,
                         color: AppColors.mobileBell,
@@ -126,7 +132,7 @@ class MobileHeader extends StatelessWidget {
                               'assets/icons/topbar_bell.svg',
                               width: 16,
                               height: 20,
-                              colorFilter: const ColorFilter.mode(
+                              colorFilter: ColorFilter.mode(
                                 AppColors.mobileBell,
                                 BlendMode.srcIn,
                               ),
