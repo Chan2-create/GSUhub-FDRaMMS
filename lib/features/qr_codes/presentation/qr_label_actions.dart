@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/utils/result.dart';
 import 'qr_label.dart';
@@ -81,7 +82,7 @@ class _QrLabelDialog extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          SelectableText(label.code, style: AppTextStyles.monoIdentifier),
+          SelectableText(label.code, style: AppType.mono),
         ],
       ),
     ),
@@ -97,7 +98,7 @@ class _QrLabelDialog extends ConsumerWidget {
           labels: [label],
           fileName: 'label-${_safe(label.code)}.pdf',
         ),
-        icon: const Icon(Icons.print_outlined, size: 18),
+        icon: const Icon(Icons.print_rounded, size: 18),
         label: const Text('Download label'),
       ),
     ],

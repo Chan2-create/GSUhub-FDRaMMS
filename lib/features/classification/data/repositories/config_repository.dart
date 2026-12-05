@@ -3,6 +3,7 @@ import '../../../settings/data/models/support_contact.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
+import '../models/repair_confirmation_settings.dart';
 import '../models/stuck_report_limits.dart';
 
 /// Abstract contract for the three `config/*` documents that parameterize
@@ -56,6 +57,14 @@ abstract interface class ConfigRepository {
   Stream<Result<StuckReportLimits>> watchStuckReportLimits();
 
   Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits);
+
+  /// After how many working days an unanswered repair confirms itself
+  /// (2026-12-05).
+  Stream<Result<RepairConfirmationSettings>> watchRepairConfirmationSettings();
+
+  Future<Result<void>> updateRepairConfirmationSettings(
+    RepairConfirmationSettings settings,
+  );
 
   /// Who to ask for help with GSUhub (2026-12-02). Missing until the
   /// migration that adds it has run; the screens then treat it as empty.

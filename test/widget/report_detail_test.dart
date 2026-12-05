@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
@@ -290,10 +291,105 @@ void main() {
     expect(find.text('Merged with an existing report (#REP-0001)'), findsOne);
   });
 
-  testWidgets('a completed report offers to rate the service', (tester) async {
+  testWidgets('work on hold says why, from the technician', (tester) async {
     await open(
       tester,
+      report(ReportStatus.onHold, reviewedBy: 'admin-1', workOrderId: 'wo-1'),
+      history: [
+        change(ReportStatus.submitted, 0),
+        change(ReportStatus.inProgress, 20),
+        change(
+          ReportStatus.onHold,
+          30,
+          note: 'Parts not available: valve on order',
+        ),
+      ],
+    );
+
+    expect(find.text('WORK ON HOLD'), findsOneWidget);
+    expect(find.text('"Parts not available: valve on order"'), findsWidgets);
+    // On the timeline, the hold with its reason.
+    expect(find.text('ON HOLD'), findsOneWidget);
+    // The pill says it is paused, not in progress.
+    expect(find.text('On Hold'), findsOneWidget);
+    expect(find.text('In Progress'), findsNothing);
+  });
+
+  testWidgets('a completed report asks "Is it fixed?" before rating', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
       report(ReportStatus.completed, reviewedBy: 'admin-1'),
+      history: [
+        change(ReportStatus.submitted, 0),
+        change(ReportStatus.completed, 40),
+      ],
+    );
+
+    // GSU's "Conformed by" (2026-12-05): the answer comes first.
+    expect(find.text('Is it fixed?'), findsOneWidget);
+    expect(find.text('Rate this Service'), findsNothing);
+
+    final yes = find.text("It's fixed");
+    await tester.ensureVisible(yes);
+    await tester.pumpAndSettle();
+    await tester.tap(yes);
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm it is fixed?'), findsOneWidget);
+    await tester.tap(find.text("Yes, it's fixed"));
+    await tester.pumpAndSettle();
+
+    expect(app.reports.confirmations.single.fixed, isTrue);
+    expect(find.text('Is it fixed?'), findsNothing);
+    expect(find.text('YOU CONFIRMED IT IS FIXED'), findsOneWidget);
+    expect(find.text('Confirmed by requestor'), findsOneWidget);
+    expect(find.text('Rate this Service'), findsOneWidget);
+  });
+
+  testWidgets('"Not fixed" takes a reason to GSU, and rating waits', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      report(ReportStatus.completed, reviewedBy: 'admin-1'),
+      history: [change(ReportStatus.completed, 40)],
+    );
+
+    final no = find.text('Not fixed');
+    await tester.ensureVisible(no);
+    await tester.pumpAndSettle();
+    await tester.tap(no);
+    await tester.pumpAndSettle();
+
+    final send = find.widgetWithText(FilledButton, 'Send to GSU');
+    // The reason first.
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'What is still wrong'),
+      'Still drips after an hour.',
+    );
+    await tester.pump();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+
+    final answer = app.reports.confirmations.single;
+    expect(answer.fixed, isFalse);
+    expect(answer.reason, 'Still drips after an hour.');
+    expect(find.text('YOU SAID IT IS NOT FIXED'), findsOneWidget);
+    expect(find.text('"Still drips after an hour."'), findsWidgets);
+    expect(find.text('Rate this Service'), findsNothing);
+  });
+
+  testWidgets('a completed report confirmed fixed offers to rate the service', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      report(ReportStatus.completed, reviewedBy: 'admin-1').copyWith(
+        requestorConfirmation: RepairConfirmation.fixed,
+        confirmedAt: filed.add(const Duration(hours: 50)),
+      ),
       history: [
         change(ReportStatus.submitted, 0),
         change(ReportStatus.completed, 40),

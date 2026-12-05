@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/utils/result.dart';
@@ -89,7 +90,7 @@ class AdminSidebar extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       color: _sidebarBrandIcon,
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: AppRadius.large,
                     ),
                     child: const Icon(
                       Icons.grid_view_rounded,
@@ -193,7 +194,7 @@ class _CollapseButton extends StatelessWidget {
     ),
     style: IconButton.styleFrom(
       hoverColor: _sidebarSelected,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
     ),
   );
 }
@@ -250,7 +251,7 @@ class _NavTileState extends State<_NavTile> {
         mouseCursor: item.isEnabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         hoverColor: Colors.transparent,
         splashColor: AppColors.sidebarSplash,
         child: AnimatedContainer(
@@ -266,7 +267,7 @@ class _NavTileState extends State<_NavTile> {
                 : _hovered
                 ? _sidebarHover
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.large,
             border: Border.all(
               color: _hovered ? AppColors.sidebarHoverRing : Colors.transparent,
             ),
@@ -292,7 +293,7 @@ class _NavTileState extends State<_NavTile> {
                   color: isActive || _hovered
                       ? _sidebarAccent
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: AppRadius.small,
                 ),
               ),
               const SizedBox(width: 10),
@@ -332,9 +333,9 @@ class _NavTileState extends State<_NavTile> {
                       horizontal: 7,
                       vertical: 2,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.notificationBadge,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppRadius.large,
                     ),
                     child: Text(
                       badge > 99 ? '99+' : '$badge',
@@ -394,7 +395,7 @@ class _NavTileState extends State<_NavTile> {
         mouseCursor: item.isEnabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         hoverColor: Colors.transparent,
         splashColor: AppColors.sidebarSplash,
         child: AnimatedContainer(
@@ -410,7 +411,7 @@ class _NavTileState extends State<_NavTile> {
                 : _hovered
                 ? _sidebarHover
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.large,
             border: Border.all(
               color: _hovered ? AppColors.sidebarHoverRing : Colors.transparent,
             ),
@@ -447,9 +448,9 @@ class _NavTileState extends State<_NavTile> {
                         horizontal: 5,
                         vertical: 1,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.notificationBadge,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: AppRadius.large,
                       ),
                       child: Text(
                         badge > 99 ? '99+' : '$badge',

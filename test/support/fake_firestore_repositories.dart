@@ -6,6 +6,7 @@ import 'package:gsuhub/core/data/geo_coordinates.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/item_condition.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/task_status.dart';
 import 'package:gsuhub/core/enums/tool_status.dart';
@@ -174,6 +175,8 @@ class FirestoreHarness {
     String title = 'Flickering lights',
     String? locationDescription,
     GeoCoordinates? coordinates,
+    RepairConfirmation? confirmation,
+    String? confirmationNote,
   }) => firestore
       .collection(TableNames.damageReports)
       .doc(id)
@@ -193,6 +196,9 @@ class FirestoreHarness {
           locationDescription: locationDescription,
           coordinates: coordinates,
           workOrderId: workOrderId,
+          requestorConfirmation: confirmation,
+          confirmationNote: confirmationNote,
+          confirmedAt: confirmation == null ? null : DateTime.utc(2026, 9, 2),
           submittedAt: submittedAt ?? DateTime.utc(2026, 9),
           updatedAt: DateTime.utc(2026, 9),
         ).toFields().forFirestore,
@@ -226,6 +232,7 @@ class FirestoreHarness {
     required List<String> reportIds,
     required WorkOrderStatus status,
     List<String> assignedPersonnelIds = const ['personnel-1'],
+    String? diagnosis,
   }) => firestore
       .collection(TableNames.workOrders)
       .doc(id)
@@ -239,6 +246,9 @@ class FirestoreHarness {
           priority: PriorityLevel.high,
           status: status,
           assignedPersonnelIds: assignedPersonnelIds,
+          diagnosis: diagnosis,
+          diagnosedAt: diagnosis == null ? null : DateTime.utc(2026, 9),
+          diagnosedBy: diagnosis == null ? null : assignedPersonnelIds.first,
           createdBy: 'admin-1',
           createdAt: DateTime.utc(2026, 9),
           updatedAt: DateTime.utc(2026, 9),

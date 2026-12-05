@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/audit_action.dart';
 import '../../../audit/data/models/audit_log_entry.dart';
 
@@ -69,7 +70,7 @@ class _ActivityRow extends StatelessWidget {
               children: [
                 Text(_title(entry.action), style: AppTextStyles.activityTitle),
                 const SizedBox(height: 2),
-                Text(entry.description, style: AppTextStyles.activityBody),
+                Text(entry.description, style: AppType.bodySmall),
                 const SizedBox(height: 4),
                 Text(
                   _relativeTime(entry.timestamp).toUpperCase(),

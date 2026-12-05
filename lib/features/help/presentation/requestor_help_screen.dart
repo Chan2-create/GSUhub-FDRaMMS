@@ -82,7 +82,7 @@ class RequestorHelpScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             HelpSection(
-              icon: Icons.flag_outlined,
+              icon: Icons.flag_rounded,
               title: 'What each status means',
               children: [
                 _Status(
@@ -151,7 +151,7 @@ class RequestorHelpScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const HelpSection(
-              icon: Icons.qr_code_scanner,
+              icon: Icons.qr_code_scanner_rounded,
               title: 'Scanning a QR code',
               children: [
                 HelpStep(

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
@@ -21,7 +21,6 @@ import '../../../core/widgets/row_menu.dart';
 import '../../../core/widgets/stat_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/table_pagination.dart';
-import '../../../core/widgets/themed_svg.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
@@ -124,30 +123,14 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) => PageHeader(
+  // No Create report button (2026-12-05): it was always disabled, as
+  // reports are filed from the faculty app (manuscript §1.5), and read as a
+  // broken action. The subtitle says where reports come from instead.
+  Widget build(BuildContext context) => const PageHeader(
     title: 'Damage Reports',
-    subtitle: 'Review and manage all incoming campus facility issues.',
-    action: Tooltip(
-      // Filing a report is a faculty/staff function (manuscript §1.5);
-      // the admin console has no documented path for creating one.
-      message:
-          'Reports are submitted by faculty and staff from the mobile '
-          'app — not from the admin console.',
-      child: PageActionButton(
-        label: 'Create report',
-        icon: SvgPicture.asset(
-          colorMapper: themedSvgColors,
-          'assets/icons/create_add.svg',
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(
-            AppColors.textOnDark,
-            BlendMode.srcIn,
-          ),
-        ),
-        onPressed: null,
-      ),
-    ),
+    subtitle:
+        'Review and manage the campus facility issues that faculty and '
+        'staff report from the mobile app.',
   );
 }
 
@@ -164,7 +147,7 @@ class _StatRow extends ConsumerWidget {
     final cards = <Widget>[
       StatCard(
         label: 'Total open',
-        icon: Icons.assignment_outlined,
+        icon: Icons.assignment_rounded,
         value: resolved?.totalOpen,
         accent: AppColors.statAccentTotal,
         definition: 'Reports that are neither completed nor discarded.',
@@ -182,7 +165,7 @@ class _StatRow extends ConsumerWidget {
       ),
       StatCard(
         label: 'Average response',
-        icon: Icons.timer_outlined,
+        icon: Icons.timer_rounded,
         valueText: resolved == null
             ? null
             : formatResponseTime(resolved.averageResponse),
@@ -263,7 +246,9 @@ class _ReportsTableCard extends ConsumerWidget {
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.md),
+        ),
       ),
       child: Column(
         children: [
@@ -308,7 +293,10 @@ class _BulkBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Container(
     width: double.infinity,
     color: AppColors.statusUnderReviewFill,
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 10,
+    ),
     child: Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 16,
@@ -316,13 +304,11 @@ class _BulkBar extends ConsumerWidget {
       children: [
         Text(
           '$count selected',
-          style: AppTextStyles.tableCellStrong.copyWith(
-            color: AppColors.statusUnderReviewInk,
-          ),
+          style: AppType.label.copyWith(color: AppColors.statusUnderReviewInk),
         ),
         FilledButton.icon(
           onPressed: () => _archiveSelected(context, ref),
-          icon: const Icon(Icons.archive_outlined, size: 18),
+          icon: const Icon(Icons.archive_rounded, size: 18),
           label: const Text('Archive selected'),
         ),
         TextButton(
@@ -422,15 +408,14 @@ class _ReportsTable extends ConsumerWidget {
         if (shows(ReportColumn.reporter))
           AppTableColumn(
             label: 'Reporter',
-            cell: (report) =>
-                Text(report.reporterName, style: AppTextStyles.tableCell),
+            cell: (report) => Text(report.reporterName, style: AppType.body),
           ),
         if (shows(ReportColumn.damageType))
           AppTableColumn(
             label: 'Damage Type',
             cell: (report) => Text(
               report.category?.label ?? 'Unclassified',
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
         if (shows(ReportColumn.location))
@@ -439,16 +424,14 @@ class _ReportsTable extends ConsumerWidget {
             sortKey: ReportSort.location,
             cell: (report) => Text(
               report.facilityName ?? report.locationDescription ?? '—',
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
         if (shows(ReportColumn.assignedTo))
           AppTableColumn(
             label: 'Assigned To',
-            cell: (report) => Text(
-              assignees[report.id] ?? '—',
-              style: AppTextStyles.tableCell,
-            ),
+            cell: (report) =>
+                Text(assignees[report.id] ?? '—', style: AppType.body),
           ),
         if (shows(ReportColumn.priority))
           AppTableColumn(
@@ -474,7 +457,7 @@ class _ReportsTable extends ConsumerWidget {
             sortKey: ReportSort.submitted,
             cell: (report) => Text(
               dateFormat.format(report.submittedAt.toLocal()),
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
         const AppTableColumn(
@@ -505,10 +488,10 @@ class _PhotoCell extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.medium,
           ),
           child: Icon(
-            Icons.image_not_supported_outlined,
+            Icons.image_not_supported_rounded,
             size: 18,
             color: AppColors.textFaint,
             semanticLabel: 'No photo',
@@ -548,9 +531,7 @@ class _ReportIdCell extends ConsumerWidget {
           child: Text(
             DisplayId.report(report.id),
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.monoIdentifier.copyWith(
-              color: AppColors.primary,
-            ),
+            style: AppType.mono.copyWith(color: AppColors.primary),
           ),
         ),
         // Waiting too long in one status (2026-12-01): the reason, and
@@ -571,7 +552,7 @@ class _ReportIdCell extends ConsumerWidget {
             child: Semantics(
               label: 'Possible duplicate',
               child: Icon(
-                Icons.content_copy_outlined,
+                Icons.content_copy_rounded,
                 size: 16,
                 color: AppColors.duplicateFlag,
               ),

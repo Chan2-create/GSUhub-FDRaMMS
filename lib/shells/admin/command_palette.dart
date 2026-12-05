@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/constants/app_typography.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/theme/theme_choice.dart';
 import '../../core/utils/result.dart';
@@ -76,8 +76,12 @@ List<PaletteCommand> palettePages() => [
           run: (context, ref) => context.go(item.path),
         ),
   for (final (label, path, icon) in const [
-    ('Notifications', RoutePaths.adminNotifications, Icons.notifications_none),
-    ('My profile', RoutePaths.adminProfile, Icons.person_outline),
+    (
+      'Notifications',
+      RoutePaths.adminNotifications,
+      Icons.notifications_none_rounded,
+    ),
+    ('My profile', RoutePaths.adminProfile, Icons.person_outline_rounded),
     ('Help', RoutePaths.adminHelp, Icons.help_outline_rounded),
   ])
     PaletteCommand(
@@ -90,7 +94,8 @@ List<PaletteCommand> palettePages() => [
 
 /// The actions the palette runs: only what an administrator can do from
 /// the console. Filing a report is not here: reports come from the
-/// faculty app, and the console's Create report is shown disabled.
+/// faculty app. Exporting is here for every page; the button is on
+/// Analytics (2026-12-05).
 List<PaletteCommand> paletteActions({
   VoidCallback? showShortcuts,
   List<PaletteCommand> extra = const [],
@@ -100,7 +105,7 @@ List<PaletteCommand> paletteActions({
       group: PaletteGroup.actions,
       label: 'Export analytics as ${format.label}',
       subtitle: 'The Analytics period\'s figures and reports',
-      icon: Icons.download_outlined,
+      icon: Icons.download_rounded,
       keywords: 'download report file',
       run: (context, ref) => ref
           .read(analyticsExportControllerProvider)
@@ -110,7 +115,7 @@ List<PaletteCommand> paletteActions({
     group: PaletteGroup.actions,
     label: 'Edit dashboard',
     subtitle: 'Show, hide and reorder its widgets',
-    icon: Icons.dashboard_customize_outlined,
+    icon: Icons.dashboard_customize_rounded,
     keywords: 'arrange layout widgets',
     run: (context, ref) {
       ref.read(dashboardEditingProvider.notifier).set(editing: true);
@@ -120,7 +125,7 @@ List<PaletteCommand> paletteActions({
   PaletteCommand(
     group: PaletteGroup.actions,
     label: 'Change password',
-    icon: Icons.lock_outline,
+    icon: Icons.lock_outline_rounded,
     keywords: 'account security',
     run: (context, ref) => showChangePasswordDialog(context),
   ),
@@ -137,7 +142,7 @@ List<PaletteCommand> paletteActions({
     PaletteCommand(
       group: PaletteGroup.actions,
       label: 'Show keyboard shortcuts',
-      icon: Icons.keyboard_outlined,
+      icon: Icons.keyboard_rounded,
       keywords: 'keys help',
       run: (context, ref) => showShortcuts(),
     ),
@@ -224,10 +229,10 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               hit.group.label +
               (hit.subtitle.isEmpty ? '' : ' · ${hit.subtitle}'),
           icon: switch (hit.group) {
-            SearchGroup.reports => Icons.report_outlined,
-            SearchGroup.workOrders => Icons.build_outlined,
-            SearchGroup.buildings => Icons.apartment_outlined,
-            SearchGroup.people => Icons.person_outline,
+            SearchGroup.reports => Icons.report_rounded,
+            SearchGroup.workOrders => Icons.build_rounded,
+            SearchGroup.buildings => Icons.apartment_rounded,
+            SearchGroup.people => Icons.person_outline_rounded,
           },
           run: (context, ref) {
             if (hit.personnelSearch case final name?) {
@@ -296,7 +301,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         rows.add(
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-            child: Text(group.label, style: AppTextStyles.bodySmall),
+            child: Text(group.label, style: AppType.bodySmall),
           ),
         );
       }
@@ -360,7 +365,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
                       child: Text(
                         'Nothing matches "${_query.text.trim()}". Try a page '
                         'name, or a report or work-order number.',
-                        style: AppTextStyles.bodySmall,
+                        style: AppType.bodySmall,
                         textAlign: TextAlign.center,
                       ),
                     )
@@ -375,7 +380,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 '↑ ↓ to choose · Enter to open · Esc to close',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ),
           ],

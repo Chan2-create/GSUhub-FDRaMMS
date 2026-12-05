@@ -6,6 +6,7 @@ import '../../../settings/data/models/support_contact.dart';
 import '../models/classification_rules_config.dart';
 import '../models/duplicate_detection_config.dart';
 import '../models/prioritization_config.dart';
+import '../models/repair_confirmation_settings.dart';
 import '../models/stuck_report_limits.dart';
 import 'config_repository.dart';
 
@@ -28,6 +29,7 @@ class ConfigRepositoryImpl extends SupabaseRepository
   static const String duplicateDetectionId = 'duplicate_detection';
   static const String stuckReportsId = 'stuck_reports';
   static const String supportContactId = 'support_contact';
+  static const String repairConfirmationId = 'requestor_confirmation';
 
   @override
   Future<Result<ClassificationRulesConfig>> getClassificationRules() =>
@@ -74,6 +76,16 @@ class ConfigRepositoryImpl extends SupabaseRepository
   @override
   Future<Result<void>> updateStuckReportLimits(StuckReportLimits limits) =>
       _save(stuckReportsId, limits.toFields());
+
+  @override
+  Stream<Result<RepairConfirmationSettings>>
+  watchRepairConfirmationSettings() =>
+      _watch(repairConfirmationId, RepairConfirmationSettings.fromRecord);
+
+  @override
+  Future<Result<void>> updateRepairConfirmationSettings(
+    RepairConfirmationSettings settings,
+  ) => _save(repairConfirmationId, settings.toFields());
 
   @override
   Stream<Result<SupportContact>> watchSupportContact() =>

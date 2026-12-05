@@ -105,7 +105,7 @@ void main() {
       tester,
     ) async {
       final app = PersonnelHarness();
-      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
       await reveal(tester, find.text('Mark Complete'));
@@ -133,7 +133,7 @@ void main() {
       tester,
     ) async {
       final app = PersonnelHarness();
-      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
       await reveal(tester, find.text('Mark Complete'));
@@ -317,12 +317,17 @@ void main() {
       final id = await askToCollect(app);
       await app.pump(tester, start: RoutePaths.personnelMaterials);
 
-      expect(find.text('From GSU'), findsOneWidget);
+      // Waiting for you, with its count (2026-12-05; was From GSU).
+      expect(find.text('Waiting for you'), findsOneWidget);
       expect(find.text('GSU checked out to you'), findsOneWidget);
       expect(find.text('For: Ceiling fan repair'), findsOneWidget);
       expect(find.text('“Bring the charger back too.”'), findsOneWidget);
-      await reveal(tester, find.text('Scan to confirm'));
-      await tester.tap(find.text('Scan to confirm'));
+      // The card's ⋮ holds the scan (2026-12-05; it was a button on
+      // the card).
+      await reveal(tester, find.byTooltip('Actions for Fluke Multimeter'));
+      await tester.tap(find.byTooltip('Actions for Fluke Multimeter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm by scanning'));
       await tester.pumpAndSettle();
 
       expect(app.scans, 1);
@@ -338,7 +343,7 @@ void main() {
         (await app.read(TableNames.toolRequests, id))['status'],
         'confirmed',
       );
-      expect(find.text('From GSU'), findsNothing);
+      expect(find.text('Waiting for you'), findsNothing);
     });
 
     testWidgets('scanning the wrong tool confirms nothing', (tester) async {
@@ -352,8 +357,10 @@ void main() {
       await askToCollect(app);
       await app.pump(tester, start: RoutePaths.personnelMaterials);
 
-      await reveal(tester, find.text('Scan to confirm'));
-      await tester.tap(find.text('Scan to confirm'));
+      await reveal(tester, find.byTooltip('Actions for Fluke Multimeter'));
+      await tester.tap(find.byTooltip('Actions for Fluke Multimeter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm by scanning'));
       await tester.pumpAndSettle();
 
       expect(
@@ -390,9 +397,13 @@ void main() {
 
       expect(find.text('GSU asks for it back'), findsOneWidget);
       expect(find.text('AWAITING RETURN'), findsOneWidget);
-      // Clear of the floating bar, whose gold + would take the tap.
-      await reveal(tester, find.text('Scan to return').first);
-      await tester.tap(find.text('Scan to return').first);
+      // Clear of the floating bar, whose gold + would take the tap. The
+      // request's card comes first, then the tool's row: each has a ⋮.
+      final actions = find.byTooltip('Actions for Fluke Multimeter').first;
+      await reveal(tester, actions);
+      await tester.tap(actions);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Return by scanning'));
       await tester.pumpAndSettle();
       expect(find.text('Return Fluke Multimeter'), findsOneWidget);
       // The sheet scrolls: the request, the condition, the notes, then

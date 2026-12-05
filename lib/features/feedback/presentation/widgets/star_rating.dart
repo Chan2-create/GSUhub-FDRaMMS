@@ -3,17 +3,24 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../data/models/service_feedback.dart';
 
-/// The word for a rating of [stars], as the Ratings screen writes it under
-/// the stars (Figma 169:1797 shows "Very Good" at four). Chris chose the
-/// rest of the scale (3.C): Poor, Fair, Good, Very Good, Excellent.
+/// The word for a rating of [stars]: the workmanship rating of GSU's job
+/// order form (2026-12-05; it was Poor to Excellent), beside the stars, in
+/// Analytics and in the export.
 String ratingWord(int stars) => switch (stars) {
   1 => 'Poor',
-  2 => 'Fair',
-  3 => 'Good',
-  4 => 'Very Good',
-  5 => 'Excellent',
+  2 => 'Unsatisfactory',
+  3 => 'Satisfactory',
+  4 => 'Very Satisfactory',
+  5 => 'Outstanding',
   _ => '',
 };
+
+/// The word for an average of ratings, rounded to the nearest whole star.
+String ratingWordForAverage(double average) =>
+    ratingWord(average.round().clamp(1, 5));
+
+/// "4 – Very Satisfactory", as the export writes a rating.
+String ratingWithWord(int stars) => '$stars – ${ratingWord(stars)}';
 
 /// Five stars, filled gold up to [value] and outlined in sand beyond it
 /// (Figma 169:1797). Tappable when [onChanged] is given; each star is a
@@ -85,7 +92,9 @@ class _Star extends StatelessWidget {
     final icon = Icon(
       filled ? Icons.star_rounded : Icons.star_outline_rounded,
       size: size,
-      color: filled ? AppColors.accentGold : AppColors.trackingRail,
+      // An empty star at 3:1, as a control's edge must be (2026-12-05; was
+      // the timeline's pale rail).
+      color: filled ? AppColors.accentGold : AppColors.inputOutline,
     );
     if (onTap == null) return icon;
 

@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/widgets/themed_svg.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../facilities/data/models/building.dart';
@@ -302,7 +303,11 @@ class _BuildingPin extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
         ),
         alignment: Alignment.center,
-        child: Icon(Icons.apartment, size: 16, color: AppColors.primary),
+        child: Icon(
+          Icons.apartment_rounded,
+          size: 16,
+          color: AppColors.primary,
+        ),
       ),
     ),
   );
@@ -325,7 +330,7 @@ class _MapControls extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
     elevation: 2,
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: AppRadius.medium,
     clipBehavior: Clip.antiAlias,
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -333,20 +338,20 @@ class _MapControls extends StatelessWidget {
         IconButton(
           tooltip: 'Zoom in',
           onPressed: onZoomIn,
-          icon: Icon(Icons.add, color: AppColors.textSecondary),
+          icon: Icon(Icons.add_rounded, color: AppColors.textSecondary),
         ),
         SizedBox(width: 28, child: Divider(height: 1, color: AppColors.border)),
         IconButton(
           tooltip: 'Zoom out',
           onPressed: onZoomOut,
-          icon: Icon(Icons.remove, color: AppColors.textSecondary),
+          icon: Icon(Icons.remove_rounded, color: AppColors.textSecondary),
         ),
         SizedBox(width: 28, child: Divider(height: 1, color: AppColors.border)),
         IconButton(
           tooltip: 'Show every pin',
           onPressed: onShowAll,
           icon: Icon(
-            Icons.zoom_out_map,
+            Icons.zoom_out_map_rounded,
             size: 20,
             color: AppColors.textSecondary,
           ),

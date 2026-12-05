@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../analytics_summary.dart';
 
@@ -93,7 +94,9 @@ class _Bar extends StatelessWidget {
             color: isCurrent
                 ? AppColors.primary
                 : AppColors.primary.withValues(alpha: 0.45),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sm),
+            ),
           ),
         ),
         const SizedBox(height: 8),

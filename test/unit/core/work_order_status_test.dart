@@ -32,10 +32,33 @@ void main() {
       );
     });
 
-    test('completed is terminal', () {
+    test('completed is terminal, but for rework', () {
       expect(WorkOrderStatus.completed.isTerminal, isTrue);
+      // 2026-12-05: GSU reopens it when the requestor says it is not
+      // fixed, back to In Progress and nowhere else.
       for (final other in WorkOrderStatus.values) {
-        expect(WorkOrderStatus.completed.canTransitionTo(other), isFalse);
+        expect(
+          WorkOrderStatus.completed.canTransitionTo(other),
+          other == WorkOrderStatus.inProgress,
+          reason: '$other',
+        );
+      }
+    });
+
+    test('on hold comes from in progress and goes back to it', () {
+      for (final from in WorkOrderStatus.values) {
+        expect(
+          from.canTransitionTo(WorkOrderStatus.onHold),
+          from == WorkOrderStatus.inProgress,
+          reason: '$from',
+        );
+      }
+      for (final to in WorkOrderStatus.values) {
+        expect(
+          WorkOrderStatus.onHold.canTransitionTo(to),
+          to == WorkOrderStatus.inProgress,
+          reason: '$to',
+        );
       }
     });
 

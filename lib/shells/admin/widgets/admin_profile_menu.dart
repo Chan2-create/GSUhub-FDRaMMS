@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/theme_choice.dart';
 import '../../../core/utils/initials.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/badges.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sign_out_dialog.dart';
 import '../../../features/user_management/presentation/profile_providers.dart';
@@ -72,7 +75,7 @@ class AdminProfileMenu extends ConsumerWidget {
       color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         side: BorderSide(color: AppColors.border),
       ),
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
@@ -127,7 +130,7 @@ class AdminProfileMenu extends ConsumerWidget {
                     if (email.isNotEmpty)
                       Text(
                         email,
-                        style: AppTextStyles.bodySmall,
+                        style: AppType.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -144,15 +147,21 @@ class AdminProfileMenu extends ConsumerWidget {
         const PopupMenuDivider(height: 1),
         const PopupMenuItem(
           value: _Action.profile,
-          child: _Entry(icon: Icons.person_outline, label: 'My profile'),
+          child: _Entry(
+            icon: Icons.person_outline_rounded,
+            label: 'My profile',
+          ),
         ),
         const PopupMenuItem(
           value: _Action.password,
-          child: _Entry(icon: Icons.lock_outline, label: 'Change password'),
+          child: _Entry(
+            icon: Icons.lock_outline_rounded,
+            label: 'Change password',
+          ),
         ),
         const PopupMenuItem(
           value: _Action.settings,
-          child: _Entry(icon: Icons.settings_outlined, label: 'Settings'),
+          child: _Entry(icon: Icons.settings_rounded, label: 'Settings'),
         ),
         const PopupMenuItem(
           value: _Action.help,
@@ -163,7 +172,7 @@ class AdminProfileMenu extends ConsumerWidget {
         PopupMenuItem(
           enabled: false,
           height: 32,
-          child: Text('Theme', style: AppTextStyles.bodySmall),
+          child: Text('Theme', style: AppType.bodySmall),
         ),
         for (final (choice, action) in const [
           (ThemeChoice.light, _Action.themeLight),
@@ -179,7 +188,7 @@ class AdminProfileMenu extends ConsumerWidget {
         PopupMenuItem(
           value: _Action.signOut,
           child: _Entry(
-            icon: Icons.logout,
+            icon: Icons.logout_rounded,
             label: 'Logout',
             color: AppColors.error,
           ),
@@ -228,20 +237,8 @@ class _RolePill extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceSunken,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label,
-      style: AppTextStyles.bodySmall.copyWith(
-        color: AppColors.primary,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppBadge(label: label, color: AppColors.primary);
 }
 
 /// The gold circle: the person's initials, or the generic figure.
@@ -262,7 +259,7 @@ class _GoldCircle extends StatelessWidget {
     ),
     child: initials == null
         ? Icon(
-            Icons.person,
+            Icons.person_rounded,
             size: size * 0.58,
             color: AppColors.sidebarBackground,
           )
@@ -307,7 +304,7 @@ class _AccountButtonState extends State<_AccountButton> {
       padding: EdgeInsets.fromLTRB(4, 4, widget.chevron ? 6 : 4, 4),
       decoration: BoxDecoration(
         color: _hovered ? AppColors.surfaceSunken : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -316,7 +313,7 @@ class _AccountButtonState extends State<_AccountButton> {
           if (widget.chevron) ...[
             const SizedBox(width: 2),
             Icon(
-              Icons.expand_more,
+              Icons.expand_more_rounded,
               size: 18,
               color: _hovered ? AppColors.textPrimary : AppColors.textMuted,
             ),

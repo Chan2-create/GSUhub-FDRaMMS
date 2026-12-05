@@ -113,6 +113,17 @@ abstract final class AppType {
     color: AppColors.textSecondary,
   );
 
+  /// [style] without its colour: for text that takes its colour from where
+  /// it sits, such as a button's label or a chip's word.
+  static TextStyle uncoloured(TextStyle style) => TextStyle(
+    fontFamily: style.fontFamily,
+    fontFamilyFallback: style.fontFamilyFallback,
+    fontSize: style.fontSize,
+    height: style.height,
+    fontWeight: style.fontWeight,
+    letterSpacing: style.letterSpacing,
+  );
+
   /// Material's text theme from the scale, so a widget that reads the
   /// theme's text gets these.
   static TextTheme textTheme() => TextTheme(

@@ -50,6 +50,7 @@ class WorkOrderMove {
       switch (status) {
         WorkOrderStatus.pending => ReportStatus.assigned,
         WorkOrderStatus.inProgress => ReportStatus.inProgress,
+        WorkOrderStatus.onHold => ReportStatus.onHold,
         WorkOrderStatus.forReview => ReportStatus.forReview,
         WorkOrderStatus.completed => ReportStatus.completed,
       };
@@ -99,6 +100,20 @@ class WorkOrderMove {
     // AppUser rejects a negative count, so one bad decrement would break
     // every screen that lists that person.
     final releasedCounts = <DocumentReference<Map<String, dynamic>>, int>{};
+    // Rework (2026-12-05): reopened work counts against its technician
+    // again.
+    if (current == WorkOrderStatus.completed) {
+      for (final personnelId in workOrder.assignedPersonnelIds) {
+        final personReference = firestore
+            .collection(TableNames.users)
+            .doc(personnelId);
+        final personSnapshot = await transaction.get(personReference);
+        if (!personSnapshot.exists) continue;
+        final count =
+            (personSnapshot.data()?['activeTaskCount'] as num?)?.toInt() ?? 0;
+        releasedCounts[personReference] = count + 1;
+      }
+    }
     if (to == WorkOrderStatus.completed) {
       for (final personnelId in workOrder.assignedPersonnelIds) {
         final personReference = firestore
@@ -124,10 +139,13 @@ class WorkOrderMove {
   /// Writes the move: the work order, its reports with their timeline
   /// entries and requestor notices, the released counts, and the audit
   /// entry, which names [actor].
+  /// [note]: on hold, the reason, on each report's timeline and in its
+  /// requestor's notice (2026-12-05).
   void stage(
     Transaction transaction,
     FirebaseFirestore firestore, {
     required AuditActor actor,
+    String? note,
   }) {
     final from = workOrder.status;
     transaction.update(
@@ -156,6 +174,7 @@ class WorkOrderMove {
         to: reportTarget,
         from: linked.status,
         changedBy: actor.id,
+        note: to == WorkOrderStatus.onHold ? note : null,
       );
     }
 

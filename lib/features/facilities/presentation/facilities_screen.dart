@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/data/geo_coordinates.dart';
 import '../../../core/di/repository_providers.dart';
@@ -13,6 +15,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../inventory/presentation/inventory_controller.dart';
@@ -90,7 +93,7 @@ class FacilitiesScreen extends ConsumerWidget {
                 'equipment in them, and the codes on their stickers.',
             action: PageActionButton(
               outlined: true,
-              icon: const Icon(Icons.print_outlined, size: 18),
+              icon: const Icon(Icons.print_rounded, size: 18),
               label: 'Print all labels',
               onPressed: () => downloadQrLabels(
                 context,
@@ -117,7 +120,7 @@ class FacilitiesScreen extends ConsumerWidget {
               onPressed: notUpdated
                   ? null
                   : () => showBuildingFormDialog(context, buildings: buildings),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Add building'),
               style: _consoleButton,
             ),
@@ -152,7 +155,7 @@ class FacilitiesScreen extends ConsumerWidget {
                     child: FilledButton.icon(
                       key: const ValueKey('add-room'),
                       onPressed: null,
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Add room'),
                       style: _consoleButton,
                     ),
@@ -161,7 +164,7 @@ class FacilitiesScreen extends ConsumerWidget {
                     key: const ValueKey('add-room'),
                     onPressed: () =>
                         showFacilityFormDialog(context, buildings: buildings),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(Icons.add_rounded, size: 18),
                     label: const Text('Add room'),
                     style: _consoleButton,
                   ),
@@ -194,7 +197,7 @@ class FacilitiesScreen extends ConsumerWidget {
               onPressed: rooms.isEmpty
                   ? null
                   : () => showAssetFormDialog(context, rooms: rooms),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Add equipment'),
               style: _consoleButton,
             ),
@@ -217,7 +220,7 @@ class FacilitiesScreen extends ConsumerWidget {
 final ButtonStyle _consoleButton = FilledButton.styleFrom(
   backgroundColor: AppColors.primaryFill,
   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+  shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
 );
 
 /// In place of the buildings when the database has not had the update
@@ -235,7 +238,7 @@ class _DatabaseUpdateNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.system_update_alt, color: AppColors.accountPending),
+        Icon(Icons.system_update_alt_rounded, color: AppColors.accountPending),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -251,7 +254,7 @@ class _DatabaseUpdateNotice extends StatelessWidget {
                 'applied here. Until it is, buildings cannot be listed or '
                 'added, and rooms cannot be added to them. The system '
                 'administrator applies it with "npx supabase db push".',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 8),
               TextButton(onPressed: onRetry, child: const Text('Check again')),
@@ -269,14 +272,8 @@ class _Empty extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Text(
-      message,
-      style: AppTextStyles.pageSubtitle,
-      textAlign: TextAlign.center,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      EmptyState(message: message, icon: Icons.apartment_rounded);
 }
 
 Widget _statusChip(bool active) => InventoryBadge(
@@ -305,33 +302,28 @@ class _RoomsTable extends ConsumerWidget {
       AppTableColumn(
         label: 'Building',
         flex: 3,
-        cell: (room) =>
-            Text(room.buildingName, style: AppTextStyles.tableCellStrong),
+        cell: (room) => Text(room.buildingName, style: AppType.label),
       ),
       AppTableColumn(
         label: 'Room',
         flex: 3,
-        cell: (room) =>
-            Text(room.roomIdentifier ?? '—', style: AppTextStyles.tableCell),
+        cell: (room) => Text(room.roomIdentifier ?? '—', style: AppType.body),
       ),
       AppTableColumn(
         label: 'Floor',
         flex: 2,
-        cell: (room) => Text(room.floor ?? '—', style: AppTextStyles.tableCell),
+        cell: (room) => Text(room.floor ?? '—', style: AppType.body),
       ),
       AppTableColumn(
         label: 'Equipment',
         flex: 2,
-        cell: (room) => Text(
-          '${equipmentCount[room.id] ?? 0}',
-          style: AppTextStyles.tableCell,
-        ),
+        cell: (room) =>
+            Text('${equipmentCount[room.id] ?? 0}', style: AppType.body),
       ),
       AppTableColumn(
         label: 'Code',
         flex: 3,
-        cell: (room) =>
-            SelectableText(room.qrCode, style: AppTextStyles.monoIdentifier),
+        cell: (room) => SelectableText(room.qrCode, style: AppType.mono),
       ),
       AppTableColumn(
         label: 'Status',
@@ -398,26 +390,23 @@ class _EquipmentTable extends ConsumerWidget {
         AppTableColumn(
           label: 'Equipment',
           flex: 3,
-          cell: (asset) =>
-              Text(asset.name, style: AppTextStyles.tableCellStrong),
+          cell: (asset) => Text(asset.name, style: AppType.label),
         ),
         AppTableColumn(
           label: 'Room',
           flex: 3,
           cell: (asset) =>
-              Text(roomName(asset.facilityId), style: AppTextStyles.tableCell),
+              Text(roomName(asset.facilityId), style: AppType.body),
         ),
         AppTableColumn(
           label: 'Condition',
           flex: 2,
-          cell: (asset) =>
-              Text(asset.condition.label, style: AppTextStyles.tableCell),
+          cell: (asset) => Text(asset.condition.label, style: AppType.body),
         ),
         AppTableColumn(
           label: 'Code',
           flex: 3,
-          cell: (asset) =>
-              SelectableText(asset.qrCode, style: AppTextStyles.monoIdentifier),
+          cell: (asset) => SelectableText(asset.qrCode, style: AppType.mono),
         ),
         AppTableColumn(
           label: 'Status',
@@ -494,12 +483,12 @@ class _RowActions extends StatelessWidget {
       IconButton(
         tooltip: 'Edit $name',
         onPressed: onEdit,
-        icon: const Icon(Icons.edit_outlined, size: 20),
+        icon: const Icon(Icons.edit_rounded, size: 20),
       ),
       IconButton(
         tooltip: 'QR label for $name',
         onPressed: onLabel,
-        icon: const Icon(Icons.qr_code_2_outlined, size: 20),
+        icon: const Icon(Icons.qr_code_2_rounded, size: 20),
       ),
       IconButton(
         tooltip: active ? 'Deactivate $name' : 'Reactivate $name',
@@ -514,14 +503,14 @@ class _RowActions extends StatelessWidget {
           }
         },
         icon: Icon(
-          active ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          active ? Icons.visibility_off_rounded : Icons.visibility_rounded,
           size: 20,
         ),
       ),
       IconButton(
         tooltip: 'Delete $name',
         onPressed: onDelete,
-        icon: const Icon(Icons.delete_outline, size: 20),
+        icon: const Icon(Icons.delete_outline_rounded, size: 20),
       ),
     ],
   );
@@ -564,14 +553,12 @@ class _BuildingsTable extends ConsumerWidget {
         AppTableColumn(
           label: 'Building',
           flex: 4,
-          cell: (building) =>
-              Text(building.name, style: AppTextStyles.tableCellStrong),
+          cell: (building) => Text(building.name, style: AppType.label),
         ),
         AppTableColumn(
           label: 'Rooms',
           flex: 2,
-          cell: (building) =>
-              Text('${roomsIn(building)}', style: AppTextStyles.tableCell),
+          cell: (building) => Text('${roomsIn(building)}', style: AppType.body),
         ),
         AppTableColumn(
           label: 'Map pin',
@@ -581,13 +568,13 @@ class _BuildingsTable extends ConsumerWidget {
               '${point.latitude.toStringAsFixed(5)}, '
                   '${point.longitude.toStringAsFixed(5)}',
             null => 'No pin',
-          }, style: AppTextStyles.tableCell),
+          }, style: AppType.body),
         ),
         AppTableColumn(
           label: 'Description',
           flex: 4,
           cell: (building) =>
-              Text(building.description ?? '—', style: AppTextStyles.tableCell),
+              Text(building.description ?? '—', style: AppType.body),
         ),
         AppTableColumn(
           label: 'Actions',
@@ -613,7 +600,7 @@ class _BuildingsTable extends ConsumerWidget {
                   buildings: buildings,
                   building: building,
                 ),
-                icon: const Icon(Icons.edit_outlined, size: 20),
+                icon: const Icon(Icons.edit_rounded, size: 20),
               ),
               IconButton(
                 tooltip: 'Delete ${building.name}',
@@ -630,7 +617,7 @@ class _BuildingsTable extends ConsumerWidget {
                       .read(inventoryControllerProvider)
                       .deleteBuilding(building.id),
                 ),
-                icon: const Icon(Icons.delete_outline, size: 20),
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
               ),
             ],
           ),
@@ -698,7 +685,7 @@ class _PinFields extends ConsumerWidget {
                     onPicked();
                   }
                 : null,
-            icon: const Icon(Icons.place_outlined, size: 18),
+            icon: const Icon(Icons.place_rounded, size: 18),
             label: const Text('Pick on map'),
           ),
         ),

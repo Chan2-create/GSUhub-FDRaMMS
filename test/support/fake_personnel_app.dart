@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
@@ -81,8 +82,11 @@ class PersonnelHarness {
   /// One assigned job, as an administrator leaves it: the technician's
   /// profile, a report and its work order (pending), a task due today, a
   /// material in stock and a tool on the shelf.
+  /// [diagnosed]: the technician has recorded what they found
+  /// (2026-12-05), as filing the work needs.
   Future<void> seedJob({
     WorkOrderStatus status = WorkOrderStatus.pending,
+    bool diagnosed = false,
   }) async {
     await data.addPersonnel(fakeTechnician.uid);
     await data.addReport(
@@ -92,7 +96,12 @@ class PersonnelHarness {
           : ReportStatus.inProgress,
       workOrderId: 'wo-1',
     );
-    await data.addWorkOrder('wo-1', reportIds: ['rep-1'], status: status);
+    await data.addWorkOrder(
+      'wo-1',
+      reportIds: ['rep-1'],
+      status: status,
+      diagnosis: diagnosed ? 'The ballast is burnt out.' : null,
+    );
     await data.addTask('task-1', workOrderId: 'wo-1', dueDate: DateTime.now());
     await data.addInventoryItem('inv-led');
     await data.addTool('tool-1');
@@ -106,10 +115,12 @@ class PersonnelHarness {
       (await read(TableNames.workOrders, id))['status'] as String?;
 
   /// Boots the app at [start], phone-sized unless [size] says otherwise.
+  /// [overrides] go on top of the harness's own.
   Future<void> pump(
     WidgetTester tester, {
     String start = RoutePaths.personnelDashboard,
     Size size = const Size(390, 844),
+    List<Override> overrides = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -175,6 +186,7 @@ class PersonnelHarness {
           sessionRepositoryProvider.overrideWithValue(sessions),
           if (monitor case final monitor?)
             inactivityMonitorProvider.overrideWithValue(monitor),
+          ...overrides,
         ],
         child: const GsuhubApp(),
       ),

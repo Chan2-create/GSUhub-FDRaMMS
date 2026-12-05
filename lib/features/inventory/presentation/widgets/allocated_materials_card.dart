@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/utils/quantity_format.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/section_card.dart';
 import '../../../work_orders/data/models/work_order.dart';
+import '../../../work_orders/presentation/workflow_controller.dart';
 import '../../data/models/allocated_material.dart';
 import '../../data/models/inventory_item.dart';
+import '../../data/models/material_balance.dart';
 import '../../data/models/material_request.dart';
 import '../inventory_controller.dart';
 import '../inventory_providers.dart';
@@ -48,11 +51,22 @@ class AllocatedMaterialsCard extends ConsumerWidget {
       AsyncData(value: Success(:final value)) => value,
       _ => const <MaterialRequest>[],
     };
+    // Issued, used and returned, per material (2026-12-05).
+    final balances = {
+      for (final balance in switch (ref.watch(
+        materialReconciliationProvider(workOrder.id),
+      )) {
+        AsyncData(value: Success(:final value)) => value,
+        _ => const <MaterialBalance>[],
+      })
+        balance.inventoryItemId: balance,
+    };
 
     return SectionCard(
       title: 'Pre-assigned materials',
       subtitle:
-          'Set aside for this job. Stock comes off only by what the '
+          'Set aside for this job. Issue it when you hand it over: stock '
+          'comes off then. What is not issued comes off by what the '
           'technician reports as used.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,9 +77,22 @@ class AllocatedMaterialsCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    material.line.itemName,
-                    style: AppTextStyles.inventoryCell,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        material.line.itemName,
+                        style: AppTextStyles.inventoryCell,
+                      ),
+                      if (balances[material.inventoryItemId] case final b?
+                          when b.issued > 0)
+                        Text(
+                          _account(b, material.line.unitOfMeasurement),
+                          style: AppType.bodySmall.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 Text(
@@ -73,8 +100,26 @@ class AllocatedMaterialsCard extends ConsumerWidget {
                     material.line.quantity,
                     material.line.unitOfMeasurement,
                   ),
-                  style: AppTextStyles.inventoryCellStrong,
+                  style: AppType.label,
                 ),
+                if (open &&
+                    (balances[material.inventoryItemId]?.toIssue ??
+                            material.line.quantity) >
+                        0)
+                  TextButton(
+                    key: ValueKey('issue-${material.inventoryItemId}'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => _IssueDialog(
+                        workOrderId: workOrder.id,
+                        material: material,
+                        left:
+                            balances[material.inventoryItemId]?.toIssue ??
+                            material.line.quantity,
+                      ),
+                    ),
+                    child: const Text('Issue'),
+                  ),
                 if (open)
                   IconButton(
                     tooltip: 'Remove ${material.line.itemName}',
@@ -93,7 +138,7 @@ class AllocatedMaterialsCard extends ConsumerWidget {
                         );
                       }
                     },
-                    icon: const Icon(Icons.close, size: 18),
+                    icon: const Icon(Icons.close_rounded, size: 18),
                   ),
               ],
             ),
@@ -116,6 +161,137 @@ class AllocatedMaterialsCard extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// "Issued 2 pcs · used 1 · returned 1", for a material handed over.
+String _account(MaterialBalance balance, String unit) => [
+  'Issued ${QuantityFormat.withUnit(balance.issued, unit)}',
+  'used ${QuantityFormat.amount(balance.used)}',
+  if (balance.returned > 0)
+    'returned ${QuantityFormat.amount(balance.returned)}',
+].join(' · ');
+
+/// How much of a pre-assigned material GSU hands over now (2026-12-05).
+/// Stock comes off as it is issued; what comes back unused is returned
+/// from the technician's phone.
+class _IssueDialog extends ConsumerStatefulWidget {
+  const _IssueDialog({
+    required this.workOrderId,
+    required this.material,
+    required this.left,
+  });
+
+  final String workOrderId;
+  final AllocatedMaterial material;
+
+  /// Pre-assigned and not issued yet.
+  final double left;
+
+  @override
+  ConsumerState<_IssueDialog> createState() => _IssueDialogState();
+}
+
+class _IssueDialogState extends ConsumerState<_IssueDialog> {
+  late final _quantity = TextEditingController(
+    text: QuantityFormat.amount(widget.left),
+  );
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    super.dispose();
+  }
+
+  Future<void> _issue() async {
+    final quantity = parseQuantity(_quantity.text);
+    if (quantity == null || quantity <= 0) {
+      setState(() => _error = 'Enter how much to issue.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await ref
+        .read(workflowControllerProvider)
+        .issueMaterial(
+          workOrderId: widget.workOrderId,
+          inventoryItemId: widget.material.inventoryItemId,
+          quantity: quantity,
+        );
+    if (!mounted) return;
+    switch (result) {
+      case Success():
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Issued ${QuantityFormat.withUnit(quantity, widget.material.line.unitOfMeasurement)} '
+                'of ${widget.material.line.itemName}.',
+              ),
+            ),
+          );
+      case Error(:final failure):
+        setState(() {
+          _busy = false;
+          _error = failure.message;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final line = widget.material.line;
+    return AlertDialog(
+      title: Text('Issue ${line.itemName}'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${QuantityFormat.withUnit(widget.left, line.unitOfMeasurement)} '
+              'pre-assigned and not issued yet. Stock comes off as you issue.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _quantity,
+              autofocus: true,
+              enabled: !_busy,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Quantity',
+                suffixText: line.unitOfMeasurement,
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _busy ? null : _issue(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _issue,
+          child: Text(_busy ? 'Issuing…' : 'Issue'),
+        ),
+      ],
     );
   }
 }

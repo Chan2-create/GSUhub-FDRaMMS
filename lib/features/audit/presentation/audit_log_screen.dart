@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/table_names.dart';
 import '../../../core/di/repository_providers.dart';
@@ -18,6 +18,7 @@ import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/filter_select.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/table_pagination.dart';
@@ -229,17 +230,10 @@ class AuditLogScreen extends ConsumerWidget {
                             FilterOption(value: id, label: name),
                         ],
                       ),
-                      SizedBox(
+                      SearchField(
                         width: 280,
-                        child: TextField(
-                          onChanged: controller.setSearch,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            hintText: 'Search what was done, or a record',
-                            prefixIcon: Icon(Icons.search_rounded, size: 18),
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
+                        hint: 'Search what was done, or a record',
+                        onChanged: controller.setSearch,
                       ),
                     ],
                   ),
@@ -297,23 +291,18 @@ class _AuditTable extends StatelessWidget {
       AppTableColumn(
         label: 'When',
         width: 190,
-        cell: (entry) => Text(
-          _when.format(entry.timestamp.toLocal()),
-          style: AppTextStyles.tableCell,
-        ),
+        cell: (entry) =>
+            Text(_when.format(entry.timestamp.toLocal()), style: AppType.body),
       ),
       AppTableColumn(
         label: 'Who',
-        cell: (entry) =>
-            Text(entry.actorName, style: AppTextStyles.tableCellStrong),
+        cell: (entry) => Text(entry.actorName, style: AppType.label),
       ),
       AppTableColumn(
         label: 'Action',
         width: 140,
-        cell: (entry) => Text(
-          auditActionLabel(entry.action),
-          style: AppTextStyles.tableCell,
-        ),
+        cell: (entry) =>
+            Text(auditActionLabel(entry.action), style: AppType.body),
       ),
       AppTableColumn(
         label: 'Record',
@@ -323,7 +312,7 @@ class _AuditTable extends StatelessWidget {
           final text =
               '${auditRecordLabel(entry.entityType)} ${_shownId(entry)}';
           return path == null
-              ? Text(text, style: AppTextStyles.tableCell)
+              ? Text(text, style: AppType.body)
               : TextButton(
                   onPressed: () => context.go(path),
                   style: TextButton.styleFrom(
@@ -332,9 +321,7 @@ class _AuditTable extends StatelessWidget {
                   ),
                   child: Text(
                     text,
-                    style: AppTextStyles.tableCell.copyWith(
-                      color: AppColors.primary,
-                    ),
+                    style: AppType.body.copyWith(color: AppColors.primary),
                   ),
                 );
         },
@@ -342,8 +329,7 @@ class _AuditTable extends StatelessWidget {
       AppTableColumn(
         label: 'What happened',
         flex: 3,
-        cell: (entry) =>
-            Text(entry.description, style: AppTextStyles.tableCell),
+        cell: (entry) => Text(entry.description, style: AppType.body),
       ),
     ],
   );

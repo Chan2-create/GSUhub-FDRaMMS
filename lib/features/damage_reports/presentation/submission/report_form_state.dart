@@ -98,6 +98,7 @@ class ReportFormState {
     this.description = '',
     this.damageType,
     this.urgency,
+    this.dateNeeded,
     this.building,
     this.facility,
     this.asset,
@@ -119,6 +120,10 @@ class ReportFormState {
 
   /// The requestor's own sense of urgency (§1.2).
   final PriorityLevel? urgency;
+
+  /// By when the requestor needs it fixed (2026-12-05). Optional: GSU is
+  /// warned when it schedules the work later.
+  final DateTime? dateNeeded;
 
   final String? building;
 
@@ -177,6 +182,7 @@ class ReportFormState {
     String? description,
     DamageCategory? damageType,
     PriorityLevel? urgency,
+    DateTime? dateNeeded,
     String? building,
     Facility? facility,
     Asset? asset,
@@ -188,6 +194,7 @@ class ReportFormState {
     SubmissionPhase? phase,
     bool? showErrors,
     bool clearDamageType = false,
+    bool clearDateNeeded = false,
     bool clearFacility = false,
     bool clearAsset = false,
     bool clearCoordinates = false,
@@ -197,6 +204,7 @@ class ReportFormState {
     description: description ?? this.description,
     damageType: clearDamageType ? null : damageType ?? this.damageType,
     urgency: urgency ?? this.urgency,
+    dateNeeded: clearDateNeeded ? null : dateNeeded ?? this.dateNeeded,
     building: building ?? this.building,
     facility: clearFacility ? null : facility ?? this.facility,
     asset: clearAsset ? null : asset ?? this.asset,

@@ -41,10 +41,6 @@ const String _dir = String.fromEnvironment(
   defaultValue: 'docs/screenshots/redesign/after',
 );
 
-/// The phone apps drawn dark too (2026-12-05): a preview, until they
-/// follow the phone's own setting.
-const bool _phoneDark = bool.fromEnvironment('GSUHUB_PHONE_DARK');
-
 Uri _file(String name) {
   // An absolute folder as given; a relative one from the repo root.
   final absolute = RegExp(r'^([A-Za-z]:|/)').hasMatch(_dir);
@@ -294,7 +290,7 @@ void main() {
 
   // ------------------------------------------------------------ faculty
 
-  for (final dark in [false, if (_phoneDark) true]) {
+  for (final dark in [false, true]) {
     for (final (label, size) in [
       ('phone', const Size(390, 844)),
       ('tablet', const Size(1024, 768)),
@@ -343,7 +339,7 @@ void main() {
 
   // ------------------------------------------------------------ utility
 
-  for (final dark in [false, if (_phoneDark) true]) {
+  for (final dark in [false, true]) {
     for (final (label, size) in [
       ('phone', const Size(390, 844)),
       ('tablet', const Size(1024, 768)),

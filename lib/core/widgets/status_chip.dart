@@ -33,27 +33,32 @@ class StatusLook {
     ReportStatus.underReview => StatusLook(
       fill: AppColors.statusUnderReviewFill,
       ink: AppColors.statusUnderReviewInk,
-      icon: Icons.rate_review_outlined,
+      icon: Icons.rate_review_rounded,
     ),
     ReportStatus.approved => StatusLook(
       fill: AppColors.statusApprovedFill,
       ink: AppColors.statusApprovedInk,
-      icon: Icons.thumb_up_alt_outlined,
+      icon: Icons.thumb_up_alt_rounded,
     ),
     ReportStatus.assigned => StatusLook(
       fill: AppColors.statusAssignedFill,
       ink: AppColors.statusAssignedInk,
-      icon: Icons.assignment_ind_outlined,
+      icon: Icons.assignment_ind_rounded,
     ),
     ReportStatus.inProgress => StatusLook(
       fill: AppColors.statusWorkingFill,
       ink: AppColors.statusWorkingInk,
       icon: Icons.construction_rounded,
     ),
+    ReportStatus.onHold => StatusLook(
+      fill: AppColors.statusOnHoldFill,
+      ink: AppColors.statusOnHoldInk,
+      icon: Icons.pause_circle_rounded,
+    ),
     ReportStatus.forReview => StatusLook(
       fill: AppColors.statusForReviewFill,
       ink: AppColors.statusForReviewInk,
-      icon: Icons.fact_check_outlined,
+      icon: Icons.fact_check_rounded,
     ),
     ReportStatus.completed => StatusLook(
       fill: AppColors.statusCompletedFill,
@@ -78,7 +83,7 @@ class StatusLook {
     ReportStatus.archived => StatusLook(
       fill: AppColors.statusEndedFill,
       ink: AppColors.statusEndedInk,
-      icon: Icons.archive_outlined,
+      icon: Icons.archive_rounded,
     ),
   };
 
@@ -87,6 +92,7 @@ class StatusLook {
   static StatusLook ofWorkOrder(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.pending => of(ReportStatus.submitted),
     WorkOrderStatus.inProgress => of(ReportStatus.inProgress),
+    WorkOrderStatus.onHold => of(ReportStatus.onHold),
     WorkOrderStatus.forReview => of(ReportStatus.forReview),
     WorkOrderStatus.completed => of(ReportStatus.completed),
   };
@@ -103,9 +109,10 @@ class StatusLook {
       return StatusLook(
         fill: AppColors.statusApprovedFill,
         ink: AppColors.statusApprovedInk,
-        icon: Icons.event_outlined,
+        icon: Icons.event_rounded,
       );
     }
+    if (status == ReportStatus.onHold) return of(status);
     return switch (status.progress) {
       ReportProgress.pending => of(status),
       ReportProgress.inProgress => of(ReportStatus.inProgress),
@@ -197,6 +204,9 @@ class StatusChip extends StatelessWidget {
     bool rescheduled = false,
   }) {
     if (status == ReportStatus.underReview) return 'Under Review';
+    // Paused, with a reason the page gives (2026-12-05): never "In
+    // Progress" while nobody is working on it.
+    if (status == ReportStatus.onHold) return 'On Hold';
     // Given its date on the report page (2026-11-26): a schedule.
     if (rescheduled && status == ReportStatus.approved) return 'Scheduled';
     final progress = status.progress;

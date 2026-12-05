@@ -4,7 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
@@ -44,7 +46,7 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
         elevation: const WidgetStatePropertyAll(8),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.lg)),
             side: BorderSide(color: AppColors.border),
           ),
         ),
@@ -83,7 +85,7 @@ class _AdminBellMenuState extends State<AdminBellMenu> {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.notificationBadge,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: AppRadius.medium,
                     border: Border.all(color: AppColors.surface),
                   ),
                   child: Text(
@@ -143,12 +145,7 @@ class _BellPanel extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    'Notifications',
-                    style: AppTextStyles.sectionTitle,
-                  ),
-                ),
+                Expanded(child: Text('Notifications', style: AppType.subtitle)),
                 TextButton(
                   onPressed: anyUnread
                       ? () => _markAllRead(context, ref)
@@ -166,7 +163,7 @@ class _BellPanel extends ConsumerWidget {
                 child: Text(
                   'No notifications yet. New reports, work and requests will '
                   'show here.',
-                  style: AppTextStyles.bodySmall,
+                  style: AppType.bodySmall,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -188,7 +185,7 @@ class _BellPanel extends ConsumerWidget {
               child: Text(
                 'Could not load notifications. Check the connection and '
                 'open the bell again.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -259,7 +256,7 @@ class _BellRow extends StatelessWidget {
                   children: [
                     Text(
                       notice.title,
-                      style: AppTextStyles.tableCellStrong.copyWith(
+                      style: AppType.label.copyWith(
                         fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
                       ),
                       maxLines: 1,
@@ -267,14 +264,14 @@ class _BellRow extends StatelessWidget {
                     ),
                     Text(
                       notice.body,
-                      style: AppTextStyles.tableCellCaption,
+                      style: AppType.bodySmall,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       RelativeTime.ago(notice.createdAt),
-                      style: AppTextStyles.tableCellCaption,
+                      style: AppType.bodySmall,
                     ),
                   ],
                 ),

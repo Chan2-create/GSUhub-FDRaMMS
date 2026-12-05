@@ -61,7 +61,7 @@ class AdminHelpScreen extends StatelessWidget {
 
   static const List<Widget> _guides = [
     HelpSection(
-      icon: Icons.fact_check_outlined,
+      icon: Icons.fact_check_rounded,
       title: 'Reviewing and approving a report',
       children: [
         HelpStep(
@@ -95,7 +95,7 @@ class AdminHelpScreen extends StatelessWidget {
     ),
     SizedBox(height: 16),
     HelpSection(
-      icon: Icons.assignment_ind_outlined,
+      icon: Icons.assignment_ind_rounded,
       title: 'Assigning or scheduling the work',
       children: [
         HelpStep(
@@ -122,7 +122,7 @@ class AdminHelpScreen extends StatelessWidget {
     ),
     SizedBox(height: 16),
     HelpSection(
-      icon: Icons.event_repeat_outlined,
+      icon: Icons.event_repeat_rounded,
       title: 'Rescheduling or reassigning a work order',
       children: [
         HelpStep(
@@ -145,7 +145,7 @@ class AdminHelpScreen extends StatelessWidget {
     ),
     SizedBox(height: 16),
     HelpSection(
-      icon: Icons.inventory_2_outlined,
+      icon: Icons.inventory_2_rounded,
       title: 'Managing materials and tools',
       children: [
         HelpStep(
@@ -177,7 +177,7 @@ class AdminHelpScreen extends StatelessWidget {
     ),
     SizedBox(height: 16),
     HelpSection(
-      icon: Icons.apartment_outlined,
+      icon: Icons.apartment_rounded,
       title: 'Adding buildings and rooms',
       children: [
         HelpStep(number: 1, text: 'Open Facilities & Equipment.'),
@@ -198,7 +198,7 @@ class AdminHelpScreen extends StatelessWidget {
     ),
     SizedBox(height: 16),
     HelpSection(
-      icon: Icons.download_outlined,
+      icon: Icons.download_rounded,
       title: 'Exporting reports',
       children: [
         HelpStep(

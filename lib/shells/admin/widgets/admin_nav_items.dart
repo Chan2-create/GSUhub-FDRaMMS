@@ -124,7 +124,7 @@ const List<AdminNavGroup> adminNavGroups = [
       AdminNavItem(
         label: 'Facilities & Equipment',
         iconAsset: null,
-        fallbackIcon: Icons.meeting_room_outlined,
+        fallbackIcon: Icons.meeting_room_rounded,
         path: RoutePaths.adminFacilities,
         isEnabled: true,
       ),

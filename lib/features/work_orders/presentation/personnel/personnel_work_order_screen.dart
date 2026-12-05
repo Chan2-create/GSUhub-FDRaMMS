@@ -30,11 +30,13 @@ import '../../../damage_reports/data/models/damage_report.dart';
 import '../../../damage_reports/presentation/report_providers.dart';
 import '../../../inventory/data/models/allocated_material.dart';
 import '../../../tasks/presentation/widgets/task_tiles.dart';
+import '../../../tools/data/models/tool_request.dart';
 import '../../../tools/presentation/tool_sheets.dart';
 import '../../data/models/work_order.dart';
 import 'personnel_providers.dart';
 import 'personnel_work_controller.dart';
 import 'widgets/personnel_widgets.dart';
+import 'widgets/workflow_cards.dart';
 
 /// One work order in the personnel app (Objectives 5.A–5.C; manuscript
 /// Figure 25, Chris's export Group 42): its status, GSU's note, the place
@@ -106,12 +108,24 @@ class _Detail extends ConsumerWidget {
         ],
         const SizedBox(height: 16),
         _PlaceCard(workOrder: workOrder),
+        // What the technician found (2026-12-05): from the start of the
+        // work on.
+        if (workOrder.status != WorkOrderStatus.pending ||
+            workOrder.isDiagnosed) ...[
+          const SizedBox(height: 16),
+          DiagnosisCard(workOrder: workOrder),
+        ],
         const SizedBox(height: 16),
-        _TasksCard(workOrder: workOrder, open: open),
+        // Tasks wait while the work is on hold: the database refuses them.
+        _TasksCard(
+          workOrder: workOrder,
+          open: open && workOrder.status != WorkOrderStatus.onHold,
+        ),
         if (open) ...[
           const SizedBox(height: 16),
           _PreassignedCard(workOrder: workOrder),
         ],
+        IssuedMaterialsCard(workOrder: workOrder),
         const SizedBox(height: 16),
         _MaterialsCard(workOrder: workOrder, open: open, latest: latest),
         const SizedBox(height: 16),
@@ -170,6 +184,11 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
             '${workOrder.scheduledFor == null ? '' : ' · Due ${DateFormat('MMM d').format(workOrder.scheduledFor!.toLocal())}'}',
       WorkOrderStatus.inProgress =>
         'Started ${when.format((workOrder.startedAt ?? workOrder.updatedAt).toLocal())}',
+      // The reason is in the notice just below (2026-12-05).
+      WorkOrderStatus.onHold => switch (workOrder.heldAt) {
+        final at? => 'On hold since ${when.format(at.toLocal())}',
+        null => 'On hold',
+      },
       WorkOrderStatus.forReview => 'Submitted — waiting for GSU to sign it off',
       WorkOrderStatus.completed =>
         'Signed off ${when.format((workOrder.completedAt ?? workOrder.updatedAt).toLocal())}',
@@ -214,6 +233,11 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
               ),
             ],
           ),
+          if (workOrder.status == WorkOrderStatus.inProgress ||
+              workOrder.status == WorkOrderStatus.onHold) ...[
+            const SizedBox(height: AppSpacing.lg),
+            HoldControls(workOrder: workOrder),
+          ],
           if (workOrder.status == WorkOrderStatus.pending) ...[
             const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
@@ -438,7 +462,7 @@ class _PreassignedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => _Section(
     title: 'Pre-assigned Materials',
-    icon: Icons.assignment_outlined,
+    icon: Icons.assignment_rounded,
     action: _GoldOutlineButton(
       icon: Icons.playlist_add_rounded,
       label: 'Request Materials',
@@ -450,7 +474,7 @@ class _PreassignedCard extends ConsumerWidget {
       loadingHeight: 40,
       onRetry: () => ref.invalidate(allocatedMaterialsProvider(workOrder.id)),
       isEmpty: (list) => list.isEmpty,
-      emptyIcon: Icons.assignment_outlined,
+      emptyIcon: Icons.assignment_rounded,
       emptyMessage:
           'Nothing set aside by GSU. Request what the job needs; approved '
           'materials appear here.',
@@ -486,7 +510,7 @@ class _MaterialsCard extends ConsumerWidget {
       final used = latest?.materialsUsed ?? const <MaterialUsage>[];
       return _Section(
         title: 'Materials Used',
-        icon: Icons.inventory_2_outlined,
+        icon: Icons.inventory_2_rounded,
         child: used.isEmpty
             ? Text(
                 'No materials were recorded.',
@@ -508,7 +532,7 @@ class _MaterialsCard extends ConsumerWidget {
 
     return _Section(
       title: 'Materials Used',
-      icon: Icons.inventory_2_outlined,
+      icon: Icons.inventory_2_rounded,
       action: _GoldOutlineButton(
         icon: Icons.add_shopping_cart_rounded,
         label: 'Record Material',
@@ -520,7 +544,7 @@ class _MaterialsCard extends ConsumerWidget {
         loadingHeight: 40,
         onRetry: () => ref.invalidate(recordedMaterialsProvider(workOrder.id)),
         isEmpty: (list) => list.isEmpty,
-        emptyIcon: Icons.inventory_2_outlined,
+        emptyIcon: Icons.inventory_2_rounded,
         emptyMessage:
             'None yet. Record what you use, or scan its code with the gold '
             'button; it comes off stock when you submit.',
@@ -545,42 +569,23 @@ class _MaterialsCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     RecordedMaterial material,
-  ) async {
-    final item = await ref
-        .read(inventoryRepositoryProvider)
-        .getItemById(material.inventoryItemId);
-    if (!context.mounted) return;
-    switch (item) {
-      case Success(:final value):
-        await showRecordMaterialSheet(
-          context,
-          workOrderId: workOrder.id,
-          item: value,
-          current: material.usage.quantityUsed,
-        );
-      case Error(:final failure):
-        showPersonnelMessage(context, failure.message, isError: true);
-    }
-  }
+  ) => editRecordedMaterial(
+    context,
+    ref,
+    workOrderId: workOrder.id,
+    material: material,
+  );
 
   Future<void> _remove(
     BuildContext context,
     WidgetRef ref,
     RecordedMaterial material,
-  ) async {
-    final result = await ref
-        .read(personnelWorkControllerProvider)
-        .removeMaterial(
-          workOrderId: workOrder.id,
-          inventoryItemId: material.inventoryItemId,
-        );
-    if (!context.mounted) return;
-    reportOutcome(
-      context,
-      result,
-      success: '${material.usage.itemName} removed.',
-    );
-  }
+  ) => removeRecordedMaterial(
+    context,
+    ref,
+    workOrderId: workOrder.id,
+    material: material,
+  );
 }
 
 class _MaterialRow extends StatelessWidget {
@@ -653,10 +658,19 @@ class _ToolsCard extends ConsumerWidget {
     if (!open && (loans == null || loans.isEmpty)) {
       return const SizedBox.shrink();
     }
+    // GSU's requests for these tools back, by the loan they would close.
+    final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => {
+        for (final request in value)
+          if (request.isPending && request.kind == ToolRequestKind.checkIn)
+            request.loanId!: request,
+      },
+      _ => const <String, ToolRequest>{},
+    };
 
     return _Section(
       title: 'Tools With You',
-      icon: Icons.handyman_outlined,
+      icon: Icons.handyman_rounded,
       action: open
           // Borrowed by scanning the tool (2026-11-16): the scan is the
           // record that this tool, and no other, changed hands.
@@ -673,36 +687,19 @@ class _ToolsCard extends ConsumerWidget {
           'None borrowed for this work order.',
           style: AppTextStyles.personnelCardBody,
         ),
+        // One row each, with a ⋮ (2026-12-05): return by scanning,
+        // report a problem, details. No scan button on every row.
         final list => Column(
           children: [
             for (final loan in list)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            loan.toolName,
-                            style: AppTextStyles.personnelSubtitle.copyWith(
-                              color: AppColors.personnelTitle,
-                            ),
-                          ),
-                          Text(
-                            'Since ${DateFormat('MMM d, h:mm a').format(loan.borrowedAt.toLocal())}',
-                            style: AppTextStyles.personnelCardBody,
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => scanToReturn(context, ref, loan),
-                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                      label: const Text('Scan to return'),
-                    ),
-                  ],
+              ToolLoanRow(
+                loan: loan,
+                returnRequest: returnRequests[loan.id],
+                onActions: () => showToolLoanActions(
+                  context,
+                  ref,
+                  loan,
+                  returnRequest: returnRequests[loan.id],
                 ),
               ),
           ],
@@ -734,7 +731,7 @@ class _GoldOutlineButton extends StatelessWidget {
       foregroundColor: AppColors.accentGold,
       side: const BorderSide(color: AppColors.accentGold, width: 2),
       minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       textStyle: AppTextStyles.personnelCardTitle.copyWith(fontSize: 15),
     ),
   );
@@ -935,8 +932,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               filled: true,
               fillColor: AppColors.personnelNotesFill,
               counterText: '',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+              border: const OutlineInputBorder(
+                borderRadius: AppRadius.large,
                 borderSide: BorderSide.none,
               ),
             ),
@@ -952,9 +949,22 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             ),
           ),
         ],
+        // The diagnosis first (2026-12-05): the database refuses work
+        // filed without one.
+        if (!widget.workOrder.isDiagnosed) ...[
+          const SizedBox(height: 16),
+          const InlineNotice(
+            tone: NoticeTone.warning,
+            message:
+                'Record the diagnosis above before you mark the work '
+                'complete: GSU needs to know what you found.',
+          ),
+        ],
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: _busy ? null : () => _submit(materials, openTasks),
+          onPressed: _busy || !widget.workOrder.isDiagnosed
+              ? null
+              : () => _submit(materials, openTasks),
           icon: _busy
               ? const SizedBox.square(
                   dimension: 18,
@@ -966,14 +976,13 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               : const Icon(Icons.check_circle_rounded),
           label: Text(_busy ? 'Submitting…' : 'Mark Complete'),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.textPrimary,
+            backgroundColor: AppColors.primaryFill,
+            foregroundColor: AppColors.onPrimary,
             minimumSize: const Size.fromHeight(56),
             textStyle: AppTextStyles.personnelSection.copyWith(
               color: Colors.white,
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
           ),
         ),
       ],
@@ -992,11 +1001,11 @@ class _PickedPhotoTile extends StatelessWidget {
     clipBehavior: Clip.none,
     children: [
       ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.large,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.accentGold, width: 2),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.large,
           ),
           child: Image.memory(
             photo.bytes,
@@ -1006,7 +1015,7 @@ class _PickedPhotoTile extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => const SizedBox(
               width: 96,
               height: 96,
-              child: Icon(Icons.image_outlined),
+              child: Icon(Icons.image_rounded),
             ),
           ),
         ),
@@ -1042,7 +1051,7 @@ class _UploadTile extends StatelessWidget {
     excludeSemantics: true,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadius.large,
       child: CustomPaint(
         painter: _DashedBorder(),
         child: SizedBox(
@@ -1052,7 +1061,7 @@ class _UploadTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(
-                Icons.add_a_photo_outlined,
+                Icons.add_a_photo_rounded,
                 color: AppColors.accentGold,
               ),
               const SizedBox(height: 6),
@@ -1079,7 +1088,10 @@ class _DashedBorder extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)),
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(AppRadius.lg),
+        ),
       );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
@@ -1116,7 +1128,7 @@ class _SubmittedReport extends StatelessWidget {
 
     return _Section(
       title: 'Accomplishment Report',
-      icon: Icons.assignment_turned_in_outlined,
+      icon: Icons.assignment_turned_in_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

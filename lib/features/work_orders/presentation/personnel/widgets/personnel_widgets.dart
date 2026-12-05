@@ -143,6 +143,7 @@ class PriorityTag extends StatelessWidget {
 String workStatusLabel(WorkOrderStatus status) => switch (status) {
   WorkOrderStatus.pending => 'Pending',
   WorkOrderStatus.inProgress => 'In progress',
+  WorkOrderStatus.onHold => 'On hold',
   WorkOrderStatus.forReview => 'Awaiting sign-off',
   WorkOrderStatus.completed => 'Completed',
 };
@@ -207,12 +208,12 @@ Future<List<PickedPhoto>?> pickPhotos(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(Icons.photo_camera_rounded),
             title: const Text('Take photo'),
             onTap: () => Navigator.of(context).pop(PhotoSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(Icons.photo_library_rounded),
             title: const Text('Choose from gallery'),
             onTap: () => Navigator.of(context).pop(PhotoSource.gallery),
           ),

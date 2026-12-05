@@ -139,13 +139,7 @@ class FilterSelect<T> extends StatelessWidget {
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
         borderRadius: AppRadius.medium,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, 1),
-            blurRadius: 1,
-          ),
-        ],
+        boxShadow: AppShadows.resting,
       ),
       child: content,
     ),

@@ -20,7 +20,7 @@ class AsyncValueView<T> extends StatelessWidget {
     super.key,
     this.isEmpty,
     this.emptyMessage = 'Nothing to show yet.',
-    this.emptyIcon = Icons.inbox_outlined,
+    this.emptyIcon = Icons.inbox_rounded,
     this.loadingHeight = 160,
     this.loading,
     this.onRetry,

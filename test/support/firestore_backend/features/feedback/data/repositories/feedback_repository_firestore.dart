@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/audit_action.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
@@ -126,6 +127,19 @@ class FirestoreFeedbackRepository extends FirestoreRepository
       throw FirestoreRepository.precondition(
         'Only completed work can be rated. This report is '
         '${report.status.timelineLabel.toLowerCase()}.',
+      );
+    }
+
+    // The requestor's answer first (2026-12-05).
+    if (report.requestorConfirmation == null) {
+      throw FirestoreRepository.precondition(
+        'Confirm whether the repair fixed it before rating the service.',
+      );
+    }
+    if (report.requestorConfirmation == RepairConfirmation.notFixed) {
+      throw FirestoreRepository.precondition(
+        'GSU has been told it is not fixed. Rate the service once the rework '
+        'is done.',
       );
     }
 

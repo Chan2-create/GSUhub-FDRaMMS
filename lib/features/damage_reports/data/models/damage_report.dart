@@ -4,6 +4,7 @@ import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/data/data_record.dart';
 import '../../../../core/data/geo_coordinates.dart';
 import '../../../../core/enums/priority_level.dart';
+import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/utils/record_converters.dart';
 
@@ -59,6 +60,12 @@ class DamageReport {
     this.reviewedBy,
     this.reviewedAt,
     this.rejectionReason,
+    this.dateNeeded,
+    this.requestorConfirmation,
+    this.confirmationNote,
+    this.confirmationPhotoUrl,
+    this.confirmedAt,
+    this.confirmedAutomatically = false,
     this.rescheduledTo,
     this.rescheduleReason,
   }) {
@@ -153,6 +160,24 @@ class DamageReport {
         data,
         'rejectionReason',
       ),
+      dateNeeded: RecordConverters.optionalDate(data, 'dateNeeded'),
+      requestorConfirmation: RecordConverters.optionalEnum(
+        data,
+        'requestorConfirmation',
+        RepairConfirmation.fromId,
+      ),
+      confirmationNote: RecordConverters.optional<String>(
+        data,
+        'confirmationNote',
+      ),
+      confirmationPhotoUrl: RecordConverters.optional<String>(
+        data,
+        'confirmationPhotoUrl',
+      ),
+      confirmedAt: RecordConverters.optionalDate(data, 'confirmedAt'),
+      confirmedAutomatically:
+          RecordConverters.optional<bool>(data, 'confirmedAutomatically') ??
+          false,
       submittedAt: RecordConverters.requireDate(data, 'submittedAt'),
       updatedAt: RecordConverters.requireDate(data, 'updatedAt'),
       archivedAt: RecordConverters.optionalDate(data, 'archivedAt'),
@@ -269,6 +294,26 @@ class DamageReport {
   /// null otherwise: a dismissed report with no recorded reason tells the
   /// requestor nothing and leaves no trail for the next reviewer.
   final String? rejectionReason;
+
+  /// By when the requestor needs it fixed, if they said (2026-12-05).
+  /// GSU is warned when it is scheduled later.
+  final DateTime? dateNeeded;
+
+  /// The requestor's answer once the work is signed off (2026-12-05):
+  /// fixed, or not fixed with [confirmationNote] and maybe a photo. Null
+  /// until they answer, or it confirms itself.
+  final RepairConfirmation? requestorConfirmation;
+  final String? confirmationNote;
+  final String? confirmationPhotoUrl;
+  final DateTime? confirmedAt;
+
+  /// Confirmed by GSUhub after the set working days without an answer.
+  final bool confirmedAutomatically;
+
+  /// Completed, signed off, and waiting for the requestor to say whether
+  /// it is fixed.
+  bool get awaitsConfirmation =>
+      status == ReportStatus.completed && requestorConfirmation == null;
 
   final DateTime submittedAt;
   final DateTime updatedAt;
@@ -393,6 +438,12 @@ class DamageReport {
     'reviewedBy': reviewedBy,
     'reviewedAt': reviewedAt,
     'rejectionReason': rejectionReason,
+    'dateNeeded': dateNeeded,
+    'requestorConfirmation': requestorConfirmation?.id,
+    'confirmationNote': confirmationNote,
+    'confirmationPhotoUrl': confirmationPhotoUrl,
+    'confirmedAt': confirmedAt,
+    'confirmedAutomatically': confirmedAutomatically,
     'submittedAt': submittedAt,
     'updatedAt': updatedAt,
     'archivedAt': archivedAt,
@@ -430,6 +481,13 @@ class DamageReport {
     String? reviewedBy,
     DateTime? reviewedAt,
     String? rejectionReason,
+    DateTime? dateNeeded,
+    RepairConfirmation? requestorConfirmation,
+    String? confirmationNote,
+    String? confirmationPhotoUrl,
+    DateTime? confirmedAt,
+    bool? confirmedAutomatically,
+    bool clearConfirmation = false,
     DateTime? submittedAt,
     DateTime? updatedAt,
     DateTime? archivedAt,
@@ -467,6 +525,20 @@ class DamageReport {
     reviewedBy: reviewedBy ?? this.reviewedBy,
     reviewedAt: reviewedAt ?? this.reviewedAt,
     rejectionReason: rejectionReason ?? this.rejectionReason,
+    dateNeeded: dateNeeded ?? this.dateNeeded,
+    requestorConfirmation: clearConfirmation
+        ? null
+        : requestorConfirmation ?? this.requestorConfirmation,
+    confirmationNote: clearConfirmation
+        ? null
+        : confirmationNote ?? this.confirmationNote,
+    confirmationPhotoUrl: clearConfirmation
+        ? null
+        : confirmationPhotoUrl ?? this.confirmationPhotoUrl,
+    confirmedAt: clearConfirmation ? null : confirmedAt ?? this.confirmedAt,
+    confirmedAutomatically: clearConfirmation
+        ? false
+        : confirmedAutomatically ?? this.confirmedAutomatically,
     submittedAt: submittedAt ?? this.submittedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     archivedAt: archivedAt ?? this.archivedAt,
@@ -507,6 +579,12 @@ class DamageReport {
         other.reviewedBy == reviewedBy &&
         other.reviewedAt == reviewedAt &&
         other.rejectionReason == rejectionReason &&
+        other.dateNeeded == dateNeeded &&
+        other.requestorConfirmation == requestorConfirmation &&
+        other.confirmationNote == confirmationNote &&
+        other.confirmationPhotoUrl == confirmationPhotoUrl &&
+        other.confirmedAt == confirmedAt &&
+        other.confirmedAutomatically == confirmedAutomatically &&
         other.submittedAt == submittedAt &&
         other.updatedAt == updatedAt &&
         other.archivedAt == archivedAt &&
@@ -545,6 +623,12 @@ class DamageReport {
     reviewedBy,
     reviewedAt,
     rejectionReason,
+    dateNeeded,
+    requestorConfirmation,
+    confirmationNote,
+    confirmationPhotoUrl,
+    confirmedAt,
+    confirmedAutomatically,
     submittedAt,
     updatedAt,
     archivedAt,

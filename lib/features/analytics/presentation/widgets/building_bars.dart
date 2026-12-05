@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../analytics_summary.dart';
 
 /// "Reports by Building" (Figma `85:4095`): the busiest locations as
@@ -65,12 +67,12 @@ class _BuildingBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text('${building.count}', style: AppTextStyles.barRowValue),
+          Text('${building.count}', style: AppType.label),
         ],
       ),
       const SizedBox(height: 6),
       ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         // Full width, stated: the parent column centres and loosens its
         // children, and a fractional fill in a loose box shrinks the whole
         // track down to the fill.
@@ -85,7 +87,7 @@ class _BuildingBar extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppRadius.large,
                 ),
               ),
             ),

@@ -93,7 +93,7 @@ class AdminShell extends ConsumerWidget {
             group: PaletteGroup.actions,
             label: 'Take the tour',
             subtitle: 'Six short steps around the console',
-            icon: Icons.tour_outlined,
+            icon: Icons.tour_rounded,
             keywords: 'onboarding introduction help',
             run: (context, ref) =>
                 ref.read(onboardingTourProvider.notifier).start(),

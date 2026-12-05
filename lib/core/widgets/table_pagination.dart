@@ -185,12 +185,12 @@ class TablePagination extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _IconPageButton(
-                icon: Icons.first_page,
+                icon: Icons.first_page_rounded,
                 tooltip: 'First page',
                 onPressed: page > 0 ? () => onPageChanged(0) : null,
               ),
               _IconPageButton(
-                icon: Icons.chevron_left,
+                icon: Icons.chevron_left_rounded,
                 tooltip: 'Previous page',
                 onPressed: _previous,
               ),
@@ -198,12 +198,12 @@ class TablePagination extends StatelessWidget {
               ..._pageButtons(spacing: 4, square: true),
               const SizedBox(width: 20),
               _IconPageButton(
-                icon: Icons.chevron_right,
+                icon: Icons.chevron_right_rounded,
                 tooltip: 'Next page',
                 onPressed: _next,
               ),
               _IconPageButton(
-                icon: Icons.last_page,
+                icon: Icons.last_page_rounded,
                 tooltip: 'Last page',
                 onPressed: page < pageCount - 1
                     ? () => onPageChanged(pageCount - 1)
@@ -406,7 +406,7 @@ class _PageSizePicker extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Icon(Icons.expand_more, size: 20, color: AppColors.iconMuted),
+          Icon(Icons.expand_more_rounded, size: 20, color: AppColors.iconMuted),
         ],
       ),
     ),

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -99,7 +100,7 @@ class WeeklySummarySettingsSection extends ConsumerWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.statusWorkingFill,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -117,7 +118,7 @@ class WeeklySummarySettingsSection extends ConsumerWidget {
                           'Emails are not being sent yet: GSU has still to '
                           'choose an email service. Your choice is saved and '
                           'applies once it is set up.',
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppType.bodySmall.copyWith(
                             color: AppColors.statusWorkingInk,
                           ),
                         ),
@@ -155,12 +156,10 @@ class _Preview extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: AppTextStyles.tableCell)),
+          Expanded(child: Text(label, style: AppType.body)),
           Text(
             value,
-            style: AppTextStyles.tableCell.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppType.body.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -170,13 +169,12 @@ class _Preview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTextStyles.sectionTitle),
+          Text(title, style: AppType.subtitle),
           const SizedBox(height: 4),
           if (items.isEmpty)
-            Text(empty, style: AppTextStyles.bodySmall)
+            Text(empty, style: AppType.bodySmall)
           else
-            for (final item in items)
-              Text('• $item', style: AppTextStyles.tableCell),
+            for (final item in items) Text('• $item', style: AppType.body),
         ],
       ),
     );

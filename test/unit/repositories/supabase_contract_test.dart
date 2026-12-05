@@ -327,6 +327,30 @@ void main() {
       archived: true,
       actor: actor,
     );
+    // GSU's form steps (2026-12-05).
+    await workOrders.recordDiagnosis(
+      workOrderId: 'w-1',
+      diagnosis: 'The ballast is burnt out.',
+      actor: actor,
+    );
+    await workOrders.hold(
+      workOrderId: 'w-1',
+      reason: 'Parts not available',
+      actor: actor,
+    );
+    await workOrders.resume(workOrderId: 'w-1', actor: actor);
+    await reports.confirmRepair(
+      reportId: 'r-1',
+      fixed: false,
+      reason: 'Still flickers.',
+      photoUrl: 'https://storage.test/still.jpg',
+      actor: actor,
+    );
+    await reports.reopenForRework(
+      reportId: 'r-1',
+      note: 'Check the starter too.',
+      actor: actor,
+    );
 
     await FeedbackRepositoryImpl(client: client, guard: guard).rate(
       reportId: 'r-1',
@@ -433,6 +457,20 @@ void main() {
       inventoryItemId: 'i-1',
       actor: actor,
     );
+    await allocations.issue(
+      workOrderId: 'w-1',
+      inventoryItemId: 'i-1',
+      quantity: 2,
+      actor: actor,
+    );
+    await allocations.returnUnused(
+      workOrderId: 'w-1',
+      inventoryItemId: 'i-1',
+      quantity: 1,
+      note: 'One left over.',
+      actor: actor,
+    );
+    await allocations.reconciliation('w-1');
 
     final requests = MaterialRequestRepositoryImpl(
       client: client,
@@ -540,7 +578,7 @@ void main() {
   test('every write calls a database function that exists, with the '
       'parameters it takes', () async {
     await exerciseEveryWrite();
-    expect(calls, hasLength(75));
+    expect(calls, hasLength(83));
     for (final (function, params) in calls) {
       final signature = signatures[function];
       expect(

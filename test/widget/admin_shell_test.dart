@@ -141,7 +141,7 @@ void main() {
       await pumpShell(tester);
 
       expect(find.byTooltip('Sign out'), findsNothing);
-      expect(find.byIcon(Icons.logout), findsNothing);
+      expect(find.byIcon(Icons.logout_rounded), findsNothing);
     });
   });
 
@@ -228,7 +228,10 @@ void main() {
         reason: 'Ramon Dela Cruz',
       );
       expect(
-        find.descendant(of: button, matching: find.byIcon(Icons.expand_more)),
+        find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.expand_more_rounded),
+        ),
         findsOneWidget,
       );
     });
@@ -305,22 +308,16 @@ void main() {
     });
 
     testWidgets(
-      'offers Export Data, and no Report New Damage: reports come from the '
-      'phone app',
+      'no Report New Damage (reports come from the phone app), and Export '
+      'Data is on Analytics, not in the bar (2026-12-05)',
       (tester) async {
         await pumpShell(tester);
 
-        expect(find.text('Export data'), findsOneWidget);
         expect(find.text('Report New Damage'), findsNothing);
-        // 2.C: the export works from every page.
-        expect(
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Export data'),
-              )
-              .onPressed,
-          isNotNull,
-        );
+        // It exports Analytics' period, so it sits on Analytics now
+        // (analytics_export_formats_test); from every other page it is in
+        // the command palette (command_palette_test).
+        expect(find.text('Export data'), findsNothing);
       },
     );
   });

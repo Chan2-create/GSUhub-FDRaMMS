@@ -432,7 +432,10 @@ class _RoleField extends StatelessWidget {
                   style: placeholder,
                 ),
                 style: AppTextStyles.authInput,
-                icon: const Icon(Icons.expand_more, color: AppColors.warmText),
+                icon: Icon(
+                  Icons.expand_more_rounded,
+                  color: AppColors.warmText,
+                ),
                 selectedItemBuilder: (context) => [
                   for (final role in UserRole.signUpChoices)
                     Align(

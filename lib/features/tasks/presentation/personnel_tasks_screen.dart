@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/enums/task_status.dart';
 import '../../../core/routing/route_paths.dart';
@@ -35,7 +36,10 @@ class PersonnelTasksScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Back to Home',
               onPressed: () => context.go(RoutePaths.personnelDashboard),
-              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.myReportsTitle,
+              ),
             ),
             const SizedBox(width: 8),
             Semantics(
@@ -149,7 +153,7 @@ class _Progress extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppRadius.medium,
               child: LinearProgressIndicator(
                 value: fraction,
                 minHeight: 10,

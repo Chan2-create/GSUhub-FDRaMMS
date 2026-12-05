@@ -101,3 +101,34 @@ void stageStatusChange(
     },
   );
 }
+
+/// A timeline step that is not a move (2026-12-05): the diagnosis, or the
+/// requestor's answer to "is it fixed?". No notice goes with it.
+void stageTimelineEvent(
+  Transaction transaction,
+  FirebaseFirestore firestore, {
+  required String reportId,
+  required TimelineEvent event,
+  required String changedBy,
+  String? note,
+}) {
+  final entry = StatusChange(
+    id: 'pending',
+    status: event.during,
+    event: event,
+    changedAt: DateTime.now().toUtc(),
+    changedBy: changedBy,
+    note: note,
+  );
+  transaction.set(
+    firestore
+        .collection(TableNames.damageReports)
+        .doc(reportId)
+        .collection(TableNames.statusHistory)
+        .doc(),
+    {
+      ...entry.toFields().forFirestore,
+      'changedAt': FirestoreRepository.serverNow,
+    },
+  );
+}

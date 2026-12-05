@@ -35,6 +35,11 @@ class WorkOrder {
     this.scheduledFor,
     this.startedAt,
     this.completedAt,
+    this.diagnosis,
+    this.diagnosedAt,
+    this.diagnosedBy,
+    this.holdReason,
+    this.heldAt,
   }) {
     if (reportIds.isEmpty) {
       throw ArgumentError.value(
@@ -79,6 +84,11 @@ class WorkOrder {
       scheduledFor: RecordConverters.optionalDate(data, 'scheduledFor'),
       startedAt: RecordConverters.optionalDate(data, 'startedAt'),
       completedAt: RecordConverters.optionalDate(data, 'completedAt'),
+      diagnosis: RecordConverters.optional<String>(data, 'diagnosis'),
+      diagnosedAt: RecordConverters.optionalDate(data, 'diagnosedAt'),
+      diagnosedBy: RecordConverters.optional<String>(data, 'diagnosedBy'),
+      holdReason: RecordConverters.optional<String>(data, 'holdReason'),
+      heldAt: RecordConverters.optionalDate(data, 'heldAt'),
       createdBy: RecordConverters.require<String>(data, 'createdBy'),
       createdAt: RecordConverters.requireDate(data, 'createdAt'),
       updatedAt: RecordConverters.requireDate(data, 'updatedAt'),
@@ -121,6 +131,18 @@ class WorkOrder {
   final DateTime? scheduledFor;
   final DateTime? startedAt;
   final DateTime? completedAt;
+
+  /// What the technician found: the cause (2026-12-05, from GSU's job
+  /// order form). Needed before the work goes on hold or is submitted.
+  final String? diagnosis;
+  final DateTime? diagnosedAt;
+  final String? diagnosedBy;
+
+  /// Why the work is on hold, while it is (2026-12-05).
+  final String? holdReason;
+  final DateTime? heldAt;
+
+  bool get isDiagnosed => diagnosis != null && diagnosis!.trim().isNotEmpty;
 
   /// The Administrator who raised this work order.
   final String createdBy;
@@ -186,6 +208,11 @@ class WorkOrder {
     'scheduledFor': scheduledFor,
     'startedAt': startedAt,
     'completedAt': completedAt,
+    'diagnosis': diagnosis,
+    'diagnosedAt': diagnosedAt,
+    'diagnosedBy': diagnosedBy,
+    'holdReason': holdReason,
+    'heldAt': heldAt,
     'createdBy': createdBy,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
@@ -207,6 +234,12 @@ class WorkOrder {
     DateTime? scheduledFor,
     DateTime? startedAt,
     DateTime? completedAt,
+    String? diagnosis,
+    DateTime? diagnosedAt,
+    String? diagnosedBy,
+    String? holdReason,
+    DateTime? heldAt,
+    bool clearHold = false,
     String? createdBy,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -226,6 +259,11 @@ class WorkOrder {
     scheduledFor: scheduledFor ?? this.scheduledFor,
     startedAt: startedAt ?? this.startedAt,
     completedAt: completedAt ?? this.completedAt,
+    diagnosis: diagnosis ?? this.diagnosis,
+    diagnosedAt: diagnosedAt ?? this.diagnosedAt,
+    diagnosedBy: diagnosedBy ?? this.diagnosedBy,
+    holdReason: clearHold ? null : holdReason ?? this.holdReason,
+    heldAt: clearHold ? null : heldAt ?? this.heldAt,
     createdBy: createdBy ?? this.createdBy,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -250,6 +288,11 @@ class WorkOrder {
         other.scheduledFor == scheduledFor &&
         other.startedAt == startedAt &&
         other.completedAt == completedAt &&
+        other.diagnosis == diagnosis &&
+        other.diagnosedAt == diagnosedAt &&
+        other.diagnosedBy == diagnosedBy &&
+        other.holdReason == holdReason &&
+        other.heldAt == heldAt &&
         other.createdBy == createdBy &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
@@ -272,6 +315,11 @@ class WorkOrder {
     scheduledFor,
     startedAt,
     completedAt,
+    diagnosis,
+    diagnosedAt,
+    diagnosedBy,
+    holdReason,
+    heldAt,
     createdBy,
     createdAt,
     updatedAt,

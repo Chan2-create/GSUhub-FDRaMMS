@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
@@ -12,6 +13,26 @@ import '../support/fake_requestor_app.dart';
 /// Objective 3.A) inside the real app and router.
 void main() {
   Finder field(String hint) => find.widgetWithText(TextField, hint);
+
+  /// Taps [link], a tappable span inside a paragraph. In place of
+  /// tapOnText, which adds the span's position to the paragraph's without
+  /// the transform between them, so it misses on the sign-up card, drawn
+  /// smaller to fit the phone (2026-12-05).
+  Future<void> tapLink(WidgetTester tester, String link) async {
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains(link),
+      ),
+    );
+    final text = paragraph.text.toPlainText();
+    final start = text.indexOf(link);
+    final box = paragraph
+        .getBoxesForSelection(
+          TextSelection(baseOffset: start, extentOffset: start + link.length),
+        )
+        .first;
+    await tester.tapAt(paragraph.localToGlobal(box.toRect().center));
+  }
 
   group('sign-in', () {
     testWidgets("shows the design's card", (tester) async {
@@ -468,9 +489,7 @@ void main() {
 
       await tester.ensureVisible(find.textContaining('I agree to the'));
       await tester.pumpAndSettle();
-      await tester.tapOnText(
-        find.textRange.ofSubstring('Terms and Privacy Notice').first,
-      );
+      await tapLink(tester, 'Terms and Privacy Notice');
       await tester.pumpAndSettle();
       expect(find.text('Your rights'), findsOneWidget);
       await tester.tap(find.text('I Agree'));

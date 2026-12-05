@@ -18,6 +18,7 @@ import '../../../../core/data/firestore_repository.dart';
 import '../../../audit/data/repositories/audit_writes.dart';
 import '../../../notifications/data/repositories/notification_writes.dart';
 import '../../../work_orders/data/repositories/work_order_moves.dart';
+import '../../../workflow/workflow_reads.dart';
 
 /// Firestore-backed [AccomplishmentReportRepository].
 ///
@@ -108,6 +109,42 @@ class FirestoreAccomplishmentReportRepository extends FirestoreRepository
       );
     }
 
+    // What was issued for each material, read before the transaction,
+    // which cannot query (2026-12-05): stock comes off only for what the
+    // issued material does not cover.
+    final balances = {
+      for (final material in materialsUsed)
+        material.inventoryItemId: await materialBalance(
+          db.raw,
+          workOrderId,
+          material.inventoryItemId,
+        ),
+    };
+    final recorded = {
+      for (final material in materialsUsed)
+        material.inventoryItemId:
+            ((await _recorded(
+                      workOrderId,
+                      material.inventoryItemId,
+                    ).get()).data()?['quantityUsed']
+                    as num?)
+                ?.toDouble() ??
+            0.0,
+    };
+    double fromStore(MaterialUsage material) {
+      final balance = balances[material.inventoryItemId]!;
+      final total =
+          balance.used -
+          recorded[material.inventoryItemId]! +
+          material.quantityUsed;
+      final over = total - (balance.issued - balance.returned);
+      return over <= 0
+          ? 0
+          : over < material.quantityUsed
+          ? over
+          : material.quantityUsed;
+    }
+
     return db.runTransaction<void>((transaction) async {
       // Every read before any write.
       final reportReference = collection(_path).doc(reportId);
@@ -124,11 +161,19 @@ class FirestoreAccomplishmentReportRepository extends FirestoreRepository
         );
       }
       if (workOrder.status != WorkOrderStatus.inProgress) {
+        throw FirestoreRepository.precondition(switch (workOrder.status) {
+          WorkOrderStatus.pending =>
+            'Start the work before marking it complete.',
+          WorkOrderStatus.onHold =>
+            'Resume the work before marking it complete.',
+          _ =>
+            'This work order is ${workOrder.status.title}, so it cannot '
+                'be submitted again.',
+        });
+      }
+      if (!workOrder.isDiagnosed) {
         throw FirestoreRepository.precondition(
-          workOrder.status == WorkOrderStatus.pending
-              ? 'Start the work before marking it complete.'
-              : 'This work order is ${workOrder.status.title}, so it cannot '
-                    'be submitted again.',
+          'Record the diagnosis first: what you found.',
         );
       }
 
@@ -144,12 +189,14 @@ class FirestoreAccomplishmentReportRepository extends FirestoreRepository
         }
         final before =
             (snapshot.data()?['quantityAvailable'] as num?)?.toDouble() ?? 0;
-        final after = before - material.quantityUsed;
+        final taken = fromStore(material);
+        final after = before - taken;
         if (after < 0) {
           throw FirestoreRepository.precondition(
             'Not enough ${material.itemName} in stock: '
             '${_amount(before)} ${material.unitOfMeasurement} left, '
-            '${_amount(material.quantityUsed)} recorded as used.',
+            '${_amount(taken)} '
+            '${balances[material.inventoryItemId]!.issued == 0 ? 'recorded as used.' : 'more needed than was issued.'}',
           );
         }
         deductions.add(
@@ -187,6 +234,11 @@ class FirestoreAccomplishmentReportRepository extends FirestoreRepository
 
       for (final deduction in deductions) {
         final material = deduction.material;
+        if (deduction.before == deduction.after) {
+          // All of it came from what was issued: nothing off the stock.
+          transaction.delete(_recorded(workOrderId, material.inventoryItemId));
+          continue;
+        }
         transaction
           ..update(deduction.itemReference, {
             'quantityAvailable': deduction.after,
@@ -196,7 +248,7 @@ class FirestoreAccomplishmentReportRepository extends FirestoreRepository
             'inventoryItemId': material.inventoryItemId,
             'itemName': material.itemName,
             'type': InventoryTransactionType.consumption.id,
-            'quantity': material.quantityUsed,
+            'quantity': deduction.before - deduction.after,
             'quantityBefore': deduction.before,
             'quantityAfter': deduction.after,
             'workOrderId': workOrderId,

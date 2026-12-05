@@ -121,7 +121,35 @@ class DamageReportRepositoryImpl extends SupabaseRepository
         'latitude': submission.coordinates?.latitude,
         'longitude': submission.coordinates?.longitude,
         'photo_urls': submission.photoUrls,
+        'date_needed': switch (submission.dateNeeded) {
+          final day? =>
+            '${day.year.toString().padLeft(4, '0')}-'
+                '${day.month.toString().padLeft(2, '0')}-'
+                '${day.day.toString().padLeft(2, '0')}',
+          null => null,
+        },
       });
+
+  @override
+  Future<Result<void>> confirmRepair({
+    required String reportId,
+    required bool fixed,
+    required AuditActor actor,
+    String? reason,
+    String? photoUrl,
+  }) => rpc('confirm_repair', {
+    'report_id': reportId,
+    'fixed': fixed,
+    'reason': reason?.trim(),
+    'photo_url': photoUrl,
+  });
+
+  @override
+  Future<Result<void>> reopenForRework({
+    required String reportId,
+    required AuditActor actor,
+    String? note,
+  }) => rpc('reopen_for_rework', {'report_id': reportId, 'note': note?.trim()});
 
   @override
   Future<Result<void>> update(DamageReport report) =>

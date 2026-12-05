@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/enums/work_order_status.dart';
 import '../../../core/routing/route_paths.dart';
@@ -67,7 +69,7 @@ class _StatRow extends ConsumerWidget {
     final cards = <Widget>[
       StatCard(
         label: 'Total orders',
-        icon: Icons.build_outlined,
+        icon: Icons.build_rounded,
         value: resolved?.total,
         accent: AppColors.statAccentTotal,
         definition: 'Every work order ever raised.',
@@ -85,7 +87,7 @@ class _StatRow extends ConsumerWidget {
       ),
       StatCard(
         label: 'Overdue',
-        icon: Icons.event_busy_outlined,
+        icon: Icons.event_busy_rounded,
         value: resolved?.overdue,
         accent: AppColors.statAccentNeedsReview,
         definition: WorkOrderStats.overdueDefinition,
@@ -141,7 +143,7 @@ class _Body extends ConsumerWidget {
       return AsyncValueView<Map<WorkOrderStatus, List<WorkOrder>>>(
         value: ref.watch(kanbanColumnsProvider),
         isEmpty: (columns) => columns.values.every((column) => column.isEmpty),
-        emptyIcon: Icons.view_kanban_outlined,
+        emptyIcon: Icons.view_kanban_rounded,
         emptyMessage: filters.status != null || filters.search.isNotEmpty
             ? emptyMessage
             : noneYet,
@@ -153,7 +155,7 @@ class _Body extends ConsumerWidget {
     return AsyncValueView<List<WorkOrder>>(
       value: ref.watch(filteredWorkOrdersProvider),
       isEmpty: (workOrders) => workOrders.isEmpty,
-      emptyIcon: Icons.assignment_outlined,
+      emptyIcon: Icons.assignment_rounded,
       emptyMessage: filters.status != null || filters.search.isNotEmpty
           ? emptyMessage
           : noneYet,
@@ -177,7 +179,7 @@ class _WorkOrderTable extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: AppDataTable<WorkOrder>(
         rows: workOrders,
@@ -200,15 +202,12 @@ class _WorkOrderTable extends ConsumerWidget {
           AppTableColumn(
             label: 'Title',
             flex: 2,
-            cell: (workOrder) =>
-                Text(workOrder.title, style: AppTextStyles.tableCellStrong),
+            cell: (workOrder) => Text(workOrder.title, style: AppType.label),
           ),
           AppTableColumn(
             label: 'Location',
-            cell: (workOrder) => Text(
-              workOrder.facilityName ?? '—',
-              style: AppTextStyles.tableCell,
-            ),
+            cell: (workOrder) =>
+                Text(workOrder.facilityName ?? '—', style: AppType.body),
           ),
           AppTableColumn(
             label: 'Assignee',
@@ -219,7 +218,7 @@ class _WorkOrderTable extends ConsumerWidget {
                   .join(', ');
               return Text(
                 assignees.isEmpty ? 'Unassigned' : assignees,
-                style: AppTextStyles.tableCell,
+                style: AppType.body,
               );
             },
           ),
@@ -238,7 +237,7 @@ class _WorkOrderTable extends ConsumerWidget {
             width: 130,
             cell: (workOrder) => Text(
               dateFormat.format(workOrder.createdAt.toLocal()),
-              style: AppTextStyles.tableCell,
+              style: AppType.body,
             ),
           ),
           const AppTableColumn(

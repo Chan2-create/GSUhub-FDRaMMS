@@ -4,11 +4,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/initials.dart';
+import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../../core/widgets/themed_svg.dart';
@@ -83,7 +86,7 @@ class _ColumnState extends ConsumerState<_Column> {
           color: _hovering ? AppColors.primary : AppColors.borderStrong,
           width: _hovering ? 2 : 1,
         ),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       padding: const EdgeInsets.all(13),
       child: Column(
@@ -96,7 +99,7 @@ class _ColumnState extends ConsumerState<_Column> {
                 Expanded(
                   child: Text(
                     widget.status.title,
-                    style: AppTextStyles.kanbanColumnTitle.copyWith(
+                    style: AppType.subtitle.copyWith(
                       color: widget.status == WorkOrderStatus.completed
                           ? AppColors.primary
                           : null,
@@ -116,9 +119,7 @@ class _ColumnState extends ConsumerState<_Column> {
               child: Center(
                 child: Text(
                   'Nothing here',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textFaint,
-                  ),
+                  style: AppType.bodySmall.copyWith(color: AppColors.textFaint),
                 ),
               ),
             )
@@ -134,6 +135,8 @@ class _ColumnState extends ConsumerState<_Column> {
   );
 }
 
+/// The column's count, in its status colour as on its cards' chips
+/// (2026-12-01), zero included.
 class _CountBadge extends StatelessWidget {
   const _CountBadge({required this.status, required this.count});
 
@@ -142,20 +145,12 @@ class _CountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The column's status colour, as on its cards' chips (2026-12-01).
     final look = StatusLook.ofWorkOrder(status);
-    final (background, foreground) = (look.fill, look.ink);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        '$count',
-        style: AppTextStyles.kanbanCount.copyWith(color: foreground),
-      ),
+    return CountBadge(
+      count: count,
+      showZero: true,
+      fill: look.fill,
+      ink: look.ink,
     );
   }
 }
@@ -205,14 +200,8 @@ class WorkOrderCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border.all(color: AppColors.borderStrong),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D000000),
-              offset: Offset(0, 1),
-              blurRadius: 1,
-            ),
-          ],
+          borderRadius: AppRadius.medium,
+          boxShadow: AppShadows.resting,
         ),
         padding: const EdgeInsets.all(17),
         child: Column(
@@ -254,7 +243,7 @@ class WorkOrderCard extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               workOrder.title,
-              style: AppTextStyles.workOrderTitle.copyWith(
+              style: AppType.label.copyWith(
                 color: isCompleted ? AppColors.textSecondary : null,
               ),
             ),
@@ -371,7 +360,7 @@ class _MoveMenu extends ConsumerWidget {
       WorkOrderStatus.pending => PopupMenuButton<WorkOrderStatus>(
         tooltip: 'Move work order',
         position: PopupMenuPosition.under,
-        icon: const Icon(Icons.more_horiz, size: 16),
+        icon: const Icon(Icons.more_horiz_rounded, size: 16),
         padding: EdgeInsets.zero,
         onSelected: (status) =>
             controller.move(context: context, workOrder: workOrder, to: status),
@@ -386,7 +375,7 @@ class _MoveMenu extends ConsumerWidget {
       WorkOrderStatus.forReview => PopupMenuButton<String>(
         tooltip: 'Review work order',
         position: PopupMenuPosition.under,
-        icon: const Icon(Icons.more_horiz, size: 16),
+        icon: const Icon(Icons.more_horiz_rounded, size: 16),
         padding: EdgeInsets.zero,
         onSelected: (_) => controller.review(context, workOrder),
         itemBuilder: (context) => const [
@@ -400,7 +389,7 @@ class _MoveMenu extends ConsumerWidget {
       WorkOrderStatus.completed => PopupMenuButton<String>(
         tooltip: 'Work order actions',
         position: PopupMenuPosition.under,
-        icon: const Icon(Icons.more_horiz, size: 16),
+        icon: const Icon(Icons.more_horiz_rounded, size: 16),
         padding: EdgeInsets.zero,
         onSelected: (_) => confirmWorkOrderArchive(context, workOrder),
         itemBuilder: (context) => [
@@ -412,7 +401,10 @@ class _MoveMenu extends ConsumerWidget {
           ),
         ],
       ),
-      WorkOrderStatus.inProgress => const SizedBox.shrink(),
+      // On the work order: putting it on hold and resuming take a reason
+      // and a look at the work, not a card's menu (2026-12-05).
+      WorkOrderStatus.inProgress ||
+      WorkOrderStatus.onHold => const SizedBox.shrink(),
     };
   }
 }

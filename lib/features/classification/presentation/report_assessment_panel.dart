@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
@@ -245,7 +247,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
         Text(
           'Rate each from ${widget.config.minRating} (Low) to '
           '${widget.config.maxRating} (Very High), as in Table 3.4.',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
         const SizedBox(height: 12),
         for (final criterion in PrioritizationCriterion.values)
@@ -306,7 +308,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
           "The requestor's own urgency: ${report.requestorPriority.title}. "
           'It is supplementary and does not set the official level (§1.2); '
           'it stays on the report as their choice.',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
         if (official != null && recommended != null && official != recommended)
           Padding(
@@ -314,9 +316,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
             child: Text(
               'Differs from the recommended ${recommended.title}: saving '
               'records it as your change.',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textPrimary,
-              ),
+              style: AppType.bodySmall.copyWith(color: AppColors.textPrimary),
             ),
           ),
         const SizedBox(height: 16),
@@ -367,7 +367,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
               (null, _) => 'Rate all four criteria.',
               (_, true) => 'Saved.',
               _ => '',
-            }, style: AppTextStyles.bodySmall),
+            }, style: AppType.bodySmall),
           ],
         ),
       ],
@@ -382,7 +382,7 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: AppTextStyles.fieldLabel);
+      Text(text.toUpperCase(), style: AppType.caps);
 }
 
 class _Divider extends StatelessWidget {
@@ -408,18 +408,18 @@ class _ReporterType extends StatelessWidget {
     spacing: 8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text("Reporter's choice:", style: AppTextStyles.bodySmall),
+      Text("Reporter's choice:", style: AppType.bodySmall),
       Container(
         key: const ValueKey('reporter-type'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: AppColors.surfaceMuted,
           border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           chosen?.label ?? 'None chosen',
-          style: AppTextStyles.bodySmall.copyWith(
+          style: AppType.bodySmall.copyWith(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
@@ -465,7 +465,7 @@ class _TypeChangeNote extends StatelessWidget {
     return Text(
       text,
       key: const ValueKey('type-change-note'),
-      style: AppTextStyles.bodySmall.copyWith(
+      style: AppType.bodySmall.copyWith(
         color: changed ? AppColors.accountPending : null,
         fontWeight: changed ? FontWeight.w600 : null,
       ),
@@ -496,7 +496,7 @@ class _KeywordEvidence extends StatelessWidget {
         'No keyword in the title or description matched, so the type is '
             'yours to choose.',
     };
-    return Text(text, style: AppTextStyles.bodySmall);
+    return Text(text, style: AppType.bodySmall);
   }
 }
 
@@ -562,12 +562,12 @@ class _CriterionRow extends StatelessWidget {
               TextSpan(text: name, style: AppTextStyles.fieldValue),
               TextSpan(
                 text: '  × ${weight.toStringAsFixed(2)}',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ],
           ),
         ),
-        Text(meaning, style: AppTextStyles.bodySmall),
+        Text(meaning, style: AppType.bodySmall),
         ?footnote,
       ],
     );
@@ -601,7 +601,7 @@ class _CriterionRow extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           rating == null ? 'Not rated' : ratingLabel(rating),
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ],
     );
@@ -665,7 +665,7 @@ class _FrequencyNote extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         text,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.primary),
+        style: AppType.bodySmall.copyWith(color: AppColors.primary),
       ),
     );
   }
@@ -707,15 +707,12 @@ class _ScoreLine extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              score?.toStringAsFixed(2) ?? '—',
-              style: AppTextStyles.statValue,
-            ),
+            Text(score?.toStringAsFixed(2) ?? '—', style: AppType.display),
             if (recommended case final level?)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Recommended', style: AppTextStyles.bodySmall),
+                  Text('Recommended', style: AppType.bodySmall),
                   const SizedBox(width: 8),
                   PriorityChip(level: level),
                 ],
@@ -723,7 +720,7 @@ class _ScoreLine extends StatelessWidget {
             else
               Text(
                 'Rate all four criteria to compute the score.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
           ],
         ),
@@ -733,7 +730,7 @@ class _ScoreLine extends StatelessWidget {
           '${config.activeWeightsAreNormalized ? '' : ', divided by the sum of the weights'}'
           ' (manuscript §3.4). Bands: $bands (Table 3.5). The score is a '
           'recommendation; the official priority is yours to set.',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ],
     );

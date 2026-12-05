@@ -12,6 +12,7 @@ import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/notifications/data/models/personnel_notice.dart';
 import 'package:gsuhub/features/tasks/data/models/maintenance_task.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
@@ -23,6 +24,7 @@ import '../../../../core/data/firestore_repository.dart';
 import '../../../audit/data/repositories/audit_writes.dart';
 import '../../../damage_reports/data/repositories/status_history_writes.dart';
 import '../../../notifications/data/repositories/notification_writes.dart';
+import '../../../workflow/workflow_reads.dart';
 import 'work_order_moves.dart';
 
 /// Firestore-backed [WorkOrderRepository]. Persistence only.
@@ -561,4 +563,193 @@ class FirestoreWorkOrderRepository extends FirestoreRepository
     code: 'failed-precondition',
     message: message,
   );
+
+  /// As app.record_diagnosis.
+  @override
+  Future<Result<void>> recordDiagnosis({
+    required String workOrderId,
+    required String diagnosis,
+    required AuditActor actor,
+  }) async {
+    final clean = diagnosis.trim();
+    if (clean.isEmpty) {
+      return const Result.failure(
+        ValidationFailure('Say what you found: the cause of the damage.'),
+      );
+    }
+    if (clean.length > 1000) {
+      return const Result.failure(
+        ValidationFailure('Keep the diagnosis to 1000 characters.'),
+      );
+    }
+    return db.runTransaction<void>((transaction) async {
+      final reference = collection(_path).doc(workOrderId);
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) throw _notFound('No work order $workOrderId');
+      final order = fromDoc(WorkOrder.fromRecord)(snapshot);
+      if (order.status != WorkOrderStatus.inProgress &&
+          order.status != WorkOrderStatus.onHold) {
+        throw _precondition(
+          order.status == WorkOrderStatus.pending
+              ? 'Start the work before recording what you found.'
+              : 'This work order is ${order.status.title}; its diagnosis can '
+                    'no longer change.',
+        );
+      }
+      if (order.diagnosis == clean) return;
+      transaction.update(reference, {
+        'diagnosis': clean,
+        'diagnosedAt': FirestoreRepository.serverNow,
+        'diagnosedBy': actor.id,
+        'updatedAt': FirestoreRepository.serverNow,
+      });
+      for (final reportId in order.reportIds) {
+        stageTimelineEvent(
+          transaction,
+          db.raw,
+          reportId: reportId,
+          event: TimelineEvent.diagnosed,
+          changedBy: actor.id,
+          note: clean,
+        );
+      }
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.updated,
+        entityType: TableNames.workOrders,
+        entityId: workOrderId,
+        description:
+            '${order.diagnosis == null ? 'Diagnosis recorded' : 'Diagnosis changed'} '
+            'on ${DisplayId.workOrder(workOrderId)}',
+        changes: {
+          'diagnosis': {'from': order.diagnosis, 'to': clean},
+        },
+      );
+    });
+  }
+
+  /// As app.hold_work_order.
+  @override
+  Future<Result<void>> hold({
+    required String workOrderId,
+    required String reason,
+    required AuditActor actor,
+  }) async {
+    final clean = reason.trim();
+    if (clean.isEmpty) {
+      return const Result.failure(
+        ValidationFailure(
+          'Say why the work is on hold: what it is waiting for.',
+        ),
+      );
+    }
+    if (clean.length > 500) {
+      return const Result.failure(
+        ValidationFailure('Keep the reason to 500 characters.'),
+      );
+    }
+    final admins = await activeAdmins(db.raw);
+    return db.runTransaction<void>((transaction) async {
+      final reference = collection(_path).doc(workOrderId);
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) throw _notFound('No work order $workOrderId');
+      final order = fromDoc(WorkOrder.fromRecord)(snapshot);
+      if (order.status != WorkOrderStatus.inProgress) {
+        throw _precondition(
+          'Only work in progress can go on hold. This work order is '
+          '${order.status.title}.',
+        );
+      }
+      if (!order.isDiagnosed) {
+        throw _precondition('Record the diagnosis first: what you found.');
+      }
+      final move = await WorkOrderMove.prepare(
+        transaction,
+        db.raw,
+        workOrder: order,
+        to: WorkOrderStatus.onHold,
+      );
+      transaction.update(reference, {
+        'holdReason': clean,
+        'heldAt': FirestoreRepository.serverNow,
+      });
+      move.stage(transaction, db.raw, actor: actor, note: clean);
+      for (final admin in admins) {
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: admin,
+          type: NotificationType.workOnHold,
+          title: 'On hold: ${order.title}',
+          body:
+              '${actor.name} put ${DisplayId.workOrder(workOrderId)} '
+              '(${order.title}) on hold: $clean',
+          relatedEntityType: TableNames.workOrders,
+          relatedEntityId: workOrderId,
+        );
+      }
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.statusChanged,
+        entityType: TableNames.workOrders,
+        entityId: workOrderId,
+        description: 'Put on hold: $clean',
+        changes: {'from': 'inProgress', 'to': 'onHold', 'reason': clean},
+      );
+    });
+  }
+
+  /// As app.resume_work_order.
+  @override
+  Future<Result<void>> resume({
+    required String workOrderId,
+    required AuditActor actor,
+  }) async {
+    final admins = await activeAdmins(db.raw);
+    return db.runTransaction<void>((transaction) async {
+      final reference = collection(_path).doc(workOrderId);
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) throw _notFound('No work order $workOrderId');
+      final order = fromDoc(WorkOrder.fromRecord)(snapshot);
+      if (order.status != WorkOrderStatus.onHold) {
+        throw _precondition('This work order is not on hold.');
+      }
+      final move = await WorkOrderMove.prepare(
+        transaction,
+        db.raw,
+        workOrder: order,
+        to: WorkOrderStatus.inProgress,
+      );
+      transaction.update(reference, {'holdReason': null, 'heldAt': null});
+      move.stage(transaction, db.raw, actor: actor);
+      for (final admin in admins) {
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: admin,
+          type: NotificationType.workResumed,
+          title: 'Resumed: ${order.title}',
+          body:
+              '${actor.name} resumed ${DisplayId.workOrder(workOrderId)} '
+              '(${order.title}).',
+          relatedEntityType: TableNames.workOrders,
+          relatedEntityId: workOrderId,
+        );
+      }
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.statusChanged,
+        entityType: TableNames.workOrders,
+        entityId: workOrderId,
+        description: 'Resumed',
+        changes: {'from': 'onHold', 'to': 'inProgress'},
+      );
+    });
+  }
 }

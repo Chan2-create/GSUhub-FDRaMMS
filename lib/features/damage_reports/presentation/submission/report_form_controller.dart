@@ -46,6 +46,10 @@ class ReportFormController extends Notifier<ReportFormState> {
   void setUrgency(PriorityLevel urgency) =>
       _edit(state.copyWith(urgency: urgency));
 
+  /// Null takes the date back: it is optional.
+  void setDateNeeded(DateTime? day) =>
+      _edit(state.copyWith(dateNeeded: day, clearDateNeeded: day == null));
+
   /// Null takes the suggestion back ("Not sure").
   void setDamageType(DamageCategory? type) =>
       _edit(state.copyWith(damageType: type, clearDamageType: type == null));
@@ -291,6 +295,7 @@ class ReportFormController extends Notifier<ReportFormState> {
         requestorPriority: state.urgency!,
         requestorCategory: state.damageType,
         classifiedCategory: classifiedCategory,
+        dateNeeded: state.dateNeeded,
         facilityId: facility.id,
         facilityName: facility.name,
         locationDescription:

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/section_card.dart';
@@ -71,14 +71,14 @@ class DashboardEditPanel extends ConsumerWidget {
                       children: [
                         Text(
                           widget.label,
-                          style: AppTextStyles.tableCell.copyWith(
+                          style: AppType.body.copyWith(
                             color: layout.hidden.contains(widget)
                                 ? AppColors.textMuted
                                 : AppColors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(_zoneOf(widget), style: AppTextStyles.bodySmall),
+                        Text(_zoneOf(widget), style: AppType.bodySmall),
                       ],
                     ),
                   ),
@@ -115,7 +115,7 @@ class DashboardEditPanel extends ConsumerWidget {
               Text(
                 'Across-the-page widgets run the full width; main and side '
                 'widgets between them share a row on a wide screen.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ],
           ),

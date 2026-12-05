@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
@@ -16,6 +18,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
@@ -24,6 +27,7 @@ import '../../audit/data/models/audit_log_entry.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
+import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
@@ -123,9 +127,7 @@ class _Detail extends ConsumerWidget {
                 children: [
                   Text(
                     DisplayId.report(report.id),
-                    style: AppTextStyles.monoIdentifier.copyWith(
-                      color: AppColors.textFaint,
-                    ),
+                    style: AppType.mono.copyWith(color: AppColors.textFaint),
                   ),
                   const SizedBox(height: 4),
                   Text(report.title, style: AppTextStyles.pageTitle),
@@ -159,6 +161,13 @@ class _Detail extends ConsumerWidget {
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: 24),
           _AssignedNotice(report: report, workOrderId: workOrderId),
+          // What the technician found, and any hold (2026-12-05).
+          ReportWorkOrderDiagnosisCard(workOrderId: workOrderId),
+        ],
+        // Is it fixed? The requestor's answer, and rework (2026-12-05).
+        if (RequestorConfirmationCard.appliesTo(report)) ...[
+          const SizedBox(height: 16),
+          RequestorConfirmationCard(report: report),
         ],
         const SizedBox(height: 24),
         LayoutBuilder(
@@ -351,9 +360,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
         OutlinedButton.icon(
           onPressed: _busy ? null : () => confirmReportArchive(context, report),
           icon: Icon(
-            report.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
+            report.isArchived ? Icons.unarchive_rounded : Icons.archive_rounded,
             size: 18,
           ),
           label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
@@ -464,7 +471,7 @@ class _StepChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: current ? AppColors.statusInProgressBackground : null,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.xLarge,
         border: Border.all(
           color: current ? AppColors.primary : AppColors.border,
         ),
@@ -473,14 +480,16 @@ class _StepChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            done ? Icons.check_circle : Icons.circle_outlined,
+            done
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
             size: 16,
             color: color,
           ),
           const SizedBox(width: 6),
           Text(
             '$number. $label',
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppType.bodySmall.copyWith(
               color: color,
               fontWeight: current ? FontWeight.w600 : null,
             ),
@@ -517,7 +526,7 @@ class _StartReviewNote extends StatelessWidget {
       child: Text(
         'Press Start review to check the classification and confirm or '
         'change the official priority here.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       ),
     ),
   );
@@ -540,7 +549,7 @@ class _AssignedNotice extends StatelessWidget {
     trailing: OutlinedButton.icon(
       onPressed: () =>
           context.go(RoutePaths.adminWorkOrderDetailFor(workOrderId)),
-      icon: const Icon(Icons.open_in_new, size: 18),
+      icon: const Icon(Icons.open_in_new_rounded, size: 18),
       label: const Text('Open work order'),
     ),
     child: const SizedBox.shrink(),
@@ -665,7 +674,7 @@ class _ClassificationCard extends StatelessWidget {
           if (_classificationNote(official, chosen, suggested) case final note?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(note, style: AppTextStyles.bodySmall),
+              child: Text(note, style: AppType.bodySmall),
             ),
           const SizedBox(height: 12),
           _Field(
@@ -682,7 +691,7 @@ class _ClassificationCard extends StatelessWidget {
           if (_priorityNote(officialPriority) case final note?)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(note, style: AppTextStyles.bodySmall),
+              child: Text(note, style: AppType.bodySmall),
             ),
           if (officialPriority != null && reviewedAt != null)
             Padding(
@@ -690,7 +699,7 @@ class _ClassificationCard extends StatelessWidget {
               child: Text(
                 'Reviewed ${_when.format(reviewedAt.toLocal())}. Who, and '
                 'any reason given, are in the history.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
             ),
           const _CardDivider(),
@@ -802,7 +811,7 @@ class _SourcedPriority extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       PriorityChip(level: level, confirmed: confirmed),
-      Text(source, style: AppTextStyles.bodySmall),
+      Text(source, style: AppType.bodySmall),
     ],
   );
 }
@@ -812,38 +821,12 @@ class _AwaitingReviewNote extends StatelessWidget {
   const _AwaitingReviewNote();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.hourglass_top_outlined,
-            size: 16,
-            color: AppColors.textFaint,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Awaiting administrative review. The values below are the '
-            "requestor's own until an administrator confirms or changes "
-            'them.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => const InlineNotice(
+    tone: NoticeTone.neutral,
+    icon: Icons.hourglass_top_rounded,
+    message:
+        'Awaiting administrative review. The values below are the '
+        "requestor's own until an administrator confirms or changes them.",
   );
 }
 
@@ -899,6 +882,13 @@ class _ReporterCard extends StatelessWidget {
           label: 'Submitted',
           value: dateFormat.format(report.submittedAt.toLocal()),
         ),
+        if (report.dateNeeded case final needed?) ...[
+          const SizedBox(height: 16),
+          _Field(
+            label: 'Date needed',
+            value: DateFormat('EEE, MMM d, y').format(needed),
+          ),
+        ],
         const SizedBox(height: 16),
         _Field(
           label: 'Last updated',
@@ -929,7 +919,7 @@ class _PhotoEvidence extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               'No photos were attached to this report.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
           )
         : Wrap(
@@ -1066,7 +1056,7 @@ class _HistoryRow extends StatelessWidget {
     // On a phone the time goes under the entry: beside it, a long stamp
     // ("Nov 12, 2026 · 10:42 PM") left the entry no room at all.
     final compact = Breakpoints.isCompact(context);
-    final stamp = Text(timestamp, style: AppTextStyles.bodySmall);
+    final stamp = Text(timestamp, style: AppType.bodySmall);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -1074,7 +1064,11 @@ class _HistoryRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 6, right: 12),
-            child: Icon(Icons.circle, size: 8, color: AppColors.textFaint),
+            child: Icon(
+              Icons.circle_rounded,
+              size: 8,
+              color: AppColors.textFaint,
+            ),
           ),
           Expanded(
             child: Column(
@@ -1082,9 +1076,8 @@ class _HistoryRow extends StatelessWidget {
               children: [
                 Text(title, style: AppTextStyles.fieldValue),
                 for (final line in details)
-                  Text(line, style: AppTextStyles.bodySmall),
-                if (subtitle != null)
-                  Text(subtitle!, style: AppTextStyles.bodySmall),
+                  Text(line, style: AppType.bodySmall),
+                if (subtitle != null) Text(subtitle!, style: AppType.bodySmall),
                 if (compact) stamp,
               ],
             ),
@@ -1107,7 +1100,7 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label.toUpperCase(), style: AppTextStyles.fieldLabel),
+      Text(label.toUpperCase(), style: AppType.caps),
       const SizedBox(height: 4),
       child ?? Text(value ?? '—', style: AppTextStyles.fieldValue),
     ],

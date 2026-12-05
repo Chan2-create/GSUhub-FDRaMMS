@@ -5,12 +5,14 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/enums/task_status.dart';
 import '../../../core/enums/work_order_status.dart';
 import '../../../core/navigation/unsaved_work.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
+import '../../../core/utils/quantity_format.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
@@ -23,6 +25,8 @@ import '../../accomplishment/data/models/accomplishment_report.dart';
 import '../../accomplishment/data/models/recorded_material.dart';
 import '../../accomplishment/presentation/material_sheets.dart';
 import '../../audit/data/models/audit_log_entry.dart';
+import '../../damage_reports/presentation/widgets/date_needed_warning.dart';
+import '../../inventory/data/models/material_balance.dart';
 import '../../inventory/presentation/widgets/allocated_materials_card.dart';
 import '../../settings/presentation/holiday_providers.dart';
 import '../../tasks/data/models/maintenance_task.dart';
@@ -34,8 +38,10 @@ import '../../user_management/presentation/personnel_providers.dart';
 import '../data/models/work_order.dart';
 import 'personnel/personnel_providers.dart';
 import 'widgets/personnel_assignment.dart';
+import 'widgets/repair_progress_cards.dart';
 import 'widgets/work_order_archive.dart';
 import 'work_order_detail_controller.dart';
+import 'workflow_controller.dart';
 
 /// A work order in the console (Objective 5): its tasks — which the
 /// administrator adds and the technician ticks (Chris, 2026-10-12) — the
@@ -84,10 +90,7 @@ class _Detail extends ConsumerWidget {
           Crumb(DisplayId.workOrder(workOrder.id)),
         ]),
         const SizedBox(height: 8),
-        Text(
-          DisplayId.workOrder(workOrder.id),
-          style: AppTextStyles.monoIdentifier,
-        ),
+        Text(DisplayId.workOrder(workOrder.id), style: AppType.mono),
         const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,7 +122,7 @@ class _Detail extends ConsumerWidget {
                     builder: (_) =>
                         _RescheduleWorkOrderDialog(workOrder: workOrder),
                   ),
-                  icon: const Icon(Icons.event_repeat_outlined, size: 18),
+                  icon: const Icon(Icons.event_repeat_rounded, size: 18),
                   label: const Text('Reschedule'),
                 ),
                 OutlinedButton.icon(
@@ -128,7 +131,7 @@ class _Detail extends ConsumerWidget {
                     context: context,
                     builder: (_) => _ReassignDialog(workOrder: workOrder),
                   ),
-                  icon: const Icon(Icons.swap_horiz, size: 18),
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                   label: const Text('Reassign staff'),
                 ),
               ],
@@ -137,8 +140,8 @@ class _Detail extends ConsumerWidget {
                   onPressed: () => confirmWorkOrderArchive(context, workOrder),
                   icon: Icon(
                     workOrder.isArchived
-                        ? Icons.unarchive_outlined
-                        : Icons.archive_outlined,
+                        ? Icons.unarchive_rounded
+                        : Icons.archive_rounded,
                     size: 18,
                   ),
                   label: Text(
@@ -154,9 +157,17 @@ class _Detail extends ConsumerWidget {
             final main = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // What the technician found, and any hold (2026-12-05).
+                WorkOrderDiagnosisCard(workOrder: workOrder),
+                const SizedBox(height: 16),
                 _AccomplishmentCard(workOrder: workOrder),
                 const SizedBox(height: 16),
-                _TasksCard(workOrder: workOrder, open: open),
+                // Tasks wait while the work is on hold (2026-12-05): the
+                // database refuses them until it resumes.
+                _TasksCard(
+                  workOrder: workOrder,
+                  open: open && workOrder.status != WorkOrderStatus.onHold,
+                ),
                 const SizedBox(height: 16),
                 _HistoryCard(workOrder: workOrder),
               ],
@@ -217,7 +228,7 @@ class _Field extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(), style: AppTextStyles.fieldLabel),
+        Text(label.toUpperCase(), style: AppType.caps),
         const SizedBox(height: 4),
         value,
       ],
@@ -413,7 +424,7 @@ class _ReassignDialogState extends ConsumerState<_ReassignDialog> {
                 '${workOrder.category.label} work goes to '
                 '${workOrder.category.assignedPersonnelLabel} (Table 3.3). '
                 'Its unfinished tasks go with it.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 12),
               switch (people) {
@@ -425,7 +436,7 @@ class _ReassignDialogState extends ConsumerState<_ReassignDialog> {
                   'No other ${workOrder.category.assignedPersonnelLabel} '
                   'can take it now. Reschedule it instead, until someone '
                   'can.',
-                  style: AppTextStyles.bodySmall,
+                  style: AppType.bodySmall,
                 ),
                 final people => ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 300),
@@ -472,9 +483,7 @@ class _ReassignDialogState extends ConsumerState<_ReassignDialog> {
               if (_error case final message?)
                 Text(
                   message,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
-                  ),
+                  style: AppType.bodySmall.copyWith(color: AppColors.error),
                 ),
             ],
           ),
@@ -594,7 +603,7 @@ class _RescheduleWorkOrderDialogState
                 current == null
                     ? 'It has no target date yet.'
                     : 'Now due ${_day.format(current)}.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
               ),
               const SizedBox(height: 12),
               Row(
@@ -617,7 +626,11 @@ class _RescheduleWorkOrderDialogState
               Text(
                 'Weekdays only; Saturdays, Sundays and the holidays in '
                 'Settings cannot be picked.',
-                style: AppTextStyles.bodySmall,
+                style: AppType.bodySmall,
+              ),
+              WorkOrderDateNeededWarning(
+                reportIds: widget.workOrder.reportIds,
+                chosen: _date,
               ),
               const SizedBox(height: 12),
               TextField(
@@ -638,9 +651,7 @@ class _RescheduleWorkOrderDialogState
               if (_error case final message?)
                 Text(
                   message,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.error,
-                  ),
+                  style: AppType.bodySmall.copyWith(color: AppColors.error),
                 ),
             ],
           ),
@@ -692,7 +703,7 @@ class _HistoryCard extends ConsumerWidget {
                   Text(
                     '${entry.actorName} · '
                     '${_when.format(entry.timestamp.toLocal())}',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   ),
                 ],
               ),
@@ -851,7 +862,7 @@ class _TaskRow extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         switch (task.status) {
-          TaskStatus.pending => Icons.radio_button_unchecked,
+          TaskStatus.pending => Icons.radio_button_unchecked_rounded,
           TaskStatus.inProgress => Icons.timelapse_rounded,
           TaskStatus.completed => Icons.check_circle_rounded,
         },
@@ -872,7 +883,7 @@ class _TaskRow extends ConsumerWidget {
       ),
       subtitle: Text(
         [?task.description, details.join(' · ')].join('\n'),
-        style: AppTextStyles.bodySmall.copyWith(
+        style: AppType.bodySmall.copyWith(
           color: overdue ? AppColors.error : null,
         ),
       ),
@@ -880,7 +891,7 @@ class _TaskRow extends ConsumerWidget {
       trailing: canDelete && task.status != TaskStatus.completed
           ? IconButton(
               tooltip: 'Remove "${task.title}"',
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(Icons.delete_outline_rounded),
               onPressed: () async {
                 final result = await ref
                     .read(workOrderDetailControllerProvider)
@@ -966,7 +977,7 @@ class _AddTaskFormState extends ConsumerState<_AddTaskForm>
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('ADD A TASK', style: AppTextStyles.fieldLabel),
+      Text('ADD A TASK', style: AppType.caps),
       const SizedBox(height: 8),
       TextField(
         controller: _title,
@@ -1000,7 +1011,7 @@ class _AddTaskFormState extends ConsumerState<_AddTaskForm>
         children: [
           OutlinedButton.icon(
             onPressed: _busy ? null : _pickDate,
-            icon: const Icon(Icons.event_outlined, size: 18),
+            icon: const Icon(Icons.event_rounded, size: 18),
             label: Text('Due ${DateFormat('MMM d, y').format(_due)}'),
           ),
           FilledButton(
@@ -1045,10 +1056,10 @@ class _UsedCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (open) ...[
-            Text('RECORDED SO FAR', style: AppTextStyles.fieldLabel),
+            Text('RECORDED SO FAR', style: AppType.caps),
             const SizedBox(height: 6),
             if (recorded.isEmpty)
-              Text('None.', style: AppTextStyles.bodySmall)
+              Text('None.', style: AppType.bodySmall)
             else
               for (final material in recorded)
                 Text(
@@ -1059,10 +1070,10 @@ class _UsedCard extends ConsumerWidget {
                 ),
             const SizedBox(height: 16),
           ],
-          Text('TOOLS', style: AppTextStyles.fieldLabel),
+          Text('TOOLS', style: AppType.caps),
           const SizedBox(height: 6),
           if (loans.isEmpty)
-            Text('None borrowed for it.', style: AppTextStyles.bodySmall)
+            Text('None borrowed for it.', style: AppType.bodySmall)
           else
             for (final loan in loans)
               Padding(
@@ -1096,7 +1107,7 @@ class _AccomplishmentCard extends ConsumerWidget {
       onRetry: () =>
           ref.invalidate(workOrderAccomplishmentsProvider(workOrder.id)),
       isEmpty: (reports) => reports.isEmpty,
-      emptyIcon: Icons.assignment_turned_in_outlined,
+      emptyIcon: Icons.assignment_turned_in_rounded,
       emptyMessage:
           'Not submitted yet. The technician files it from their phone when '
           'the work is done.',
@@ -1177,7 +1188,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         Text(
           'Submitted by ${names[report.submittedBy] ?? 'the technician'}, '
           '${when.format(report.submittedAt.toLocal())}',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
         const SizedBox(height: 10),
         Text(report.completionNotes, style: AppTextStyles.fieldValue),
@@ -1198,10 +1209,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ),
         ],
         const SizedBox(height: 12),
-        Text('MATERIALS USED', style: AppTextStyles.fieldLabel),
+        Text('MATERIALS USED', style: AppType.caps),
         const SizedBox(height: 4),
         if (report.materialsUsed.isEmpty)
-          Text('None.', style: AppTextStyles.bodySmall)
+          Text('None.', style: AppType.bodySmall)
         else ...[
           for (final material in report.materialsUsed)
             Text(
@@ -1212,9 +1223,12 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           if (report.inventoryDeducted)
             Text(
               'Taken off stock when the report was filed.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
         ],
+        // Issued (IN) / used / returned (OUT), as the job order form's
+        // reconciliation (2026-12-05).
+        if (widget.isLatest) _Reconciliation(workOrderId: widget.workOrder.id),
         const SizedBox(height: 16),
         if (awaiting)
           Wrap(
@@ -1237,9 +1251,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           Text(
             '${widget.isLatest && widget.workOrder.status == WorkOrderStatus.completed ? 'Signed off' : 'Reviewed'} '
             '${when.format(reviewedAt.toLocal())}.',
-            style: AppTextStyles.bodySmall.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppType.bodySmall.copyWith(fontWeight: FontWeight.w600),
           ),
       ],
     );
@@ -1248,6 +1260,46 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
 
 /// Why the work goes back: shown to the technician at the top of the work
 /// order.
+/// The materials GSU issued for the job, each with what was used and
+/// returned. Nothing when nothing was issued.
+class _Reconciliation extends ConsumerWidget {
+  const _Reconciliation({required this.workOrderId});
+
+  final String workOrderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final issued = switch (ref.watch(
+      materialReconciliationProvider(workOrderId),
+    )) {
+      AsyncData(value: Success(:final value)) => [
+        for (final balance in value)
+          if (balance.issued > 0) balance,
+      ],
+      _ => const <MaterialBalance>[],
+    };
+    if (issued.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('MATERIALS RECONCILIATION', style: AppType.caps),
+          const SizedBox(height: 4),
+          for (final balance in issued)
+            Text(
+              '${balance.itemName}: issued (IN) '
+              '${QuantityFormat.withUnit(balance.issued, balance.unitOfMeasurement)}'
+              ' · used ${QuantityFormat.amount(balance.used)}'
+              ' · returned (OUT) ${QuantityFormat.amount(balance.returned)}',
+              style: AppTextStyles.fieldValue,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SendBackDialog extends StatefulWidget {
   const _SendBackDialog();
 

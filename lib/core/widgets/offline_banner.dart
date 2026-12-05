@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../data/live_sync.dart';
 import '../di/service_providers.dart';
 import '../services/connectivity_service.dart';
@@ -102,7 +102,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
           child: Row(
             children: [
               Icon(
-                offline ? Icons.cloud_off_outlined : Icons.sync_problem_rounded,
+                offline ? Icons.cloud_off_rounded : Icons.sync_problem_rounded,
                 size: 18,
                 color: AppColors.ctaAmberForeground,
               ),
@@ -110,7 +110,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
               Expanded(
                 child: Text(
                   text,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppType.bodySmall.copyWith(
                     color: AppColors.ctaAmberForeground,
                   ),
                 ),

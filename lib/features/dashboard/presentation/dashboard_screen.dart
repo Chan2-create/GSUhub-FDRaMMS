@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/data/live_sync.dart';
 import '../../../core/di/service_providers.dart';
@@ -18,6 +19,7 @@ import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/badges.dart';
 import '../../../core/widgets/category_donut.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/person_avatar.dart';
@@ -221,7 +223,7 @@ class _AllHidden extends ConsumerWidget {
         Expanded(
           child: Text(
             'Every widget is hidden. Press Edit dashboard to show some again.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
         ),
         TextButton(
@@ -272,7 +274,7 @@ class _StatusSummary extends ConsumerWidget {
       label: 'Total reports',
       value: resolved?.total,
       accent: AppColors.statAccentTotal,
-      icon: Icons.assignment_outlined,
+      icon: Icons.assignment_rounded,
       definition:
           'Every report filed in the period, from Pending to Closed: the '
           'same reports the status breakdown, Reports by Category and '
@@ -289,7 +291,7 @@ class _StatusSummary extends ConsumerWidget {
       label: 'Needs review',
       value: needsReview,
       accent: AppColors.statusUnderReviewInk,
-      icon: Icons.rate_review_outlined,
+      icon: Icons.rate_review_rounded,
       definition:
           'Reports filed in the period that are Pending or Under Review: '
           'waiting for an administrator. Opens them on Damage Reports.',
@@ -456,9 +458,7 @@ class _StatusBreakdown extends StatelessWidget {
               '${[for (final status in statuses) counts.byStatus[status]].join(' + ')}'
               ' = $total report${total == 1 ? '' : 's'}',
               key: const ValueKey('status-sum'),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: AppType.bodySmall.copyWith(color: AppColors.textSecondary),
             ),
           ],
         );
@@ -487,7 +487,7 @@ class _StatusTile extends ConsumerWidget {
     child: InkWell(
       key: ValueKey('status-tile-${status.id}'),
       onTap: () => openReports(context, ref, {status}),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Column(
@@ -495,15 +495,12 @@ class _StatusTile extends ConsumerWidget {
           children: [
             StatusChip.report(status),
             const SizedBox(height: 8),
-            Text(
-              '$count',
-              style: AppTextStyles.statValue.copyWith(fontSize: 26),
-            ),
+            Text('$count', style: AppType.display.copyWith(fontSize: 26)),
             if (note != null)
-              Text(note!, style: AppTextStyles.tableCellCaption)
+              Text(note!, style: AppType.bodySmall)
             else
               // Keeps the tiles in a row level with one that has a note.
-              Text(' ', style: AppTextStyles.tableCellCaption),
+              Text(' ', style: AppType.bodySmall),
           ],
         ),
       ),
@@ -524,7 +521,7 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: SizedBox(
         height: 10,
         child: ColoredBox(
@@ -565,7 +562,7 @@ class _ClosedOutList extends ConsumerWidget {
           onTap: () => way == ClosedOut.archived
               ? openReports(context, ref, const {}, archived: true)
               : openReports(context, ref, {way.status}),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: AppRadius.medium,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
             child: Row(
@@ -573,10 +570,7 @@ class _ClosedOutList extends ConsumerWidget {
               children: [
                 StatusChip.report(way.status),
                 const Spacer(),
-                Text(
-                  '${counts.closedOut[way]}',
-                  style: AppTextStyles.tableCellStrong,
-                ),
+                Text('${counts.closedOut[way]}', style: AppType.label),
               ],
             ),
           ),
@@ -586,7 +580,7 @@ class _ClosedOutList extends ConsumerWidget {
       Text(
         'These ended without the work being done, or were archived, so '
         'they are left out of the total and the charts.',
-        style: AppTextStyles.tableCellCaption,
+        style: AppType.bodySmall,
       ),
     ],
   );
@@ -612,7 +606,7 @@ class _RecentReportsCard extends ConsumerWidget {
       isEmpty: (reports) => reports.isEmpty,
       emptyMessage:
           'No damage reports in this period. Choose a longer period above.',
-      emptyIcon: Icons.assignment_outlined,
+      emptyIcon: Icons.assignment_rounded,
       onRetry: () => refreshDashboard(ref),
       data: (reports) => LayoutBuilder(
         builder: (context, constraints) => AppDataTable<DamageReport>(
@@ -682,7 +676,7 @@ abstract final class RecentReportsColumns {
       cell: (report) => Text(
         DisplayId.report(report.id),
         overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.monoIdentifier,
+        style: AppType.mono,
       ),
     ),
     AppTableColumn(
@@ -694,14 +688,11 @@ abstract final class RecentReportsColumns {
         children: [
           Text(
             report.title,
-            style: AppTextStyles.tableCellStrong,
+            style: AppType.label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(
-            categoryLabel(report.category),
-            style: AppTextStyles.tableCellCaption,
-          ),
+          Text(categoryLabel(report.category), style: AppType.bodySmall),
         ],
       ),
     ),
@@ -709,7 +700,7 @@ abstract final class RecentReportsColumns {
       label: 'Location',
       cell: (report) => Text(
         report.facilityName ?? report.locationDescription ?? '—',
-        style: AppTextStyles.tableCell,
+        style: AppType.body,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
@@ -718,7 +709,7 @@ abstract final class RecentReportsColumns {
       label: 'Reporter',
       cell: (report) => Text(
         report.reporterName,
-        style: AppTextStyles.tableCell,
+        style: AppType.body,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
@@ -739,10 +730,8 @@ abstract final class RecentReportsColumns {
     AppTableColumn(
       label: 'Date Submitted',
       width: 110,
-      cell: (report) => Text(
-        _date.format(report.submittedAt.toLocal()),
-        style: AppTextStyles.tableCell,
-      ),
+      cell: (report) =>
+          Text(_date.format(report.submittedAt.toLocal()), style: AppType.body),
     ),
     AppTableColumn(
       label: 'Actions',
@@ -780,12 +769,17 @@ class _OverdueCard extends ConsumerWidget {
       subtitle: 'Work orders past their target date now, whatever the period.',
       trailing: count == null || count == 0
           ? null
-          : _CountBadge(count: count, alert: true),
+          : CountBadge(
+              count: count,
+              showZero: true,
+              fill: AppColors.statusRejectedFill,
+              ink: AppColors.statusRejectedInk,
+            ),
       child: AsyncValueView<List<WorkOrder>>(
         value: overdue,
         loading: Skeleton.lines(),
         isEmpty: (list) => list.isEmpty,
-        emptyIcon: Icons.event_available_outlined,
+        emptyIcon: Icons.event_available_rounded,
         emptyMessage: 'No overdue reports. Every open job is on schedule.',
         onRetry: () => refreshDashboard(ref),
         data: (list) {
@@ -830,7 +824,7 @@ class _OverdueRow extends StatelessWidget {
             ? RoutePaths.adminWorkOrderDetailFor(workOrder.id)
             : RoutePaths.adminReportDetailFor(reportId),
       ),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.medium,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
@@ -841,7 +835,7 @@ class _OverdueRow extends StatelessWidget {
                 children: [
                   Text(
                     workOrder.title,
-                    style: AppTextStyles.tableCellStrong,
+                    style: AppType.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -851,7 +845,7 @@ class _OverdueRow extends StatelessWidget {
                       ?workOrder.facilityName,
                       'due $due',
                     ].join(' · '),
-                    style: AppTextStyles.tableCellCaption,
+                    style: AppType.bodySmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -861,9 +855,7 @@ class _OverdueRow extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               '$days day${days == 1 ? '' : 's'} late',
-              style: AppTextStyles.tableCellStrong.copyWith(
-                color: AppColors.statusRejectedInk,
-              ),
+              style: AppType.label.copyWith(color: AppColors.statusRejectedInk),
             ),
           ],
         ),
@@ -895,7 +887,7 @@ class _WorkloadCard extends ConsumerWidget {
       value: ref.watch(staffWorkloadProvider),
       loading: Skeleton.lines(lines: 4),
       isEmpty: (list) => list.isEmpty,
-      emptyIcon: Icons.engineering_outlined,
+      emptyIcon: Icons.engineering_rounded,
       emptyMessage: 'No active utility personnel. Approve their accounts in User Accounts.',
       onRetry: () => refreshDashboard(ref),
       data: (list) => Column(
@@ -936,7 +928,7 @@ class _WorkloadRow extends StatelessWidget {
                 children: [
                   Text(
                     load.person.fullName,
-                    style: AppTextStyles.tableCellStrong,
+                    style: AppType.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -945,7 +937,7 @@ class _WorkloadRow extends StatelessWidget {
                       ?load.person.specialization?.assignedPersonnelLabel,
                       availability.label,
                     ].join(' · '),
-                    style: AppTextStyles.tableCellCaption.copyWith(
+                    style: AppType.bodySmall.copyWith(
                       color: availability.color,
                     ),
                     maxLines: 1,
@@ -955,7 +947,7 @@ class _WorkloadRow extends StatelessWidget {
                   // finished in it. The badge is what they hold now.
                   Text(
                     '${load.completedInPeriod} done in the period',
-                    style: AppTextStyles.tableCellCaption,
+                    style: AppType.bodySmall,
                   ),
                 ],
               ),
@@ -963,38 +955,13 @@ class _WorkloadRow extends StatelessWidget {
             const SizedBox(width: 12),
             Tooltip(
               message: '$held open work order${held == 1 ? '' : 's'} now',
-              child: _CountBadge(count: held),
+              child: CountBadge(count: held, showZero: true),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-/// A count in a small rounded badge: red when it is an alert.
-class _CountBadge extends StatelessWidget {
-  const _CountBadge({required this.count, this.alert = false});
-
-  final int count;
-  final bool alert;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 28),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: alert ? AppColors.statusRejectedFill : AppColors.trackBackground,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      '$count',
-      textAlign: TextAlign.center,
-      style: AppTextStyles.tableCellStrong.copyWith(
-        color: alert ? AppColors.statusRejectedInk : AppColors.textPrimary,
-      ),
-    ),
-  );
 }
 
 class _CategoryCard extends ConsumerWidget {
@@ -1016,7 +983,7 @@ class _CategoryCard extends ConsumerWidget {
         isEmpty: (slices) => slices.isEmpty,
         emptyMessage:
             'No reports to chart in this period. Choose a longer period above.',
-        emptyIcon: Icons.donut_large_outlined,
+        emptyIcon: Icons.donut_large_rounded,
         onRetry: () => refreshDashboard(ref),
         data: (slices) => CategoryDonut(slices: slices),
       ),
@@ -1034,7 +1001,7 @@ class _ActivityCard extends ConsumerWidget {
       value: ref.watch(recentActivityProvider),
       isEmpty: (entries) => entries.isEmpty,
       emptyMessage: 'No recorded activity yet. Actions on reports and work orders show here.',
-      emptyIcon: Icons.history,
+      emptyIcon: Icons.history_rounded,
       onRetry: () => refreshDashboard(ref),
       data: (entries) => ActivityFeed(entries: entries),
     ),
@@ -1063,7 +1030,7 @@ class _PriorityCard extends ConsumerWidget {
       isEmpty: (counts) => counts.every((count) => count.total == 0),
       emptyMessage:
           'No reports to count in this period. Choose a longer period above.',
-      emptyIcon: Icons.bar_chart_outlined,
+      emptyIcon: Icons.bar_chart_rounded,
       onRetry: () => refreshDashboard(ref),
       data: (counts) => PriorityChart(counts: counts),
     ),
@@ -1090,7 +1057,7 @@ class _BuildingsCard extends ConsumerWidget {
       value: ref.watch(buildingLoadsProvider),
       loading: Skeleton.lines(lines: 4),
       isEmpty: (loads) => loads.isEmpty,
-      emptyIcon: Icons.apartment_outlined,
+      emptyIcon: Icons.apartment_rounded,
       emptyMessage:
           'No open reports in this period. Choose a longer period above.',
       onRetry: () => refreshDashboard(ref),
@@ -1122,7 +1089,7 @@ class _BuildingsCard extends ConsumerWidget {
                 child: Text(
                   'And ${loads.length - shown} more buildings. Damage Reports '
                   'lists them all.',
-                  style: AppTextStyles.bodySmall,
+                  style: AppType.bodySmall,
                 ),
               ),
           ],
@@ -1155,7 +1122,7 @@ class _BuildingRow extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onOpen,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.medium,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           child: LayoutBuilder(
@@ -1168,7 +1135,7 @@ class _BuildingRow extends StatelessWidget {
                     load.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.tableCell.copyWith(
+                    style: AppType.body.copyWith(
                       color: onOpen == null
                           ? AppColors.textMuted
                           : AppColors.primary,
@@ -1179,7 +1146,7 @@ class _BuildingRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: AppRadius.small,
                     child: Stack(
                       children: [
                         Container(height: 10, color: AppColors.trackBackground),
@@ -1200,7 +1167,7 @@ class _BuildingRow extends StatelessWidget {
                   child: Text(
                     count,
                     textAlign: TextAlign.end,
-                    style: AppTextStyles.tableCell,
+                    style: AppType.body,
                   ),
                 ),
               ],
@@ -1276,7 +1243,7 @@ class _EditButton extends ConsumerWidget {
           )
         : OutlinedButton.icon(
             onPressed: toggle,
-            icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+            icon: const Icon(Icons.dashboard_customize_rounded, size: 18),
             label: const Text('Edit dashboard'),
           );
   }
@@ -1304,9 +1271,7 @@ class _PeriodChooser extends ConsumerWidget {
         if (period.range == DashboardRange.custom)
           Text(
             period.describe(dashboardNow()),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: AppType.bodySmall.copyWith(color: AppColors.textSecondary),
           ),
       ],
     );
@@ -1325,7 +1290,7 @@ class _PeriodChooser extends ConsumerWidget {
           value: range,
           label: Text(range.label),
           icon: range == DashboardRange.custom
-              ? const Icon(Icons.date_range_outlined, size: 18)
+              ? const Icon(Icons.date_range_rounded, size: 18)
               : null,
         ),
     ],
@@ -1437,7 +1402,7 @@ class _SyncStatusState extends ConsumerState<_SyncStatus> {
                 child: Text(
                   text,
                   key: const ValueKey('dashboard-sync-status'),
-                  style: AppTextStyles.bodySmall.copyWith(color: color),
+                  style: AppType.bodySmall.copyWith(color: color),
                 ),
               ),
             ),

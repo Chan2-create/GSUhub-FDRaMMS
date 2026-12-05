@@ -6,6 +6,7 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/category_donut.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../damage_reports/presentation/report_providers.dart';
@@ -15,6 +16,7 @@ import 'analytics_summary.dart';
 import 'personnel_performance.dart';
 import 'widgets/analytics_kpi_row.dart';
 import 'widgets/building_bars.dart';
+import 'widgets/export_data_button.dart';
 import 'widgets/inventory_section.dart';
 import 'widgets/monthly_volume_chart.dart';
 import 'widgets/resolution_trend_chart.dart';
@@ -43,6 +45,7 @@ class AnalyticsScreen extends ConsumerWidget {
             title: 'Analytics',
             subtitle:
                 'How reports, work orders and stock moved over the period.',
+            action: ExportDataButton(),
           ),
           const SizedBox(height: PageHeader.gapBelow),
           AnalyticsKpiRow(summary: summary),
@@ -217,9 +220,16 @@ class _Empty extends StatelessWidget {
 
   final String message;
 
+  // The chart's height, so the card does not jump when data arrives.
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 160,
-    child: Center(child: Text(message, style: AppTextStyles.bodySmall)),
+    child: Center(
+      child: EmptyState(
+        message: message,
+        icon: Icons.insights_rounded,
+        compact: true,
+      ),
+    ),
   );
 }

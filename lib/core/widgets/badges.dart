@@ -54,7 +54,15 @@ class AppBadge extends StatelessWidget {
             Icon(icon, size: 13, color: ink),
             const SizedBox(width: 4),
           ],
-          Text(label, style: AppType.caps.copyWith(color: ink, fontSize: 11.5)),
+          // Gives way, with an ellipsis, in a narrow table column.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caps.copyWith(color: ink),
+            ),
+          ),
         ],
       ),
     );
@@ -70,6 +78,9 @@ class CountBadge extends StatelessWidget {
     super.key,
     this.emphasis = false,
     this.showZero = false,
+    this.fill,
+    this.ink,
+    this.compact = false,
   });
 
   final int count;
@@ -79,24 +90,38 @@ class CountBadge extends StatelessWidget {
 
   final bool showZero;
 
+  /// Colours of its own, over [emphasis]'s: a status's fill and ink on a
+  /// board column, the alert red on a bell.
+  final Color? fill;
+  final Color? ink;
+
+  /// 16 tall, for a badge sitting on an icon.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     if (count == 0 && !showZero) return const SizedBox.shrink();
+    final size = compact ? 16.0 : 22.0;
     return Container(
-      constraints: const BoxConstraints(minWidth: 22),
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      constraints: BoxConstraints(minWidth: size),
+      height: size,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 7),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: emphasis ? AppColors.accentGold : AppColors.surfaceControl,
+        color:
+            fill ??
+            (emphasis ? AppColors.accentGold : AppColors.surfaceControl),
         borderRadius: AppRadius.pill,
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
+        textAlign: TextAlign.center,
         style: AppType.caps.copyWith(
-          fontSize: 12,
+          fontSize: compact ? 10 : null,
+          height: compact ? 1.3 : null,
           letterSpacing: 0,
-          color: emphasis ? AppColors.indigo950 : AppColors.textSecondary,
+          color:
+              ink ?? (emphasis ? AppColors.indigo950 : AppColors.textSecondary),
         ),
       ),
     );

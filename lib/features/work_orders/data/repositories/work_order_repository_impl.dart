@@ -129,6 +129,32 @@ class WorkOrderRepositoryImpl extends SupabaseRepository
   });
 
   @override
+  Future<Result<void>> recordDiagnosis({
+    required String workOrderId,
+    required String diagnosis,
+    required AuditActor actor,
+  }) => rpc('record_diagnosis', {
+    'work_order_id': workOrderId,
+    'diagnosis': diagnosis.trim(),
+  });
+
+  @override
+  Future<Result<void>> hold({
+    required String workOrderId,
+    required String reason,
+    required AuditActor actor,
+  }) => rpc('hold_work_order', {
+    'work_order_id': workOrderId,
+    'reason': reason.trim(),
+  });
+
+  @override
+  Future<Result<void>> resume({
+    required String workOrderId,
+    required AuditActor actor,
+  }) => rpc('resume_work_order', {'work_order_id': workOrderId});
+
+  @override
   Future<Result<void>> setArchived({
     required String workOrderId,
     required bool archived,

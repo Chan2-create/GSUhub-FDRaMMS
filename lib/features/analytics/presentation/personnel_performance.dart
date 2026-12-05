@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/date_range_filter.dart';
 import '../../../core/enums/work_order_status.dart';
@@ -12,6 +12,7 @@ import '../../../core/widgets/section_card.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../feedback/data/models/service_feedback.dart';
+import '../../feedback/presentation/widgets/star_rating.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_directory_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
@@ -176,7 +177,7 @@ class PersonnelPerformanceSection extends ConsumerWidget {
       child: AsyncValueView<List<PersonPerformance>>(
         value: ref.watch(personnelPerformanceProvider),
         isEmpty: (rows) => rows.isEmpty,
-        emptyIcon: Icons.engineering_outlined,
+        emptyIcon: Icons.engineering_rounded,
         emptyMessage:
             'No active utility personnel. Approve their accounts in User '
             'Accounts to see their work here.',
@@ -187,30 +188,25 @@ class PersonnelPerformanceSection extends ConsumerWidget {
             AppTableColumn(
               label: 'Name',
               flex: 2,
-              cell: (row) => Text(
-                row.person.fullName,
-                style: AppTextStyles.tableCellStrong,
-              ),
+              cell: (row) => Text(row.person.fullName, style: AppType.label),
             ),
             AppTableColumn(
               label: 'Trade',
               flex: 2,
               cell: (row) => Text(
                 row.person.specialization?.assignedPersonnelLabel ?? '—',
-                style: AppTextStyles.tableCell,
+                style: AppType.body,
               ),
             ),
             AppTableColumn(
               label: 'Open now',
               width: 110,
-              cell: (row) =>
-                  Text('${row.open}', style: AppTextStyles.tableCell),
+              cell: (row) => Text('${row.open}', style: AppType.body),
             ),
             AppTableColumn(
               label: 'Completed',
               width: 120,
-              cell: (row) =>
-                  Text('${row.completed}', style: AppTextStyles.tableCell),
+              cell: (row) => Text('${row.completed}', style: AppType.body),
             ),
             AppTableColumn(
               label: 'Avg completion',
@@ -219,7 +215,7 @@ class PersonnelPerformanceSection extends ConsumerWidget {
                 row.averageDays == null
                     ? '—'
                     : '${row.averageDays!.toStringAsFixed(1)} days',
-                style: AppTextStyles.tableCell,
+                style: AppType.body,
               ),
             ),
             AppTableColumn(
@@ -229,8 +225,10 @@ class PersonnelPerformanceSection extends ConsumerWidget {
                 row.averageRating == null
                     ? 'Not rated'
                     : '${row.averageRating!.toStringAsFixed(1)} of '
-                          '${ServiceFeedback.maxRating} (${row.ratings})',
-                style: AppTextStyles.tableCell,
+                          '${ServiceFeedback.maxRating}, '
+                          '${ratingWordForAverage(row.averageRating!)} '
+                          '(${row.ratings})',
+                style: AppType.body,
               ),
             ),
           ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -192,10 +193,7 @@ class _DepartmentRowState extends ConsumerState<_DepartmentRow> {
                     ),
                   ),
                   if (!department.isActive)
-                    TextSpan(
-                      text: '  · retired',
-                      style: AppTextStyles.bodySmall,
-                    ),
+                    TextSpan(text: '  · retired', style: AppType.bodySmall),
                 ],
               ),
             ),

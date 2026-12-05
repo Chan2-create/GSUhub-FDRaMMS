@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 
 /// "STUCK" beside a report that has waited too long in one status
@@ -12,7 +13,7 @@ class StuckBadge extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.statusWorkingFill,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: AppRadius.small,
       border: Border.all(color: AppColors.statusWorkingInk),
     ),
     child: Padding(

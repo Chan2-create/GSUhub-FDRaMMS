@@ -4,11 +4,13 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../damage_reports/data/models/damage_report.dart';
+import '../../../damage_reports/presentation/widgets/date_needed_warning.dart';
 import '../../../settings/presentation/holiday_providers.dart';
 import '../../../user_management/data/models/app_user.dart';
 import '../../../user_management/presentation/personnel_directory_providers.dart';
@@ -139,11 +141,11 @@ class _PersonnelAssignRowState extends ConsumerState<PersonnelAssignRow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(person.fullName, style: AppTextStyles.personName),
+              Text(person.fullName, style: AppType.subtitle),
               Text(
                 person.specialization?.assignedPersonnelLabel ??
                     'No trade recorded',
-                style: AppTextStyles.personRole,
+                style: AppType.bodySmall,
               ),
             ],
           ),
@@ -174,7 +176,7 @@ class _PersonnelAssignRowState extends ConsumerState<PersonnelAssignRow> {
           ],
         ),
         const SizedBox(height: 2),
-        Text(workloadSummary(held), style: AppTextStyles.bodySmall),
+        Text(workloadSummary(held), style: AppType.bodySmall),
       ],
     );
     final action = Tooltip(
@@ -340,12 +342,12 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(widget.report.title, style: AppTextStyles.workOrderTitle),
+          Text(widget.report.title, style: AppType.label),
           const SizedBox(height: 4),
           Text(
             'To ${widget.person.fullName}'
             '${trade == null ? '' : ' · $trade'}',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
           if (mismatched) ...[
             const SizedBox(height: 12),
@@ -355,7 +357,7 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
             Text(
               'This is a ${category.label} report, usually handled by a '
               '${category.assignedPersonnelLabel}.',
-              style: AppTextStyles.bodySmall.copyWith(
+              style: AppType.bodySmall.copyWith(
                 color: AppColors.priorityHighForeground,
               ),
             ),
@@ -364,7 +366,7 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
           Text(
             'A work order is created and the report moves to Assigned. The '
             'technician and the requestor are notified.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
           const SizedBox(height: 16),
           Row(
@@ -387,6 +389,10 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
                   child: const Text('Clear'),
                 ),
             ],
+          ),
+          DateNeededWarning(
+            dateNeeded: widget.report.dateNeeded,
+            chosen: _target,
           ),
         ],
       ),

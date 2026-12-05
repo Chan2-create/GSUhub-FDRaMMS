@@ -118,4 +118,26 @@ abstract interface class WorkOrderRepository {
     required String? notes,
     required AuditActor actor,
   });
+
+  /// Records what the technician found on open work (2026-12-05): needed
+  /// before it goes on hold or is submitted. On each report's timeline.
+  Future<Result<void>> recordDiagnosis({
+    required String workOrderId,
+    required String diagnosis,
+    required AuditActor actor,
+  });
+
+  /// Puts work in progress on hold with [reason] (2026-12-05). Its reports
+  /// follow; the requestor sees why, and GSU is told.
+  Future<Result<void>> hold({
+    required String workOrderId,
+    required String reason,
+    required AuditActor actor,
+  });
+
+  /// Takes work off hold, back to in progress (2026-12-05).
+  Future<Result<void>> resume({
+    required String workOrderId,
+    required AuditActor actor,
+  });
 }

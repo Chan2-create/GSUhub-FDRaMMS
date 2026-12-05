@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 import '../constants/breakpoints.dart';
 
 /// One slice of the category donut.
@@ -73,7 +74,7 @@ class CategoryDonut extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$_total', style: AppTextStyles.donutCenterValue),
+                Text('$_total', style: AppType.headline),
                 Text('TOTAL', style: AppTextStyles.chartAxisLabel),
               ],
             ),
@@ -117,7 +118,7 @@ class CategoryDonut extends StatelessWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('$total', style: AppTextStyles.chartCenterValue),
+                  Text('$total', style: AppType.headline),
                   Text('TOTAL', style: AppTextStyles.captionUpper),
                 ],
               ),
@@ -251,13 +252,13 @@ class _ShareRow extends StatelessWidget {
       Expanded(
         child: Text(
           slice.label,
-          style: AppTextStyles.legendName,
+          style: AppType.body,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
       ),
       const SizedBox(width: 8),
-      Text('${(slice.share * 100).round()}%', style: AppTextStyles.legendShare),
+      Text('${(slice.share * 100).round()}%', style: AppType.label),
     ],
   );
 }

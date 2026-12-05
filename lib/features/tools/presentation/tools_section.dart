@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/enums/tool_status.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -176,14 +178,8 @@ class _ToolTable extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D000000),
-          offset: Offset(0, 1),
-          blurRadius: 2,
-        ),
-      ],
+      borderRadius: AppRadius.medium,
+      boxShadow: AppShadows.resting,
     ),
     clipBehavior: Clip.antiAlias,
     child: LayoutBuilder(
@@ -254,7 +250,7 @@ class _ToolTable extends StatelessWidget {
         onTap: () => showToolDetailsDialog(context, tool.id),
         child: Text(
           tool.toolCode,
-          style: AppTextStyles.inventoryCellStrong,
+          style: AppType.label,
           overflow: TextOverflow.ellipsis,
         ),
       ),
@@ -332,7 +328,11 @@ class _ToolTable extends StatelessWidget {
     tooltip: 'Delete ${tool.name}',
     visualDensity: VisualDensity.compact,
     onPressed: () => showDeleteToolDialog(context, tool),
-    icon: Icon(Icons.delete_outline, size: 20, color: AppColors.inventoryLabel),
+    icon: Icon(
+      Icons.delete_outline_rounded,
+      size: 20,
+      color: AppColors.inventoryLabel,
+    ),
   );
 
   /// Since 2026-11-16 neither button moves the tool: Check Out asks a
@@ -366,9 +366,7 @@ class _ToolTable extends StatelessWidget {
                 ),
           child: Text(
             'Cancel request',
-            style: AppTextStyles.inventoryCellStrong.copyWith(
-              color: AppColors.inventoryHeading,
-            ),
+            style: AppType.label.copyWith(color: AppColors.inventoryHeading),
           ),
         ),
       ),
@@ -381,7 +379,7 @@ class _ToolTable extends StatelessWidget {
             '${holderName ?? 'the technician'} scans it.',
         child: Text(
           status.label,
-          style: AppTextStyles.inventoryCellStrong.copyWith(
+          style: AppType.label.copyWith(
             color: status == ToolTransactionStatus.overdue
                 ? AppColors.error
                 : AppColors.inventoryLowStockText,
@@ -401,25 +399,19 @@ class _ToolTable extends StatelessWidget {
             ),
       child: Text(
         'Check in',
-        style: AppTextStyles.inventoryCellStrong.copyWith(
-          color: AppColors.inventoryHeading,
-        ),
+        style: AppType.label.copyWith(color: AppColors.inventoryHeading),
       ),
     ),
     ToolStatus.inRepair => Tooltip(
       message: 'In repair. Bring it back from its details.',
       child: Text(
         'Locked',
-        style: AppTextStyles.inventoryCellStrong.copyWith(
-          color: AppColors.inventoryLabel,
-        ),
+        style: AppType.label.copyWith(color: AppColors.inventoryLabel),
       ),
     ),
     ToolStatus.retired => Text(
       'Retired',
-      style: AppTextStyles.inventoryCellStrong.copyWith(
-        color: AppColors.inventoryLabel,
-      ),
+      style: AppType.label.copyWith(color: AppColors.inventoryLabel),
     ),
   };
 }
@@ -488,7 +480,7 @@ class _TableFooter extends StatelessWidget {
             page > 0 ? () => onPage(page - 1) : null,
           ),
           const SizedBox(width: 8),
-          Text('${page + 1}', style: AppTextStyles.inventoryCellStrong),
+          Text('${page + 1}', style: AppType.label),
           const SizedBox(width: 8),
           arrow(
             'assets/icons/page_next.svg',

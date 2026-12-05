@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/services/photo_picker_service.dart';
 import '../report_form_state.dart';
@@ -38,12 +39,12 @@ class PhotoEvidenceCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(Icons.photo_camera_rounded),
               title: const Text('Take photo'),
               onTap: () => Navigator.of(context).pop(PhotoSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(Icons.photo_library_rounded),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(PhotoSource.gallery),
             ),
@@ -56,7 +57,7 @@ class PhotoEvidenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FormCard(
-    color: AppColors.primary,
+    color: AppColors.brandPanel,
     padding: const EdgeInsets.fromLTRB(12, 23, 12, 11),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +102,7 @@ class _DropZone extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.xLarge,
         child: CustomPaint(
           painter: const _DashedBorderPainter(
             color: AppColors.accentGold,
@@ -113,7 +114,7 @@ class _DropZone extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               color: AppColors.dropZoneFill,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadius.xLarge,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -122,7 +123,7 @@ class _DropZone extends StatelessWidget {
                   width: 48,
                   height: 48,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.cameraCircle,
                     shape: BoxShape.circle,
                   ),
@@ -167,17 +168,11 @@ class _Thumbnail extends StatelessWidget {
           padding: const EdgeInsets.all(1),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.borderStrong),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                offset: Offset(0, 1),
-                blurRadius: 2,
-              ),
-            ],
+            borderRadius: AppRadius.large,
+            boxShadow: AppShadows.resting,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: AppRadius.large,
             child: Image.memory(
               photo.photo.bytes,
               fit: BoxFit.cover,
@@ -187,7 +182,7 @@ class _Thumbnail extends StatelessWidget {
               semanticLabel: 'Photo ${photo.id + 1}',
               errorBuilder: (_, _, _) => ColoredBox(
                 color: AppColors.surfaceMuted,
-                child: const Icon(Icons.broken_image_outlined),
+                child: const Icon(Icons.broken_image_rounded),
               ),
             ),
           ),

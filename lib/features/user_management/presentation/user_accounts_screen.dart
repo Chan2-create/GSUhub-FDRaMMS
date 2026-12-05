@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/enums/account_status.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/badges.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/filter_select.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/scroll_when_narrow.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/table_pagination.dart';
-import '../../../core/widgets/themed_svg.dart';
 import '../data/models/app_user.dart';
 import 'accounts_providers.dart';
 import 'widgets/account_dialogs.dart';
@@ -128,7 +131,7 @@ class _Tab extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: selected ? AppTextStyles.tabActive : AppTextStyles.tabInactive,
+          style: selected ? AppTextStyles.tabActive : AppType.body,
         ),
       ),
     ),
@@ -171,40 +174,12 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             runSpacing: 16,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              SizedBox(
+              SearchField(
                 // The design's 448, or the whole row on a phone.
                 width: constraints.maxWidth.clamp(0, 448).toDouble(),
-                child: TextField(
-                  controller: _search,
-                  onChanged: controller.setSearch,
-                  style: AppTextStyles.accountsControlText,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Search by name or email...',
-                    hintStyle: AppTextStyles.accountsControlText.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 11, 0),
-                      child: SvgPicture.asset(
-                        colorMapper: themedSvgColors,
-                        'assets/icons/search.svg',
-                        width: 18,
-                        height: 18,
-                        colorFilter: ColorFilter.mode(
-                          AppColors.iconMuted,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                    ),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 41),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                    border: _border,
-                    enabledBorder: _border,
-                  ),
-                ),
+                controller: _search,
+                hint: 'Search by name or email...',
+                onChanged: controller.setSearch,
               ),
               FilterSelect<UserRole>(
                 placeholder: 'All roles',
@@ -222,7 +197,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
           ),
           FilledButton.icon(
             onPressed: () => showCreateAccountDialog(context),
-            icon: const Icon(Icons.add, size: 14),
+            icon: const Icon(Icons.add_rounded, size: 14),
             label: Text(
               'Create utility account',
               style: AppTextStyles.accountsButton,
@@ -230,9 +205,12 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryFill,
               foregroundColor: AppColors.textOnDark,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xlSm,
+                vertical: 10,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.small,
               ),
             ),
           ),
@@ -240,11 +218,6 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
       ),
     );
   }
-
-  static final OutlineInputBorder _border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(4),
-    borderSide: BorderSide(color: AppColors.borderStrong),
-  );
 }
 
 /// Column shares, widened at NAME from the design's (see the class note).
@@ -273,7 +246,7 @@ class _AccountsTable extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -300,7 +273,7 @@ class _AccountsTable extends ConsumerWidget {
                 AsyncValueView<List<AppUser>>(
                   value: page,
                   isEmpty: (people) => people.isEmpty,
-                  emptyIcon: Icons.person_search_outlined,
+                  emptyIcon: Icons.person_search_rounded,
                   emptyMessage:
                       view.search.trim().isNotEmpty || view.role != null
                       ? 'No accounts match these filters. Clear a filter to see more.'
@@ -345,7 +318,15 @@ class _HeaderCell extends StatelessWidget {
     flex: _columns[column],
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Text(text, style: AppTextStyles.accountsHeader),
+      // One line: a heading may run into its cell's padding rather than
+      // break mid-word (ACTIONS in the narrowest column).
+      child: Text(
+        text,
+        style: AppTextStyles.accountsHeader,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+      ),
     ),
   );
 }
@@ -376,7 +357,7 @@ class _AccountRow extends ConsumerWidget {
             0,
             Text(
               isSelf ? '${person.fullName} (you)' : person.fullName,
-              style: AppTextStyles.accountName.copyWith(
+              style: AppType.label.copyWith(
                 color: inactive ? AppColors.inactiveForeground : null,
               ),
               maxLines: 2,
@@ -405,7 +386,7 @@ class _AccountRow extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Signed up as ${person.role.signUpLabel}',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   ),
                 ],
               ],
@@ -465,7 +446,7 @@ class _RoleChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(9999),
+        borderRadius: AppRadius.pill,
       ),
       // One line, the whole word: smaller rather than cut where the
       // column is narrow.
@@ -487,33 +468,17 @@ class _StatusLabel extends StatelessWidget {
 
   final AccountStatus status;
 
+  // The shared badge (2026-12-05): the word in the state's colour; no
+  // icon, as the column is narrow.
   @override
-  Widget build(BuildContext context) {
-    final color = switch (status) {
-      AccountStatus.active => AppColors.accountActive,
-      AccountStatus.inactive => AppColors.inactiveForeground,
-      AccountStatus.pending => AppColors.accountPending,
-    };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            status.label,
-            style: AppTextStyles.roleChip.copyWith(color: color),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => AppBadge(
+    label: status.label,
+    tone: switch (status) {
+      AccountStatus.active => NoticeTone.success,
+      AccountStatus.inactive => NoticeTone.neutral,
+      AccountStatus.pending => NoticeTone.warning,
+    },
+  );
 }
 
 enum _RowAction { edit, toggleStatus, approve, decline, resetPassword }
@@ -534,7 +499,7 @@ class _RowMenu extends ConsumerWidget {
     final pending = person.accountStatus == AccountStatus.pending;
     return PopupMenuButton<_RowAction>(
       tooltip: 'Account actions',
-      icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+      icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.iconMuted),
       onSelected: (action) => switch (action) {
         _RowAction.edit => showEditAccountDialog(
           context,
@@ -597,7 +562,7 @@ class _RoleLegend extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.borderStrong),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.medium,
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -115,7 +116,7 @@ class _KeywordEditorState extends ConsumerState<_KeywordEditor>
           _isManuscriptList
               ? 'Not saved yet'
               : 'Last saved ${DateFormat('d MMM y, h:mm a').format(widget.config.updatedAt.toLocal())}',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ),
       child: Column(
@@ -250,7 +251,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
         const SizedBox(height: 2),
         Text(
           keywords.length == 1 ? '1 keyword' : '${keywords.length} keywords',
-          style: AppTextStyles.bodySmall,
+          style: AppType.bodySmall,
         ),
       ],
     );
@@ -261,7 +262,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
           Text(
             'No keywords. A report gets this type only when an '
             'administrator chooses it.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
           const SizedBox(height: 8),
         ],
@@ -282,7 +283,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
               ),
             if (!_adding)
               ActionChip(
-                avatar: const Icon(Icons.add, size: 16),
+                avatar: const Icon(Icons.add_rounded, size: 16),
                 label: const Text('Add keyword'),
                 tooltip: 'Add a keyword to ${category.label}',
                 onPressed: widget.enabled ? _open : null,
@@ -326,7 +327,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
                   message: 'Add to ${category.label}',
                   child: TextButton.icon(
                     onPressed: widget.enabled ? _add : null,
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const Icon(Icons.add_rounded, size: 16),
                     label: const Text('Add'),
                   ),
                 ),
@@ -336,7 +337,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
                 child: IconButton(
                   tooltip: 'Done adding to ${category.label}',
                   onPressed: _close,
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(Icons.close_rounded, size: 18),
                 ),
               ),
             ],
@@ -427,7 +428,7 @@ class _TryResult extends StatelessWidget {
     if (text.trim().isEmpty) {
       return Text(
         'The result appears here as you type.',
-        style: AppTextStyles.bodySmall,
+        style: AppType.bodySmall,
       );
     }
     final found = [
@@ -450,9 +451,9 @@ class _TryResult extends StatelessWidget {
         }, style: AppTextStyles.fieldValue),
         if (found.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Keywords found', style: AppTextStyles.fieldLabel),
+          Text('Keywords found', style: AppType.caps),
           const SizedBox(height: 4),
-          for (final line in found) Text(line, style: AppTextStyles.bodySmall),
+          for (final line in found) Text(line, style: AppType.bodySmall),
         ],
       ],
     );

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/di/service_providers.dart';
 import '../../../../core/utils/quantity_format.dart';
 import '../../../../core/utils/result.dart';
@@ -77,7 +79,7 @@ class InventoryAnalyticsSection extends ConsumerWidget {
       contentPadding: const EdgeInsets.fromLTRB(25, 24, 25, 25),
       trailing: OutlinedButton.icon(
         onPressed: () => _export(context, ref),
-        icon: const Icon(Icons.download_outlined, size: 18),
+        icon: const Icon(Icons.download_rounded, size: 18),
         label: const Text('Export inventory report'),
       ),
       child: AsyncValueView<List<MaterialUse>>(
@@ -92,7 +94,7 @@ class InventoryAnalyticsSection extends ConsumerWidget {
               child: Center(
                 child: Text(
                   'No materials were used in the $period.',
-                  style: AppTextStyles.bodySmall,
+                  style: AppType.bodySmall,
                 ),
               ),
             );
@@ -158,13 +160,13 @@ class _UseBar extends StatelessWidget {
                 '${QuantityFormat.withUnit(use.quantity, use.unit)} · '
                 '${use.jobs} job${use.jobs == 1 ? '' : 's'}'
                 '${value == null ? '' : ' · ${QuantityFormat.pesos(value)}'}',
-                style: AppTextStyles.barRowValue,
+                style: AppType.label,
               ),
             ],
           ),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.large,
             child: SizedBox(
               width: double.infinity,
               height: 8,
@@ -176,7 +178,7 @@ class _UseBar extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadius.large,
                     ),
                   ),
                 ),

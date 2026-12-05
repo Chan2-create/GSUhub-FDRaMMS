@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../data/models/work_order.dart';
@@ -41,7 +43,10 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
               onPressed: () => context.canPop()
                   ? context.pop()
                   : context.go(RoutePaths.personnelDashboard),
-              icon: Icon(Icons.arrow_back, color: AppColors.myReportsTitle),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.myReportsTitle,
+              ),
             ),
             Semantics(
               header: true,
@@ -69,7 +74,7 @@ class _MyWorkOrdersScreenState extends ConsumerState<MyWorkOrdersScreen> {
             child: Skeleton.cards(height: 124),
           ),
           isEmpty: (orders) => orders.isEmpty,
-          emptyIcon: Icons.assignment_outlined,
+          emptyIcon: Icons.assignment_rounded,
           emptyMessage:
               'No work orders yet. Work GSU assigns to you appears here.',
           data: (orders) =>
@@ -91,7 +96,7 @@ class _ViewToggle extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.personnelToggleTrack,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadius.large,
     ),
     child: Padding(
       padding: const EdgeInsets.all(4),
@@ -107,10 +112,12 @@ class _ViewToggle extends StatelessWidget {
                 button: true,
                 selected: board == value,
                 child: Material(
-                  color: board == value ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
+                  color: board == value
+                      ? AppColors.surface
+                      : Colors.transparent,
+                  borderRadius: AppRadius.medium,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.medium,
                     onTap: board == value ? null : () => onChanged(value),
                     child: SizedBox(
                       height: 40,
@@ -144,9 +151,10 @@ class _ViewToggle extends StatelessWidget {
 List<WorkOrder> _ordered(List<WorkOrder> orders) {
   int rank(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.inProgress => 0,
-    WorkOrderStatus.pending => 1,
-    WorkOrderStatus.forReview => 2,
-    WorkOrderStatus.completed => 3,
+    WorkOrderStatus.onHold => 1,
+    WorkOrderStatus.pending => 2,
+    WorkOrderStatus.forReview => 3,
+    WorkOrderStatus.completed => 4,
   };
   return [...orders]..sort((a, b) {
     final byStatus = rank(a.status).compareTo(rank(b.status));
@@ -209,7 +217,7 @@ class _Column extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.personnelColumn,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.large,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -314,10 +322,13 @@ class WorkOrderCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
+            // The damage type in its own colours and icon, as everywhere
+            // else (2026-12-05).
             PersonnelChip(
               workOrder.category.label,
-              background: AppColors.personnelWorkOrderCard,
-              foreground: AppColors.personnelChip,
+              background: CategoryChip.colorsOf(workOrder.category).background,
+              foreground: CategoryChip.colorsOf(workOrder.category).foreground,
+              icon: CategoryChip.iconOf(workOrder.category),
             ),
             PriorityTag(workOrder.priority),
           ],

@@ -46,6 +46,8 @@ Screenshots are in [screenshots/redesign/](screenshots/redesign/).
 | `accentGold` | `#C8960C` | same | The gold rule under the header, the sidebar's open page, the faculty app's [+] |
 | `accentGoldInk` | gold 700 | gold 400 | Gold **text**: the plain gold is too light to read on white |
 | `accentGoldSoft` | gold 100 | `#3A2E0D` | A finished task, a gold highlight behind text |
+| `brandPanel` | `#2D2683` | `#211C5E` | A navy panel under white text (the report form's sections). Never `primary` as a fill: it turns light in dark mode |
+| `onAccentGold` | black 72% | same | Text on a gold fill |
 
 Gold is an accent: a rule, a marker, one button. It is never a page or card
 background, and never a second brand colour.
@@ -200,11 +202,10 @@ change instead.
 
 - **Console**: the account menu's Light / Dark / System choice
   (`theme_choice.dart`), remembered per browser.
-- **Sign-in page**: always light.
-- **Faculty and Utility apps**: light for now. They follow the phone's own
-  setting once Phase 3 has moved every phone screen onto the tokens. Until
-  then, `--dart-define=GSUHUB_PHONE_DARK=true` previews it
-  (`phoneAppsFollowSystemThemeProvider` in `app.dart`).
+- **Sign-in pages** (the console's and the phone apps'): always light.
+- **Faculty and Utility apps**: the phone's own light or dark setting
+  (`phoneAppsFollowSystemThemeProvider` in `app.dart`, which a test can
+  override to hold them light).
 
 ## Components
 
@@ -250,11 +251,20 @@ All in `lib/core/widgets/`. Reach for these before writing a new one.
 
 ## Screenshots
 
-`tool/screenshots/redesign_shots_test.dart` draws the main screens with the
-app's real fonts and icons, from the same sample data the tests use:
+Two harnesses in `tool/screenshots/` draw the apps with their real fonts,
+icons and shadows, from the same sample data the tests use (no account or
+database is touched):
+
+- `redesign_shots_test.dart`: the three checkpoint screens and the sign-in
+  page, before and after.
+- `all_screens_test.dart`: every screen of the three apps, light and dark;
+  the console at a desktop and a phone width.
 
 ```
-flutter test tool/screenshots/redesign_shots_test.dart --update-goldens \
-  --dart-define=SHOTS_DIR=docs/screenshots/redesign/after \
-  --dart-define=GSUHUB_PHONE_DARK=true
+flutter test tool/screenshots/all_screens_test.dart --update-goldens \
+  --dart-define=SHOTS_DIR=docs/screenshots/redesign/final
 ```
+
+The peso sign shows as a box in these pictures only: none of the bundled
+fonts has it, and a test has no system font to fall back on, as a phone or
+browser does.

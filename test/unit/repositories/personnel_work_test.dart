@@ -34,13 +34,19 @@ void main() {
     WorkOrderStatus status, {
     String workOrderId = 'w1',
     String reportId = 'r1',
+    String? diagnosis,
   }) async {
     await h.addReport(
       reportId,
       status: WorkOrderMoveStatuses.reportFor(status),
       workOrderId: workOrderId,
     );
-    await h.addWorkOrder(workOrderId, reportIds: [reportId], status: status);
+    await h.addWorkOrder(
+      workOrderId,
+      reportIds: [reportId],
+      status: status,
+      diagnosis: diagnosis,
+    );
   }
 
   Future<List<Map<String, dynamic>>> notices(String recipient) async => [
@@ -304,6 +310,9 @@ void main() {
   });
 
   group('accomplishment report (5.B)', () {
+    // What the technician found: required before filing (2026-12-05).
+    const diagnosed = 'The ballast is burnt out.';
+
     Future<Result<void>> submit({
       String reportId = 'acc-1',
       List<MaterialUsage> materials = const [],
@@ -327,7 +336,7 @@ void main() {
 
     test('files it, deducts the materials, and sends the work for '
         'sign-off', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await h.addInventoryItem('inv-1');
       await h.materials.record(
         workOrderId: 'w1',
@@ -377,7 +386,7 @@ void main() {
     });
 
     test('a retry files nothing twice and deducts nothing twice', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await h.addInventoryItem('inv-1');
 
       await submit(materials: [leds(4)]);
@@ -403,7 +412,7 @@ void main() {
     });
 
     test('refuses when a material is short, and deducts nothing', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await h.addInventoryItem('inv-1', quantity: 2);
 
       expect(
@@ -419,7 +428,7 @@ void main() {
     });
 
     test('needs notes and a photo', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
 
       expect(
         failureMessage(await submit(notes: '  ')),
@@ -432,7 +441,7 @@ void main() {
     });
 
     test('approved: the work is signed off and the technician told', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await h.addPersonnel('personnel-1', activeTaskCount: 1);
       await submit();
 
@@ -461,7 +470,7 @@ void main() {
     });
 
     test('sent back: the work reopens with the note on it', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await submit();
 
       await h.accomplishments.review(
@@ -482,7 +491,7 @@ void main() {
     });
 
     test('a report is reviewed once', () async {
-      await addWork(WorkOrderStatus.inProgress);
+      await addWork(WorkOrderStatus.inProgress, diagnosis: diagnosed);
       await submit();
       await h.accomplishments.review(
         reportId: 'acc-1',
@@ -646,6 +655,7 @@ abstract final class WorkOrderMoveStatuses {
   static ReportStatus reportFor(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.pending => ReportStatus.assigned,
     WorkOrderStatus.inProgress => ReportStatus.inProgress,
+    WorkOrderStatus.onHold => ReportStatus.onHold,
     WorkOrderStatus.forReview => ReportStatus.forReview,
     WorkOrderStatus.completed => ReportStatus.completed,
   };

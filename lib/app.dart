@@ -28,13 +28,10 @@ final startLocationProvider = Provider<String?>(
   (ref) => kIsWeb ? null : RoutePaths.staffHome,
 );
 
-/// Whether the phone apps follow the phone's light or dark setting
-/// (2026-12-05). Off until every phone screen draws from the colour
-/// tokens (the redesign's Phase 3); the redesign's screenshots turn it on
-/// to preview them.
-final phoneAppsFollowSystemThemeProvider = Provider<bool>(
-  (ref) => const bool.fromEnvironment('GSUHUB_PHONE_DARK'),
-);
+/// Whether the phone apps follow the phone's light or dark setting: yes,
+/// since every phone screen draws from the colour tokens (the redesign,
+/// 2026-12-05). A provider, so a test can hold them light.
+final phoneAppsFollowSystemThemeProvider = Provider<bool>((ref) => true);
 
 /// The app's [GoRouter].
 ///
@@ -90,11 +87,11 @@ class GsuhubApp extends ConsumerWidget {
     // And the session: signed out after 15 minutes without activity.
     ref.watch(sessionWatchProvider);
 
-    // Light, dark or as the computer is set (2026-12-02), on the console
-    // only: the phone apps stay light. The colour tokens answer with the
-    // palette set here, before anything below is drawn.
-    // Signed in, too: the sign-in page is the manuscript's Figure 13, drawn
-    // light over its photo, whatever is chosen.
+    // Light, dark or as the computer is set (2026-12-02) on the console;
+    // the phone apps as the phone is set (2026-12-05). The colour tokens
+    // answer with the palette set here, before anything below is drawn.
+    // Signed in, too: the sign-in pages stay light — the console's is the
+    // manuscript's Figure 13, drawn over its photo — whatever is chosen.
     final signedIn = ref.watch(authStateProvider).value != null;
     final console = ref.watch(startLocationProvider) == null && signedIn;
     final platform =

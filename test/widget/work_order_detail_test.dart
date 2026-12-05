@@ -24,7 +24,7 @@ void main() {
     String? start,
   }) async {
     final app = PersonnelHarness(signedIn: fakeAdministrator);
-    await app.seedJob(status: status);
+    await app.seedJob(status: status, diagnosed: submitted);
     await app.data.addPersonnel(fakeAdministrator.uid, role: UserRole.admin);
     if (submitted) {
       final filed = await app.data.accomplishments.submit(

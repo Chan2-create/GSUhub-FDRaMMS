@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/material_request_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/quantity_format.dart';
 import '../../../../core/utils/relative_time.dart';
 import '../../../../core/utils/result.dart';
+import '../../../../core/widgets/badges.dart';
+import '../../../../core/widgets/feedback_states.dart';
 import '../../data/models/material_line.dart';
 import '../../data/models/material_request.dart';
 import '../../data/repositories/material_request_repository_impl.dart';
@@ -52,7 +56,7 @@ class MaterialRequestCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.borderStrong),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -63,10 +67,7 @@ class MaterialRequestCard extends ConsumerWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                DisplayId.materialRequest(request.id),
-                style: AppTextStyles.inventoryCellStrong,
-              ),
+              Text(DisplayId.materialRequest(request.id), style: AppType.label),
               _StatusBadge(status: status),
               Text(
                 '${request.requestedByName} · '
@@ -135,20 +136,20 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (status) {
-    MaterialRequestStatus.pending => const InventoryBadge(
+    MaterialRequestStatus.pending => const AppBadge(
       label: 'PENDING',
-      background: AppColors.inventoryLowStockFill,
-      foreground: AppColors.inventoryLowStockText,
+      tone: NoticeTone.warning,
+      icon: Icons.hourglass_top_rounded,
     ),
-    MaterialRequestStatus.approved => InventoryBadge(
+    MaterialRequestStatus.approved => const AppBadge(
       label: 'APPROVED',
-      background: AppColors.inventoryInStockFill,
-      foreground: AppColors.inventoryInStockText,
+      tone: NoticeTone.success,
+      icon: Icons.check_rounded,
     ),
-    MaterialRequestStatus.declined => InventoryBadge(
+    MaterialRequestStatus.declined => const AppBadge(
       label: 'DECLINED',
-      background: AppColors.inventoryRepairFill,
-      foreground: AppColors.inventoryRepairText,
+      tone: NoticeTone.danger,
+      icon: Icons.close_rounded,
     ),
   };
 }

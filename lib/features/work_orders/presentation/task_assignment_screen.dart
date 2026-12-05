@@ -4,7 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/account_status.dart';
@@ -124,7 +126,7 @@ class _UnassignedQueue extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.statusInProgressBackground,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.large,
               ),
               child: Text(
                 '$pending PENDING',
@@ -139,7 +141,7 @@ class _UnassignedQueue extends ConsumerWidget {
         AsyncValueView<List<DamageReport>>(
           value: reports,
           isEmpty: (list) => list.isEmpty,
-          emptyIcon: Icons.task_alt_outlined,
+          emptyIcon: Icons.task_alt_rounded,
           emptyMessage:
               'No reports are waiting for assignment. Reports appear here '
               'once they have been approved.',
@@ -175,22 +177,16 @@ class _QueueCard extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            offset: Offset(0, 1),
-            blurRadius: 2,
-          ),
-        ],
+        boxShadow: AppShadows.resting,
       ),
       // The design marks the card being acted on with a thick left edge.
       // Drawn as a clipped strip rather than a thicker BorderSide: a
       // border whose sides differ in colour cannot carry a borderRadius,
       // and Flutter throws at paint time if it does.
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         // IntrinsicHeight so the accent strip runs the full height of the
         // card, which is sized by its content.
         child: IntrinsicHeight(
@@ -217,10 +213,7 @@ class _QueueCard extends ConsumerWidget {
                                   style: AppTextStyles.queueCardId,
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  report.title,
-                                  style: AppTextStyles.queueCardTitle,
-                                ),
+                                Text(report.title, style: AppType.title),
                               ],
                             ),
                           ),
@@ -309,7 +302,7 @@ class _SelectButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.textSecondary,
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
       ),
       child: Text(switch ((needsReview, isSelected)) {
         (true, _) => 'Review type and priority',
@@ -355,7 +348,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -371,7 +364,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
                 Expanded(
                   child: Text(
                     'Personnel availability',
-                    style: AppTextStyles.panelTitle,
+                    style: AppType.bodyLarge,
                   ),
                 ),
                 PopupMenuButton<DamageCategory?>(
@@ -408,7 +401,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
             child: AsyncValueView<List<AppUser>>(
               value: ref.watch(personnelStreamProvider),
               isEmpty: (people) => people.isEmpty,
-              emptyIcon: Icons.people_outline,
+              emptyIcon: Icons.people_outline_rounded,
               emptyMessage: 'No utility personnel accounts exist yet. Add them on the Personnel page.',
               onRetry: () => ref.invalidate(personnelStreamProvider),
               data: (people) {
@@ -430,7 +423,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
                         : 'No ${trade.assignedPersonnelLabel} accounts. '
                               'When nobody can take the work, reschedule '
                               'the report on its page.',
-                    style: AppTextStyles.bodySmall,
+                    style: AppType.bodySmall,
                   );
                 }
 
@@ -449,7 +442,7 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(12),
+                bottom: Radius.circular(AppRadius.lg),
               ),
             ),
             padding: const EdgeInsets.all(16),
@@ -504,11 +497,11 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(person.fullName, style: AppTextStyles.personName),
+                Text(person.fullName, style: AppType.subtitle),
                 Text(
                   person.specialization?.assignedPersonnelLabel ??
                       'No trade recorded',
-                  style: AppTextStyles.personRole,
+                  style: AppType.bodySmall,
                 ),
               ],
             ),
@@ -516,7 +509,7 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
           Expanded(
             child: Text(
               '${person.activeTaskCount} active',
-              style: AppTextStyles.taskCount.copyWith(
+              style: AppType.body.copyWith(
                 color: isActive ? null : AppColors.textFaint,
               ),
             ),
@@ -571,8 +564,8 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
                       horizontal: 17,
                       vertical: 9,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.large,
                     ),
                   ),
                   child: Text(

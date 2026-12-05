@@ -13,6 +13,28 @@ import '../../../../core/utils/record_converters.dart';
 ///
 /// DERIVED — the manuscript asks for "real-time status monitoring" (§1.5)
 /// without saying how progress is stored. See docs/data_dictionary.md.
+/// A step on a report's timeline that is not a status move (2026-12-05):
+/// the technician's diagnosis, the requestor's answer to "is it fixed?".
+/// Stored in the history's status column under these names.
+enum TimelineEvent {
+  diagnosed('Diagnosis recorded', ReportStatus.inProgress),
+  confirmed('Confirmed by requestor', ReportStatus.completed),
+  notFixed('Requestor says not fixed', ReportStatus.completed);
+
+  const TimelineEvent(this.label, this.during);
+
+  /// How the timeline names it.
+  final String label;
+
+  /// The report's status while it happens.
+  final ReportStatus during;
+
+  String get id => name;
+
+  static TimelineEvent? fromId(String id) =>
+      TimelineEvent.values.where((event) => event.id == id).firstOrNull;
+}
+
 class StatusChange {
   StatusChange({
     required this.id,
@@ -23,15 +45,22 @@ class StatusChange {
     this.personnelName,
     this.personnelSpecialization,
     this.rescheduledTo,
+    this.event,
   }) {
     RecordConverters.validateNotBlank(changedBy, 'changedBy');
   }
 
   factory StatusChange.fromRecord(DataRecord record) {
     final data = record.fields;
+    final event = TimelineEvent.fromId(
+      RecordConverters.require<String>(data, 'status'),
+    );
     return StatusChange(
       id: record.id,
-      status: RecordConverters.requireEnum(data, 'status', ReportStatus.fromId),
+      event: event,
+      status:
+          event?.during ??
+          RecordConverters.requireEnum(data, 'status', ReportStatus.fromId),
       changedAt: RecordConverters.requireDate(data, 'changedAt'),
       changedBy: RecordConverters.require<String>(data, 'changedBy'),
       note: RecordConverters.optional<String>(data, 'note'),
@@ -74,11 +103,15 @@ class StatusChange {
   /// waiting until then, and [note] says why.
   final DateTime? rescheduledTo;
 
+  /// Set on a row that records a step, not a move (2026-12-05); [status]
+  /// is then the report's status at the time.
+  final TimelineEvent? event;
+
   /// Whether this entry is a rescheduling, not a move.
   bool get isReschedule => rescheduledTo != null;
 
   Map<String, dynamic> toFields() => {
-    'status': status.id,
+    'status': event?.id ?? status.id,
     'changedAt': changedAt,
     'changedBy': changedBy,
     'note': note,
@@ -98,7 +131,8 @@ class StatusChange {
           other.note == note &&
           other.personnelName == personnelName &&
           other.personnelSpecialization == personnelSpecialization &&
-          other.rescheduledTo == rescheduledTo;
+          other.rescheduledTo == rescheduledTo &&
+          other.event == event;
 
   @override
   int get hashCode => Object.hash(
@@ -110,6 +144,7 @@ class StatusChange {
     personnelName,
     personnelSpecialization,
     rescheduledTo,
+    event,
   );
 
   @override

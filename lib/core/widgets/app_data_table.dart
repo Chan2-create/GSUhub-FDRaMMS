@@ -85,7 +85,10 @@ class AppDataTable<T> extends StatelessWidget {
     required this.columns,
     required this.rows,
     super.key,
-    this.rowPadding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    this.rowPadding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 16,
+    ),
     this.scrollable = true,
     this.sortKey,
     this.ascending = true,
@@ -163,7 +166,10 @@ class AppDataTable<T> extends StatelessWidget {
       color: AppColors.surfaceMuted,
       border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 18,
+    ),
     child: Row(
       children: [
         if (selection case final selection?) _selectAll(selection),
