@@ -9,6 +9,9 @@ insert into public.work_orders (id, report_ids, title, description, category, pr
   ('w-done', array['r-done'], 'Broken lock', 'Door 2', 'carpentry', 'medium', 'completed', array['u-tech'], 'u-admin');
 insert into public.damage_reports (id, reporter_id, reporter_name, title, description, requestor_priority, status, work_order_id) values
   ('r-done', 'u-req', 'Maria Santos', 'Broken lock', 'The lock is stuck.', 'medium', 'completed', 'w-done');
+-- Confirmed fixed by its requestor, as rating now needs (20261205120000).
+update public.damage_reports set requestor_confirmation = 'fixed', confirmed_at = now()
+where id = 'r-done';
 
 -- ---------------------------------------------------------------- rating
 

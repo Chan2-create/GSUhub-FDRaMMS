@@ -82,8 +82,11 @@ class PersonnelHarness {
   /// One assigned job, as an administrator leaves it: the technician's
   /// profile, a report and its work order (pending), a task due today, a
   /// material in stock and a tool on the shelf.
+  /// [diagnosed]: the technician has recorded what they found
+  /// (2026-12-05), as filing the work needs.
   Future<void> seedJob({
     WorkOrderStatus status = WorkOrderStatus.pending,
+    bool diagnosed = false,
   }) async {
     await data.addPersonnel(fakeTechnician.uid);
     await data.addReport(
@@ -93,7 +96,12 @@ class PersonnelHarness {
           : ReportStatus.inProgress,
       workOrderId: 'wo-1',
     );
-    await data.addWorkOrder('wo-1', reportIds: ['rep-1'], status: status);
+    await data.addWorkOrder(
+      'wo-1',
+      reportIds: ['rep-1'],
+      status: status,
+      diagnosis: diagnosed ? 'The ballast is burnt out.' : null,
+    );
     await data.addTask('task-1', workOrderId: 'wo-1', dueDate: DateTime.now());
     await data.addInventoryItem('inv-led');
     await data.addTool('tool-1');

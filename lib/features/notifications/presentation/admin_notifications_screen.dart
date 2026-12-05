@@ -476,6 +476,24 @@ class _NoticeRow extends ConsumerWidget {
         AppColors.notificationTileBlue,
         null,
       ),
+      // From GSU's forms (2026-12-05): work back on track or a repair
+      // confirmed in green; on hold or not fixed in orange, needing a look;
+      // materials back in the store in blue.
+      NotificationType.workResumed || NotificationType.repairConfirmed => (
+        'assets/icons/notification_check.svg',
+        AppColors.notificationTileGreen,
+        null,
+      ),
+      NotificationType.workOnHold || NotificationType.reworkRequested => (
+        'assets/icons/notification_warning.svg',
+        AppColors.notificationTileOrange,
+        null,
+      ),
+      NotificationType.materialsReturned => (
+        'assets/icons/notification_message.svg',
+        AppColors.notificationTileBlue,
+        null,
+      ),
       NotificationType.reportSubmitted ||
       NotificationType.reportAcknowledged ||
       NotificationType.workOrderAssigned ||

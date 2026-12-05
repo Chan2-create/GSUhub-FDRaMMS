@@ -194,6 +194,25 @@ class _EntryTile extends StatelessWidget {
               ].join(' · '),
               style: AppType.bodySmall,
             ),
+            // What the technician found (2026-12-05): the history's most
+            // useful line the next time it breaks.
+            if (workOrder?.diagnosis case final diagnosis?) ...[
+              const SizedBox(height: 4),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Diagnosis: ',
+                      style: AppType.bodySmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextSpan(text: diagnosis),
+                  ],
+                ),
+                style: AppType.bodySmall,
+              ),
+            ],
             if (workOrder != null) _Materials(workOrderId: workOrder.id),
           ],
         ),

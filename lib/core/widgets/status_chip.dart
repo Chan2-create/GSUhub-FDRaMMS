@@ -50,6 +50,11 @@ class StatusLook {
       ink: AppColors.statusWorkingInk,
       icon: Icons.construction_rounded,
     ),
+    ReportStatus.onHold => StatusLook(
+      fill: AppColors.statusOnHoldFill,
+      ink: AppColors.statusOnHoldInk,
+      icon: Icons.pause_circle_rounded,
+    ),
     ReportStatus.forReview => StatusLook(
       fill: AppColors.statusForReviewFill,
       ink: AppColors.statusForReviewInk,
@@ -87,6 +92,7 @@ class StatusLook {
   static StatusLook ofWorkOrder(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.pending => of(ReportStatus.submitted),
     WorkOrderStatus.inProgress => of(ReportStatus.inProgress),
+    WorkOrderStatus.onHold => of(ReportStatus.onHold),
     WorkOrderStatus.forReview => of(ReportStatus.forReview),
     WorkOrderStatus.completed => of(ReportStatus.completed),
   };
@@ -106,6 +112,7 @@ class StatusLook {
         icon: Icons.event_rounded,
       );
     }
+    if (status == ReportStatus.onHold) return of(status);
     return switch (status.progress) {
       ReportProgress.pending => of(status),
       ReportProgress.inProgress => of(ReportStatus.inProgress),
@@ -197,6 +204,9 @@ class StatusChip extends StatelessWidget {
     bool rescheduled = false,
   }) {
     if (status == ReportStatus.underReview) return 'Under Review';
+    // Paused, with a reason the page gives (2026-12-05): never "In
+    // Progress" while nobody is working on it.
+    if (status == ReportStatus.onHold) return 'On Hold';
     // Given its date on the report page (2026-11-26): a schedule.
     if (rescheduled && status == ReportStatus.approved) return 'Scheduled';
     final progress = status.progress;

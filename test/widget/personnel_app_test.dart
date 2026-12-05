@@ -105,7 +105,7 @@ void main() {
       tester,
     ) async {
       final app = PersonnelHarness();
-      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
       await reveal(tester, find.text('Mark Complete'));
@@ -133,7 +133,7 @@ void main() {
       tester,
     ) async {
       final app = PersonnelHarness();
-      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
       await reveal(tester, find.text('Mark Complete'));

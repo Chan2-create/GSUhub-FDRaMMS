@@ -401,7 +401,10 @@ class _MoveMenu extends ConsumerWidget {
           ),
         ],
       ),
-      WorkOrderStatus.inProgress => const SizedBox.shrink(),
+      // On the work order: putting it on hold and resuming take a reason
+      // and a look at the work, not a card's menu (2026-12-05).
+      WorkOrderStatus.inProgress ||
+      WorkOrderStatus.onHold => const SizedBox.shrink(),
     };
   }
 }

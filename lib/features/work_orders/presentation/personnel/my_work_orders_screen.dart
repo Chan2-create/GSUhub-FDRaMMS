@@ -151,9 +151,10 @@ class _ViewToggle extends StatelessWidget {
 List<WorkOrder> _ordered(List<WorkOrder> orders) {
   int rank(WorkOrderStatus status) => switch (status) {
     WorkOrderStatus.inProgress => 0,
-    WorkOrderStatus.pending => 1,
-    WorkOrderStatus.forReview => 2,
-    WorkOrderStatus.completed => 3,
+    WorkOrderStatus.onHold => 1,
+    WorkOrderStatus.pending => 2,
+    WorkOrderStatus.forReview => 3,
+    WorkOrderStatus.completed => 4,
   };
   return [...orders]..sort((a, b) {
     final byStatus = rank(a.status).compareTo(rank(b.status));

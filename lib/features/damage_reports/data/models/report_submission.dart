@@ -26,6 +26,7 @@ class ReportSubmission {
     this.assetId,
     this.coordinates,
     this.photoUrls = const [],
+    this.dateNeeded,
   });
 
   /// Who is filing, as the report and its audit entry should name them.
@@ -67,4 +68,8 @@ class ReportSubmission {
   /// Download URLs of photos already uploaded under
   /// `damage_reports/{reportId}/`.
   final List<String> photoUrls;
+
+  /// By when the requestor needs it fixed, a working day; optional
+  /// (2026-12-05).
+  final DateTime? dateNeeded;
 }

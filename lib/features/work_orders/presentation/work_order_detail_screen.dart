@@ -12,6 +12,7 @@ import '../../../core/enums/work_order_status.dart';
 import '../../../core/navigation/unsaved_work.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/display_id.dart';
+import '../../../core/utils/quantity_format.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
@@ -24,6 +25,8 @@ import '../../accomplishment/data/models/accomplishment_report.dart';
 import '../../accomplishment/data/models/recorded_material.dart';
 import '../../accomplishment/presentation/material_sheets.dart';
 import '../../audit/data/models/audit_log_entry.dart';
+import '../../damage_reports/presentation/widgets/date_needed_warning.dart';
+import '../../inventory/data/models/material_balance.dart';
 import '../../inventory/presentation/widgets/allocated_materials_card.dart';
 import '../../settings/presentation/holiday_providers.dart';
 import '../../tasks/data/models/maintenance_task.dart';
@@ -35,8 +38,10 @@ import '../../user_management/presentation/personnel_providers.dart';
 import '../data/models/work_order.dart';
 import 'personnel/personnel_providers.dart';
 import 'widgets/personnel_assignment.dart';
+import 'widgets/repair_progress_cards.dart';
 import 'widgets/work_order_archive.dart';
 import 'work_order_detail_controller.dart';
+import 'workflow_controller.dart';
 
 /// A work order in the console (Objective 5): its tasks — which the
 /// administrator adds and the technician ticks (Chris, 2026-10-12) — the
@@ -152,9 +157,17 @@ class _Detail extends ConsumerWidget {
             final main = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // What the technician found, and any hold (2026-12-05).
+                WorkOrderDiagnosisCard(workOrder: workOrder),
+                const SizedBox(height: 16),
                 _AccomplishmentCard(workOrder: workOrder),
                 const SizedBox(height: 16),
-                _TasksCard(workOrder: workOrder, open: open),
+                // Tasks wait while the work is on hold (2026-12-05): the
+                // database refuses them until it resumes.
+                _TasksCard(
+                  workOrder: workOrder,
+                  open: open && workOrder.status != WorkOrderStatus.onHold,
+                ),
                 const SizedBox(height: 16),
                 _HistoryCard(workOrder: workOrder),
               ],
@@ -614,6 +627,10 @@ class _RescheduleWorkOrderDialogState
                 'Weekdays only; Saturdays, Sundays and the holidays in '
                 'Settings cannot be picked.',
                 style: AppType.bodySmall,
+              ),
+              WorkOrderDateNeededWarning(
+                reportIds: widget.workOrder.reportIds,
+                chosen: _date,
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1209,6 +1226,9 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               style: AppType.bodySmall,
             ),
         ],
+        // Issued (IN) / used / returned (OUT), as the job order form's
+        // reconciliation (2026-12-05).
+        if (widget.isLatest) _Reconciliation(workOrderId: widget.workOrder.id),
         const SizedBox(height: 16),
         if (awaiting)
           Wrap(
@@ -1240,6 +1260,46 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
 
 /// Why the work goes back: shown to the technician at the top of the work
 /// order.
+/// The materials GSU issued for the job, each with what was used and
+/// returned. Nothing when nothing was issued.
+class _Reconciliation extends ConsumerWidget {
+  const _Reconciliation({required this.workOrderId});
+
+  final String workOrderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final issued = switch (ref.watch(
+      materialReconciliationProvider(workOrderId),
+    )) {
+      AsyncData(value: Success(:final value)) => [
+        for (final balance in value)
+          if (balance.issued > 0) balance,
+      ],
+      _ => const <MaterialBalance>[],
+    };
+    if (issued.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('MATERIALS RECONCILIATION', style: AppType.caps),
+          const SizedBox(height: 4),
+          for (final balance in issued)
+            Text(
+              '${balance.itemName}: issued (IN) '
+              '${QuantityFormat.withUnit(balance.issued, balance.unitOfMeasurement)}'
+              ' · used ${QuantityFormat.amount(balance.used)}'
+              ' · returned (OUT) ${QuantityFormat.amount(balance.returned)}',
+              style: AppTextStyles.fieldValue,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SendBackDialog extends StatefulWidget {
   const _SendBackDialog();
 

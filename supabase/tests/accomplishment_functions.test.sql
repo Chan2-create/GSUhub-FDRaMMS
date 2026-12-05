@@ -60,6 +60,8 @@ select is(
 insert into public.work_orders (id, report_ids, title, description, category, priority, status, assigned_personnel_ids, created_by) values
   ('w-3', array['r-3'], 'Broken chair', 'A leg.', 'carpentry', 'low', 'inProgress', array['u-tech'], 'u-admin');
 update public.damage_reports set status = 'inProgress', work_order_id = 'w-3' where id = 'r-3';
+-- Diagnosed, as filing needs (20261205120000).
+update public.work_orders set diagnosis = 'One leg is cracked.' where id = 'w-3';
 select is(
   tests.error_of('u-tech', $$select public.submit_accomplishment('ac-big', 'w-3', 'Used a lot.', array['x.jpg'],
     '[{"inventoryItemId":"i-1","itemName":"LED Bulbs","quantityUsed":100,"unitOfMeasurement":"units"}]')$$),
@@ -132,7 +134,7 @@ select is(
 );
 select is(
   (select body from public.notifications where related_entity_id = 'r-1' and title = 'Work completed'),
-  'The work on your report "Flickering lights" is complete. Open it to rate the service.',
+  'The work on your report "Flickering lights" is complete. Open it to confirm it is fixed, then rate the service.',
   '…the requestor is asked to rate it'
 );
 select is(

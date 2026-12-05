@@ -169,10 +169,10 @@ void main() {
     expect(total.label, 'Total reports');
     expect(total.value, 4);
 
-    // Pending, Under Review, Approved, Assigned, In Progress, For Review,
-    // Completed, Closed, in that order.
+    // Pending, Under Review, Approved, Assigned, In Progress, On Hold
+    // (2026-12-05), For Review, Completed, Closed, in that order.
     expect(
-      find.text('0 + 1 + 0 + 1 + 1 + 0 + 1 + 0 = 4 reports'),
+      find.text('0 + 1 + 0 + 1 + 1 + 0 + 0 + 1 + 0 = 4 reports'),
       findsOneWidget,
     );
     expect(

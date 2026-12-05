@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/press_scale.dart';
 import '../../../../shells/requestor/requestor_header.dart';
 import '../../../facilities/presentation/facility_directory.dart';
 import '../../../qr_codes/presentation/qr_scanner_screen.dart';
+import '../../../settings/presentation/holiday_providers.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
 import 'widgets/form_parts.dart';
@@ -67,6 +69,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
           form.description.trim().isNotEmpty ||
           form.damageType != null ||
           form.urgency != null ||
+          form.dateNeeded != null ||
           form.building != null ||
           form.facility != null ||
           form.photos.isNotEmpty);
@@ -193,6 +196,12 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
                       enabled: enabled,
                       error: form.errorFor(ReportField.description),
                       onChanged: _form.setDescription,
+                    ),
+                    const SizedBox(height: 10),
+                    _DateNeededField(
+                      day: form.dateNeeded,
+                      enabled: enabled,
+                      onChanged: _form.setDateNeeded,
                     ),
                     const SizedBox(height: 10),
                     PhotoEvidenceCard(
@@ -447,6 +456,70 @@ class _DescriptionField extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// DATE NEEDED (2026-12-05), optional: GSU's job order form asks it. A
+/// working day, holidays left out as in GSU's own scheduling.
+class _DateNeededField extends ConsumerWidget {
+  const _DateNeededField({
+    required this.day,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final DateTime? day;
+  final bool enabled;
+  final ValueChanged<DateTime?> onChanged;
+
+  static final DateFormat _format = DateFormat('EEE, MMM d, y');
+
+  Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    final picked = await pickSchedulingDay(
+      context,
+      ref,
+      initial: day,
+      helpText: 'Date needed',
+    );
+    if (picked != null) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = day;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 0, 18, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FormLabel('Date needed (optional)', color: AppColors.textStrong),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: enabled ? () => _pick(context, ref) : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    alignment: Alignment.centerLeft,
+                  ),
+                  icon: const Icon(Icons.event_rounded, size: 20),
+                  label: Text(
+                    chosen == null ? 'Choose a date' : _format.format(chosen),
+                  ),
+                ),
+              ),
+              if (chosen != null)
+                IconButton(
+                  onPressed: enabled ? () => onChanged(null) : null,
+                  tooltip: 'Clear the date needed',
+                  icon: const Icon(Icons.close_rounded),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Submit Report (`169:790`). While sending it carries the progress:

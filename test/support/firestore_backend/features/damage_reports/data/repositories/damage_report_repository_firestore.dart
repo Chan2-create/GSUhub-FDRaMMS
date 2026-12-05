@@ -3,8 +3,11 @@ import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/data/geo_coordinates.dart';
 import 'package:gsuhub/core/enums/audit_action.dart';
+import 'package:gsuhub/core/enums/notification_type.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
@@ -14,10 +17,14 @@ import 'package:gsuhub/features/damage_reports/data/models/report_assessment.dar
 import 'package:gsuhub/features/damage_reports/data/models/report_submission.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/damage_reports/data/repositories/damage_report_repository.dart';
+import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 
 import '../../../../core/data/firestore_records.dart';
 import '../../../../core/data/firestore_repository.dart';
 import '../../../audit/data/repositories/audit_writes.dart';
+import '../../../notifications/data/repositories/notification_writes.dart';
+import '../../../work_orders/data/repositories/work_order_moves.dart';
+import '../../../workflow/workflow_reads.dart';
 import 'status_history_writes.dart';
 
 /// Firestore-backed [DamageReportRepository]. Persistence only: the
@@ -159,6 +166,7 @@ class FirestoreDamageReportRepository extends FirestoreRepository
               longitude: coordinates.longitude,
             ),
       photoUrls: submission.photoUrls,
+      dateNeeded: submission.dateNeeded,
       submittedAt: now,
       updatedAt: now,
     );
@@ -653,6 +661,185 @@ class FirestoreDamageReportRepository extends FirestoreRepository
             'Kept separate from ${DisplayId.report(otherReportId)}: not a '
             'duplicate',
         changes: {'notDuplicateOf': otherReportId},
+      );
+    });
+  }
+
+  /// As app.confirm_repair.
+  @override
+  Future<Result<void>> confirmRepair({
+    required String reportId,
+    required bool fixed,
+    required AuditActor actor,
+    String? reason,
+    String? photoUrl,
+  }) async {
+    final clean = reason?.trim();
+    if (!fixed && (clean == null || clean.isEmpty)) {
+      return const Result.failure(
+        ValidationFailure('Say what is still wrong, so GSU can fix it.'),
+      );
+    }
+    final admins = await activeAdmins(db.raw);
+    return db.runTransaction<void>((transaction) async {
+      final reference = collection(TableNames.damageReports).doc(reportId);
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) {
+        throw FirestoreRepository.notFound('No damage report $reportId');
+      }
+      final report = fromDoc(DamageReport.fromRecord)(snapshot);
+      if (report.reporterId != actor.id) {
+        throw FirestoreRepository.precondition(
+          'Only the person who filed this report can confirm the repair.',
+        );
+      }
+      if (report.status != ReportStatus.completed) {
+        throw FirestoreRepository.precondition(
+          'Only completed work can be confirmed. This report is '
+          '${report.status.timelineLabel.toLowerCase()}.',
+        );
+      }
+      final answer = fixed
+          ? RepairConfirmation.fixed
+          : RepairConfirmation.notFixed;
+      if (report.requestorConfirmation != null) {
+        if (report.requestorConfirmation == answer) return;
+        throw FirestoreRepository.precondition('You have answered already.');
+      }
+      transaction.update(reference, {
+        'requestorConfirmation': answer.id,
+        'confirmationNote': fixed ? null : clean,
+        'confirmationPhotoUrl': photoUrl,
+        'confirmedAt': FirestoreRepository.serverNow,
+        'confirmedAutomatically': false,
+        'updatedAt': FirestoreRepository.serverNow,
+      });
+      stageTimelineEvent(
+        transaction,
+        db.raw,
+        reportId: reportId,
+        event: fixed ? TimelineEvent.confirmed : TimelineEvent.notFixed,
+        changedBy: actor.id,
+        note: fixed ? null : clean,
+      );
+      for (final admin in admins) {
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: admin,
+          type: fixed
+              ? NotificationType.repairConfirmed
+              : NotificationType.reworkRequested,
+          title: fixed
+              ? 'Confirmed fixed: ${report.title}'
+              : 'Not fixed: ${report.title}',
+          body: fixed
+              ? '${report.reporterName} confirmed that '
+                    '${DisplayId.report(reportId)} (${report.title}) is fixed.'
+              : '${report.reporterName} says ${DisplayId.report(reportId)} '
+                    '(${report.title}) is not fixed: $clean',
+          relatedEntityType: TableNames.damageReports,
+          relatedEntityId: reportId,
+        );
+      }
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.updated,
+        entityType: TableNames.damageReports,
+        entityId: reportId,
+        description: fixed
+            ? 'Requestor confirmed the repair'
+            : 'Requestor says the repair did not fix it: $clean',
+        changes: {'confirmation': answer.id},
+      );
+    });
+  }
+
+  /// As app.reopen_for_rework.
+  @override
+  Future<Result<void>> reopenForRework({
+    required String reportId,
+    required AuditActor actor,
+    String? note,
+  }) async {
+    final clean = note?.trim();
+    return db.runTransaction<void>((transaction) async {
+      final reference = collection(TableNames.damageReports).doc(reportId);
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) {
+        throw FirestoreRepository.notFound('No damage report $reportId');
+      }
+      final report = fromDoc(DamageReport.fromRecord)(snapshot);
+      if (report.status != ReportStatus.completed ||
+          report.requestorConfirmation != RepairConfirmation.notFixed) {
+        throw FirestoreRepository.precondition(
+          'Only completed work the requestor says is not fixed can be '
+          'reopened.',
+        );
+      }
+      final workOrderId = report.workOrderId;
+      if (workOrderId == null) {
+        throw FirestoreRepository.notFound('No work order for this report.');
+      }
+      final orderReference = collection(TableNames.workOrders).doc(workOrderId);
+      final orderSnapshot = await transaction.get(orderReference);
+      if (!orderSnapshot.exists) {
+        throw FirestoreRepository.notFound('No work order for this report.');
+      }
+      final order = fromDoc(WorkOrder.fromRecord)(orderSnapshot);
+      final move = await WorkOrderMove.prepare(
+        transaction,
+        db.raw,
+        workOrder: order,
+        to: WorkOrderStatus.inProgress,
+      );
+      for (final linked in order.reportIds) {
+        transaction.update(collection(TableNames.damageReports).doc(linked), {
+          'requestorConfirmation': null,
+          'confirmationNote': null,
+          'confirmationPhotoUrl': null,
+          'confirmedAt': null,
+          'confirmedAutomatically': false,
+        });
+      }
+      final message = clean == null || clean.isEmpty
+          ? 'The requestor says it is not fixed: ${report.confirmationNote}'
+          : clean;
+      // Not signed off any more, as the database (2026-12-05).
+      transaction.update(orderReference, {
+        'adminNotes': message,
+        'completedAt': null,
+      });
+      move.stage(transaction, db.raw, actor: actor);
+      for (final technician in order.assignedPersonnelIds) {
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: technician,
+          type: NotificationType.statusUpdate,
+          title: 'Rework needed',
+          body:
+              'GSU reopened "${order.title}": the requestor says it is not '
+              'fixed. ${clean == null || clean.isEmpty ? report.confirmationNote : clean}',
+          relatedEntityType: TableNames.workOrders,
+          relatedEntityId: workOrderId,
+        );
+      }
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.statusChanged,
+        entityType: TableNames.workOrders,
+        entityId: workOrderId,
+        description: 'Reopened for rework: the requestor says it is not fixed',
+        changes: {
+          'from': 'completed',
+          'to': 'inProgress',
+          'reportId': reportId,
+        },
       );
     });
   }

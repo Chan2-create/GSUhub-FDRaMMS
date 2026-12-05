@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
@@ -398,6 +399,10 @@ void main() {
             status: ReportStatus.completed,
             reviewedBy: 'admin-1',
             workOrderId: 'wo-1',
+          ).copyWith(
+            // Confirmed fixed: rating follows (2026-12-05).
+            requestorConfirmation: RepairConfirmation.fixed,
+            confirmedAt: DateTime.utc(2026, 9, 2),
           ),
         ],
       ).pump(tester, start: RoutePaths.staffRateReportFor('rep-1'));

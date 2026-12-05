@@ -143,6 +143,7 @@ class PriorityTag extends StatelessWidget {
 String workStatusLabel(WorkOrderStatus status) => switch (status) {
   WorkOrderStatus.pending => 'Pending',
   WorkOrderStatus.inProgress => 'In progress',
+  WorkOrderStatus.onHold => 'On hold',
   WorkOrderStatus.forReview => 'Awaiting sign-off',
   WorkOrderStatus.completed => 'Completed',
 };

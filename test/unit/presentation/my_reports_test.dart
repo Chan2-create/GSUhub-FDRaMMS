@@ -30,7 +30,7 @@ void main() {
   );
 
   group('ReportStatus.progress', () {
-    test('collapses the eleven statuses into the stages a requestor sees', () {
+    test('collapses the twelve statuses into the stages a requestor sees', () {
       expect(
         {for (final status in ReportStatus.values) status: status.progress},
         {
@@ -39,6 +39,7 @@ void main() {
           ReportStatus.approved: ReportProgress.inProgress,
           ReportStatus.assigned: ReportProgress.inProgress,
           ReportStatus.inProgress: ReportProgress.inProgress,
+          ReportStatus.onHold: ReportProgress.inProgress,
           ReportStatus.forReview: ReportProgress.inProgress,
           ReportStatus.completed: ReportProgress.completed,
           ReportStatus.closed: ReportProgress.completed,

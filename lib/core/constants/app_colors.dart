@@ -335,6 +335,13 @@ abstract final class AppColors {
 
   /// CLOSED (completed, and rated or closed out): a deeper emerald, with
   /// its own icon, so it reads as finished and apart from COMPLETED.
+  /// On hold (2026-12-05): orange, apart from in progress's amber and
+  /// rejected's red.
+  static Color get statusOnHoldFill =>
+      _dark ? const Color(0xFF3B1F0E) : const Color(0xFFFFEDD5);
+  static Color get statusOnHoldInk =>
+      _dark ? const Color(0xFFFDBA74) : const Color(0xFF9A3412);
+
   static Color get statusClosedFill =>
       _dark ? const Color(0xFF0F2F2A) : const Color(0xFFCCEFE3);
   static Color get statusClosedInk =>

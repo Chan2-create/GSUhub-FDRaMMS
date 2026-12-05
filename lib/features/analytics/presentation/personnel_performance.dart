@@ -12,6 +12,7 @@ import '../../../core/widgets/section_card.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
 import '../../feedback/data/models/service_feedback.dart';
+import '../../feedback/presentation/widgets/star_rating.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_directory_providers.dart';
 import '../../work_orders/data/models/work_order.dart';
@@ -224,7 +225,9 @@ class PersonnelPerformanceSection extends ConsumerWidget {
                 row.averageRating == null
                     ? 'Not rated'
                     : '${row.averageRating!.toStringAsFixed(1)} of '
-                          '${ServiceFeedback.maxRating} (${row.ratings})',
+                          '${ServiceFeedback.maxRating}, '
+                          '${ratingWordForAverage(row.averageRating!)} '
+                          '(${row.ratings})',
                 style: AppType.body,
               ),
             ),

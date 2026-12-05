@@ -68,6 +68,10 @@ begin
   insert into public.work_orders (id, report_ids, title, description, category, priority, status, assigned_personnel_ids, created_by) values
     ('w-1', array['r-1'], 'Flickering lights', 'Room 101', 'electrical', 'high', 'inProgress', array['u-tech', 'u-tech-off'], 'u-admin'),
     ('w-2', array['r-2'], 'Leaking pipe', 'Lab 3', 'plumbing', 'medium', 'pending', array['u-tech2'], 'u-admin');
+  -- The work in progress has been looked at: a diagnosis is needed before
+  -- it is filed or put on hold (20261205120000).
+  update public.work_orders set diagnosis = 'The ballast is worn out.', diagnosed_at = now(),
+    diagnosed_by = 'u-tech' where id = 'w-1';
 
   insert into public.damage_reports (id, reporter_id, reporter_name, title, description, requestor_priority, status, work_order_id, facility_id) values
     ('r-1', 'u-req', 'Maria Santos', 'Flickering lights', 'Lights flicker.', 'high', 'inProgress', 'w-1', 'f-1'),

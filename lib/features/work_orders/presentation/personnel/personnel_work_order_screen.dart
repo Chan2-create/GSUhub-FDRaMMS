@@ -36,6 +36,7 @@ import '../../data/models/work_order.dart';
 import 'personnel_providers.dart';
 import 'personnel_work_controller.dart';
 import 'widgets/personnel_widgets.dart';
+import 'widgets/workflow_cards.dart';
 
 /// One work order in the personnel app (Objectives 5.A–5.C; manuscript
 /// Figure 25, Chris's export Group 42): its status, GSU's note, the place
@@ -107,12 +108,24 @@ class _Detail extends ConsumerWidget {
         ],
         const SizedBox(height: 16),
         _PlaceCard(workOrder: workOrder),
+        // What the technician found (2026-12-05): from the start of the
+        // work on.
+        if (workOrder.status != WorkOrderStatus.pending ||
+            workOrder.isDiagnosed) ...[
+          const SizedBox(height: 16),
+          DiagnosisCard(workOrder: workOrder),
+        ],
         const SizedBox(height: 16),
-        _TasksCard(workOrder: workOrder, open: open),
+        // Tasks wait while the work is on hold: the database refuses them.
+        _TasksCard(
+          workOrder: workOrder,
+          open: open && workOrder.status != WorkOrderStatus.onHold,
+        ),
         if (open) ...[
           const SizedBox(height: 16),
           _PreassignedCard(workOrder: workOrder),
         ],
+        IssuedMaterialsCard(workOrder: workOrder),
         const SizedBox(height: 16),
         _MaterialsCard(workOrder: workOrder, open: open, latest: latest),
         const SizedBox(height: 16),
@@ -171,6 +184,11 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
             '${workOrder.scheduledFor == null ? '' : ' · Due ${DateFormat('MMM d').format(workOrder.scheduledFor!.toLocal())}'}',
       WorkOrderStatus.inProgress =>
         'Started ${when.format((workOrder.startedAt ?? workOrder.updatedAt).toLocal())}',
+      WorkOrderStatus.onHold => [
+        if (workOrder.heldAt case final at?)
+          'On hold since ${when.format(at.toLocal())}',
+        ?workOrder.holdReason,
+      ].join(': '),
       WorkOrderStatus.forReview => 'Submitted — waiting for GSU to sign it off',
       WorkOrderStatus.completed =>
         'Signed off ${when.format((workOrder.completedAt ?? workOrder.updatedAt).toLocal())}',
@@ -215,6 +233,11 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
               ),
             ],
           ),
+          if (workOrder.status == WorkOrderStatus.inProgress ||
+              workOrder.status == WorkOrderStatus.onHold) ...[
+            const SizedBox(height: AppSpacing.lg),
+            HoldControls(workOrder: workOrder),
+          ],
           if (workOrder.status == WorkOrderStatus.pending) ...[
             const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
@@ -926,9 +949,22 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             ),
           ),
         ],
+        // The diagnosis first (2026-12-05): the database refuses work
+        // filed without one.
+        if (!widget.workOrder.isDiagnosed) ...[
+          const SizedBox(height: 16),
+          const InlineNotice(
+            tone: NoticeTone.warning,
+            message:
+                'Record the diagnosis above before you mark the work '
+                'complete: GSU needs to know what you found.',
+          ),
+        ],
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: _busy ? null : () => _submit(materials, openTasks),
+          onPressed: _busy || !widget.workOrder.isDiagnosed
+              ? null
+              : () => _submit(materials, openTasks),
           icon: _busy
               ? const SizedBox.square(
                   dimension: 18,

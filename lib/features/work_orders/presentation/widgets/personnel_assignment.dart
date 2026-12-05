@@ -10,6 +10,7 @@ import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../damage_reports/data/models/damage_report.dart';
+import '../../../damage_reports/presentation/widgets/date_needed_warning.dart';
 import '../../../settings/presentation/holiday_providers.dart';
 import '../../../user_management/data/models/app_user.dart';
 import '../../../user_management/presentation/personnel_directory_providers.dart';
@@ -388,6 +389,10 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
                   child: const Text('Clear'),
                 ),
             ],
+          ),
+          DateNeededWarning(
+            dateNeeded: widget.report.dateNeeded,
+            chosen: _target,
           ),
         ],
       ),

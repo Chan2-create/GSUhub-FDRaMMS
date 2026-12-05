@@ -14,6 +14,7 @@ import '../../../user_management/presentation/personnel_providers.dart';
 import '../../../work_orders/presentation/widgets/personnel_assignment.dart';
 import '../../data/models/damage_report.dart';
 import '../report_review_controller.dart';
+import 'date_needed_warning.dart';
 
 /// Assign personnel, on the report's own page, once it is approved
 /// (2026-11-26, the adviser's consultation): the report is handled from
@@ -291,6 +292,10 @@ class _ScheduleDialogState extends ConsumerState<_ScheduleDialog> {
                 message,
                 style: AppType.bodySmall.copyWith(color: AppColors.error),
               ),
+            DateNeededWarning(
+              dateNeeded: widget.report.dateNeeded,
+              chosen: _date,
+            ),
             if (_error case final message?) ...[
               const SizedBox(height: 12),
               Text(

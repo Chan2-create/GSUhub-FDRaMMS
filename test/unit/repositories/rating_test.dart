@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
@@ -32,8 +33,13 @@ void main() {
     comments: comments,
   );
 
-  Future<void> completed() =>
-      h.addReport('r1', status: ReportStatus.completed, workOrderId: 'w1');
+  /// Signed off, and confirmed fixed by the requestor (2026-12-05).
+  Future<void> completed() => h.addReport(
+    'r1',
+    status: ReportStatus.completed,
+    workOrderId: 'w1',
+    confirmation: RepairConfirmation.fixed,
+  );
 
   test('files the three ratings under the report and closes it', () async {
     await completed();
@@ -82,6 +88,29 @@ void main() {
     await rate(comments: '   ');
 
     expect((await h.doc(TableNames.feedback, 'r1'))['comments'], isNull);
+  });
+
+  test('rating waits for the requestor to confirm it is fixed', () async {
+    await h.addReport('r1', status: ReportStatus.completed, workOrderId: 'w1');
+
+    final unanswered = await rate();
+    expect(failureMessage(unanswered), contains('Confirm whether'));
+
+    await h.addReport(
+      'r1',
+      status: ReportStatus.completed,
+      workOrderId: 'w1',
+      confirmation: RepairConfirmation.notFixed,
+      confirmationNote: 'Still flickers.',
+    );
+    final notFixed = await rate();
+    expect(failureMessage(notFixed), contains('not fixed'));
+
+    expect((await h.doc(TableNames.feedback, 'r1')), isEmpty);
+    expect(
+      (await h.doc(TableNames.damageReports, 'r1'))['status'],
+      'completed',
+    );
   });
 
   test('a report that is not completed cannot be rated', () async {

@@ -3,6 +3,7 @@ import '../../../../core/data/supabase_repository.dart';
 import '../../../../core/utils/result.dart';
 import '../../../audit/data/models/audit_actor.dart';
 import '../models/allocated_material.dart';
+import '../models/material_balance.dart';
 import 'material_allocation_repository.dart';
 
 /// Supabase-backed [MaterialAllocationRepository] (Objective 1): what GSU
@@ -58,4 +59,45 @@ class MaterialAllocationRepositoryImpl extends SupabaseRepository
     'work_order_id': workOrderId,
     'inventory_item_id': inventoryItemId,
   });
+
+  @override
+  Future<Result<void>> issue({
+    required String workOrderId,
+    required String inventoryItemId,
+    required double quantity,
+    required AuditActor actor,
+  }) => rpc('issue_material', {
+    'work_order_id': workOrderId,
+    'inventory_item_id': inventoryItemId,
+    'quantity': quantity,
+  });
+
+  @override
+  Future<Result<void>> returnUnused({
+    required String workOrderId,
+    required String inventoryItemId,
+    required double quantity,
+    required AuditActor actor,
+    String? note,
+  }) => rpc('return_unused_material', {
+    'work_order_id': workOrderId,
+    'inventory_item_id': inventoryItemId,
+    'quantity': quantity,
+    'note': note?.trim(),
+  });
+
+  @override
+  Future<Result<List<MaterialBalance>>> reconciliation(String workOrderId) =>
+      rpcFor<List<dynamic>>('material_reconciliation', {
+        'work_order_id': workOrderId,
+      }, changesData: false).then(
+        (result) => result.map(
+          (rows) => [
+            for (final row in rows.cast<Map<String, dynamic>>())
+              MaterialBalance.fromRecord(
+                RowRecord.fromKeyedRow(row, idColumn: 'inventory_item_id'),
+              ),
+          ],
+        ),
+      );
 }

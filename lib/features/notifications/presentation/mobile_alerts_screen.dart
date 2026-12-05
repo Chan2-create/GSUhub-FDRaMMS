@@ -211,7 +211,12 @@ class _AlertCard extends ConsumerWidget {
       NotificationType.accountRequested ||
       NotificationType.toolCheckoutConfirmed ||
       NotificationType.toolReturned ||
-      NotificationType.toolCheckoutPending => (
+      NotificationType.toolCheckoutPending ||
+      NotificationType.workOnHold ||
+      NotificationType.workResumed ||
+      NotificationType.repairConfirmed ||
+      NotificationType.reworkRequested ||
+      NotificationType.materialsReturned => (
         Icons.notifications_none_rounded,
         unread ? AppColors.trackingAccentText : AppColors.warmMuted,
       ),

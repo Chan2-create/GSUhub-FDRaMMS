@@ -21,7 +21,8 @@ void main() {
     mergedInto: mergedInto,
   );
 
-  test('the seven events of §1.5 notify; the rest stay on the timeline', () {
+  test('the seven events of §1.5, and On hold, notify; the rest stay on '
+      'the timeline', () {
     final notified = {
       for (final status in ReportStatus.values)
         if (notice(status) != null) status,
@@ -31,6 +32,8 @@ void main() {
       ReportStatus.approved,
       ReportStatus.assigned,
       ReportStatus.inProgress,
+      // 2026-12-05: the requestor sees why the work is paused.
+      ReportStatus.onHold,
       ReportStatus.completed,
       ReportStatus.rejected,
       ReportStatus.merged,

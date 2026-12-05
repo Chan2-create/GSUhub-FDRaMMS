@@ -8,6 +8,11 @@ enum WorkOrderStatus {
   /// Actively being worked on by assigned maintenance personnel.
   inProgress,
 
+  /// Paused, with a reason: waiting for parts, access or another trade
+  /// (2026-12-05, from GSU's job order form). Back to in progress when it
+  /// resumes.
+  onHold,
+
   /// Work performed; awaiting Administrator review before closure.
   forReview,
 
@@ -17,7 +22,11 @@ enum WorkOrderStatus {
   static const Map<WorkOrderStatus, Set<WorkOrderStatus>> _allowedTransitions =
       <WorkOrderStatus, Set<WorkOrderStatus>>{
         WorkOrderStatus.pending: {WorkOrderStatus.inProgress},
-        WorkOrderStatus.inProgress: {WorkOrderStatus.forReview},
+        WorkOrderStatus.inProgress: {
+          WorkOrderStatus.forReview,
+          WorkOrderStatus.onHold,
+        },
+        WorkOrderStatus.onHold: {WorkOrderStatus.inProgress},
         // Rework loop: an Administrator may bounce a work order back to
         // in-progress if the submitted accomplishment report is incomplete.
         // Not explicit in the source manuscript; documented as an assumption
@@ -26,7 +35,9 @@ enum WorkOrderStatus {
           WorkOrderStatus.completed,
           WorkOrderStatus.inProgress,
         },
-        WorkOrderStatus.completed: <WorkOrderStatus>{},
+        // Rework (2026-12-05): GSU reopens it when the requestor says it
+        // is not fixed.
+        WorkOrderStatus.completed: {WorkOrderStatus.inProgress},
       };
 
   /// Whether a work order currently in this status may transition to
@@ -34,8 +45,8 @@ enum WorkOrderStatus {
   bool canTransitionTo(WorkOrderStatus next) =>
       _allowedTransitions[this]?.contains(next) ?? false;
 
-  /// Terminal statuses have no further allowed transitions.
-  bool get isTerminal => _allowedTransitions[this]?.isEmpty ?? true;
+  /// Done: nothing more happens to it unless GSU reopens it for rework.
+  bool get isTerminal => this == WorkOrderStatus.completed;
 
   /// The value persisted on the `work_orders/{id}.status` field.
   String get id => name;
@@ -44,6 +55,7 @@ enum WorkOrderStatus {
   String get title => switch (this) {
     WorkOrderStatus.pending => 'Pending',
     WorkOrderStatus.inProgress => 'In Progress',
+    WorkOrderStatus.onHold => 'On Hold',
     WorkOrderStatus.forReview => 'For Review',
     WorkOrderStatus.completed => 'Completed',
   };

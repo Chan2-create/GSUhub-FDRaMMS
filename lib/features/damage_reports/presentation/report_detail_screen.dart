@@ -27,6 +27,7 @@ import '../../audit/data/models/audit_log_entry.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
+import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
@@ -160,6 +161,13 @@ class _Detail extends ConsumerWidget {
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: 24),
           _AssignedNotice(report: report, workOrderId: workOrderId),
+          // What the technician found, and any hold (2026-12-05).
+          ReportWorkOrderDiagnosisCard(workOrderId: workOrderId),
+        ],
+        // Is it fixed? The requestor's answer, and rework (2026-12-05).
+        if (RequestorConfirmationCard.appliesTo(report)) ...[
+          const SizedBox(height: 16),
+          RequestorConfirmationCard(report: report),
         ],
         const SizedBox(height: 24),
         LayoutBuilder(
@@ -874,6 +882,13 @@ class _ReporterCard extends StatelessWidget {
           label: 'Submitted',
           value: dateFormat.format(report.submittedAt.toLocal()),
         ),
+        if (report.dateNeeded case final needed?) ...[
+          const SizedBox(height: 16),
+          _Field(
+            label: 'Date needed',
+            value: DateFormat('EEE, MMM d, y').format(needed),
+          ),
+        ],
         const SizedBox(height: 16),
         _Field(
           label: 'Last updated',

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/enums/repair_confirmation.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/navigation/unsaved_work.dart';
 import '../../../core/routing/route_paths.dart';
@@ -121,7 +122,9 @@ class _Body extends ConsumerWidget {
     final Widget below;
     if (rating != null) {
       below = _AlreadyRated(rating: rating, onLeave: onLeave);
-    } else if (report.status != ReportStatus.completed) {
+    } else if (report.status != ReportStatus.completed ||
+        // "Is it fixed?" first (2026-12-05); the database refuses it too.
+        report.requestorConfirmation != RepairConfirmation.fixed) {
       below = _NotYet(report: report, onLeave: onLeave);
     } else {
       below = _RatingForm(reportId: report.id, onSkip: onLeave);
@@ -446,8 +449,14 @@ class _NotYet extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Text(
-        'Only completed work can be rated. This report is '
-        '${report.status.timelineLabel.toLowerCase()}.',
+        report.status == ReportStatus.completed
+            ? report.requestorConfirmation == RepairConfirmation.notFixed
+                  ? 'You said the repair is not fixed. You can rate it once '
+                        'GSU has fixed it and you confirm.'
+                  : 'First tell GSU whether the repair is fixed, on the '
+                        "report's page. Then you can rate it."
+            : 'Only completed work can be rated. This report is '
+                  '${report.status.timelineLabel.toLowerCase()}.',
         textAlign: TextAlign.center,
         style: AppTextStyles.ratingComment,
       ),

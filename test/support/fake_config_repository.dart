@@ -5,6 +5,7 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/classification/data/models/classification_rules_config.dart';
 import 'package:gsuhub/features/classification/data/models/duplicate_detection_config.dart';
 import 'package:gsuhub/features/classification/data/models/prioritization_config.dart';
+import 'package:gsuhub/features/classification/data/models/repair_confirmation_settings.dart';
 import 'package:gsuhub/features/classification/data/models/stuck_report_limits.dart';
 import 'package:gsuhub/features/classification/data/repositories/config_repository.dart';
 import 'package:gsuhub/features/settings/data/models/support_contact.dart';
@@ -90,6 +91,26 @@ class FakeConfigRepository implements ConfigRepository {
     if (saveFailure case final failure?) return Result.failure(failure);
     savedStuckLimits.add(limits);
     stuckLimits = limits;
+    return const Result.success(null);
+  }
+
+  /// The repair-confirmation setting (2026-12-05), and every one saved.
+  RepairConfirmationSettings repairConfirmation =
+      RepairConfirmationSettings.defaults;
+  final savedRepairConfirmation = <RepairConfirmationSettings>[];
+
+  @override
+  Stream<Result<RepairConfirmationSettings>>
+  watchRepairConfirmationSettings() =>
+      Stream.value(Result.success(repairConfirmation));
+
+  @override
+  Future<Result<void>> updateRepairConfirmationSettings(
+    RepairConfirmationSettings settings,
+  ) async {
+    if (saveFailure case final failure?) return Result.failure(failure);
+    savedRepairConfirmation.add(settings);
+    repairConfirmation = settings;
     return const Result.success(null);
   }
 

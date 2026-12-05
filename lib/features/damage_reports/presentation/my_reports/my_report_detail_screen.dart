@@ -6,9 +6,12 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/di/service_providers.dart';
 import '../../../../core/enums/priority_level.dart';
+import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/routing/route_paths.dart';
+import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/relative_time.dart';
 import '../../../../core/utils/result.dart';
@@ -17,15 +20,21 @@ import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/text_entry_sheet.dart';
 import '../../../../shells/mobile/mobile_title_row.dart';
 import '../../../../shells/requestor/requestor_shell.dart';
+import '../../../classification/presentation/classification_providers.dart';
 import '../../../feedback/presentation/rating_controller.dart';
 import '../../../feedback/presentation/widgets/rating_summary.dart';
+import '../../../work_orders/presentation/workflow_controller.dart';
 import '../../data/models/damage_report.dart';
 import '../../data/models/status_change.dart';
+import '../submission/report_form_controller.dart';
 import 'my_reports_providers.dart';
 import 'report_timeline.dart';
 import 'widgets/report_pills.dart';
+
+part 'my_report_confirmation.dart';
 
 /// One of the requestor's reports and how it is progressing, live
 /// (Figma `169:1355`, Objective 3.B): its number and stage, the three-step
@@ -117,6 +126,10 @@ class _Tracking extends ConsumerWidget {
           const SizedBox(height: 16),
           _RescheduledCard(report: report),
         ],
+        if (report.status == ReportStatus.onHold) ...[
+          const SizedBox(height: 16),
+          _OnHoldCard(report: report),
+        ],
         const SizedBox(height: 24),
         if (progress == ReportProgress.closedOut)
           _ClosedNotice(report: report)
@@ -150,6 +163,7 @@ class _Tracking extends ConsumerWidget {
         _SubmittedCard(report: report),
         const SizedBox(height: 24),
         _ReviewCard(report: report),
+        _ConfirmationSection(report: report),
         _RatingSection(report: report),
       ],
     );
@@ -674,7 +688,7 @@ class _TimelineItem extends StatelessWidget {
         'Reassigned to $person',
       final status when status != ReportStatus.assigned && person != null =>
         'Reassigned to $person',
-      _ => entry.status.timelineLabel,
+      _ => entry.label,
     };
   }
 
@@ -803,6 +817,11 @@ class _SubmittedCard extends StatelessWidget {
           label: 'URGENCY YOU GAVE',
           value: _sentence(report.requestorPriority.label),
         ),
+        if (report.dateNeeded case final needed?)
+          _Field(
+            label: 'DATE NEEDED',
+            value: DateFormat('EEE, MMM d, y').format(needed),
+          ),
         if (suggested != null)
           _Field(label: 'DAMAGE TYPE YOU SUGGESTED', value: suggested.label),
         if (coordinates != null)
@@ -876,7 +895,11 @@ class _RatingSection extends ConsumerWidget {
         ),
       );
     }
-    if (report.status != ReportStatus.completed) return const SizedBox.shrink();
+    // Rating follows "fixed" (2026-12-05): the database refuses it before.
+    if (report.status != ReportStatus.completed ||
+        report.requestorConfirmation != RepairConfirmation.fixed) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: _RateButton(reportId: report.id),
