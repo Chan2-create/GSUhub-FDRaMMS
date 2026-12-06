@@ -99,35 +99,11 @@ class FloatingNavBar extends StatelessWidget {
               child: Row(
                 children: [
                   // Left tabs (2)
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (int i = 0; i < 2; i++)
-                          _TabItem(
-                            tab: tabs[i],
-                            isSelected: tabs[i].path == selected?.path,
-                            location: location,
-                          ),
-                      ],
-                    ),
-                  ),
+                  _half(tabs.sublist(0, 2)),
                   // Center button slot
                   SizedBox(width: _buttonSlot),
                   // Right tabs (2)
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (int i = 2; i < 4; i++)
-                          _TabItem(
-                            tab: tabs[i],
-                            isSelected: tabs[i].path == selected?.path,
-                            location: location,
-                          ),
-                      ],
-                    ),
-                  ),
+                  _half(tabs.sublist(2, 4)),
                 ],
               ),
             ),
@@ -147,6 +123,34 @@ class FloatingNavBar extends StatelessWidget {
 }
 
 /// One tab in the navigation bar.
+extension on FloatingNavBar {
+  /// One half of the pill: its two tabs spread evenly at their own widths.
+  /// Should they not fit (a long label, a larger font), the half is scaled
+  /// down as a whole rather than overflow or cut a label, as the bar
+  /// before it did (2026-12-07).
+  Widget _half(List<FloatingNavTab> half) => Expanded(
+    child: LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final tab in half)
+                _TabItem(
+                  tab: tab,
+                  isSelected: tab.path == selected?.path,
+                  location: location,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _TabItem extends StatelessWidget {
   const _TabItem({
     required this.tab,

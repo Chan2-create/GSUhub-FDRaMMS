@@ -83,7 +83,7 @@ class MobileProfileScreen extends ConsumerWidget {
                   children: [
                     ProfileHeaderCard(person: person),
                     const SizedBox(height: 12),
-                    ProfileSections(person: person),
+                    ProfileSections(person: person, showThemeChoice: true),
                   ],
                 ),
               ),
