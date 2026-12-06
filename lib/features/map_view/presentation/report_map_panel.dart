@@ -70,7 +70,15 @@ class ReportMapPanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Campus map', style: AppTextStyles.panelHeading),
+                  Text(
+                    'CAMPUS MAP',
+                    style: AppTextStyles.panelHeading.copyWith(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      height: 28 / 20,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Where geo-tagged reports were filed, over the buildings '

@@ -5,8 +5,10 @@ import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/personnel_availability.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_parts.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/user_management/presentation/user_accounts_screen.dart';
+import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -18,10 +20,11 @@ void main() {
     UserRole role, {
     AccountStatus status = AccountStatus.active,
     String? department,
+    String? email,
   }) => AppUser(
     id: id,
     fullName: name,
-    email: '$id@dorsu.edu.ph',
+    email: email ?? '$id@dorsu.edu.ph',
     role: role,
     accountStatus: status,
     department: department,
@@ -80,33 +83,142 @@ void main() {
     return users;
   }
 
+  Finder inTable(Finder finder) =>
+      find.descendant(of: find.byType(InventoryTable), matching: finder);
+
   testWidgets('lists every account with its role and status', (tester) async {
     await pump(tester);
 
     expect(find.text('Maria Santos'), findsOneWidget);
-    expect(find.text('FACULTY'), findsOneWidget);
-    expect(find.text('UTILITY'), findsNWidgets(2));
-    expect(find.text('ADMINISTRATOR'), findsOneWidget);
-    expect(find.text('INACTIVE'), findsOneWidget);
-    expect(find.text('ACTIVE'), findsNWidgets(3));
+    expect(inTable(find.text('Faculty')), findsOneWidget);
+    expect(inTable(find.text('Utility')), findsNWidgets(2));
+    expect(inTable(find.text('Administrator')), findsOneWidget);
+    expect(inTable(find.text('Inactive')), findsOneWidget);
+    expect(inTable(find.text('Active')), findsNWidgets(3));
     // The signed-in account is marked, so nobody edits it by mistake.
     expect(find.text('Ramon Dela Cruz (you)'), findsOneWidget);
-    expect(find.text('ROLE LEGEND'), findsOneWidget);
+    // What each role and status means, under the table.
+    expect(find.text('Roles and statuses'), findsOneWidget);
   });
 
-  testWidgets('a tab filters by role and the select follows it', (
+  testWidgets('the key numbers count accounts, and say when a sign-up waits', (
+    tester,
+  ) async {
+    await pump(tester, extra: [request]);
+
+    String valueOf(String label) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.widgetWithText(KpiTile, label),
+            matching: find.byWidgetPredicate(
+              (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? ''),
+            ),
+          ),
+        )
+        .data!;
+    expect(valueOf('Total accounts'), '5');
+    expect(valueOf('Sign-up requests'), '1');
+    expect(valueOf('Active'), '3');
+    expect(valueOf('Inactive'), '1');
+    expect(find.text('Waiting for approval'), findsOneWidget);
+  });
+
+  testWidgets('the redesigned pagination still advances between pages', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      extra: [
+        for (var index = 0; index < 7; index++)
+          account('extra-$index', 'Extra User $index', UserRole.requestor),
+      ],
+    );
+
+    expect(find.text('Showing 1–10 of 11 users'), findsOneWidget);
+    expect(find.byTooltip('Next page'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Showing 11–11 of 11 users'), findsOneWidget);
+
+    // More rows a page puts them all on one.
+    await tester.tap(find.text('Rows: 10'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('25 per page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 1–11 of 11 users'), findsOneWidget);
+  });
+
+  testWidgets('a long email address is cut to its line, and shown in full on '
+      'hover', (tester) async {
+    const email = 'christianvillemasucolranque+faculty@gmail.com';
+    await pump(
+      tester,
+      extra: [
+        account(
+          'faculty-long',
+          'Christian Villanueva',
+          UserRole.requestor,
+          email: email,
+        ),
+      ],
+    );
+
+    tester.view.physicalSize = const Size(1200, 2400);
+    await tester.pumpAndSettle();
+
+    final emailText = tester.widget<Text>(find.text(email));
+    expect(emailText.maxLines, 1);
+    expect(emailText.overflow, TextOverflow.ellipsis);
+    expect(
+      find.ancestor(of: find.text(email), matching: find.byType(Tooltip)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('long department names wrap and reveal their full text', (
+    tester,
+  ) async {
+    const department = 'Faculty of Business and Management';
+    await pump(
+      tester,
+      extra: [
+        account(
+          'faculty-department',
+          'Maria Santos',
+          UserRole.requestor,
+          department: department,
+        ),
+      ],
+    );
+
+    tester.view.physicalSize = const Size(1200, 2400);
+    await tester.pumpAndSettle();
+
+    final departmentText = tester.widget<Text>(find.text(department));
+    expect(departmentText.maxLines, 2);
+    expect(
+      find.ancestor(of: find.text(department), matching: find.byType(Tooltip)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a role pill filters by role, and pressed again shows all', (
     tester,
   ) async {
     await pump(tester);
+    final faculty = find.widgetWithText(InventoryFilterPill, 'Faculty');
 
-    await tester.tap(find.text('Faculty').first);
+    await tester.tap(faculty);
     await tester.pumpAndSettle();
 
     expect(find.text('Maria Santos'), findsOneWidget);
     expect(find.text('Juan Luna'), findsNothing);
-    // One filter drawn twice: the select now names the same role.
-    expect(find.text('Faculty'), findsWidgets);
-    expect(find.text('All roles'), findsNothing);
+    expect(tester.widget<InventoryFilterPill>(faculty).selected, isTrue);
+
+    await tester.tap(faculty);
+    await tester.pumpAndSettle();
+    expect(find.text('Juan Luna'), findsOneWidget);
   });
 
   testWidgets('search matches a name or an email', (tester) async {
@@ -119,17 +231,28 @@ void main() {
     expect(find.text('Juan Luna'), findsNothing);
   });
 
+  testWidgets('a search that matches nothing offers to clear it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.enterText(find.byType(TextField), 'nobody at all');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No accounts match'), findsOneWidget);
+
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Juan Luna'), findsOneWidget);
+  });
+
   group('row menu', () {
     Future<void> openMenuFor(WidgetTester tester, String name) async {
       final row = find.ancestor(
         of: find.text(name),
-        matching: find.byType(Row),
+        matching: find.byType(InventoryTableRow),
       );
       await tester.tap(
-        find.descendant(
-          of: row.first,
-          matching: find.byIcon(Icons.more_vert_rounded),
-        ),
+        find.descendant(of: row, matching: find.byTooltip('Account actions')),
       );
       await tester.pumpAndSettle();
     }
@@ -159,7 +282,8 @@ void main() {
     ) async {
       final users = await pump(tester, extra: [request]);
 
-      expect(find.text('PENDING'), findsOneWidget);
+      expect(inTable(find.text('Pending')), findsOneWidget);
+      expect(find.text('Signed up as Faculty'), findsOneWidget);
 
       await openMenuFor(tester, 'Liza Mae Tan');
       expect(find.text('Approve'), findsOneWidget);
@@ -206,14 +330,15 @@ void main() {
       final users = await pump(tester);
 
       await openMenuFor(tester, 'Ramon Dela Cruz (you)');
-      final item = tester.widget<PopupMenuItem<Object?>>(
-        find.ancestor(
-          of: find.text('Deactivate'),
-          matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
-        ),
+      final item = tester.widget<MenuItemButton>(
+        find.widgetWithText(MenuItemButton, 'Deactivate'),
       );
 
-      expect(item.enabled, isFalse);
+      expect(item.onPressed, isNull);
+      expect(
+        find.text('You cannot deactivate your own account.'),
+        findsOneWidget,
+      );
       expect(users.statusChanges, isEmpty);
     });
 

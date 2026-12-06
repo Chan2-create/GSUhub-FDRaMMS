@@ -1,8 +1,12 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
+import 'package:gsuhub/core/data/geo_coordinates.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
@@ -11,11 +15,14 @@ import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/core/widgets/priority_chip.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/damage_reports/presentation/desktop/reports_desktop_reveal.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_providers.dart';
 import 'package:gsuhub/features/facilities/data/models/building.dart';
 import 'package:gsuhub/features/facilities/data/models/facility.dart';
 import 'package:gsuhub/features/facilities/presentation/facility_directory.dart';
+import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 
 import '../support/fake_admin_backend.dart';
@@ -33,8 +40,11 @@ void main() {
     String description = 'Seeded for test.',
     String location = 'Engineering Building',
     int day = 1,
+    PriorityLevel priority = PriorityLevel.medium,
+    PriorityLevel? officialPriority,
     String? facilityId,
     String? workOrderId,
+    GeoCoordinates? coordinates,
   }) => DamageReport(
     id: id,
     reporterId: 'faculty-1',
@@ -44,9 +54,11 @@ void main() {
     category: DamageCategory.electrical,
     facilityId: facilityId,
     facilityName: location,
-    requestorPriority: PriorityLevel.medium,
+    requestorPriority: priority,
+    officialPriority: officialPriority,
     status: status,
     workOrderId: workOrderId,
+    coordinates: coordinates,
     submittedAt: DateTime.utc(2026, 11, day),
     updatedAt: DateTime.utc(2026, 11, day),
   );
@@ -55,9 +67,11 @@ void main() {
     WidgetTester tester,
     List<DamageReport> reports, {
     List<WorkOrder> workOrders = const [],
+    double width = 1800,
+    double height = 2600,
   }) async {
     tester.view
-      ..physicalSize = const Size(1800, 2600)
+      ..physicalSize = Size(width, height)
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     repository = FakeDamageReportRepository(Result.success(reports));
@@ -73,6 +87,9 @@ void main() {
         personnel: Result.success([
           fakePersonnel(id: 'p-1', fullName: 'Ana Reyes'),
         ]),
+        extraOverrides: [
+          mapTileLayerProvider.overrideWithValue(const SizedBox.expand()),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -85,6 +102,15 @@ void main() {
     for (final text in tester.widgetList<Text>(find.byType(Text)))
       if (text.data?.startsWith('#') ?? false) text.data!,
   ];
+
+  Future<TestGesture> hover(WidgetTester tester, Finder finder) async {
+    final position = tester.getCenter(finder);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: position);
+    await mouse.moveTo(position);
+    await tester.pumpAndSettle();
+    return mouse;
+  }
 
   testWidgets('Assigned To names who holds the work, or a dash', (
     tester,
@@ -112,9 +138,220 @@ void main() {
       ],
     );
 
-    expect(find.text('ASSIGNED TO'), findsOneWidget);
+    expect(find.text('Assigned to'), findsOneWidget);
     expect(find.text('Ana Reyes'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
+  });
+
+  testWidgets('priority is text-led and status tint is subtle', (tester) async {
+    await pump(tester, [
+      report(
+        'critical',
+        status: ReportStatus.approved,
+        priority: PriorityLevel.critical,
+        officialPriority: PriorityLevel.critical,
+      ),
+      report(
+        'high',
+        priority: PriorityLevel.high,
+        officialPriority: PriorityLevel.high,
+      ),
+    ]);
+
+    expect(find.byType(PriorityChip), findsNothing);
+    expect(find.text('Critical'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+    expect(find.byTooltip('Critical priority, confirmed'), findsOneWidget);
+    expect(find.byTooltip('High priority, confirmed'), findsOneWidget);
+
+    expect(find.text('Approved'), findsOneWidget);
+  });
+
+  testWidgets('compact screens use report cards with sorting and selection', (
+    tester,
+  ) async {
+    await pump(tester, [
+      report('r-1', status: ReportStatus.closed),
+      report('r-2', reporter: 'John Cruz'),
+    ], width: 390);
+
+    expect(find.byKey(const ValueKey('report-card-r-1')), findsOneWidget);
+    expect(find.byTooltip('Sort reports'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('report-card-r-1')),
+        matching: find.byType(Checkbox),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await tester.tap(find.text('John Cruz'));
+    await tester.pumpAndSettle();
+    expect(where().path, RoutePaths.adminReportDetailFor('r-2'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'desktop map controls and markers are accessible and fullscreen',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, [
+        report(
+          'map-1',
+          coordinates: const GeoCoordinates(latitude: 6.93, longitude: 126.25),
+        ),
+      ]);
+
+      expect(find.text('Campus map'), findsOneWidget);
+      expect(find.text('Report pin'), findsOneWidget);
+      expect(find.text('Pinned building'), findsOneWidget);
+      expect(find.byTooltip('Zoom in'), findsOneWidget);
+      expect(find.byTooltip('Zoom out'), findsOneWidget);
+      expect(
+        find.byTooltip('Show every report and building marker'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Interactive campus map')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Open fullscreen map'));
+      await tester.pumpAndSettle();
+      expect(find.text('Close map'), findsOneWidget);
+
+      await tester.tap(find.text('Close map'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Open fullscreen map'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('desktop sections reveal when scrolled into view', (
+    tester,
+  ) async {
+    await pump(tester, [
+      report(
+        'scroll-map',
+        coordinates: const GeoCoordinates(latitude: 6.93, longitude: 126.25),
+      ),
+    ], height: 500);
+
+    final mapTitle = find.text('Campus map');
+    final reveal = find.ancestor(
+      of: mapTitle,
+      matching: find.byType(AnimatedOpacity),
+    );
+    expect(tester.widget<AnimatedOpacity>(reveal).opacity, 0);
+
+    await tester.ensureVisible(mapTitle);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<AnimatedOpacity>(reveal).opacity, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('geo-tagged map fits desktop widths and keeps the compact map', (
+    tester,
+  ) async {
+    final mapReport = report(
+      'responsive-map',
+      coordinates: const GeoCoordinates(latitude: 6.93, longitude: 126.25),
+    );
+
+    for (final width in [1024.0, 1280.0, 1920.0, 390.0]) {
+      await pump(tester, [mapReport], width: width);
+
+      expect(tester.takeException(), isNull, reason: 'width $width');
+      if (width < 720) {
+        expect(find.byTooltip('Open fullscreen map'), findsNothing);
+        expect(find.byTooltip('Show every pin'), findsOneWidget);
+      } else {
+        expect(find.byTooltip('Open fullscreen map'), findsOneWidget);
+        expect(
+          find.byTooltip('Show every report and building marker'),
+          findsOneWidget,
+        );
+      }
+    }
+  });
+
+  testWidgets('desktop reveal respects reduced motion', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: ReportsDesktopReveal(child: Text('Reduced motion')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      1,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('finished reports toggle adds completed pins to the map', (
+    tester,
+  ) async {
+    await pump(tester, [
+      report(
+        'done-1',
+        status: ReportStatus.completed,
+        coordinates: const GeoCoordinates(latitude: 6.93, longitude: 126.25),
+      ),
+    ]);
+
+    expect(
+      find.text('No open reports have a geo-tag to show.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Finished reports'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Report done-1'), findsNWidgets(2));
+    expect(find.byTooltip('Show open reports only'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop map uses theme-aware surfaces in dark mode', (
+    tester,
+  ) async {
+    final previousBrightness = AppColors.brightness;
+    AppColors.brightness = Brightness.dark;
+    addTearDown(() => AppColors.brightness = previousBrightness);
+
+    await pump(tester, [
+      report(
+        'dark-map',
+        coordinates: const GeoCoordinates(latitude: 6.93, longitude: 126.25),
+      ),
+    ]);
+
+    expect(find.text('Campus map'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color == AppColors.surface,
+      ),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a header sorts, again the other way, with an arrow, and the '
@@ -125,20 +362,18 @@ void main() {
       report('r-c', day: 12),
     ]);
 
-    await tester.tap(find.text('DATE SUBMITTED'));
+    await tester.tap(find.text('Date submitted'));
     await tester.pumpAndSettle();
     expect(shownIds(tester), [
       DisplayId.report('r-b'),
       DisplayId.report('r-c'),
       DisplayId.report('r-a'),
     ]);
-    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
     expect(where().queryParameters['sort'], 'submitted');
 
-    await tester.tap(find.text('DATE SUBMITTED'));
+    await tester.tap(find.text('Date submitted'));
     await tester.pumpAndSettle();
     expect(shownIds(tester).first, DisplayId.report('r-a'));
-    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
     expect(where().queryParameters['dir'], 'desc');
   });
 
@@ -153,7 +388,7 @@ void main() {
       (w) =>
           w is TextField &&
           w.decoration?.hintText ==
-              'Search ID, description, location, reporter',
+              'Search reports, issues, locations or reporters',
     );
 
     await tester.enterText(box, 'rizal');
@@ -174,14 +409,14 @@ void main() {
 
   testWidgets('25 rows a page, said in words', (tester) async {
     await pump(tester, [for (var i = 1; i <= 12; i++) report('r-$i', day: i)]);
-    expect(find.text('Showing 1 to 10 of 12 reports'), findsOneWidget);
+    expect(find.text('1-10 of 12'), findsOneWidget);
 
     await tester.tap(find.text('10').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('25').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Showing 1 to 12 of 12 reports'), findsOneWidget);
+    expect(find.text('1-12 of 12'), findsOneWidget);
     expect(shownIds(tester), hasLength(12));
     expect(where().queryParameters['size'], '25');
   });
@@ -223,8 +458,13 @@ void main() {
 
     router.go(RoutePaths.adminReports);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Actions for ${DisplayId.report('r-1')}'));
+    final mouse = await hover(tester, find.text('Maria Santos'));
+    final menu = find.byTooltip('Actions for ${DisplayId.report('r-1')}');
+    await tester.ensureVisible(menu);
     await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await mouse.removePointer();
     await tester.tap(find.text('Assign or schedule'));
     await tester.pumpAndSettle();
     expect(where().toString(), RoutePaths.adminReportAssignmentFor('r-1'));

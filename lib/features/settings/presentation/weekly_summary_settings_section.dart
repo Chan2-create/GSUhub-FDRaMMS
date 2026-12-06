@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_spacing.dart';
-import '../../../core/constants/app_typography.dart';
 import '../../../core/di/repository_providers.dart';
+import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../preferences/data/models/admin_preferences.dart';
@@ -61,9 +60,10 @@ class WeeklySummarySettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsGroup(
+        SettingsCard(
           title: 'Weekly summary',
-          description:
+          leading: const SettingsCardIcon(Icons.mail_outline_rounded),
+          subtitle:
               'The week\'s new reports, completed and overdue work, stuck '
               'reports, low-stock materials and the busiest buildings, by '
               'email, with a link to the dashboard. Your own choice: other '
@@ -97,43 +97,20 @@ class WeeklySummarySettingsSection extends ConsumerWidget {
                     : null,
               ),
               const SizedBox(height: 16),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.statusWorkingFill,
-                  borderRadius: AppRadius.medium,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppColors.statusWorkingInk,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Emails are not being sent yet: GSU has still to '
-                          'choose an email service. Your choice is saved and '
-                          'applies once it is set up.',
-                          style: AppType.bodySmall.copyWith(
-                            color: AppColors.statusWorkingInk,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const SettingsNotice(
+                'Emails are not being sent yet: GSU has still to '
+                'choose an email service. Your choice is saved and '
+                'applies once it is set up.',
+                tone: DashTone.waiting,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SettingsGroup(
+        const SizedBox(height: DashMetrics.gutter),
+        SettingsCard(
           title: 'This week\'s summary',
-          description: 'What the email would say if it went out now.',
+          leading: const SettingsCardIcon(Icons.preview_outlined),
+          subtitle: 'What the email would say if it went out now.',
           child: AsyncValueView<WeeklySummary>(
             value: ref.watch(weeklySummaryPreviewProvider),
             onRetry: () => ref.invalidate(weeklySummaryPreviewProvider),
@@ -156,10 +133,14 @@ class _Preview extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: AppType.body)),
+          Expanded(child: Text(label, style: DashText.body)),
           Text(
             value,
-            style: AppType.body.copyWith(fontWeight: FontWeight.w700),
+            style: DashText.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
@@ -169,12 +150,18 @@ class _Preview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppType.subtitle),
+          Text(
+            title,
+            style: DashText.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
           const SizedBox(height: 4),
           if (items.isEmpty)
-            Text(empty, style: AppType.bodySmall)
+            Text(empty, style: DashText.caption)
           else
-            for (final item in items) Text('• $item', style: AppType.body),
+            for (final item in items) Text('• $item', style: DashText.body),
         ],
       ),
     );

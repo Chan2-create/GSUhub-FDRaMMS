@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/constants/breakpoints.dart';
+import '../core/routing/route_paths.dart';
 
 /// Sets the size the app is drawn at, around every page: the two phone
 /// apps as they were designed, and the administrator console a step
@@ -54,9 +55,19 @@ class AppViewport extends StatefulWidget {
   static bool isPhonePage(String path) =>
       path.startsWith('/staff') || path.startsWith('/personnel');
 
+  /// Whether [path] is drawn at its full size on every screen: the
+  /// administrator sign-in page (2026-12-04). It is a public page designed
+  /// at its own sizes, and at nine tenths its smallest text fell below
+  /// 13px.
+  static bool isFullSizePage(String path) => path == RoutePaths.adminLogin;
+
   /// The scale a page is drawn at in a window [width] wide.
-  static double scaleFor({required bool phonePage, required double width}) {
-    if (width <= 0) return 1;
+  static double scaleFor({
+    required bool phonePage,
+    required double width,
+    bool fullSize = false,
+  }) {
+    if (width <= 0 || fullSize) return 1;
     if (phonePage) {
       return width < phoneDesignWidth ? width / phoneDesignWidth : 1;
     }
@@ -70,7 +81,9 @@ class AppViewport extends StatefulWidget {
 }
 
 class _AppViewportState extends State<AppViewport> {
-  late bool _phonePage = _read();
+  late String _path = _read();
+
+  bool get _phonePage => AppViewport.isPhonePage(_path);
 
   @override
   void initState() {
@@ -84,7 +97,7 @@ class _AppViewportState extends State<AppViewport> {
     if (old.router == widget.router) return;
     old.router.routerDelegate.removeListener(_onRoute);
     widget.router.routerDelegate.addListener(_onRoute);
-    _phonePage = _read();
+    _path = _read();
   }
 
   @override
@@ -95,20 +108,26 @@ class _AppViewportState extends State<AppViewport> {
 
   /// The page showing now; before the router has placed its first page,
   /// the one it was asked to open.
-  bool _read() {
+  String _read() {
     final router = widget.router;
     final shown = router.routerDelegate.currentConfiguration.uri.path;
-    return AppViewport.isPhonePage(
-      shown.isEmpty ? router.routeInformationProvider.value.uri.path : shown,
-    );
+    return shown.isEmpty
+        ? router.routeInformationProvider.value.uri.path
+        : shown;
   }
 
+  /// Whether [path] is drawn the same way as [_path]: only a change of
+  /// size needs a rebuild, not every change of page.
+  bool _sameLook(String path) =>
+      AppViewport.isPhonePage(path) == _phonePage &&
+      AppViewport.isFullSizePage(path) == AppViewport.isFullSizePage(_path);
+
   void _onRoute() {
-    if (_read() == _phonePage) return;
+    if (_sameLook(_read())) return;
     void apply() {
       if (!mounted) return;
       final next = _read();
-      if (next != _phonePage) setState(() => _phonePage = next);
+      if (!_sameLook(next)) setState(() => _path = next);
     }
 
     // The router reports its first page while it is being built; a
@@ -127,6 +146,7 @@ class _AppViewportState extends State<AppViewport> {
     final scale = AppViewport.scaleFor(
       phonePage: _phonePage,
       width: media.size.width,
+      fullSize: AppViewport.isFullSizePage(_path),
     );
 
     // Everything a page measures itself by is given in its own units:
