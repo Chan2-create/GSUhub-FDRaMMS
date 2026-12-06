@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +14,9 @@ import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_choice.dart';
+import 'core/theme/web_look.dart';
 import 'core/widgets/launch_splash.dart';
+import 'core/widgets/reduced_motion_transitions.dart';
 import 'features/notifications/presentation/push_coordinator.dart';
 import 'shells/app_viewport.dart';
 
@@ -140,9 +143,88 @@ class GsuhubApp extends ConsumerWidget {
   ///
   /// The colour tokens must already answer for [brightness]
   /// ([AppColors.brightness]), as they do once [build] has set it.
+  /// The web console keeps its own theme; the phone apps take the design
+  /// system's (lib/core/theme/app_theme.dart). See [WebLook].
   static ThemeData theme([Brightness brightness = Brightness.light]) =>
-      // The design system's theme (2026-12-05): lib/core/theme/app_theme.dart.
-      buildAppTheme(brightness);
+      WebLook.on ? _webTheme(brightness) : buildAppTheme(brightness);
+
+  /// The web console's theme (2026-12-04): Plus Jakarta Sans on the
+  /// brand navy, with a focus ring on every control.
+  static ThemeData _webTheme(Brightness brightness) {
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorSchemeSeed: const Color(0xFF00236F),
+      scaffoldBackgroundColor: AppColors.pageBackground,
+      fontFamily: 'PlusJakartaSans',
+    );
+
+    return base.copyWith(
+      // Material's smallest sizes, a step up for reading (2026-11-25):
+      // helper and error text under fields, tooltips, small labels.
+      // The console is also drawn at 90%, which made 11px read as 10.
+      textTheme: base.textTheme.copyWith(
+        bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 13),
+        labelMedium: base.textTheme.labelMedium?.copyWith(fontSize: 13),
+        labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
+      ),
+      // Disabled controls appear throughout the admin UI in 2.A — every
+      // nav item and top-bar action that belongs to a later objective —
+      // so their treatment is set once here rather than per widget.
+      tooltipTheme: const TooltipThemeData(waitDuration: Duration.zero),
+      // Each platform's own page transition, as Flutter chooses it (on
+      // Android Material 3's fade-forwards, with predictive back), and
+      // none under reduced motion, which the framework does not do by
+      // itself (§39).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ReducedMotionTransitions(
+            PredictiveBackPageTransitionsBuilder(),
+          ),
+          TargetPlatform.iOS: ReducedMotionTransitions(
+            CupertinoPageTransitionsBuilder(),
+          ),
+          TargetPlatform.macOS: ReducedMotionTransitions(
+            CupertinoPageTransitionsBuilder(),
+          ),
+          TargetPlatform.windows: ReducedMotionTransitions(
+            ZoomPageTransitionsBuilder(),
+          ),
+          TargetPlatform.linux: ReducedMotionTransitions(
+            ZoomPageTransitionsBuilder(),
+          ),
+          TargetPlatform.fuchsia: ReducedMotionTransitions(
+            ZoomPageTransitionsBuilder(),
+          ),
+        },
+      ),
+      dividerTheme: DividerThemeData(
+        color: AppColors.border,
+        space: 1,
+        thickness: 1,
+      ),
+      // Keyboard focus, visible on every control (2026-12-01): Material's
+      // own focus layer is a faint tint. Buttons gain a 2px ring while
+      // focused; rows, tiles and links a stronger tint.
+      focusColor: AppColors.primary.withValues(alpha: 0.16),
+      textButtonTheme: TextButtonThemeData(style: _focusRing()),
+      filledButtonTheme: FilledButtonThemeData(style: _focusRing()),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: _focusRing()),
+      iconButtonTheme: IconButtonThemeData(style: _focusRing()),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _focusRing(normal: BorderSide(color: base.colorScheme.outline)),
+      ),
+    );
+  }
+
+  /// A 2px primary ring while focused, [normal] otherwise.
+  static ButtonStyle _focusRing({BorderSide? normal}) => ButtonStyle(
+    side: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: AppColors.primary, width: 2)
+          : normal,
+    ),
+  );
 }
 
 /// Has everything beneath draw again when the palette changes (2026-12-02).

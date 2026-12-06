@@ -5,6 +5,7 @@ import '../constants/app_text_styles.dart';
 import '../constants/app_typography.dart';
 import '../enums/report_status.dart';
 import '../enums/work_order_status.dart';
+import '../theme/web_look.dart';
 
 /// How a status looks: a pale [fill], a dark [ink] for its words and
 /// icon, and an [icon] of its own, so a status is never told by colour
@@ -144,11 +145,28 @@ class StatusChip extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     this.radius = 999,
     this.iconSize = 13,
-  });
+  }) : subtle = false;
+
+  /// The web console's chip (2026-12-05): a 14 radius, roomier, in the
+  /// console's type; [subtle] softens the fill for a dense table.
+  const StatusChip._web({
+    required this.label,
+    required this.look,
+    this.subtle = false,
+  }) : style = null,
+       padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+       radius = 14,
+       iconSize = 14;
 
   /// Chip for a damage report's lifecycle status.
-  factory StatusChip.report(ReportStatus status) =>
-      StatusChip._(label: status.label, look: StatusLook.of(status));
+  factory StatusChip.report(ReportStatus status, {bool subtle = false}) =>
+      WebLook.on
+      ? StatusChip._web(
+          label: status.label,
+          look: StatusLook.of(status),
+          subtle: subtle,
+        )
+      : StatusChip._(label: status.label, look: StatusLook.of(status));
 
   /// Chip for a report in the faculty and staff app (Objective 3.A): what
   /// it calls the status ([requestorLabelOf]), in that word's colour.
@@ -175,12 +193,17 @@ class StatusChip extends StatelessWidget {
   }
 
   /// Chip for a work order's status.
-  factory StatusChip.workOrder(WorkOrderStatus status) =>
-      StatusChip._(label: status.label, look: StatusLook.ofWorkOrder(status));
+  factory StatusChip.workOrder(WorkOrderStatus status) => WebLook.on
+      ? StatusChip._web(
+          label: status.label,
+          look: StatusLook.ofWorkOrder(status),
+        )
+      : StatusChip._(label: status.label, look: StatusLook.ofWorkOrder(status));
 
   final String label;
   final StatusLook look;
   final TextStyle? style;
+  final bool subtle;
   final EdgeInsets padding;
   final double radius;
   final double iconSize;
@@ -218,7 +241,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: look.fill,
+      color: subtle ? look.fill.withValues(alpha: 0.55) : look.fill,
       borderRadius: BorderRadius.circular(radius),
     ),
     child: Padding(
@@ -236,8 +259,12 @@ class StatusChip extends StatelessWidget {
             child: Text(
               label,
               // The scale's small capitals (2026-12-05).
-              style: (style ?? AppType.caps.copyWith(letterSpacing: 0.4))
-                  .copyWith(color: look.ink),
+              style:
+                  (style ??
+                          (WebLook.on
+                              ? AppTextStyles.statusChip
+                              : AppType.caps.copyWith(letterSpacing: 0.4)))
+                      .copyWith(color: look.ink),
               overflow: TextOverflow.ellipsis,
             ),
           ),

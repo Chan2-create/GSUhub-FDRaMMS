@@ -1,284 +1,203 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
-import '../../../features/analytics/presentation/analytics_export.dart';
-import '../../../features/analytics/presentation/analytics_providers.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/theme/shell_tokens.dart';
+import '../onboarding_tour.dart';
+import '../shell/bar_breadcrumb.dart';
+import '../shell/bar_controls.dart';
+import '../shell/bar_date_chip.dart';
+import '../shell/bar_export_menu.dart';
+import '../shell/bar_help_menu.dart';
+import 'admin_bell_menu.dart';
+import 'admin_global_search.dart';
+import 'admin_profile_menu.dart';
 
-/// Top app bar (Figma node `196:743`): page title, live date, primary
-/// actions, notification bell, help, avatar.
+/// The console's top bar (redesigned 2026-12-04), at the head of the
+/// inset panel: 64 tall on the panel's surface, a 1px rule under it and,
+/// once the page scrolls, a shadow (the shell's).
 ///
-/// Export Data downloads the Analytics CSV from any page (2.C). Report New
-/// Damage renders disabled with a tooltip: filing a report is a faculty and
-/// staff function (manuscript §1.5), done from the mobile app, and 2.B
-/// found no documented admin path for it. It is shown because the design
-/// shows it and its absence would misrepresent the layout.
+/// At the left, where the page is: the sidebar's group, then the page's
+/// name ([PageBreadcrumb]), and the page's own controls ([pageControls]:
+/// Analytics' period and year). At the right: the search field with its
+/// "/" key cap, today's date with a calendar, Export data, the bell and
+/// Help, a thin rule, and the account button.
 ///
-/// [pageControls] is the slot a page fills with its own control, as
-/// Analytics does with its period selector (Figma `87:4308`).
+/// Short of room, the controls give way in turn rather than shrink: the
+/// account keeps its avatar, then the date its icon and the search
+/// narrows, then the search and Export keep only their icons. The
+/// narrowest console, with the sidebar in a drawer, opens it from a menu
+/// button at the bar's start. The phone apps have their own bars and
+/// never show this one.
+///
+/// Export Data downloads the Analytics reports from any page (2.C). The
+/// design's Report New Damage button was removed (Chris, 2026-11-25):
+/// filing a report is a faculty and staff function (manuscript §1.5),
+/// done from the mobile app.
 class AdminTopBar extends StatelessWidget {
   const AdminTopBar({
     required this.pageTitle,
     required this.unreadNotifications,
+    required this.user,
+    required this.onSignOut,
     super.key,
+    this.trail = const [],
     this.pageControls,
+    this.showMenuButton = false,
   });
 
+  /// The page's own name, the breadcrumb's last step.
   final String pageTitle;
 
-  /// Drives the red dot on the bell. Zero hides it.
+  /// The breadcrumb's steps before it.
+  final List<BarCrumb> trail;
+
+  /// Drives the count on the bell. Zero hides it.
   final int unreadNotifications;
 
-  /// A page's own control, between the title and the date.
+  /// Who is signed in, for the account menu at the right.
+  final AuthUser? user;
+
+  /// Ends the session, once Logout in the account menu is confirmed.
+  final Future<void> Function() onSignOut;
+
+  /// A page's own control, after the page's name.
   final Widget? pageControls;
 
-  /// Room the page title keeps before the actions start to scale down.
-  static const double _minTitleWidth = 120;
+  /// On the narrowest console the sidebar is a drawer, opened from here.
+  final bool showMenuButton;
+
+  static const double height = BarMetrics.height;
 
   @override
-  Widget build(BuildContext context) {
-    // The mockup reads "October 24, 2026" — a placeholder. Bound to the
-    // real date.
-    final today = DateFormat('MMMM d, y').format(DateTime.now());
-
-    return Container(
-      height: 52,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+  Widget build(BuildContext context) => Material(
+    color: BarColors.surface,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: BarColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 32),
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          final trailing = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(width: 1, height: 16, color: const Color(0xFFCBD5E1)),
-              const SizedBox(width: 16),
-              if (pageControls case final controls?) ...[
-                controls,
-                const SizedBox(width: 16),
-              ],
-              SvgPicture.asset(
-                'assets/icons/topbar_calendar.svg',
-                width: 18,
-                height: 20,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.textMuted,
-                  BlendMode.srcIn,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(today, style: AppTextStyles.topBarMeta),
-              const SizedBox(width: 24),
-              const _ExportDataButton(),
-              const SizedBox(width: 12),
-              const _ReportNewDamageButton(),
-              const SizedBox(width: 12),
-              _NotificationBell(unreadCount: unreadNotifications),
-              const _HelpButton(),
-              const SizedBox(width: 8),
-              const _Avatar(),
-            ],
-          );
+        builder: (context, constraints) => _row(
+          _BarTier.of(
+            constraints.maxWidth -
+                (pageControls == null ? 0 : BarMetrics.pageControlsRoom),
+            drawer: showMenuButton,
+          ),
+        ),
+      ),
+    ),
+  );
 
-          return Row(
-            children: [
-              // The design's leading title slot is an empty frame, followed
-              // by a divider and the section name. The empty frame is
-              // omitted — filling it with the route title too would print
-              // the same word twice and, at the design's own 1440px width,
-              // overflow the row by 69px once the 305px sidebar is
-              // accounted for.
-              Expanded(
-                child: Text(
-                  pageTitle,
-                  style: AppTextStyles.topBarTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+  Widget _row(_BarTier tier) {
+    final padding = tier.index >= _BarTier.compact.index
+        ? BarMetrics.paddingCompact
+        : BarMetrics.padding;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: showMenuButton ? BarMetrics.gap : padding,
+        end: padding,
+      ),
+      child: Row(
+        children: [
+          if (showMenuButton) ...[
+            const _MenuButton(),
+            const SizedBox(width: BarMetrics.iconGapTight),
+          ],
+          Expanded(
+            child: PageBreadcrumb(
+              title: pageTitle,
+              trail: tier == _BarTier.drawer ? const [] : trail,
+            ),
+          ),
+          if (pageControls case final controls?) ...[
+            const SizedBox(width: BarMetrics.groupGap),
+            // Never more than the room left: scaled down, not cut, on a
+            // window too narrow for them.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: controls,
               ),
-              const SizedBox(width: 16),
-              // At the design's width everything fits and this does
-              // nothing. In a narrower window — or with a page control
-              // added, as Analytics adds its period selector — the actions
-              // scale down together instead of overflowing the bar.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: (constraints.maxWidth - 16 - _minTitleWidth).clamp(
-                    0,
-                    double.infinity,
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: trailing,
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+          ],
+          const SizedBox(width: BarMetrics.groupGap),
+          // No Report New Damage (removed 2026-11-25): reports are filed
+          // by faculty and staff from the phone app.
+          switch (tier) {
+            _BarTier.wide => const AdminGlobalSearch(),
+            _BarTier.medium || _BarTier.narrow => const AdminGlobalSearch(
+              width: BarMetrics.searchWidthCompact,
+            ),
+            _ => const AdminGlobalSearch(iconOnly: true),
+          },
+          if (tier != _BarTier.drawer) ...[
+            const SizedBox(width: BarMetrics.gap),
+            BarDateChip(iconOnly: tier.index >= _BarTier.narrow.index),
+          ],
+          const SizedBox(width: BarMetrics.gap),
+          BarExportMenu(iconOnly: tier.index >= _BarTier.compact.index),
+          const SizedBox(width: BarMetrics.gap),
+          AdminBellMenu(unreadCount: unreadNotifications),
+          if (tier != _BarTier.drawer) ...[
+            const SizedBox(width: BarMetrics.iconGapTight),
+            // What the first-time tour points at (2026-12-02).
+            KeyedSubtree(key: TourTargets.help, child: const BarHelpMenu()),
+          ],
+          const SizedBox(width: BarMetrics.gap),
+          if (tier != _BarTier.drawer) ...[
+            const _Rule(),
+            const SizedBox(width: BarMetrics.gap),
+          ],
+          AdminProfileMenu(
+            user: user,
+            onSignOut: onSignOut,
+            showName: tier == _BarTier.wide,
+            compact: tier == _BarTier.drawer,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ExportDataButton extends ConsumerStatefulWidget {
-  const _ExportDataButton();
+/// How much room the bar has, roomiest first.
+enum _BarTier {
+  wide,
+  medium,
+  narrow,
+  compact,
+  drawer;
 
-  @override
-  ConsumerState<_ExportDataButton> createState() => _ExportDataButtonState();
-}
-
-class _ExportDataButtonState extends ConsumerState<_ExportDataButton> {
-  bool _busy = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final range = ref.watch(analyticsRangeProvider);
-    return Tooltip(
-      message:
-          'Download reports for the Analytics period '
-          '(${range.label.toLowerCase()}) as a CSV file',
-      child: OutlinedButton.icon(
-        onPressed: _busy ? null : _export,
-        icon: SvgPicture.asset(
-          'assets/icons/topbar_export.svg',
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(
-            AppColors.primary,
-            BlendMode.srcIn,
-          ),
-        ),
-        label: const Text('Export Data', style: AppTextStyles.buttonLabel),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _export() async {
-    setState(() => _busy = true);
-    await ref.read(analyticsExportControllerProvider).export(context);
-    if (mounted) setState(() => _busy = false);
+  static _BarTier of(double width, {required bool drawer}) {
+    if (drawer) return _BarTier.drawer;
+    if (width >= BarMetrics.wide) return _BarTier.wide;
+    if (width >= BarMetrics.medium) return _BarTier.medium;
+    if (width >= BarMetrics.narrow) return _BarTier.narrow;
+    return _BarTier.compact;
   }
 }
 
-class _ReportNewDamageButton extends StatelessWidget {
-  const _ReportNewDamageButton();
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message:
-        'Reports are submitted by faculty and staff from the mobile app — '
-        'not from the admin console.',
-    child: FilledButton.icon(
-      onPressed: null,
-      icon: SvgPicture.asset(
-        'assets/icons/topbar_add.svg',
-        width: 11,
-        height: 11,
-        colorFilter: const ColorFilter.mode(
-          AppColors.ctaAmberForeground,
-          BlendMode.srcIn,
-        ),
-      ),
-      label: const Text('Report New Damage', style: AppTextStyles.buttonLabel),
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.ctaAmber,
-        foregroundColor: AppColors.ctaAmberForeground,
-        disabledBackgroundColor: AppColors.ctaAmber.withValues(alpha: 0.5),
-        disabledForegroundColor: AppColors.ctaAmberForeground.withValues(
-          alpha: 0.7,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-      ),
-    ),
-  );
-}
-
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.unreadCount});
-
-  final int unreadCount;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: unreadCount == 0
-        ? 'No unread notifications'
-        : '$unreadCount unread notification${unreadCount == 1 ? '' : 's'}',
-    child: Stack(
-      alignment: Alignment.topRight,
-      children: [
-        IconButton(
-          // Reading the notification centre is a later objective; the
-          // badge itself is live.
-          onPressed: null,
-          icon: SvgPicture.asset(
-            'assets/icons/topbar_bell.svg',
-            width: 16,
-            height: 20,
-            colorFilter: const ColorFilter.mode(
-              AppColors.textMuted,
-              BlendMode.srcIn,
-            ),
-          ),
-        ),
-        if (unreadCount > 0)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: AppColors.notificationBadge,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class _HelpButton extends StatelessWidget {
-  const _HelpButton();
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: null,
-    tooltip: 'Help',
-    icon: SvgPicture.asset(
-      'assets/icons/topbar_help.svg',
-      width: 20,
-      height: 20,
-      colorFilter: const ColorFilter.mode(AppColors.textMuted, BlendMode.srcIn),
-    ),
-  );
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar();
+/// The thin rule between the actions and the account.
+class _Rule extends StatelessWidget {
+  const _Rule();
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 36,
-    decoration: const BoxDecoration(
-      color: AppColors.accentGold,
-      shape: BoxShape.circle,
-    ),
+    width: BarMetrics.rule,
+    height: BarMetrics.ruleHeight,
+    color: BarColors.border,
+  );
+}
+
+/// Opens the drawer that holds the sidebar on the narrowest console.
+class _MenuButton extends StatelessWidget {
+  const _MenuButton();
+
+  @override
+  Widget build(BuildContext context) => BarIconButton(
+    icon: ShellIcons.menu,
+    tooltip: 'Open navigation',
+    onPressed: () => Scaffold.of(context).openDrawer(),
   );
 }

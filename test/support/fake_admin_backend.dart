@@ -18,6 +18,7 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/services/account_provisioning_service.dart';
 import 'package:gsuhub/core/services/auth_service.dart';
 import 'package:gsuhub/core/services/file_download_service.dart';
+import 'package:gsuhub/core/services/sign_in_persistence.dart';
 import 'package:gsuhub/core/session/inactivity_monitor.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
@@ -114,6 +115,7 @@ ProviderScope fakeAdminScope({
     // The real LiveSync, over a channel that needs no server (2026-11-25).
     changeChannelOpenerProvider.overrideWithValue(openFakeChangeChannel),
     signedInCheckProvider.overrideWithValue(() => true),
+    signInPersistenceProvider.overrideWithValue(FakeSignInPersistence()),
     // Reachability, which LiveSync listens to: online, and no server.
     connectivityServiceProvider.overrideWithValue(FakeConnectivityService()),
     sessionRepositoryProvider.overrideWithValue(
@@ -795,4 +797,14 @@ class RatingsInRange implements FeedbackRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Records what the sign-in page asked for, instead of asking a browser.
+class FakeSignInPersistence implements SignInPersistence {
+  /// Each call's `remember`, in order.
+  final List<bool> calls = [];
+
+  @override
+  Future<void> keepSignedIn({required bool remember}) async =>
+      calls.add(remember);
 }

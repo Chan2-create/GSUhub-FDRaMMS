@@ -192,7 +192,7 @@ void main() {
   });
 
   group('charts', () {
-    test('monthly volume covers six calendar months, oldest first', () {
+    test('monthly volume covers twelve calendar months, oldest first', () {
       final summary = compute([
         report('a', submitted: DateTime(2026, 9, 3)),
         report('b', submitted: DateTime(2026, 9, 20)),
@@ -201,11 +201,32 @@ void main() {
       ], []);
 
       final months = summary.monthlyVolume;
-      expect(months, hasLength(6));
-      expect(months.first.month, DateTime(2026, 4));
+      expect(months, hasLength(12));
+      expect(months.first.month, DateTime(2025, 10));
       expect(months.last.month, DateTime(2026, 9));
       expect(months.last.value, 2);
-      expect(months[3].value, 1); // July
+      expect(months[9].value, 1); // July
+    });
+
+    test('year filtering produces January through December', () {
+      final filtered = AnalyticsSummary.compute(
+        reports: [
+          report('jan', submitted: DateTime(2025, 1, 10)),
+          report('dec', submitted: DateTime(2025, 12, 10)),
+        ],
+        workOrders: [],
+        context: DateFilterContext(
+          range: DateRangeFilter.last30,
+          year: 2025,
+          now: now,
+        ),
+      );
+
+      expect(filtered.monthlyVolume, hasLength(12));
+      expect(filtered.monthlyVolume.first.month, DateTime(2025));
+      expect(filtered.monthlyVolume.last.month, DateTime(2025, 12));
+      expect(filtered.monthlyVolume.first.value, 1);
+      expect(filtered.monthlyVolume.last.value, 1);
     });
 
     test('ranks the five busiest buildings', () {

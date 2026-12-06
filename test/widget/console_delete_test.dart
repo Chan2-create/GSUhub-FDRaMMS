@@ -11,6 +11,7 @@ import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/facilities/data/models/facility_draft.dart';
+import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_parts.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
@@ -142,6 +143,9 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
 
+    // The equipment sits below the rooms (2026-12-05): scrolled to.
+    await tester.ensureVisible(find.byTooltip('Delete Fume Hood'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete Fume Hood'));
     await tester.pumpAndSettle();
     expect(find.text('Delete Fume Hood?'), findsOneWidget);
@@ -198,13 +202,10 @@ void main() {
     Future<void> openMenu(WidgetTester tester, String name) async {
       final row = find.ancestor(
         of: find.text(name),
-        matching: find.byType(Row),
+        matching: find.byType(InventoryTableRow),
       );
       await tester.tap(
-        find.descendant(
-          of: row.first,
-          matching: find.byTooltip('Account actions'),
-        ),
+        find.descendant(of: row, matching: find.byTooltip('Account actions')),
       );
       await tester.pumpAndSettle();
     }
@@ -230,8 +231,8 @@ void main() {
       await openMenu(tester, 'Liza Tan');
       expect(find.text('Delete account'), findsNothing);
       expect(find.text('Approve'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
+      // Its button closes it again.
+      await openMenu(tester, 'Liza Tan');
 
       await openMenu(tester, 'Maria Santos');
       expect(find.text('Delete account'), findsNothing);
@@ -305,7 +306,7 @@ void main() {
     expect(find.text('#REP-1'), findsNothing);
     expect(find.text('#REP-2'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Archived'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Archived'));
     await tester.pumpAndSettle();
     expect(find.text('#REP-1'), findsOneWidget);
     expect(find.text('#REP-2'), findsNothing);
@@ -346,9 +347,9 @@ void main() {
 
     expect(find.text('Flickering lights'), findsOneWidget);
     // The board scrolls sideways to its Completed column.
-    await tester.ensureVisible(find.byTooltip('Work order actions'));
+    await tester.ensureVisible(find.byTooltip('Actions for #WO-1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Work order actions'));
+    await tester.tap(find.byTooltip('Actions for #WO-1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
@@ -361,7 +362,7 @@ void main() {
     );
     expect(find.text('Flickering lights'), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Archived'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Archived'));
     await tester.pumpAndSettle();
     expect(find.text('Flickering lights'), findsOneWidget);
   });

@@ -83,14 +83,20 @@ class AppRouteGuard {
   /// sign-in page, remembering [intended] (the full location, by default
   /// [location] itself) so that signing in again returns them there. A
   /// session that ended as idle sends the person here (`SessionWatch`).
-  static String signedOutLocationFor(String location, {String? intended}) {
+  static String signedOutLocationFor(
+    String location, {
+    String? intended,
+    bool showInactivityNotice = false,
+  }) {
     final target = intended ?? location;
     final login = _loginFor(location);
+    final queryParameters = <String, String>{
+      if (target != _defaultAfterLogin(login)) _redirectQueryParam: target,
+      if (showInactivityNotice) _noticeQueryParam: 'inactivity',
+    };
     return Uri(
       path: login,
-      queryParameters: target == _defaultAfterLogin(login)
-          ? null
-          : {_redirectQueryParam: target},
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
     ).toString();
   }
 
@@ -123,6 +129,11 @@ class AppRouteGuard {
 
   /// Query parameter carrying the originally requested location.
   static const String _redirectQueryParam = 'redirect';
+  static const String _noticeQueryParam = 'notice';
+
+  /// Whether this login visit follows an inactivity sign-out.
+  static bool showInactivityNoticeOf(GoRouterState state) =>
+      state.uri.queryParameters[_noticeQueryParam] == 'inactivity';
 
   /// Reads the post-login destination off a login route's state.
   static String? redirectTargetOf(GoRouterState state) =>

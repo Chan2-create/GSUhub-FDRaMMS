@@ -15,6 +15,7 @@ import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/widgets/compact_date_range_picker.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/themed_svg.dart';
@@ -85,7 +86,7 @@ class _AdminNotificationsScreenState
 
   Future<void> _pickRange() async {
     final now = clock.now();
-    final picked = await showDateRangePicker(
+    final picked = await showCompactDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 2),
       lastDate: DateTime(now.year, now.month, now.day),
