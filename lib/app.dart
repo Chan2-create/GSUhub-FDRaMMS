@@ -13,6 +13,7 @@ import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/mobile_theme_choice.dart';
 import 'core/theme/theme_choice.dart';
 import 'core/theme/web_look.dart';
 import 'core/widgets/launch_splash.dart';
@@ -31,9 +32,10 @@ final startLocationProvider = Provider<String?>(
   (ref) => kIsWeb ? null : RoutePaths.staffHome,
 );
 
-/// Whether the phone apps follow the phone's light or dark setting: yes,
-/// since every phone screen draws from the colour tokens (the redesign,
-/// 2026-12-05). A provider, so a test can hold them light.
+/// Whether the phone apps take the theme chosen in Profile (light, dark,
+/// or as the phone is set): yes, since every phone screen draws from the
+/// colour tokens (the redesign, 2026-12-05; the Profile choice,
+/// 2026-12-07). A provider, so a test can hold them light.
 final phoneAppsFollowSystemThemeProvider = Provider<bool>((ref) => true);
 
 /// The app's [GoRouter].
@@ -91,7 +93,9 @@ class GsuhubApp extends ConsumerWidget {
     ref.watch(sessionWatchProvider);
 
     // Light, dark or as the computer is set (2026-12-02) on the console;
-    // the phone apps as the phone is set (2026-12-05). The colour tokens
+    // on the phone apps as chosen in Profile (2026-12-07; before, only as
+    // the phone was set, so Light did nothing on a dark phone). The colour
+    // tokens
     // answer with the palette set here, before anything below is drawn.
     // Signed in, too: the sign-in pages stay light — the console's is the
     // manuscript's Figure 13, drawn over its photo — whatever is chosen.
@@ -102,7 +106,7 @@ class GsuhubApp extends ConsumerWidget {
     final brightness = console
         ? ref.watch(themeChoiceProvider).resolve(platform)
         : signedIn && ref.watch(phoneAppsFollowSystemThemeProvider)
-        ? platform
+        ? ref.watch(mobileThemeChoiceProvider).resolve(platform)
         : Brightness.light;
     AppColors.brightness = brightness;
 

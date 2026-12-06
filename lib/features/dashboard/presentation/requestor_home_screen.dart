@@ -37,16 +37,13 @@ class RequestorHomeScreen extends ConsumerWidget {
     final reportsAsync = ref.watch(myReportsProvider);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        0,
-        -44, // Overlap with header
-        0,
-        requestorBottomInset(context),
-      ),
+      // No negative top padding (2026-12-07): a list refuses one, and the
+      // -44 here and the card's +44 cancelled out anyway.
+      padding: EdgeInsets.only(bottom: requestorBottomInset(context)),
       children: [
-        // Greeting card (overlaps header)
+        // Greeting card
         Padding(
-          padding: const EdgeInsets.only(top: 44, bottom: 12),
+          padding: const EdgeInsets.only(bottom: 12),
           child: GreetingCard(),
         ),
         // Status banner (if needed)

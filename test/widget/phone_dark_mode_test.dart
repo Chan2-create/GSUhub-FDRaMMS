@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/app.dart';
 import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/services/storage/browser_storage.dart';
+import 'package:gsuhub/core/theme/mobile_theme_choice.dart';
 
 import '../support/fake_personnel_app.dart';
 import '../support/fake_requestor_app.dart';
@@ -68,5 +71,78 @@ void main() {
     );
 
     expect(AppColors.brightness, Brightness.light);
+  });
+
+  // The theme picked in Profile wins over the phone's setting (2026-12-07):
+  // before, the colours followed the phone only, so Light did nothing on a
+  // phone in dark mode.
+  group('the theme picked in Profile', () {
+    Override saved(MobileThemeChoice choice) =>
+        browserStorageProvider.overrideWithValue(
+          MemoryBrowserStorage({
+            MobileThemeChoiceController.storageKey: choice.name,
+          }),
+        );
+
+    testWidgets('Light draws light on a dark phone', (tester) async {
+      phoneSetTo(tester, Brightness.dark);
+      await RequestorHarness().pump(
+        tester,
+        overrides: [saved(MobileThemeChoice.light)],
+      );
+
+      expect(AppColors.brightness, Brightness.light);
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+        Brightness.light,
+      );
+      expect(pageOf(tester).computeLuminance(), greaterThan(0.5));
+    });
+
+    testWidgets('Dark draws dark on a light phone', (tester) async {
+      phoneSetTo(tester, Brightness.light);
+      final app = PersonnelHarness();
+      await app.seedJob();
+      await app.pump(tester, overrides: [saved(MobileThemeChoice.dark)]);
+
+      expect(AppColors.brightness, Brightness.dark);
+      expect(pageOf(tester).computeLuminance(), lessThan(0.5));
+    });
+
+    testWidgets('System follows the phone', (tester) async {
+      phoneSetTo(tester, Brightness.dark);
+      await RequestorHarness().pump(
+        tester,
+        overrides: [saved(MobileThemeChoice.system)],
+      );
+
+      expect(AppColors.brightness, Brightness.dark);
+    });
+
+    testWidgets('picking Light in Profile applies at once and is saved', (
+      tester,
+    ) async {
+      phoneSetTo(tester, Brightness.dark);
+      final storage = MemoryBrowserStorage();
+      await RequestorHarness().pump(
+        tester,
+        start: RoutePaths.staffProfile,
+        overrides: [browserStorageProvider.overrideWithValue(storage)],
+      );
+      expect(AppColors.brightness, Brightness.dark);
+
+      final light = find.text(MobileThemeChoice.light.label);
+      await tester.ensureVisible(light);
+      await tester.pumpAndSettle();
+      await tester.tap(light);
+      await tester.pumpAndSettle();
+
+      expect(AppColors.brightness, Brightness.light);
+      expect(pageOf(tester).computeLuminance(), greaterThan(0.5));
+      expect(
+        storage.read(MobileThemeChoiceController.storageKey),
+        MobileThemeChoice.light.name,
+      );
+    });
   });
 }

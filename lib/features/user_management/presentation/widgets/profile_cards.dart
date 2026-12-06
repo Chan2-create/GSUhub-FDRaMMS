@@ -162,9 +162,17 @@ class ProfileHeaderCard extends StatelessWidget {
 /// What the account holds, in sections: how to reach the person, the
 /// account itself, and for maintenance personnel their work.
 class ProfileSections extends ConsumerWidget {
-  const ProfileSections({required this.person, super.key});
+  const ProfileSections({
+    required this.person,
+    super.key,
+    this.showThemeChoice = false,
+  });
 
   final AppUser person;
+
+  /// The phone apps' Light / Dark / System picker (2026-12-07): on the
+  /// phones only. The console has its own, in the account menu.
+  final bool showThemeChoice;
 
   static final _joined = DateFormat('MMMM d, y');
 
@@ -248,8 +256,10 @@ class ProfileSections extends ConsumerWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      _SettingsSection(ref: ref),
+      if (showThemeChoice) ...[
+        const SizedBox(height: 12),
+        _SettingsSection(ref: ref),
+      ],
       const SizedBox(height: 12),
       // Nobody edits their own account here. An administrator is the one
       // who can change it, so theirs says where rather than who to ask.

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/theme/mobile_theme.dart';
-import '../../core/theme/mobile_theme_choice.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
@@ -44,11 +43,9 @@ class RequestorShell extends ConsumerWidget {
     // the header's bell counted until it made way for Help.
     final badges = {if (unread > 0) RoutePaths.staffAlerts: unread};
 
-    // Mobile theme: light, dark or as the phone is set (2026-12-05).
-    final platform =
-        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
-    final mobileThemeChoice = ref.watch(mobileThemeChoiceProvider);
-    final mobileBrightness = mobileThemeChoice.resolve(platform);
+    // The brightness the app drew in (lib/app.dart: the theme chosen in
+    // Profile), so this theme and the colour tokens agree (2026-12-07).
+    final mobileBrightness = Theme.of(context).brightness;
 
     final page = Scaffold(
       backgroundColor: AppColors.mobilePageBackground,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,8 @@ import 'core/config/env.dart';
 import 'core/di/service_providers.dart';
 import 'core/services/firebase/fcm_notification_service.dart';
 import 'core/services/firebase/firebase_initializer.dart';
+import 'core/services/storage/browser_storage.dart';
+import 'core/services/storage/phone_storage.dart';
 import 'core/widgets/startup_error_screen.dart';
 
 Future<void> main() async {
@@ -63,11 +66,18 @@ Future<void> _startApp() async {
     case FirebaseStartupSuccess():
       registerBackgroundMessageHandler();
 
+      // The phones keep small choices (the theme) on the device, read
+      // before the first frame so the app opens in the saved theme; the
+      // web keeps them in the browser (2026-12-07).
+      final phoneStorage = kIsWeb ? null : await PhoneStorage.open();
+
       runApp(
         ProviderScope(
           overrides: [
             appConfigProvider.overrideWithValue(config),
             firebaseStartupProvider.overrideWithValue(startup),
+            if (phoneStorage != null)
+              browserStorageProvider.overrideWithValue(phoneStorage),
           ],
           child: const GsuhubApp(),
         ),
