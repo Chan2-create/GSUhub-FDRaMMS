@@ -4,11 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
+import '../../core/theme/mobile_theme.dart';
+import '../../core/theme/mobile_theme_choice.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
-import '../mobile/mobile_bottom_bar.dart';
+import '../mobile/brand_header.dart';
+import '../mobile/floating_nav_bar.dart';
 import '../page_refresh.dart';
 import 'requestor_bottom_bar.dart';
 import 'requestor_header.dart';
@@ -40,23 +43,24 @@ class RequestorShell extends ConsumerWidget {
     // Every unread notice, on the Notifications tab (2026-11-26): what
     // the header's bell counted until it made way for Help.
     final badges = {if (unread > 0) RoutePaths.staffAlerts: unread};
+
+    // Mobile theme: light, dark or as the phone is set (2026-12-05).
+    final platform =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
+    final mobileThemeChoice = ref.watch(mobileThemeChoiceProvider);
+    final mobileBrightness = mobileThemeChoice.resolve(platform);
+
     final page = Scaffold(
       backgroundColor: AppColors.mobilePageBackground,
-      // The bar floats over the page, as drawn: pages pad their scrolling
-      // content by the bottom inset this gives them.
       extendBody: true,
       body: Column(
         children: [
-          const RequestorHeader(),
+          BrandHeader(
+            appType: 'Faculty',
+            unreadCount: unread,
+            onHelp: () => context.push(RoutePaths.staffHelp),
+          ),
           const OfflineBanner(),
-          // A container of its own, so the page route's modal barrier
-          // does not hide the header and the offline banner above it from
-          // screen readers.
-          //
-          // No NavBadgeClearer, unlike the other two (2026-11-26): the
-          // notices are read one by one on Notifications, or all at once
-          // with "Mark all as read", so opening the page does not hide
-          // which ones are new.
           Expanded(
             child: Semantics(
               container: true,
@@ -79,14 +83,19 @@ class RequestorShell extends ConsumerWidget {
     final isOtherTab =
         location != RoutePaths.staffHome &&
         RequestorTab.values.any((tab) => tab.path == location);
-    if (!isOtherTab) return page;
+    final scaffold = !isOtherTab
+        ? page
+        : PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) context.go(RoutePaths.staffHome);
+            },
+            child: page,
+          );
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(RoutePaths.staffHome);
-      },
-      child: page,
+    return Theme(
+      data: buildMobileTheme(mobileBrightness),
+      child: scaffold,
     );
   }
 }

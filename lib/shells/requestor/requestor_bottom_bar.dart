@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/routing/route_paths.dart';
-import '../mobile/mobile_bottom_bar.dart';
+import '../mobile/floating_nav_bar.dart';
 
 /// The four tabs of the faculty and staff app (Figma `170:2050`, "Group
 /// 6"): Home and Reports, the gold +, Notifications and Profile.
@@ -54,9 +54,9 @@ enum RequestorTab {
   }
 }
 
-/// The floating bottom bar: the tabs on a gold-edged pill, and the raised
-/// gold button between them that opens the report form (Figma `170:2050`,
-/// `166:2261`). The shared [MobileBottomBar], with the faculty tabs.
+/// The floating bottom bar: the tabs on a rounded pill with the raised
+/// button between them that opens the report form (Objective 7, Phase 2).
+/// The shared [FloatingNavBar], with the faculty tabs.
 class RequestorBottomBar extends StatelessWidget {
   const RequestorBottomBar({
     required this.location,
@@ -69,29 +69,48 @@ class RequestorBottomBar extends StatelessWidget {
   final String location;
 
   /// Unread notices by tab path, each shown as a number on its tab
-  /// (2026-11-26). The design draws no badge; it takes the console bell's
-  /// red.
+  /// (2026-11-26).
   final Map<String, int> badges;
 
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      for (final tab in RequestorTab.values)
-        MobileTab(
-          label: tab.label,
-          path: tab.path,
-          icon: tab.icon,
-          selectedIcon: tab.selectedIcon,
-          badge: badges[tab.path] ?? 0,
-        ),
+      FloatingNavTab(
+        label: RequestorTab.home.label,
+        path: RequestorTab.home.path,
+        icon: RequestorTab.home.icon,
+        selectedIcon: RequestorTab.home.selectedIcon,
+        badge: badges[RequestorTab.home.path] ?? 0,
+      ),
+      FloatingNavTab(
+        label: RequestorTab.reports.label,
+        path: RequestorTab.reports.path,
+        icon: RequestorTab.reports.icon,
+        selectedIcon: RequestorTab.reports.selectedIcon,
+        badge: badges[RequestorTab.reports.path] ?? 0,
+      ),
+      FloatingNavTab(
+        label: RequestorTab.alerts.label,
+        path: RequestorTab.alerts.path,
+        icon: RequestorTab.alerts.icon,
+        selectedIcon: RequestorTab.alerts.selectedIcon,
+        badge: badges[RequestorTab.alerts.path] ?? 0,
+      ),
+      FloatingNavTab(
+        label: RequestorTab.profile.label,
+        path: RequestorTab.profile.path,
+        icon: RequestorTab.profile.icon,
+        selectedIcon: RequestorTab.profile.selectedIcon,
+        badge: badges[RequestorTab.profile.path] ?? 0,
+      ),
     ];
     final current = RequestorTab.of(location);
-    return MobileBottomBar(
+    return FloatingNavBar(
       tabs: tabs,
       location: location,
       selected: current == null ? null : tabs[current.index],
-      actionLabel: 'Report damage',
-      onAction: () => context.push(RoutePaths.staffSubmitReport),
+      centerLabel: 'Report',
+      onCenterAction: () => context.push(RoutePaths.staffSubmitReport),
     );
   }
 }

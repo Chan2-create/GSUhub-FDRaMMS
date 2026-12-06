@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_typography.dart';
+import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/utils/result.dart';
@@ -16,69 +17,106 @@ import '../../../shells/requestor/requestor_shell.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/my_reports/my_reports_providers.dart';
 import '../../damage_reports/presentation/my_reports/widgets/report_pills.dart';
+import '../../damage_reports/presentation/mobile_report_overview.dart';
 import '../../user_management/presentation/profile_providers.dart';
+import 'widgets/footer_card.dart';
+import 'widgets/greeting_card.dart';
+import 'widgets/recent_reports.dart';
+import 'widgets/stats_grid.dart';
+import 'widgets/status_banner.dart';
 
-/// The faculty and staff home screen (Figma `170:2050`, Objective 3.A;
-/// redesigned 2026-12-05): a greeting with the requestor's own counts on
-/// one indigo card, then their three most recent reports.
-///
-/// **2026-11-26:** no more Submit Damage Report and My Reports tiles, and
-/// no View All: the bar's gold + opens the report form and its Reports tab
-/// opens My Reports, so they were the same buttons twice.
-///
-/// Every figure is the signed-in requestor's own and live (3.B).
+/// The faculty and staff home screen (Objective 7, Phase 3 redesign): a
+/// greeting card overlapping the curved header, an urgent action banner,
+/// a 2×2 overview grid, recent reports, and a GSU footer. All figures are
+/// live (3.B).
 class RequestorHomeScreen extends ConsumerWidget {
   const RequestorHomeScreen({super.key});
 
-  /// How many recent reports the home screen lists.
-  static const int recentCount = 3;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reports = ref.watch(myReportsProvider);
+    final reportsAsync = ref.watch(myReportsProvider);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        0,
+        -44, // Overlap with header
+        0,
         requestorBottomInset(context),
       ),
       children: [
-        _HomeHero(reports: reports),
-        const SizedBox(height: AppSpacing.xl),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text('Recent reports', style: AppType.title),
-              ),
-            ),
-          ],
+        // Greeting card (overlaps header)
+        Padding(
+          padding: const EdgeInsets.only(top: 44, bottom: 12),
+          child: GreetingCard(),
         ),
-        const SizedBox(height: AppSpacing.md),
-        AsyncValueView<List<DamageReport>>(
-          value: reports,
-          isEmpty: (list) => list.isEmpty,
-          emptyIcon: Icons.assignment_rounded,
-          emptyMessage: 'No reports yet. Tap + to report facility damage.',
-          onRetry: () => ref.invalidate(myReportsProvider),
-          loading: Skeleton.cards(height: 76, gap: 10),
-          data: (list) => Column(
-            children: [
-              for (final report in list.take(recentCount))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _RecentReportRow(report: report),
-                ),
-            ],
+        // Status banner (if needed)
+        switch (reportsAsync.value) {
+          Success(:final value) => _buildStatusBanner(context, ref, value),
+          _ => const SizedBox.shrink(),
+        },
+        // Stats grid
+        switch (reportsAsync.value) {
+          Success(:final value) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: StatsGrid(
+              overview: MobileReportOverview.of(value),
+            ),
           ),
+          _ => const SizedBox.shrink(),
+        },
+        // Recent reports
+        switch (reportsAsync.value) {
+          Success(:final value) => Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: RecentReportsSection(
+              reports: value,
+              onEmpty: () {},
+            ),
+          ),
+          _ => const SizedBox.shrink(),
+        },
+        // Footer
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: FooterCard(),
         ),
       ],
     );
   }
+
+  Widget _buildStatusBanner(
+    BuildContext context,
+    WidgetRef ref,
+    List<DamageReport> reports,
+  ) {
+    final urgentAction = findUrgentAction(reports);
+    if (urgentAction == null) return const SizedBox.shrink();
+
+    // Find the first report with this urgent action
+    final reportId = reports.firstWhere(
+      (r) => switch (urgentAction) {
+        UrgentAction.confirmFixed => r.status == ReportStatus.forReview,
+        UrgentAction.rateWork => r.status == ReportStatus.forReview,
+        UrgentAction.viewOnHold => r.status == ReportStatus.onHold,
+      },
+    ).id;
+
+    return StatusBanner(
+      action: urgentAction,
+      reportId: reportId,
+      onTap: () {
+        switch (urgentAction) {
+          case UrgentAction.confirmFixed:
+          case UrgentAction.rateWork:
+            context.push(RoutePaths.staffReportDetailFor(reportId));
+          case UrgentAction.viewOnHold:
+            context.push(RoutePaths.staffReportDetailFor(reportId));
+        }
+      },
+    );
+  }
 }
+
 
 /// "Hello, Maria Santos", their department, and their reports by stage:
 /// the brand's indigo with a gold rule, the one coloured card on the page.
