@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/utils/result.dart';
-import 'package:gsuhub/core/widgets/stat_card.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -50,23 +50,34 @@ void main() {
       );
       expect(
         find.text(
-          'No reports to chart in this period. Choose a longer period above.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
           'No recorded activity yet. Actions on reports and work orders show here.',
         ),
         findsOneWidget,
       );
+      // The charts are tabs of Insights since 2026-12-04.
+      await tester.tap(find.byKey(const ValueKey('insights-tab-categories')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'No reports to chart in this period. Choose a longer period above.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('insights-tab-priority')));
+      await tester.pumpAndSettle();
       expect(
         find.text(
           'No reports to count in this period. Choose a longer period above.',
         ),
         findsOneWidget,
       );
-      // The cards under Recent Reports (2026-12-01).
+      // The queue (2026-12-04): nothing at all, then nothing overdue.
+      expect(
+        find.text('Nothing needs attention. Every report is moving.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('attention-filter-overdue')));
+      await tester.pumpAndSettle();
       expect(
         find.text('No overdue reports. Every open job is on schedule.'),
         findsOneWidget,
@@ -85,7 +96,7 @@ void main() {
       // Zero reports is a fact about the database. A dash would say "we
       // could not read this", which is a different claim.
       // Total, Needs review and Stuck since 2026-12-01; statuses are tiles.
-      final cards = tester.widgetList<StatCard>(find.byType(StatCard));
+      final cards = tester.widgetList<KpiTile>(find.byType(KpiTile));
       expect(cards, hasLength(3));
       for (final card in cards) {
         expect(card.value, 0, reason: '${card.label} did not read zero');
@@ -100,7 +111,7 @@ void main() {
     ) async {
       await pumpDashboard(tester, failing: true);
 
-      final cards = tester.widgetList<StatCard>(find.byType(StatCard));
+      final cards = tester.widgetList<KpiTile>(find.byType(KpiTile));
       for (final card in cards) {
         expect(card.hasError, isTrue, reason: '${card.label} hid the error');
         expect(card.value, isNull);

@@ -97,7 +97,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('PHOTO'), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
     expect(find.byType(PhotoThumbnail), findsOneWidget);
     expect(find.byTooltip('No photo attached'), findsOneWidget);
 
@@ -110,7 +110,7 @@ void main() {
     tester,
   ) async {
     final prefs = await pump(tester);
-    expect(find.text('REPORTER'), findsOneWidget);
+    expect(find.text('Maria Santos'), findsWidgets);
 
     await tester.tap(find.text('Columns'));
     await tester.pumpAndSettle();
@@ -120,12 +120,12 @@ void main() {
     expect(prefs.data[AdminPreferences.reportColumnsKey], {
       'hidden': ['reporter'],
     });
-    expect(find.text('REPORTER'), findsNothing);
+    expect(find.text('Maria Santos'), findsNothing);
 
     await tester.tap(find.text('Reset to default'));
     await tester.pumpAndSettle();
     expect(prefs.data.containsKey(AdminPreferences.reportColumnsKey), isFalse);
-    expect(find.text('REPORTER'), findsOneWidget);
+    expect(find.text('Maria Santos'), findsNWidgets(2));
   });
 
   testWidgets('columns hidden on another computer stay hidden here', (
@@ -141,12 +141,12 @@ void main() {
         },
       ),
     );
-    expect(find.text('PHOTO'), findsNothing);
-    expect(find.text('REPORTER'), findsNothing);
+    expect(find.byType(PhotoThumbnail), findsNothing);
+    expect(find.text('Maria Santos'), findsNothing);
     expect(find.text('Columns (2 hidden)'), findsOneWidget);
-    // The number and the actions always show.
-    expect(find.text('REPORT ID'), findsOneWidget);
-    expect(find.text('ACTIONS'), findsOneWidget);
+    // The report identity and actions always show.
+    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Actions'), findsOneWidget);
   });
 
   testWidgets('the filters are saved under a name and put back in one click', (

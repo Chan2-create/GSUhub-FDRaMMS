@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -352,12 +354,21 @@ class _NavTileState extends State<_NavTile> {
       ),
     );
 
-    if (item.isEnabled) return tile;
+  /// Whether the labels are in the tree: from the start of opening until
+  /// the end of folding.
+  late bool _labelsShown = !widget.rail;
 
-    return Tooltip(
-      message: item.disabledReason ?? 'Not available yet.',
-      child: Opacity(opacity: 0.55, child: tile),
-    );
+  @override
+  void didUpdateWidget(AdminSidebar old) {
+    super.didUpdateWidget(old);
+    if (old.rail == widget.rail) return;
+    _open.duration = motionDuration(context, ShellMetrics.collapseDuration);
+    if (widget.rail) {
+      _open.reverse();
+    } else {
+      _labelsShown = true;
+      _open.forward();
+    }
   }
 
   /// In the drawer, the panel closes as the page changes. Pressed again
@@ -608,14 +619,56 @@ class _UserFooter extends ConsumerWidget {
           ),
         ],
       ),
+      child: panel,
     );
   }
+}
 
-  static String _initials(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return '?';
-    return trimmed.length == 1
-        ? trimmed.toUpperCase()
-        : trimmed.substring(0, 2).toUpperCase();
+/// A [SidebarItem] bound to its destination.
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.item,
+    required this.location,
+    required this.badge,
+    required this.rail,
+    required this.showLabel,
+    required this.labelOpacity,
+  });
+
+  final AdminNavItem item;
+
+  /// The path shown now.
+  final String location;
+  final int badge;
+  final bool rail;
+  final bool showLabel;
+  final Animation<double> labelOpacity;
+
+  bool get _active => location.startsWith(item.path);
+
+  @override
+  Widget build(BuildContext context) => SidebarItem(
+    label: item.label,
+    icon: item.iconAsset ?? ShellIcons.dashboard,
+    active: _active,
+    badge: badge,
+    rail: rail,
+    showLabel: showLabel,
+    labelOpacity: labelOpacity,
+    disabledReason: item.disabledReason,
+    onTap: item.isEnabled ? () => _go(context) : null,
+  );
+
+  /// In the drawer, the panel closes as the page changes. Pressed again
+  /// on its own module, the page is read again (2026-11-25).
+  Future<void> _go(BuildContext context) async {
+    final drawer = Scaffold.maybeOf(context);
+    await navigateFromNav(
+      context,
+      location: location,
+      target: item.path,
+      inModule: _active,
+    );
+    drawer?.closeDrawer();
   }
 }

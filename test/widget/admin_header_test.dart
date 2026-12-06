@@ -9,12 +9,16 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/facilities/data/models/building.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/shells/admin/global_search.dart';
+import 'package:gsuhub/shells/admin/shell/sidebar_brand.dart';
+import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
+import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_notifications.dart' as notices;
@@ -71,6 +75,10 @@ void main() {
 
   String where() => router.routerDelegate.currentConfiguration.uri.toString();
 
+  /// The top bar's notification control.
+  Finder inTopBar(Finder finder) =>
+      find.descendant(of: find.byType(AdminTopBar), matching: finder);
+
   group('the bell', () {
     testWidgets('opens the latest, marks them all read, and leads to all', (
       tester,
@@ -80,7 +88,7 @@ void main() {
         feed: [notice('a'), notice('b', isRead: true)],
       );
 
-      await tester.tap(find.byTooltip('1 unread notification'));
+      await tester.tap(inTopBar(find.byTooltip('1 unread notification')));
       await tester.pumpAndSettle();
       expect(find.text('New report a'), findsOneWidget);
       expect(find.text('New report b'), findsOneWidget);
@@ -97,7 +105,7 @@ void main() {
 
     testWidgets('a notice opens what it is about', (tester) async {
       await pump(tester, feed: [notice('a')]);
-      await tester.tap(find.byTooltip('1 unread notification'));
+      await tester.tap(inTopBar(find.byTooltip('1 unread notification')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New report a'));
       await tester.pumpAndSettle();
@@ -198,31 +206,103 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('GSU Administration'), findsOneWidget);
+    double width() => tester.getSize(find.byType(AdminSidebar)).width;
+    expect(
+      find.image(const AssetImage(SidebarBrand.wordmarkAsset)),
+      findsOneWidget,
+    );
+    expect(width(), AdminSidebar.width);
 
     await tester.tap(find.byTooltip('Collapse the sidebar'));
     await tester.pumpAndSettle();
-    expect(find.text('GSU Administration'), findsNothing);
+    expect(
+      find.image(const AssetImage(SidebarBrand.wordmarkAsset)),
+      findsNothing,
+    );
+    expect(find.byTooltip('Expand the sidebar'), findsOneWidget);
+    expect(width(), AdminSidebar.railWidth);
 
     await tester.tap(find.byTooltip('Expand the sidebar'));
     await tester.pumpAndSettle();
-    expect(find.text('GSU Administration'), findsOneWidget);
+    expect(
+      find.image(const AssetImage(SidebarBrand.wordmarkAsset)),
+      findsOneWidget,
+    );
+    expect(width(), AdminSidebar.width);
   });
 
-  testWidgets('the sidebar footer shows the whole name and email on hover', (
-    tester,
-  ) async {
+  testWidgets('the sidebar has no account footer', (tester) async {
     await pump(tester);
     expect(
       find.byWidgetPredicate(
-        (w) =>
-            w is Tooltip && (w.message?.contains(fakeAdminUser.email) ?? false),
+        (w) => w is Tooltip && w.message?.contains(fakeAdminUser.email) == true,
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
   group('search', () {
+    testWidgets('results open below the visible header search field', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      final searchBar = find.byKey(const ValueKey('admin-global-search-bar'));
+      await tester.tap(searchBar);
+      await tester.pumpAndSettle();
+
+      expect(searchBar, findsOneWidget);
+      final note = find.textContaining('Type at least two letters');
+      expect(note, findsOneWidget);
+      expect(
+        tester.getTopLeft(note).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(searchBar).dy),
+      );
+    });
+
+    // Since 2026-12-04 the answers open in a panel wider than the field,
+    // under it.
+    testWidgets('desktop results open in a panel under the field', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      final searchBar = find.byKey(const ValueKey('admin-global-search-bar'));
+      await tester.enterText(searchBar, 'r-1');
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+
+      final groupHeader = find.byKey(
+        const ValueKey('admin-global-search-group-reports'),
+      );
+      expect(
+        tester.getSize(groupHeader).width,
+        closeTo(BarMetrics.searchPanelWidth, 1e-6),
+      );
+      expect(
+        tester.getTopLeft(groupHeader).dy,
+        greaterThan(tester.getBottomLeft(searchBar).dy),
+      );
+      expect(find.text('Reports'), findsOneWidget);
+    });
+
+    testWidgets('mobile results leave the search trigger visible', (
+      tester,
+    ) async {
+      await pump(tester, width: 390);
+
+      final searchTrigger = find.byKey(
+        const ValueKey('admin-global-search-trigger'),
+      );
+      await tester.tap(searchTrigger);
+      await tester.pumpAndSettle();
+
+      expect(searchTrigger, findsOneWidget);
+      // The field is at the head of the panel.
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.textContaining('Type at least two letters'), findsOneWidget);
+    });
+
     final report = fakeMyReport(
       'r-7',
       location: 'Gymnasium, Court 1',

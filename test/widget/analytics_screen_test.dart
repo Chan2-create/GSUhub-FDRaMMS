@@ -9,7 +9,11 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_export.dart';
 import 'package:gsuhub/features/analytics/presentation/analytics_screen.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_parts.dart';
+import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
+import 'package:gsuhub/shells/admin/dashboard/dashboard_card.dart';
+import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -59,6 +63,7 @@ void main() {
     WidgetTester tester, {
     required List<DamageReport> reports,
     List<WorkOrder> workOrders = const [],
+    List<AppUser> personnel = const [],
     FakeFileDownloadService? downloads,
     Widget? child,
   }) async {
@@ -71,6 +76,7 @@ void main() {
       fakeAdminScope(
         reports: Result.success(reports),
         workOrders: Result.success(workOrders),
+        personnel: Result.success(personnel),
         downloads: downloads,
         child: MaterialApp(
           home: Scaffold(body: child ?? const AnalyticsScreen()),
@@ -92,15 +98,23 @@ void main() {
       workOrders: [completed('w1', 'a', daysAgo: 1)],
     );
 
-    expect(find.text('TOTAL REPORTS'), findsOneWidget);
-    expect(find.text('3'), findsWidgets); // three in the last 30 days
-    expect(find.text('vs last month'), findsOneWidget);
+    final total = find.widgetWithText(KpiTile, 'Total reports');
+    expect(total, findsOneWidget);
+    // Three in the last 30 days, compared with the month before.
+    expect(
+      find.descendant(of: total, matching: find.text('3')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: total, matching: find.textContaining('last month')),
+      findsOneWidget,
+    );
     // Each chart is present and fed.
-    expect(find.text('Monthly Report Volume'), findsOneWidget);
+    expect(find.text('Monthly report volume'), findsOneWidget);
     expect(find.text('Reports by damage type'), findsOneWidget);
-    expect(find.text('ENGINEERING BUILDING'), findsOneWidget);
+    expect(find.text('Engineering Building'), findsWidgets);
     expect(find.text('Top reported issues this month'), findsOneWidget);
-    expect(find.text('VIEW DETAILED REPORT'), findsOneWidget);
+    expect(find.text('View detailed report'), findsOneWidget);
   });
 
   testWidgets('says so rather than drawing empty charts', (tester) async {
@@ -108,11 +122,65 @@ void main() {
 
     expect(find.text('No reports in the last 30 days.'), findsNWidgets(2));
     expect(
-      find.text('No work orders completed in the last six months.'),
+      find.text('No work orders completed in the last 12 months.'),
       findsOneWidget,
     );
+    // The issues table says so in place of its rows.
     expect(
-      find.text('No reports have been submitted this month yet.'),
+      find.descendant(
+        of: find.byType(InventoryTableState),
+        matching: find.text('No reports have been submitted this month yet.'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('building chart sits level with the resolution trend, no '
+      'taller', (tester) async {
+    await pump(
+      tester,
+      reports: [report('r1', daysAgo: 3)],
+      workOrders: [completed('w1', 'r1', daysAgo: 1)],
+    );
+
+    final buildingCard = find.ancestor(
+      of: find.text('Reports by building'),
+      matching: find.byType(DashboardCard),
+    );
+    final resolutionCard = find.ancestor(
+      of: find.text('Average resolution time by month'),
+      matching: find.byType(DashboardCard),
+    );
+
+    // Side by side, from the same top.
+    expect(
+      tester.getTopLeft(buildingCard).dy,
+      tester.getTopLeft(resolutionCard).dy,
+    );
+    expect(
+      tester.getTopLeft(buildingCard).dx,
+      lessThan(tester.getTopLeft(resolutionCard).dx),
+    );
+    expect(
+      tester.getSize(buildingCard).height,
+      lessThanOrEqualTo(tester.getSize(resolutionCard).height),
+    );
+  });
+
+  testWidgets('personnel table names each person, strong, over their trade', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      reports: const [],
+      personnel: [fakePersonnel(id: 'p1', fullName: 'James Landoy')],
+    );
+
+    final name = tester.widget<Text>(find.text('James Landoy'));
+    expect(name.style!.fontWeight, FontWeight.w600);
+    expect(find.text('Not rated'), findsOneWidget);
+    expect(
+      find.textContaining('Open work now, and work finished in the period'),
       findsOneWidget,
     );
   });

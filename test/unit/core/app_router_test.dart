@@ -63,7 +63,7 @@ void main() {
     testWidgets('renders the login screen, not a placeholder', (tester) async {
       await landingPath(tester, buildAppRouter());
 
-      expect(find.text('Welcome back!'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
     });
   });
 
