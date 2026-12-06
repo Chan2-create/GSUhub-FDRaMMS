@@ -2,27 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/navigation/unsaved_work.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/priority_chip.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/data/models/report_assessment.dart';
 import '../../damage_reports/presentation/report_review_controller.dart';
-import '../../damage_reports/presentation/widgets/report_detail_parts.dart';
 import '../data/models/classification_rules_config.dart';
 import '../data/models/prioritization_config.dart';
 import '../domain/keyword_classifier.dart';
 import '../domain/priority_scorer.dart';
 import 'assessment_draft.dart';
 import 'classification_providers.dart';
-
-const double _px = 1 / ShellMetrics.consoleScale;
 
 /// Where an administrator confirms a report's damage type, rates the four
 /// priority criteria, and sets the official priority (Objectives 4.A–4.C).
@@ -36,10 +35,8 @@ class ReportAssessmentPanel extends ConsumerWidget {
   final DamageReport report;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => DetailCard(
+  Widget build(BuildContext context, WidgetRef ref) => SectionCard(
     title: 'Classification and priority',
-    icon: Icons.fact_check_outlined,
-    dividerUnderHeader: true,
     subtitle:
         'Confirm the damage type and set the official priority before the '
         'work is assigned.',
@@ -218,7 +215,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
         _ReporterType(chosen: report.requestorCategory),
         const SizedBox(height: 8),
         SizedBox(
-          width: 360 * _px,
+          width: 320,
           child: DropdownButtonFormField<DamageCategory>(
             initialValue: category,
             isExpanded: true,
@@ -250,7 +247,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
         Text(
           'Rate each from ${widget.config.minRating} (Low) to '
           '${widget.config.maxRating} (Very High), as in Table 3.4.',
-          style: DetailText.note,
+          style: AppType.bodySmall,
         ),
         const SizedBox(height: 12),
         for (final criterion in PrioritizationCriterion.values)
@@ -311,7 +308,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
           "The requestor's own urgency: ${report.requestorPriority.title}. "
           'It is supplementary and does not set the official level (§1.2); '
           'it stays on the report as their choice.',
-          style: DetailText.note,
+          style: AppType.bodySmall,
         ),
         if (official != null && recommended != null && official != recommended)
           Padding(
@@ -319,12 +316,12 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
             child: Text(
               'Differs from the recommended ${recommended.title}: saving '
               'records it as your change.',
-              style: DetailText.note.copyWith(color: AppColors.textPrimary),
+              style: AppType.bodySmall.copyWith(color: AppColors.textPrimary),
             ),
           ),
         const SizedBox(height: 16),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640 * _px),
+          constraints: const BoxConstraints(maxWidth: 520),
           child: TextField(
             key: const ValueKey('assessment-reason'),
             controller: _reason,
@@ -370,7 +367,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
               (null, _) => 'Rate all four criteria.',
               (_, true) => 'Saved.',
               _ => '',
-            }, style: DetailText.note),
+            }, style: AppType.bodySmall),
           ],
         ),
       ],
@@ -384,13 +381,8 @@ class _Heading extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(
-      text.toUpperCase(),
-      style: DetailText.label.copyWith(color: AppColors.primary),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Text(text.toUpperCase(), style: AppType.caps);
 }
 
 class _Divider extends StatelessWidget {
@@ -398,8 +390,8 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 24 * _px),
-    child: Divider(height: 1, thickness: 1, color: DashColors.divider),
+    padding: const EdgeInsets.symmetric(vertical: 20),
+    child: Divider(height: 1, color: AppColors.border),
   );
 }
 
@@ -416,17 +408,18 @@ class _ReporterType extends StatelessWidget {
     spacing: 8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text("Reporter's choice:", style: DetailText.note),
+      Text("Reporter's choice:", style: AppType.bodySmall),
       Container(
         key: const ValueKey('reporter-type'),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: DashColors.filterSelected,
-          borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
+          color: AppColors.surfaceMuted,
+          border: Border.all(color: AppColors.border),
+          borderRadius: AppRadius.large,
         ),
         child: Text(
           chosen?.label ?? 'None chosen',
-          style: DetailText.note.copyWith(
+          style: AppType.bodySmall.copyWith(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
@@ -472,7 +465,7 @@ class _TypeChangeNote extends StatelessWidget {
     return Text(
       text,
       key: const ValueKey('type-change-note'),
-      style: DetailText.note.copyWith(
+      style: AppType.bodySmall.copyWith(
         color: changed ? AppColors.accountPending : null,
         fontWeight: changed ? FontWeight.w600 : null,
       ),
@@ -503,7 +496,7 @@ class _KeywordEvidence extends StatelessWidget {
         'No keyword in the title or description matched, so the type is '
             'yours to choose.',
     };
-    return Text(text, style: DetailText.note);
+    return Text(text, style: AppType.bodySmall);
   }
 }
 
@@ -566,19 +559,15 @@ class _CriterionRow extends StatelessWidget {
         Text.rich(
           TextSpan(
             children: [
-              TextSpan(
-                text: name,
-                style: DetailText.value.copyWith(fontWeight: FontWeight.w600),
-              ),
+              TextSpan(text: name, style: AppTextStyles.fieldValue),
               TextSpan(
                 text: '  × ${weight.toStringAsFixed(2)}',
-                style: DetailText.meta,
+                style: AppType.bodySmall,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 2),
-        Text(meaning, style: DetailText.note),
+        Text(meaning, style: AppType.bodySmall),
         ?footnote,
       ],
     );
@@ -609,41 +598,26 @@ class _CriterionRow extends StatelessWidget {
                 : null,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
           rating == null ? 'Not rated' : ratingLabel(rating),
-          style: rating == null
-              ? DetailText.meta
-              : DetailText.meta.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+          style: AppType.bodySmall,
         ),
       ],
     );
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16 * _px),
-      decoration: BoxDecoration(
-        color: rating == null ? AppColors.surfaceMuted : DashColors.surface,
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
-        border: Border.all(
-          color: rating == null
-              ? DashColors.divider
-              : AppColors.primary.withValues(alpha: 0.3),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
       child: compact
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [what, const SizedBox(height: 12), rate],
+              children: [what, const SizedBox(height: 8), rate],
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: what),
-                const SizedBox(width: 20),
+                const SizedBox(width: 16),
                 rate,
               ],
             ),
@@ -691,7 +665,7 @@ class _FrequencyNote extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         text,
-        style: DetailText.note.copyWith(color: AppColors.primary),
+        style: AppType.bodySmall.copyWith(color: AppColors.primary),
       ),
     );
   }
@@ -723,56 +697,42 @@ class _ScoreLine extends StatelessWidget {
         '${level.title} from ${config.thresholds[level]!.toStringAsFixed(2)}',
     ].join(' · ');
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20 * _px),
-      decoration: BoxDecoration(
-        color: DashColors.filterSelected,
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _Heading('Priority score'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(score?.toStringAsFixed(2) ?? '—', style: DetailText.stat),
-              if (recommended case final level?)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Recommended',
-                      style: DetailText.note.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    PriorityChip(level: level),
-                  ],
-                )
-              else
-                Text(
-                  'Rate all four criteria to compute the score.',
-                  style: DetailText.note,
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Score = $formula'
-            '${config.activeWeightsAreNormalized ? '' : ', divided by the sum of the weights'}'
-            ' (manuscript §3.4). Bands: $bands (Table 3.5). The score is a '
-            'recommendation; the official priority is yours to set.',
-            style: DetailText.note,
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _Heading('Priority score'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(score?.toStringAsFixed(2) ?? '—', style: AppType.display),
+            if (recommended case final level?)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Recommended', style: AppType.bodySmall),
+                  const SizedBox(width: 8),
+                  PriorityChip(level: level),
+                ],
+              )
+            else
+              Text(
+                'Rate all four criteria to compute the score.',
+                style: AppType.bodySmall,
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Score = $formula'
+          '${config.activeWeightsAreNormalized ? '' : ', divided by the sum of the weights'}'
+          ' (manuscript §3.4). Bands: $bands (Table 3.5). The score is a '
+          'recommendation; the official priority is yours to set.',
+          style: AppType.bodySmall,
+        ),
+      ],
     );
   }
 }

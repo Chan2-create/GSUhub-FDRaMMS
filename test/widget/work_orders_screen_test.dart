@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
@@ -6,9 +7,7 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
-import 'package:gsuhub/features/work_orders/presentation/widgets/kanban_board.dart';
 import 'package:gsuhub/features/work_orders/presentation/work_orders_screen.dart';
-import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -68,14 +67,6 @@ void main() {
     return repository;
   }
 
-  Finder onBoard(Finder finder) =>
-      find.descendant(of: find.byType(KanbanBoard), matching: finder);
-
-  Future<void> openMenu(WidgetTester tester, String id) async {
-    await tester.tap(find.byTooltip('Actions for $id'));
-    await tester.pumpAndSettle();
-  }
-
   group('board', () {
     testWidgets('groups work orders into the four columns with counts', (
       tester,
@@ -90,17 +81,17 @@ void main() {
         ),
       ]);
 
-      expect(onBoard(find.text('Pending')), findsOneWidget);
-      expect(onBoard(find.text('In progress')), findsOneWidget);
-      expect(onBoard(find.text('For review')), findsOneWidget);
-      expect(onBoard(find.text('Completed')), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('In Progress'), findsOneWidget);
+      expect(find.text('For Review'), findsOneWidget);
+      expect(find.text('Completed'), findsOneWidget);
 
       expect(find.text('Window Gasket'), findsOneWidget);
       expect(find.text('Filter Replacement'), findsOneWidget);
       expect(find.text('HVAC Repair'), findsOneWidget);
-      // The Pending column's count reads 2, In progress 1.
-      expect(onBoard(find.text('2')), findsOneWidget);
-      expect(onBoard(find.text('1')), findsOneWidget);
+      // The Pending column badge reads 2. (Bare "0" is not asserted here:
+      // the stat cards above the board show zeroes of their own.)
+      expect(find.text('2'), findsOneWidget);
     });
 
     testWidgets('shows the assignee, or says it is unassigned', (tester) async {
@@ -124,7 +115,8 @@ void main() {
 
   group('moving a work order', () {
     Future<void> moveVia(WidgetTester tester, String target) async {
-      await openMenu(tester, '#WO-W1');
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Move to $target'));
       await tester.pumpAndSettle();
     }
@@ -132,7 +124,8 @@ void main() {
     testWidgets('offers only the moves the lifecycle allows', (tester) async {
       await pump(tester, [order(id: 'w1', title: 'Window Gasket')]);
 
-      await openMenu(tester, '#WO-W1');
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+      await tester.pumpAndSettle();
 
       // Pending goes to In Progress and nowhere else.
       expect(find.text('Move to In Progress'), findsOneWidget);
@@ -219,7 +212,8 @@ void main() {
         ),
       ]);
 
-      await openMenu(tester, '#WO-W1');
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
       expect(find.text('Archive'), findsOneWidget);
       expect(find.textContaining('Move to'), findsNothing);
     });
@@ -295,16 +289,15 @@ void main() {
     testWidgets('switches between the board and the table', (tester) async {
       await pump(tester, [order(id: 'w1', title: 'Window Gasket')]);
 
-      // The board is the default.
-      expect(onBoard(find.text('Pending')), findsOneWidget);
+      // Kanban is the design's default.
+      expect(find.text('Pending'), findsOneWidget);
 
       await tester.tap(find.text('Table'));
       await tester.pumpAndSettle();
 
       // The table carries column headers the board does not.
-      expect(find.byType(KanbanBoard), findsNothing);
-      expect(find.text('Work order'), findsOneWidget);
-      expect(find.text('Assignee'), findsOneWidget);
+      expect(find.text('WORK ORDER'), findsOneWidget);
+      expect(find.text('ASSIGNEE'), findsOneWidget);
       // An auto-style id is shortened and prefixed for display.
       expect(find.text('#WO-W1'), findsOneWidget);
     });
@@ -330,22 +323,10 @@ void main() {
         order(id: 'w3', title: 'On track', status: WorkOrderStatus.inProgress),
       ]);
 
-      String valueOf(String label) => tester
-          .widget<Text>(
-            find.descendant(
-              of: find.widgetWithText(KpiTile, label),
-              matching: find.byWidgetPredicate(
-                (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? ''),
-              ),
-            ),
-          )
-          .data!;
-      expect(valueOf('Total orders'), '3');
-      expect(valueOf('In progress'), '1');
-      expect(valueOf('Overdue'), '1');
-      expect(valueOf('Completed today'), '1');
-      // The late one says so on its card.
-      expect(onBoard(find.text('Overdue')), findsOneWidget);
+      expect(find.text('Total orders'), findsOneWidget);
+      expect(find.text('Overdue'), findsOneWidget);
+      // 3 total, 1 in progress, 1 overdue, 1 completed today.
+      expect(find.text('3'), findsWidgets);
     });
   });
 
@@ -357,11 +338,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    bool enabled(WidgetTester tester, String label) =>
-        tester
-            .widget<MenuItemButton>(find.widgetWithText(MenuItemButton, label))
-            .onPressed !=
-        null;
+    Future<void> openMenu(WidgetTester tester, String id) async {
+      await tester.tap(find.byTooltip('Actions for $id'));
+      await tester.pumpAndSettle();
+    }
+
+    bool enabled(WidgetTester tester, String label) => tester
+        .widget<PopupMenuItem<Object?>>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+          ),
+        )
+        .enabled;
 
     testWidgets('pending work starts from its row, through the repository', (
       tester,
@@ -413,9 +402,8 @@ void main() {
 
       await openMenu(tester, '#WO-W1');
       expect(enabled(tester, 'Archive'), isTrue);
-      // Its button closes it again.
-      await openMenu(tester, '#WO-W1');
-      expect(find.text('Archive'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
 
       await openMenu(tester, '#WO-W2');
       expect(find.text('Review the accomplishment report'), findsOneWidget);

@@ -6,19 +6,22 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/feedback_states.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../audit/data/models/audit_log_entry.dart';
 import '../../classification/domain/duplicate_detector.dart';
@@ -30,12 +33,6 @@ import 'report_providers.dart';
 import 'report_review_controller.dart';
 import 'widgets/report_archive.dart';
 import 'widgets/report_assignment_section.dart';
-import 'widgets/report_detail_parts.dart';
-
-const double _px = 1 / ShellMetrics.consoleScale;
-
-/// The space between the page's cards.
-const double _gap = 20 * _px;
 
 /// One damage report in full.
 ///
@@ -53,12 +50,6 @@ const double _gap = 20 * _px;
 /// of its trade, or reschedule, on this page → Assigned → In Progress →
 /// Completed. Task Assignment and Work Orders stay, for reassigning and
 /// following the work later, and are no longer a required step.
-///
-/// **2026-12-05** (the command-center redesign): the Dashboard's cards,
-/// and larger type than the console's tables — this page is read, not
-/// scanned. The report leads in one card: its id, status and priority,
-/// its title, where and who, and where the review stands with what can be
-/// done next. Presentation only.
 class ReportDetailScreen extends ConsumerWidget {
   const ReportDetailScreen({required this.reportId, super.key, this.section});
 
@@ -69,19 +60,12 @@ class ReportDetailScreen extends ConsumerWidget {
   final String? section;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => DetailFormTheme(
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(Breakpoints.gutter(context)),
-        child: AsyncValueView<DamageReport>(
-          value: ref.watch(reportByIdProvider(reportId)),
-          onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
-          data: (report) => _Detail(report: report, section: section),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
+    padding: EdgeInsets.all(Breakpoints.gutter(context)),
+    child: AsyncValueView<DamageReport>(
+      value: ref.watch(reportByIdProvider(reportId)),
+      onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
+      data: (report) => _Detail(report: report, section: section),
     ),
   );
 }
@@ -133,38 +117,74 @@ class _Detail extends ConsumerWidget {
           const Crumb('Damage Reports', RoutePaths.adminReports),
           Crumb(DisplayId.report(report.id)),
         ]),
-        const SizedBox(height: 12),
-        _Hero(report: report, dateFormat: dateFormat),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    DisplayId.report(report.id),
+                    style: AppType.mono.copyWith(color: AppColors.textFaint),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(report.title, style: AppTextStyles.pageTitle),
+                ],
+              ),
+            ),
+            const SizedBox(width: 24),
+            Wrap(
+              spacing: 8,
+              children: [
+                StatusChip.report(report.status),
+                PriorityChip(
+                  level: report.effectivePriority,
+                  confirmed: report.isPriorityConfirmed,
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        _ReviewSteps(report: report),
+        const SizedBox(height: 16),
+        _ReviewActions(report: report),
         // Approved: the assignment comes next, right here.
         if (report.awaitsAssignment) ...[
-          const SizedBox(height: _gap),
+          const SizedBox(height: 24),
           if (section == 'assignment')
             _ScrollIntoView(child: ReportAssignmentSection(report: report))
           else
             ReportAssignmentSection(report: report),
         ] else if (report.workOrderId case final workOrderId?) ...[
-          const SizedBox(height: _gap),
+          const SizedBox(height: 24),
           _AssignedNotice(report: report, workOrderId: workOrderId),
           // What the technician found, and any hold (2026-12-05).
           ReportWorkOrderDiagnosisCard(workOrderId: workOrderId),
         ],
         // Is it fixed? The requestor's answer, and rework (2026-12-05).
         if (RequestorConfirmationCard.appliesTo(report)) ...[
-          const SizedBox(height: _gap),
+          const SizedBox(height: 16),
           RequestorConfirmationCard(report: report),
         ],
-        const SizedBox(height: _gap),
+        const SizedBox(height: 24),
         LayoutBuilder(
           builder: (context, constraints) {
             final main = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DetailCard(
+                SectionCard(
                   title: 'Description',
-                  icon: Icons.notes_outlined,
-                  child: Text(report.description, style: DetailText.body),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      report.description,
+                      style: AppTextStyles.fieldValue,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: _gap),
+                const SizedBox(height: 16),
                 _PhotoEvidence(report: report),
                 // The manuscript has the administrator weigh the score
                 // "together with the report description, photo evidence,
@@ -174,29 +194,28 @@ class _Detail extends ConsumerWidget {
                 // started (2026-11-26); until then the page says how.
                 if (report.canBeAssessed &&
                     report.status != ReportStatus.submitted) ...[
-                  const SizedBox(height: _gap),
+                  const SizedBox(height: 16),
                   ReportAssessmentPanel(report: report),
                 ] else if (report.canBeAssessed) ...[
-                  const SizedBox(height: _gap),
+                  const SizedBox(height: 16),
                   const _StartReviewNote(),
                 ],
-                const SizedBox(height: _gap),
+                const SizedBox(height: 16),
                 _HistoryCard(reportId: report.id, report: report),
               ],
             );
             final side = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Narrow and folded (2026-11-26): a count that opens to
                 // the list, and nothing at all when there is none. It
                 // leaves its own gap below when it shows.
                 if (report.duplicateOf != null ||
                     DuplicateDetector.isFlaggable(report))
-                  PossibleDuplicatesCard(report: report, gapBelow: _gap),
+                  PossibleDuplicatesCard(report: report),
                 _ClassificationCard(report: report),
-                const SizedBox(height: _gap),
+                const SizedBox(height: 16),
                 _LocationCard(report: report),
-                const SizedBox(height: _gap),
+                const SizedBox(height: 16),
                 _ReporterCard(report: report, dateFormat: dateFormat),
               ],
             );
@@ -206,7 +225,7 @@ class _Detail extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(flex: 2, child: main),
-                  const SizedBox(width: _gap),
+                  const SizedBox(width: 16),
                   Expanded(child: side),
                 ],
               );
@@ -214,178 +233,12 @@ class _Detail extends ConsumerWidget {
             // Stacked on a narrower window. The columns are not wrapped in
             // Expanded here: the page scrolls, so a Column has no height
             // to share out.
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                main,
-                const SizedBox(height: _gap),
-                side,
-              ],
-            );
+            return Column(children: [main, const SizedBox(height: 16), side]);
           },
         ),
       ],
     );
   }
-}
-
-/// The report at a glance, in one card: its id, status and priority, its
-/// title, where and who, and — under a rule — where the review stands
-/// and the moves it allows from here.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.report, required this.dateFormat});
-
-  final DamageReport report;
-  final DateFormat dateFormat;
-
-  @override
-  Widget build(BuildContext context) {
-    final steps = _ReviewSteps.currentOf(report) != null;
-    final actions = _ReviewActions.anyFor(report);
-    final facility = report.facilityName;
-    final place = report.locationDescription;
-    final pad = Breakpoints.isCompact(context) ? 20 * _px : 28 * _px;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: DashColors.surface,
-        borderRadius: BorderRadius.circular(DashMetrics.cardRadius),
-        border: Border.all(color: DashColors.outline),
-        boxShadow: DashShadows.rest,
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(pad),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _IdPill(DisplayId.report(report.id)),
-                StatusChip.report(report.status),
-                PriorityChip(
-                  level: report.effectivePriority,
-                  confirmed: report.isPriorityConfirmed,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Semantics(
-              header: true,
-              child: Text(report.title, style: DetailText.title),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 28,
-              runSpacing: 10,
-              children: [
-                _Meta(
-                  icon: Icons.apartment_outlined,
-                  text: [facility ?? 'No facility named', ?place].join(' · '),
-                ),
-                _Meta(
-                  icon: Icons.person_outline,
-                  text: 'Reported by ${report.reporterName}',
-                ),
-                _Meta(
-                  icon: Icons.schedule_outlined,
-                  text:
-                      'Submitted '
-                      '${dateFormat.format(report.submittedAt.toLocal())}',
-                ),
-              ],
-            ),
-            if (steps || actions) ...[
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: pad - 4),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: DashColors.divider,
-                ),
-              ),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final review = _ReviewSteps(report: report);
-                  final moves = _ReviewActions(report: report);
-                  if (steps && actions && constraints.maxWidth >= 1000) {
-                    return Row(
-                      children: [
-                        Expanded(flex: 3, child: review),
-                        const SizedBox(width: 32),
-                        Flexible(
-                          flex: 2,
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: moves,
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (steps) review,
-                      if (steps && actions) const SizedBox(height: 24),
-                      if (actions) moves,
-                    ],
-                  );
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The report's id, in a quiet pill: #DR-K3MPQ9.
-class _IdPill extends StatelessWidget {
-  const _IdPill(this.id);
-
-  final String id;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(
-      color: DashColors.track,
-      borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-    ),
-    child: Text(
-      id,
-      style: DetailText.mono.copyWith(fontWeight: FontWeight.w600),
-    ),
-  );
-}
-
-/// One fact under the title: a glyph and its words.
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ExcludeSemantics(
-        child: Icon(icon, size: 18 * _px, color: AppColors.textSecondary),
-      ),
-      const SizedBox(width: 8),
-      Flexible(
-        child: Text(
-          text,
-          style: DetailText.note.copyWith(color: AppColors.textPrimary),
-        ),
-      ),
-    ],
-  );
 }
 
 /// Start review / Approve / Reject.
@@ -397,17 +250,6 @@ class _ReviewActions extends ConsumerStatefulWidget {
   const _ReviewActions({required this.report});
 
   final DamageReport report;
-
-  /// Whether any move is offered for [report]: the same conditions the
-  /// buttons below are shown on, so the card leaves no empty row.
-  static bool anyFor(DamageReport report) {
-    final status = report.status;
-    return status.canTransitionTo(ReportStatus.underReview) ||
-        status.canTransitionTo(ReportStatus.approved) ||
-        status.canTransitionTo(ReportStatus.rejected) ||
-        report.isArchived ||
-        report.canBeArchived;
-  }
 
   @override
   ConsumerState<_ReviewActions> createState() => _ReviewActionsState();
@@ -518,9 +360,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
         OutlinedButton.icon(
           onPressed: _busy ? null : () => confirmReportArchive(context, report),
           icon: Icon(
-            report.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
+            report.isArchived ? Icons.unarchive_rounded : Icons.archive_rounded,
             size: 18,
           ),
           label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
@@ -549,8 +389,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
 }
 
 /// Where the report is on the way from Pending to Assigned (2026-11-26),
-/// so the next step on this page is plain: four numbered steps joined by
-/// a line, done ones ticked in green, the current one in navy.
+/// so the next step on this page is plain.
 class _ReviewSteps extends StatelessWidget {
   const _ReviewSteps({required this.report});
 
@@ -565,7 +404,7 @@ class _ReviewSteps extends StatelessWidget {
 
   /// The step to do now, 0–3; 4 once assigned; null for a report that
   /// left this way (rejected, merged, archived).
-  static int? currentOf(DamageReport report) {
+  int? get _current {
     final status = report.status;
     if (report.workOrderId != null ||
         status.index >= ReportStatus.assigned.index &&
@@ -582,206 +421,83 @@ class _ReviewSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = currentOf(report);
+    final current = _current;
     if (current == null) return const SizedBox.shrink();
     return Semantics(
       label: current >= _steps.length
           ? 'Review done: the report is assigned'
           : 'Step ${current + 1} of ${_steps.length}: ${_steps[current]}',
       child: ExcludeSemantics(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            _StepState stateOf(int index) => index < current
-                ? _StepState.done
-                : index == current
-                ? _StepState.current
-                : _StepState.next;
-
-            // A column of steps on a narrow window: four side by side
-            // left each name a word wide.
-            if (constraints.maxWidth < 560) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (index, step) in _steps.indexed)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index == _steps.length - 1 ? 0 : 14,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _StepMark(number: index + 1, state: stateOf(index)),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _StepName(
-                              number: index + 1,
-                              label: step,
-                              state: stateOf(index),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              );
-            }
-
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (index, step) in _steps.indexed)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            _StepMark(number: index + 1, state: stateOf(index)),
-                            if (index < _steps.length - 1)
-                              Expanded(
-                                child: Container(
-                                  height: 2,
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: index < current
-                                        ? DashColors.toneDot(DashTone.done)
-                                        : DashColors.divider,
-                                    borderRadius: BorderRadius.circular(1),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: _StepName(
-                            number: index + 1,
-                            label: step,
-                            state: stateOf(index),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final (index, step) in _steps.indexed)
+              _StepChip(
+                number: index + 1,
+                label: step,
+                done: index < current,
+                current: index == current,
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-enum _StepState { done, current, next }
-
-/// A step's circle: a tick once done, its number otherwise.
-class _StepMark extends StatelessWidget {
-  const _StepMark({required this.number, required this.state});
-
-  final int number;
-  final _StepState state;
-
-  @override
-  Widget build(BuildContext context) {
-    const size = 32 * _px;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: switch (state) {
-          _StepState.done => DashColors.toneFill(DashTone.done),
-          _StepState.current => AppColors.primaryFill,
-          _StepState.next => DashColors.surface,
-        },
-        border: state == _StepState.next
-            ? Border.all(color: DashColors.outline, width: 1.5)
-            : null,
-        boxShadow: state == _StepState.current
-            ? [
-                BoxShadow(
-                  color: AppColors.primaryFill.withValues(alpha: 0.22),
-                  spreadRadius: 4,
-                ),
-              ]
-            : null,
-      ),
-      child: state == _StepState.done
-          ? Icon(
-              Icons.check_rounded,
-              size: 18 * _px,
-              color: DashColors.toneInk(DashTone.done),
-            )
-          : Text(
-              '$number',
-              style: DetailText.note.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1,
-                color: state == _StepState.current
-                    ? AppColors.textOnDark
-                    : AppColors.textSecondary,
-              ),
-            ),
-    );
-  }
-}
-
-/// "STEP 2", the step's name, and whether it is done or now: one text, so
-/// the name is never mistaken for the button of the same words.
-class _StepName extends StatelessWidget {
-  const _StepName({
+class _StepChip extends StatelessWidget {
+  const _StepChip({
     required this.number,
     required this.label,
-    required this.state,
+    required this.done,
+    required this.current,
   });
 
   final int number;
   final String label;
-  final _StepState state;
+  final bool done;
+  final bool current;
 
   @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(
-          text: 'STEP $number\n',
-          style: DetailText.label.copyWith(
-            fontSize: 12 * _px,
-            color: state == _StepState.current
-                ? AppColors.primary
-                : AppColors.textSecondary,
-          ),
+  Widget build(BuildContext context) {
+    final color = current
+        ? AppColors.primary
+        : done
+        ? AppColors.presenceActiveText
+        : AppColors.textFaint;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: current ? AppColors.statusInProgressBackground : null,
+        borderRadius: AppRadius.xLarge,
+        border: Border.all(
+          color: current ? AppColors.primary : AppColors.border,
         ),
-        TextSpan(
-          text: label,
-          style: DetailText.value.copyWith(
-            fontSize: 16 * _px,
-            fontWeight: state == _StepState.current
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: state == _StepState.next
-                ? AppColors.textSecondary
-                : AppColors.textPrimary,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            done
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 16,
+            color: color,
           ),
-        ),
-        if (state != _StepState.next)
-          TextSpan(
-            text: state == _StepState.done ? '\nDone' : '\nNow',
-            style: DetailText.meta.copyWith(
-              fontWeight: FontWeight.w600,
-              color: state == _StepState.done
-                  ? DashColors.toneInk(DashTone.done)
-                  : AppColors.primary,
+          const SizedBox(width: 6),
+          Text(
+            '$number. $label',
+            style: AppType.bodySmall.copyWith(
+              color: color,
+              fontWeight: current ? FontWeight.w600 : null,
             ),
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// [child], with [message] on hover only while [show]: a Tooltip with an
@@ -803,14 +519,14 @@ class _StartReviewNote extends StatelessWidget {
   const _StartReviewNote();
 
   @override
-  Widget build(BuildContext context) => const DetailCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Classification and priority review',
-    icon: Icons.fact_check_outlined,
-    child: DetailNotice(
-      icon: Icons.info_outline,
+    child: Align(
+      alignment: Alignment.centerLeft,
       child: Text(
         'Press Start review to check the classification and confirm or '
         'change the official priority here.',
+        style: AppType.bodySmall,
       ),
     ),
   );
@@ -825,20 +541,18 @@ class _AssignedNotice extends StatelessWidget {
   final String workOrderId;
 
   @override
-  Widget build(BuildContext context) => DetailCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Assigned',
-    icon: Icons.assignment_turned_in_outlined,
     subtitle:
         'Work order ${DisplayId.workOrder(workOrderId)} was raised for this '
         'report. Follow it, or reassign it, from the work order.',
     trailing: OutlinedButton.icon(
       onPressed: () =>
           context.go(RoutePaths.adminWorkOrderDetailFor(workOrderId)),
-      icon: const Icon(Icons.open_in_new, size: 18 * _px),
+      icon: const Icon(Icons.open_in_new_rounded, size: 18),
       label: const Text('Open work order'),
     ),
-    contentPadding: EdgeInsets.zero,
-    child: const SizedBox(height: 24 * _px),
+    child: const SizedBox.shrink(),
   );
 }
 
@@ -926,112 +640,90 @@ class _ClassificationCard extends StatelessWidget {
     final score = report.priorityScore;
     final reviewedAt = report.reviewedAt;
 
-    return DetailCard(
+    return SectionCard(
       title: 'Classification',
-      icon: Icons.category_outlined,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (report.awaitsAssessment) ...[
             const _AwaitingReviewNote(),
             const SizedBox(height: 16),
           ],
-          _Group(
-            label: "Requestor's submission",
-            icon: Icons.person_outline,
-            children: [
-              _Field(
-                label: 'Initial classification',
-                value: chosen?.label ?? 'Not chosen',
-              ),
-              const SizedBox(height: 14),
-              _Field(
-                label: 'Initial priority',
-                child: _SourcedPriority(
-                  level: report.requestorPriority,
-                  confirmed: false,
-                  source: 'Requestor-selected',
-                ),
-              ),
-            ],
+          const _GroupLabel("Requestor's submission"),
+          const SizedBox(height: 8),
+          _Field(
+            label: 'Initial classification',
+            value: chosen?.label ?? 'Not chosen',
           ),
           const SizedBox(height: 12),
-          _Group(
-            label: "Administrator's review",
-            icon: Icons.verified_outlined,
-            emphasis: true,
-            children: [
-              _Field(
-                label: 'Official classification',
-                value: official?.label ?? _noOfficialValue,
-              ),
-              if (_classificationNote(official, chosen, suggested)
-                  case final note?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(note, style: DetailText.note),
-                ),
-              const SizedBox(height: 14),
-              _Field(
-                label: 'Official priority',
-                value: officialPriority == null ? _noOfficialValue : null,
-                child: officialPriority == null
-                    ? null
-                    : _SourcedPriority(
-                        level: officialPriority,
-                        confirmed: true,
-                        source: 'Administrator-confirmed',
-                      ),
-              ),
-              if (_priorityNote(officialPriority) case final note?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(note, style: DetailText.note),
-                ),
-              if (officialPriority != null && reviewedAt != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    'Reviewed ${_when.format(reviewedAt.toLocal())}. Who, and '
-                    'any reason given, are in the history.',
-                    style: DetailText.meta,
+          _Field(
+            label: 'Initial priority',
+            child: _SourcedPriority(
+              level: report.requestorPriority,
+              confirmed: false,
+              source: 'Requestor-selected',
+            ),
+          ),
+          const _CardDivider(),
+          const _GroupLabel("Administrator's review"),
+          const SizedBox(height: 8),
+          _Field(
+            label: 'Official classification',
+            value: official?.label ?? _noOfficialValue,
+          ),
+          if (_classificationNote(official, chosen, suggested) case final note?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(note, style: AppType.bodySmall),
+            ),
+          const SizedBox(height: 12),
+          _Field(
+            label: 'Official priority',
+            value: officialPriority == null ? _noOfficialValue : null,
+            child: officialPriority == null
+                ? null
+                : _SourcedPriority(
+                    level: officialPriority,
+                    confirmed: true,
+                    source: 'Administrator-confirmed',
                   ),
-                ),
-            ],
           ),
-          const SizedBox(height: 12),
-          _Group(
-            label: 'System recommendation',
-            icon: Icons.calculate_outlined,
-            children: [
-              _Field(
-                label: 'Recommended priority',
-                value: recommended == null
-                    ? 'Computed when the four criteria are rated in the review'
-                    : null,
-                child: recommended == null
-                    ? null
-                    : _SourcedPriority(
-                        level: recommended,
-                        confirmed: true,
-                        source: score == null
-                            ? 'System-recommended'
-                            : 'System-recommended · score '
-                                  '${score.toStringAsFixed(2)}',
-                      ),
-              ),
-            ],
-          ),
-          if (report.rejectionReason != null) ...[
-            const SizedBox(height: 12),
-            DetailNotice(
-              icon: Icons.block_outlined,
-              tone: DashTone.danger,
-              child: _Field(
-                label: 'Rejection reason',
-                value: report.rejectionReason!,
+          if (_priorityNote(officialPriority) case final note?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(note, style: AppType.bodySmall),
+            ),
+          if (officialPriority != null && reviewedAt != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Reviewed ${_when.format(reviewedAt.toLocal())}. Who, and '
+                'any reason given, are in the history.',
+                style: AppType.bodySmall,
               ),
             ),
+          const _CardDivider(),
+          const _GroupLabel('System recommendation'),
+          const SizedBox(height: 8),
+          _Field(
+            label: 'Recommended priority',
+            value: recommended == null
+                ? 'Computed when the four criteria are rated in the review'
+                : null,
+            child: recommended == null
+                ? null
+                : _SourcedPriority(
+                    level: recommended,
+                    confirmed: true,
+                    source: score == null
+                        ? 'System-recommended'
+                        : 'System-recommended · score '
+                              '${score.toStringAsFixed(2)}',
+                  ),
+          ),
+          if (report.rejectionReason != null) ...[
+            const _CardDivider(),
+            _Field(label: 'Rejection reason', value: report.rejectionReason!),
           ],
         ],
       ),
@@ -1076,59 +768,26 @@ class _ClassificationCard extends StatelessWidget {
   }
 }
 
-/// One of the classification's three sources, in its own panel: a
-/// heading with a glyph, and its fields. The administrator's, the one
-/// that counts, edged in navy.
-class _Group extends StatelessWidget {
-  const _Group({
-    required this.label,
-    required this.icon,
-    required this.children,
-    this.emphasis = false,
-  });
+/// A heading for one of the card's three sources.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
 
-  final String label;
-  final IconData icon;
-  final List<Widget> children;
-  final bool emphasis;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16 * _px),
-    decoration: BoxDecoration(
-      color: emphasis ? DashColors.surface : AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
-      border: Border.all(
-        color: emphasis
-            ? AppColors.primary.withValues(alpha: 0.35)
-            : DashColors.divider,
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                icon,
-                size: 18 * _px,
-                color: emphasis ? AppColors.primary : AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: DetailText.value.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ...children,
-      ],
-    ),
+  Widget build(BuildContext context) => Text(
+    text,
+    style: AppTextStyles.fieldValue.copyWith(fontWeight: FontWeight.w600),
+  );
+}
+
+class _CardDivider extends StatelessWidget {
+  const _CardDivider();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Divider(height: 1, color: AppColors.border),
   );
 }
 
@@ -1147,12 +806,12 @@ class _SourcedPriority extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 10,
-    runSpacing: 6,
+    spacing: 8,
+    runSpacing: 4,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       PriorityChip(level: level, confirmed: confirmed),
-      Text(source, style: DetailText.note),
+      Text(source, style: AppType.bodySmall),
     ],
   );
 }
@@ -1162,14 +821,12 @@ class _AwaitingReviewNote extends StatelessWidget {
   const _AwaitingReviewNote();
 
   @override
-  Widget build(BuildContext context) => const DetailNotice(
-    icon: Icons.hourglass_top_outlined,
-    tone: DashTone.waiting,
-    child: Text(
-      'Awaiting administrative review. The values below are the '
-      "requestor's own until an administrator confirms or changes "
-      'them.',
-    ),
+  Widget build(BuildContext context) => const InlineNotice(
+    tone: NoticeTone.neutral,
+    icon: Icons.hourglass_top_rounded,
+    message:
+        'Awaiting administrative review. The values below are the '
+        "requestor's own until an administrator confirms or changes them.",
   );
 }
 
@@ -1182,27 +839,20 @@ class _LocationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final coordinates = report.coordinates;
 
-    return DetailCard(
+    return SectionCard(
       title: 'Location',
-      icon: Icons.place_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Field(
-            label: 'Facility',
-            icon: Icons.apartment_outlined,
-            value: report.facilityName ?? '—',
-          ),
-          const _FieldDivider(),
+          _Field(label: 'Facility', value: report.facilityName ?? '—'),
+          const SizedBox(height: 16),
           _Field(
             label: 'Description',
-            icon: Icons.meeting_room_outlined,
             value: report.locationDescription ?? '—',
           ),
-          const _FieldDivider(),
+          const SizedBox(height: 16),
           _Field(
             label: 'Geo-tag',
-            icon: Icons.my_location_outlined,
             value: coordinates == null
                 ? 'Not captured'
                 : '${coordinates.latitude.toStringAsFixed(5)}, '
@@ -1221,42 +871,33 @@ class _ReporterCard extends StatelessWidget {
   final DateFormat dateFormat;
 
   @override
-  Widget build(BuildContext context) => DetailCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Submission',
-    icon: Icons.inbox_outlined,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Field(
-          label: 'Reported by',
-          icon: Icons.person_outline,
-          value: report.reporterName,
-        ),
-        const _FieldDivider(),
+        _Field(label: 'Reported by', value: report.reporterName),
+        const SizedBox(height: 16),
         _Field(
           label: 'Submitted',
-          icon: Icons.event_outlined,
           value: dateFormat.format(report.submittedAt.toLocal()),
         ),
         if (report.dateNeeded case final needed?) ...[
-          const _FieldDivider(),
+          const SizedBox(height: 16),
           _Field(
             label: 'Date needed',
-            icon: Icons.event_available_outlined,
             value: DateFormat('EEE, MMM d, y').format(needed),
           ),
         ],
-        const _FieldDivider(),
+        const SizedBox(height: 16),
         _Field(
           label: 'Last updated',
-          icon: Icons.update_outlined,
           value: dateFormat.format(report.updatedAt.toLocal()),
         ),
         if (report.workOrderId != null) ...[
-          const _FieldDivider(),
+          const SizedBox(height: 16),
           _Field(
             label: 'Work order',
-            icon: Icons.build_outlined,
             value: DisplayId.workOrder(report.workOrderId!),
           ),
         ],
@@ -1271,40 +912,30 @@ class _PhotoEvidence extends StatelessWidget {
   final DamageReport report;
 
   @override
-  Widget build(BuildContext context) {
-    final count = report.photoUrls.length;
-    return DetailCard(
-      title: 'Photo evidence',
-      icon: Icons.photo_library_outlined,
-      subtitle: count == 0
-          ? null
-          : '$count ${count == 1 ? 'photo' : 'photos'} attached by the '
-                'reporter.',
-      child: count == 0
-          ? Text(
+  Widget build(BuildContext context) => SectionCard(
+    title: 'Photo evidence',
+    child: report.photoUrls.isEmpty
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
               'No photos were attached to this report.',
-              style: DetailText.note,
-            )
-          : Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                for (final (i, url) in report.photoUrls.indexed)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      DashMetrics.controlRadius + 2,
-                    ),
-                    child: PhotoThumbnail(
-                      url: url,
-                      width: 200 * _px,
-                      height: 150 * _px,
-                      semanticLabel: 'Photo ${i + 1} of the damage',
-                    ),
-                  ),
-              ],
+              style: AppType.bodySmall,
             ),
-    );
-  }
+          )
+        : Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final (i, url) in report.photoUrls.indexed)
+                PhotoThumbnail(
+                  url: url,
+                  width: 160,
+                  height: 120,
+                  semanticLabel: 'Photo ${i + 1} of the damage',
+                ),
+            ],
+          ),
+  );
 }
 
 class _HistoryCard extends ConsumerWidget {
@@ -1317,10 +948,8 @@ class _HistoryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dateFormat = DateFormat('MMM d, y · h:mm a');
 
-    return DetailCard(
+    return SectionCard(
       title: 'Status history',
-      icon: Icons.history,
-      subtitle: 'Every move and review, oldest first.',
       child: AsyncValueView<List<AuditLogEntry>>(
         value: ref.watch(reportHistoryProvider(reportId)),
         onRetry: () => ref.invalidate(reportHistoryProvider(reportId)),
@@ -1329,21 +958,17 @@ class _HistoryCard extends ConsumerWidget {
           // Submission is not an audit entry — it happens in the requestor
           // app — but it is the first thing that happened to this report,
           // so the timeline starts from the record itself.
-          final count = entries.length + 1;
           final rows = <Widget>[
             _HistoryRow(
               title: 'Submitted by ${report.reporterName}',
               timestamp: dateFormat.format(report.submittedAt.toLocal()),
-              first: true,
-              last: count == 1,
             ),
-            for (final (index, entry) in entries.reversed.indexed)
+            for (final entry in entries.reversed)
               _HistoryRow(
                 title: entry.description,
                 subtitle: entry.actorName,
                 details: reviewDetailsOf(entry),
                 timestamp: dateFormat.format(entry.timestamp.toLocal()),
-                last: index == entries.length - 1,
               ),
           ];
 
@@ -1411,16 +1036,12 @@ List<String> reviewDetailsOf(AuditLogEntry entry) {
   ];
 }
 
-/// One entry on the history's timeline: a dot on a line that runs down to
-/// the next, what happened, what a review changed, who, and when.
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({
     required this.title,
     required this.timestamp,
     this.subtitle,
     this.details = const [],
-    this.first = false,
-    this.last = false,
   });
 
   final String title;
@@ -1430,154 +1051,58 @@ class _HistoryRow extends StatelessWidget {
   final List<String> details;
   final String timestamp;
 
-  /// The submission, where the line starts.
-  final bool first;
-
-  /// The latest entry, where the line ends: its dot filled.
-  final bool last;
-
   @override
   Widget build(BuildContext context) {
     // On a phone the time goes under the entry: beside it, a long stamp
     // ("Nov 12, 2026 · 10:42 PM") left the entry no room at all.
     final compact = Breakpoints.isCompact(context);
-    final stamp = Text(timestamp, style: DetailText.meta);
-    const dot = 14 * _px;
-    final subtitle = this.subtitle;
-
-    return IntrinsicHeight(
+    final stamp = Text(timestamp, style: AppType.bodySmall);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 24 * _px,
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 12),
+            child: Icon(
+              Icons.circle_rounded,
+              size: 8,
+              color: AppColors.textFaint,
+            ),
+          ),
+          Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 5),
-                Container(
-                  width: dot,
-                  height: dot,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: last ? AppColors.primaryFill : DashColors.surface,
-                    border: Border.all(
-                      color: last ? AppColors.primaryFill : DashColors.rule,
-                      width: 2,
-                    ),
-                  ),
-                ),
-                if (!last)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: DashColors.divider,
-                    ),
-                  ),
+                Text(title, style: AppTextStyles.fieldValue),
+                for (final line in details)
+                  Text(line, style: AppType.bodySmall),
+                if (subtitle != null) Text(subtitle!, style: AppType.bodySmall),
+                if (compact) stamp,
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 0 : 22 * _px),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: DetailText.value.copyWith(
-                      fontWeight: last ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                  if (details.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    for (final line in details)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: Text(line, style: DetailText.note),
-                      ),
-                  ],
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExcludeSemantics(
-                          child: Icon(
-                            Icons.person_outline,
-                            size: 16 * _px,
-                            color: DashColors.toneInk(DashTone.ended),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(subtitle, style: DetailText.meta)),
-                      ],
-                    ),
-                  ],
-                  if (compact) ...[const SizedBox(height: 2), stamp],
-                ],
-              ),
-            ),
-          ),
-          if (!compact) ...[const SizedBox(width: 16), stamp],
+          if (!compact) stamp,
         ],
       ),
     );
   }
 }
 
-/// A field: its name in small capitals over its value, with a glyph
-/// beside both when given.
 class _Field extends StatelessWidget {
-  const _Field({required this.label, this.value, this.child, this.icon});
+  const _Field({required this.label, this.value, this.child});
 
   final String label;
   final String? value;
   final Widget? child;
-  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    final icon = this.icon;
-    final field = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(), style: DetailText.label),
-        const SizedBox(height: 6),
-        child ?? Text(value ?? '—', style: DetailText.value),
-      ],
-    );
-    if (icon == null) return field;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 32 * _px,
-            height: 32 * _px,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-            ),
-            child: Icon(icon, size: 17 * _px, color: AppColors.textSecondary),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: field),
-      ],
-    );
-  }
-}
-
-/// The hairline between a card's fields.
-class _FieldDivider extends StatelessWidget {
-  const _FieldDivider();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 14 * _px),
-    child: Divider(height: 1, thickness: 1, color: DashColors.divider),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label.toUpperCase(), style: AppType.caps),
+      const SizedBox(height: 4),
+      child ?? Text(value ?? '—', style: AppTextStyles.fieldValue),
+    ],
   );
 }

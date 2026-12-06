@@ -247,7 +247,7 @@ void main() {
       );
       expect(await app.workOrderStatus(), WorkOrderStatus.forReview.id);
 
-      await tester.tap(find.byTooltip('Actions for #WO-1'));
+      await tester.tap(find.byTooltip('Review work order'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Review the accomplishment report'));
       await tester.pumpAndSettle();
@@ -268,12 +268,8 @@ void main() {
         start: RoutePaths.adminWorkOrders,
       );
 
-      // Its menu offers no move and no review: it goes for review when
-      // the technician submits the report.
-      await tester.tap(find.byTooltip('Actions for #WO-1'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Move to'), findsNothing);
-      expect(find.text('Review the accomplishment report'), findsNothing);
+      expect(find.byTooltip('Move work order'), findsNothing);
+      expect(find.byTooltip('Review work order'), findsNothing);
     });
 
     testWidgets('a drop on For Review or Completed is refused, with why', (

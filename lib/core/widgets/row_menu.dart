@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import '../constants/app_typography.dart';
 
 /// The end of a table row in the console (§34): a **View** button, then
 /// one ⋮ menu with what else the row can do. The Damage Reports and Work
 /// Order tables share these, so a row reads the same on both.
 
-/// Opens the row's detail page.
+/// "View": the small olive outline the design draws on the reports table.
 class RowViewButton extends StatelessWidget {
   const RowViewButton({required this.onPressed, super.key});
 
@@ -18,19 +18,13 @@ class RowViewButton extends StatelessWidget {
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
       foregroundColor: AppColors.primary,
-      backgroundColor: AppColors.primary.withValues(alpha: 0.06),
-      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      minimumSize: const Size(50, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      minimumSize: const Size(0, 32),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
     ),
     child: Text(
       'View',
-      style: AppTextStyles.rowActionText.copyWith(
-        color: AppColors.primary,
-        fontWeight: FontWeight.w600,
-      ),
+      style: AppType.label.copyWith(fontSize: 13, color: AppColors.primary),
     ),
   );
 }
@@ -52,7 +46,7 @@ class RowMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
     tooltip: tooltip,
-    icon: Icon(Icons.more_vert, size: 20, color: AppColors.iconMuted),
+    icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.iconMuted),
     position: PopupMenuPosition.under,
     // Sized to the row, not to a 48 px touch target that would make
     // every row taller than its text.
@@ -87,7 +81,7 @@ class RowMenuEntry extends StatelessWidget {
         const SizedBox(height: 2),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 260),
-          child: Text(reason, style: AppTextStyles.tableCellCaption),
+          child: Text(reason, style: AppType.bodySmall),
         ),
       ],
     );

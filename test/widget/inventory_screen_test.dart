@@ -10,8 +10,6 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/inventory/data/models/material_line.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
-import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
-import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
 
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
@@ -47,8 +45,7 @@ void main() {
     PersonnelHarness app,
     WidgetTester tester, {
     String start = RoutePaths.adminInventory,
-    Size size = const Size(1440, 1400),
-  }) => app.pump(tester, start: start, size: size);
+  }) => app.pump(tester, start: start, size: const Size(1440, 1400));
 
   /// Opens the page's Materials, Requests or Tools tab.
   Future<void> openTab(WidgetTester tester, String label) async {
@@ -72,13 +69,13 @@ void main() {
       expect(find.text('Material requests'), findsNothing);
       expect(find.text('Tool assets & tracking'), findsNothing);
       // The cards sum the whole store, whichever tab is open.
-      expect(find.text('Total stock value'), findsOneWidget);
+      expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
 
       await openTab(tester, 'Tools');
       expect(find.text('Tool assets & tracking'), findsOneWidget);
       expect(find.text('TL-0001'), findsOneWidget);
       expect(find.text('Consumable materials'), findsNothing);
-      expect(find.text('Total stock value'), findsOneWidget);
+      expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
 
       await openTab(tester, 'Requests');
       expect(find.text('Material requests'), findsOneWidget);
@@ -95,7 +92,7 @@ void main() {
       await pump(app, tester);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Search name, category or code'),
+        find.widgetWithText(TextField, 'Search materials...'),
         'tape',
       );
       await tester.pumpAndSettle();
@@ -160,31 +157,25 @@ void main() {
     final app = await console(tester);
     await pump(app, tester);
 
-    expect(find.text('Total stock value'), findsOneWidget);
+    expect(find.text('TOTAL STOCK VALUE'), findsOneWidget);
     // 40 × ₱100 + 2 × ₱50.
     expect(find.text('₱4,100'), findsOneWidget);
     expect(find.text('Across 2 materials'), findsOneWidget);
-    expect(find.text('Low stock alerts'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.widgetWithText(KpiTile, 'Low stock alerts'),
-        matching: find.text('1'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Reorder soon'), findsOneWidget);
-    expect(find.text('Of 1 tool in total'), findsOneWidget);
+    expect(find.text('LOW STOCK ALERTS'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
+    expect(find.text('Action required soon'), findsOneWidget);
+    expect(find.text('Of 1 tools in total'), findsOneWidget);
   });
 
-  testWidgets('a low material offers Order, which records a delivery', (
+  testWidgets('a low material offers ORDER, which records a delivery', (
     tester,
   ) async {
     final app = await console(tester);
     await pump(app, tester);
 
-    expect(find.widgetWithText(ToneChip, 'Low stock'), findsOneWidget);
-    expect(find.widgetWithText(ToneChip, 'In stock'), findsOneWidget);
-    await tester.tap(find.text('Order'));
+    expect(find.text('LOW STOCK'), findsOneWidget);
+    expect(find.text('IN STOCK'), findsOneWidget);
+    await tester.tap(find.text('ORDER'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Quantity received'),
@@ -199,7 +190,7 @@ void main() {
       findsOneWidget,
     );
     // No longer low: the alert clears.
-    expect(find.widgetWithText(ToneChip, 'Low stock'), findsNothing);
+    expect(find.text('LOW STOCK'), findsNothing);
   });
 
   testWidgets('Add Material registers one with its opening stock', (
@@ -237,48 +228,6 @@ void main() {
     expect(item['qrCode'], 'INV-WALL-SOCKET-PLATE');
     expect(item['quantityAvailable'], 20);
     expect(find.text('Wall Socket Plate'), findsOneWidget);
-  });
-
-  testWidgets('Add Material dialog fits a narrow window', (tester) async {
-    final app = await console(tester);
-    await pump(app, tester, size: const Size(360, 900));
-
-    await tester.ensureVisible(find.text('Add material'));
-    await tester.tap(find.text('Add material'));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Add a supply item to your inventory.'), findsOneWidget);
-  });
-
-  testWidgets('category menu opens below its trigger', (tester) async {
-    final app = await console(tester);
-    await pump(app, tester);
-    final trigger = find.widgetWithText(OutlinedButton, 'Category: All');
-    final triggerBottom = tester.getRect(trigger).bottom;
-
-    await tester.tap(trigger);
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.getRect(find.text('All categories')).top,
-      greaterThanOrEqualTo(triggerBottom),
-    );
-  });
-
-  testWidgets('the Low stock key number opens the materials below minimum', (
-    tester,
-  ) async {
-    final app = await console(tester);
-    await pump(app, tester);
-    await openTab(tester, 'Tools');
-
-    await tester.tap(find.text('Low stock alerts'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Consumable materials'), findsOneWidget);
-    expect(find.text('Insulation Tape'), findsOneWidget);
-    expect(find.text('LED Bulbs'), findsNothing);
   });
 
   testWidgets('a material is deleted from its Edit dialog, after asking', (
@@ -325,15 +274,9 @@ void main() {
     expect(find.text('Edit material'), findsNothing);
     // Its card, its share of the totals and its alert are gone.
     expect(find.text('Insulation Tape'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.widgetWithText(KpiTile, 'Total stock value'),
-        matching: find.text('₱4,000'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('₱4,000'), findsOneWidget);
     expect(find.text('Across 1 material'), findsOneWidget);
-    expect(find.widgetWithText(ToneChip, 'Low stock'), findsNothing);
+    expect(find.text('LOW STOCK'), findsNothing);
   });
 
   testWidgets('a material is deleted from its details too', (tester) async {
@@ -405,10 +348,10 @@ void main() {
       var tool = await app.read(TableNames.tools, 'tool-1');
       expect(tool['status'], ToolStatus.reserved.id);
       expect(tool['currentHolderId'], isNull);
-      expect(find.widgetWithText(ToneChip, 'Reserved'), findsOneWidget);
+      expect(find.text('RESERVED'), findsOneWidget);
       expect(find.text('to collect'), findsOneWidget);
-      expect(find.text('Waiting for a technician'), findsOneWidget);
-      expect(find.widgetWithText(ToneChip, 'Pending confirmation'), findsOneWidget);
+      expect(find.text('Waiting for a Technician'), findsOneWidget);
+      expect(find.text('PENDING CONFIRMATION'), findsOneWidget);
       expect(find.text('Cancel request'), findsOneWidget);
       expect(find.bySemanticsLabel('Tools (1)'), findsOneWidget);
 
@@ -421,8 +364,8 @@ void main() {
       )).fold((loan) => loan, (f) => fail(f.message));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(ToneChip, 'Borrowed'), findsOneWidget);
-      expect(find.text('Waiting for a technician'), findsNothing);
+      expect(find.text('BORROWED'), findsOneWidget);
+      expect(find.text('Waiting for a Technician'), findsNothing);
 
       await tester.ensureVisible(find.text('Check in'));
       await tester.tap(find.text('Check in'));
@@ -441,8 +384,8 @@ void main() {
       // Asked back, still out.
       tool = await app.read(TableNames.tools, 'tool-1');
       expect(tool['status'], ToolStatus.borrowed.id);
-      // On the tool's row, and on its request in the waiting card.
-      expect(find.text('Awaiting return'), findsNWidgets(2));
+      expect(find.text('Awaiting Return'), findsOneWidget);
+      expect(find.text('AWAITING RETURN'), findsOneWidget);
 
       // The technician scans it back.
       expect(
@@ -458,7 +401,7 @@ void main() {
 
       tool = await app.read(TableNames.tools, 'tool-1');
       expect(tool['status'], ToolStatus.available.id);
-      expect(find.widgetWithText(ToneChip, 'Available'), findsOneWidget);
+      expect(find.text('AVAILABLE'), findsOneWidget);
       expect(
         (await app.read(
           TableNames.toolRequests,

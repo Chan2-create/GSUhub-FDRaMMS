@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/priority_chip.dart';
 import '../dashboard_providers.dart';
 
@@ -33,7 +35,7 @@ class PriorityChart extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (i, count) in counts.indexed) ...[
-          if (i > 0) const SizedBox(height: 18),
+          if (i > 0) const SizedBox(height: 20),
           _Bar(count: count, busiest: busiest),
         ],
       ],
@@ -62,18 +64,18 @@ class _Bar extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 88,
+            width: 92,
             child: Align(
               alignment: Alignment.centerLeft,
               child: PriorityChip(level: count.level),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: AppRadius.large,
               child: SizedBox(
-                height: 12,
+                height: 10,
                 child: ColoredBox(
                   color: AppColors.trackBackground,
                   child: Row(
@@ -115,19 +117,13 @@ class _Bar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            constraints: const BoxConstraints(minWidth: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 32,
             child: Text(
               '$total',
-              style: AppTextStyles.barLabel,
-              textAlign: TextAlign.center,
+              style: AppType.label,
+              textAlign: TextAlign.right,
             ),
           ),
         ],

@@ -26,8 +26,6 @@ void main() {
         ),
       ),
     );
-    // The bars sweep in.
-    await tester.pumpAndSettle();
 
     final chart = find.byType(BuildingBars);
     final tracks = find.descendant(

@@ -1,256 +1,155 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/di/service_providers.dart';
 import '../../../core/enums/account_status.dart';
 import '../../../core/enums/user_role.dart';
-import '../../../core/errors/failures.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
-import '../../../core/utils/result.dart';
-import '../../../shells/admin/dashboard/dashboard_card.dart';
-import '../../../shells/admin/dashboard/kpi_tile.dart';
-import '../../../shells/admin/dashboard/status_chip.dart';
-import '../../../shells/admin/shell/bar_controls.dart';
-import '../../../shells/admin/shell/shell_icon.dart';
-import '../../damage_reports/presentation/desktop/reports_desktop_reveal.dart';
-import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
-import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
+import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/badges.dart';
+import '../../../core/widgets/feedback_states.dart';
+import '../../../core/widgets/filter_select.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/scroll_when_narrow.dart';
+import '../../../core/widgets/search_field.dart';
+import '../../../core/widgets/table_pagination.dart';
 import '../data/models/app_user.dart';
 import 'accounts_providers.dart';
 import 'widgets/account_dialogs.dart';
 
-const double _px = 1 / ShellMetrics.consoleScale;
-
-/// User Accounts (Objective 2.C).
+/// User Accounts (Figma node `89:4626`, content area only).
 ///
-/// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
-/// the header with Create utility account, four key numbers as a strip,
-/// then one card holding the search, the role pills and the accounts
-/// table, and a short card on what each role and status means. The
-/// filters, the order (sign-up requests first), the dialogs and every
-/// action are unchanged. Accounts are deactivated, never deleted
-/// (2026-11-26).
+/// The one User Accounts frame that is not an obsolete "DOrSUMaintain"
+/// design comes from an earlier HTML-import pass with its own sidebar and
+/// top bar. Its content is built here inside the admin shell, set in the
+/// app's type and colours (decided for 2.C). Two things are left out
+/// deliberately:
+///
+/// - the row checkboxes — the frame draws no bulk action for a selection
+///   to feed, and a checkbox that does nothing is decoration;
+/// - the narrow NAME column that wraps every name onto two lines, an
+///   artifact of the import's table layout rather than a choice.
 class UserAccountsScreen extends ConsumerWidget {
   const UserAccountsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The sections come in one after another on a desktop, as on
-          // Damage Reports; on a phone, as they are.
-          final animate = constraints.maxWidth >= Breakpoints.compact;
-          Widget reveal(int index, Widget child) => animate
-              ? ReportsDesktopReveal(staggerIndex: index, child: child)
-              : child;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              reveal(0, const _Header()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(1, const _Kpis()),
-              const SizedBox(height: DashMetrics.gutter + 8 * _px),
-              reveal(2, const _AccountsCard()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(3, const _RoleGuide()),
-            ],
-          );
-        },
-      ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHeader(
+          title: 'User Accounts',
+          subtitle:
+              'Manage university personnel access levels and system '
+              'permissions.',
+        ),
+        SizedBox(height: PageHeader.gapBelow),
+        _RoleTabs(),
+        SizedBox(height: 24),
+        _ActionBar(),
+        SizedBox(height: 24),
+        _AccountsTable(),
+        SizedBox(height: 48),
+        _RoleLegend(),
+      ],
     ),
   );
 }
 
-// --- header and key numbers -----------------------------------------------
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: ReportsDeskMetrics.sectionGap,
-    runSpacing: ReportsDeskMetrics.toolbarGap * 2,
-    children: [
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text('User Accounts', style: DashText.pageTitle),
-            ),
-            const SizedBox(height: DashMetrics.headerGap),
-            Text(
-              'Manage university personnel access levels and system '
-              'permissions.',
-              style: DashText.body,
-            ),
-          ],
-        ),
-      ),
-      FilledButton.icon(
-        onPressed: () => showCreateAccountDialog(context),
-        style: inventoryPrimaryButtonStyle(),
-        icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-        label: const Text('Create utility account'),
-      ),
-    ],
-  );
-}
-
-/// How many accounts, how many sign-ups wait, how many can sign in, and
-/// how many cannot.
-class _Kpis extends ConsumerWidget {
-  const _Kpis();
+/// All Users / End Users / Maintenance Personnel / Administrators.
+class _RoleTabs extends ConsumerWidget {
+  const _RoleTabs();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(allAccountsProvider);
-    final people = value.value?.fold((list) => list, (_) => null);
-    final isLoading = value.isLoading && people == null;
-    final hasError = value.hasError || (value.value?.isFailure ?? false);
-
-    int? count(bool Function(AppUser person) test) =>
-        people?.where(test).length;
-    final pending = count((p) => p.accountStatus == AccountStatus.pending);
-    final active = count((p) => p.accountStatus == AccountStatus.active);
-    final inactive = count((p) => p.accountStatus == AccountStatus.inactive);
-    int? ofRole(UserRole role) => count((p) => p.role == role);
+    final role = ref.watch(accountsViewProvider).role;
     final controller = ref.read(accountsViewProvider.notifier);
 
-    final tiles = [
-      KpiTile(
-        label: 'Total accounts',
-        value: people?.length,
-        definition: 'Every account, whatever its role or status.',
-        footer: people == null
-            ? null
-            : KpiNote(
-                '${ofRole(UserRole.requestor)} faculty · '
-                '${ofRole(UserRole.maintenancePersonnel)} utility · '
-                '${ofRole(UserRole.admin)} admin',
-              ),
-        onTap: () => controller.setRole(null),
-        isLoading: isLoading,
-        hasError: hasError,
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.borderStrong)),
       ),
-      KpiTile(
-        label: 'Sign-up requests',
-        value: pending,
-        definition:
-            'People who signed themselves up and wait for an administrator '
-            'to approve them. They are listed first.',
-        alert: (pending ?? 0) > 0 ? 'Waiting for approval' : null,
-        footer: pending == 0 ? const KpiNote('None waiting') : null,
-        isLoading: isLoading,
-        hasError: hasError,
-      ),
-      KpiTile(
-        label: 'Active',
-        value: active,
-        definition: 'Accounts that can sign in.',
-        footer: people == null || people.isEmpty
-            ? null
-            : KpiNote(
-                '${((active ?? 0) * 100 / people.length).round()}% of all '
-                'accounts',
-              ),
-        isLoading: isLoading,
-        hasError: hasError,
-      ),
-      KpiTile(
-        label: 'Inactive',
-        value: inactive,
-        definition:
-            'Deactivated or declined accounts. They cannot sign in, and '
-            'the work they did keeps their name.',
-        footer: const KpiNote('Deactivated, never deleted'),
-        isLoading: isLoading,
-        hasError: hasError,
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        if (width >= 1280 || width < 560) return KpiStrip(children: tiles);
-        final cell = (width - DashMetrics.kpiPaddingX) / 2;
-        return Wrap(
-          spacing: DashMetrics.kpiPaddingX,
-          runSpacing: DashMetrics.kpiPaddingY * 3,
+      // The tabs scroll sideways where they do not fit.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
           children: [
-            for (final tile in tiles) SizedBox(width: cell, child: tile),
+            _Tab(
+              label: 'All users',
+              selected: role == null,
+              onTap: () => controller.setRole(null),
+            ),
+            for (final option in UserRole.values) ...[
+              SizedBox(width: Breakpoints.isCompact(context) ? 32 : 64),
+              _Tab(
+                label: option.tabLabel,
+                selected: role == option,
+                onTap: () => controller.setRole(option),
+              ),
+            ],
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-// --- the accounts card -----------------------------------------------------
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-/// A role's colours, as the role chips have always drawn them.
-(Color fill, Color ink) _roleColours(UserRole role) => switch (role) {
-  UserRole.requestor => (
-    AppColors.roleRequestorBackground,
-    AppColors.roleRequestorForeground,
-  ),
-  UserRole.maintenancePersonnel => (
-    AppColors.roleMaintenanceBackground,
-    AppColors.roleMaintenanceForeground,
-  ),
-  UserRole.admin => (
-    AppColors.roleAdminBackground,
-    AppColors.roleAdminForeground,
-  ),
-};
-
-DashTone _statusTone(AccountStatus status) => switch (status) {
-  AccountStatus.active => DashTone.done,
-  AccountStatus.pending => DashTone.waiting,
-  AccountStatus.inactive => DashTone.ended,
-};
-
-class _AccountsCard extends ConsumerStatefulWidget {
-  const _AccountsCard();
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  ConsumerState<_AccountsCard> createState() => _AccountsCardState();
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: InkWell(
+      onTap: selected ? null : onTap,
+      child: Container(
+        height: 64,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.primary : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: selected ? AppTextStyles.tabActive : AppType.body,
+        ),
+      ),
+    ),
+  );
 }
 
-class _AccountsCardState extends ConsumerState<_AccountsCard> {
+/// Search, the role select, and Create Maintenance Account.
+class _ActionBar extends ConsumerStatefulWidget {
+  const _ActionBar();
+
+  @override
+  ConsumerState<_ActionBar> createState() => _ActionBarState();
+}
+
+class _ActionBarState extends ConsumerState<_ActionBar> {
   late final TextEditingController _search = TextEditingController(
     text: ref.read(accountsViewProvider).search,
   );
-
-  static const List<InventoryColumn> _columns = [
-    InventoryColumn('Account', flex: 34),
-    InventoryColumn('Role', flex: 16),
-    InventoryColumn('Department', flex: 20),
-    InventoryColumn('Registered', flex: 12),
-    InventoryColumn('Status', flex: 12),
-    InventoryColumn(
-      '',
-      width: 64 * _px,
-      alignment: AlignmentDirectional.centerEnd,
-    ),
-  ];
-
-  static const double _minWidth = 980;
 
   @override
   void dispose() {
@@ -260,189 +159,181 @@ class _AccountsCardState extends ConsumerState<_AccountsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final view = ref.watch(accountsViewProvider);
+    final role = ref.watch(accountsViewProvider).role;
     final controller = ref.read(accountsViewProvider.notifier);
-    final everyone = ref
-        .watch(allAccountsProvider)
-        .value
-        ?.fold((list) => list, (_) => null);
 
-    // The pills count what the search leaves, whatever the role.
-    final searched = AccountsView(search: view.search);
-    final pool = everyone?.where(searched.matches).toList(growable: false);
-    int? countOf(UserRole? role) =>
-        pool?.where((p) => role == null || p.role == role).length;
-    final pending = everyone
-        ?.where((p) => p.accountStatus == AccountStatus.pending)
-        .length;
-
-    return DashboardCard(
-      title: 'Accounts',
-      subtitle: everyone == null
-          ? 'Every account, sign-up requests first.'
-          : [
-              '${everyone.length} account${everyone.length == 1 ? '' : 's'}',
-              if ((pending ?? 0) > 0)
-                '$pending waiting for approval, listed first',
-            ].join(' · '),
-      contentPadding: EdgeInsets.zero,
-      trailing: LayoutBuilder(
-        builder: (context, constraints) => InventorySearchField(
-          controller: _search,
-          hint: 'Search by name or email',
-          width: math.min(ReportsDeskMetrics.searchWidth, constraints.maxWidth),
-          onChanged: controller.setSearch,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return LayoutBuilder(
+      builder: (context, constraints) => Wrap(
+        spacing: 24,
+        runSpacing: 16,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
-          Padding(
-            key: const ValueKey('accounts-role-strip'),
-            padding: const EdgeInsets.fromLTRB(
-              DashMetrics.cardPadding,
-              DashMetrics.bodyGap,
-              DashMetrics.cardPadding,
-              DashMetrics.bodyGap,
+          Wrap(
+            spacing: 24,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SearchField(
+                // The design's 448, or the whole row on a phone.
+                width: constraints.maxWidth.clamp(0, 448).toDouble(),
+                controller: _search,
+                hint: 'Search by name or email...',
+                onChanged: controller.setSearch,
+              ),
+              FilterSelect<UserRole>(
+                placeholder: 'All roles',
+                style: FilterSelectStyle.outlined,
+                width: 148,
+                value: role,
+                onChanged: controller.setRole,
+                options: [
+                  const FilterOption(value: null, label: 'All roles'),
+                  for (final option in UserRole.values)
+                    FilterOption(value: option, label: option.label),
+                ],
+              ),
+            ],
+          ),
+          FilledButton.icon(
+            onPressed: () => showCreateAccountDialog(context),
+            icon: const Icon(Icons.add_rounded, size: 14),
+            label: Text(
+              'Create utility account',
+              style: AppTextStyles.accountsButton,
             ),
-            child: Wrap(
-              spacing: DashMetrics.controlGap,
-              runSpacing: DashMetrics.controlGap,
-              children: [
-                InventoryFilterPill(
-                  label: 'All users',
-                  count: countOf(null),
-                  selected: view.role == null,
-                  onPressed: () => controller.setRole(null),
-                ),
-                for (final role in UserRole.values)
-                  InventoryFilterPill(
-                    label: role.tabLabel,
-                    count: countOf(role),
-                    selected: view.role == role,
-                    onPressed: () =>
-                        controller.setRole(view.role == role ? null : role),
-                  ),
-              ],
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primaryFill,
+              foregroundColor: AppColors.textOnDark,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xlSm,
+                vertical: 10,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.small,
+              ),
             ),
           ),
-          _table(view, controller),
         ],
       ),
     );
   }
+}
 
-  Widget _table(AccountsView view, AccountsViewController controller) {
+/// Column shares, widened at NAME from the design's (see the class note).
+const List<int> _columns = [190, 220, 150, 160, 140, 110, 80];
+
+/// Narrower than this the table scrolls sideways inside its card.
+const double _minTableWidth = 1060;
+
+class _AccountsTable extends ConsumerWidget {
+  const _AccountsTable();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final view = ref.watch(accountsViewProvider);
     final page = ref.watch(accountsPageProvider);
     final total =
         ref
             .watch(filteredAccountsProvider)
             .value
-            ?.fold((people) => people.length, (_) => 0) ??
+            ?.fold((p) => p.length, (_) => 0) ??
         0;
     final signedIn = ref.watch(authStateProvider).value?.uid;
-    final filtering = view.search.trim().isNotEmpty || view.role != null;
+    final controller = ref.read(accountsViewProvider.notifier);
 
-    final failure = switch (page) {
-      AsyncError(:final error) =>
-        error is Failure ? error.message : UnknownFailure.defaultMessage,
-      AsyncData(value: Error(:final failure)) => failure.message,
-      _ => null,
-    };
-    final people = switch (page) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => null,
-    };
-
-    final List<Widget> rows;
-    if (failure != null) {
-      rows = [
-        InventoryTableState(
-          message: failure,
-          icon: ShellIcons.cancelled,
-          danger: true,
-          action: OutlinedButton(
-            onPressed: () => ref.invalidate(allAccountsProvider),
-            style: reportsDeskToolbarButtonStyle(),
-            child: const Text('Try again'),
-          ),
-        ),
-      ];
-    } else if (people == null) {
-      rows = const [InventorySkeletonRows()];
-    } else if (people.isEmpty) {
-      rows = [
-        InventoryTableState(
-          icon: filtering ? ShellIcons.noResults : ShellIcons.users,
-          message: filtering
-              ? 'No accounts match these filters. Clear a filter to see '
-                    'more.'
-              : 'No accounts yet.',
-          action: filtering
-              ? TextButton(
-                  onPressed: () {
-                    _search.clear();
-                    controller
-                      ..setSearch('')
-                      ..setRole(null);
-                  },
-                  style: inventoryQuietButtonStyle(),
-                  child: const Text('Clear filters'),
-                )
-              : null,
-        ),
-      ];
-    } else {
-      rows = [
-        for (final person in people)
-          _AccountRow(
-            key: ValueKey(person.id),
-            columns: _columns,
-            person: person,
-            isSelf: person.id == signedIn,
-          ),
-      ];
-    }
-
-    return InventoryTable(
-      columns: _columns,
-      minWidth: _minWidth,
-      footer: people == null || people.isEmpty
-          ? null
-          : Row(
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.borderStrong),
+        borderRadius: AppRadius.medium,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ScrollWhenNarrow(
+            minWidth: _minTableWidth,
+            child: Column(
               children: [
-                Expanded(
-                  child: InventoryPager(
-                    page: view.page,
-                    pageSize: view.pageSize,
-                    total: total,
-                    noun: 'user',
-                    onPage: controller.setPage,
+                Container(
+                  height: 72,
+                  color: AppColors.tableStripe,
+                  child: const Row(
+                    children: [
+                      _HeaderCell('NAME', column: 0),
+                      _HeaderCell('EMAIL', column: 1),
+                      _HeaderCell('ROLE', column: 2),
+                      _HeaderCell('DEPARTMENT', column: 3),
+                      _HeaderCell('DATE REGISTERED', column: 4),
+                      _HeaderCell('STATUS', column: 5),
+                      _HeaderCell('ACTIONS', column: 6),
+                    ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 24),
-                  child: _PageSizeMenu(
-                    value: view.pageSize,
-                    onChanged: controller.setPageSize,
+                AsyncValueView<List<AppUser>>(
+                  value: page,
+                  isEmpty: (people) => people.isEmpty,
+                  emptyIcon: Icons.person_search_rounded,
+                  emptyMessage:
+                      view.search.trim().isNotEmpty || view.role != null
+                      ? 'No accounts match these filters. Clear a filter to see more.'
+                      : 'No accounts yet.',
+                  onRetry: () => ref.invalidate(allAccountsProvider),
+                  data: (people) => Column(
+                    children: [
+                      for (final person in people)
+                        _AccountRow(
+                          person: person,
+                          isSelf: person.id == signedIn,
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
-      children: rows,
+          ),
+          TablePagination(
+            style: TablePaginationStyle.full,
+            itemNoun: 'users',
+            page: view.page,
+            pageSize: view.pageSize,
+            totalItems: total,
+            onPageChanged: controller.setPage,
+            onPageSizeChanged: controller.setPageSize,
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _AccountRow extends ConsumerWidget {
-  const _AccountRow({
-    required this.columns,
-    required this.person,
-    required this.isSelf,
-    super.key,
-  });
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell(this.text, {required this.column});
 
-  final List<InventoryColumn> columns;
+  final String text;
+  final int column;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    flex: _columns[column],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      // One line: a heading may run into its cell's padding rather than
+      // break mid-word (ACTIONS in the narrowest column).
+      child: Text(
+        text,
+        style: AppTextStyles.accountsHeader,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+      ),
+    ),
+  );
+}
+
+class _AccountRow extends ConsumerWidget {
+  const _AccountRow({required this.person, required this.isSelf});
+
   final AppUser person;
   final bool isSelf;
 
@@ -450,149 +341,152 @@ class _AccountRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = person.accountStatus;
-    final inactive = status == AccountStatus.inactive;
-    final pending = status == AccountStatus.pending;
-    final muted = DashColors.toneInk(DashTone.ended);
-    final department = person.department;
+    final inactive = person.accountStatus == AccountStatus.inactive;
+    final text = AppTextStyles.accountCell.copyWith(
+      color: inactive ? AppColors.inactiveForeground : null,
+    );
 
-    return Opacity(
-      opacity: inactive ? 0.72 : 1,
-      child: InventoryTableRow(
-        columns: columns,
-        onTap: () =>
-            showEditAccountDialog(context, person: person, isSelf: isSelf),
-        // A sign-up waiting on someone, marked at its start.
-        highlight: pending ? DashColors.toneInk(DashTone.waiting) : null,
-        cells: [
-          Row(
-            children: [
-              InventoryAvatarDot(name: person.fullName),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isSelf ? '${person.fullName} (you)' : person.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Tooltip(
-                      message: person.email,
-                      child: Text(
-                        person.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DashText.caption.copyWith(color: muted),
-                      ),
-                    ),
-                  ],
-                ),
+    return Container(
+      decoration: BoxDecoration(
+        color: inactive ? AppColors.inactiveRowBackground : AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          _cell(
+            0,
+            Text(
+              isSelf ? '${person.fullName} (you)' : person.fullName,
+              style: AppType.label.copyWith(
+                color: inactive ? AppColors.inactiveForeground : null,
               ),
-            ],
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _RoleChip(role: person.role),
-              // What a sign-up chose on Create Account, read before
-              // approving it (2026-11-26).
-              if (pending) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Signed up as ${person.role.signUpLabel}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashText.caption,
-                ),
-              ],
-            ],
-          ),
-          Tooltip(
-            message: department ?? 'No department recorded',
-            child: Text(
-              department ?? '—',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: DashText.body.copyWith(
-                color: department == null ? muted : null,
-              ),
             ),
           ),
-          Text(
-            _date.format(person.createdAt.toLocal()),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashText.body.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
+          _cell(
+            1,
+            Text(
+              person.email,
+              style: text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          ToneChip(
-            label: sentenceCase(status.label),
-            tone: _statusTone(status),
+          _cell(
+            2,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _RoleChip(role: person.role, inactive: inactive),
+                // What a sign-up chose on Create Account, read before
+                // approving it (2026-11-26).
+                if (person.accountStatus == AccountStatus.pending) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Signed up as ${person.role.signUpLabel}',
+                    style: AppType.bodySmall,
+                  ),
+                ],
+              ],
+            ),
           ),
-          _RowMenu(person: person, isSelf: isSelf),
+          _cell(
+            3,
+            Text(
+              person.department ?? '—',
+              style: text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          _cell(4, Text(_date.format(person.createdAt.toLocal()), style: text)),
+          _cell(5, _StatusLabel(status: person.accountStatus)),
+          _cell(6, _RowMenu(person: person, isSelf: isSelf)),
         ],
+      ),
+    );
+  }
+
+  static Widget _cell(int column, Widget child) => Expanded(
+    flex: _columns[column],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Align(alignment: Alignment.centerLeft, child: child),
+    ),
+  );
+}
+
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.role, required this.inactive});
+
+  final UserRole role;
+  final bool inactive;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = inactive
+        ? (AppColors.inactiveChipBackground, AppColors.inactiveForeground)
+        : switch (role) {
+            UserRole.requestor => (
+              AppColors.roleRequestorBackground,
+              AppColors.roleRequestorForeground,
+            ),
+            UserRole.maintenancePersonnel => (
+              AppColors.roleMaintenanceBackground,
+              AppColors.roleMaintenanceForeground,
+            ),
+            UserRole.admin => (
+              AppColors.roleAdminBackground,
+              AppColors.roleAdminForeground,
+            ),
+          };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: AppRadius.pill,
+      ),
+      // One line, the whole word: smaller rather than cut where the
+      // column is narrow.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          role.label.toUpperCase(),
+          style: AppTextStyles.roleChip.copyWith(color: foreground),
+          maxLines: 1,
+          softWrap: false,
+        ),
       ),
     );
   }
 }
 
-/// A role in its own colours, in the Dashboard's chip.
-class _RoleChip extends StatelessWidget {
-  const _RoleChip({required this.role});
+class _StatusLabel extends StatelessWidget {
+  const _StatusLabel({required this.status});
 
-  final UserRole role;
+  final AccountStatus status;
 
+  // The shared badge (2026-12-05): the word in the state's colour; no
+  // icon, as the column is narrow.
   @override
-  Widget build(BuildContext context) {
-    final (fill, ink) = _roleColours(role);
-    return Container(
-      height: DashMetrics.chipHeight,
-      padding: const EdgeInsets.symmetric(horizontal: DashMetrics.chipPadding),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(DashMetrics.chipHeight / 2),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: DashMetrics.statusDot - 2,
-            height: DashMetrics.statusDot - 2,
-            decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              role.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DashText.meta.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppBadge(
+    label: status.label,
+    tone: switch (status) {
+      AccountStatus.active => NoticeTone.success,
+      AccountStatus.inactive => NoticeTone.neutral,
+      AccountStatus.pending => NoticeTone.warning,
+    },
+  );
 }
 
 enum _RowAction { edit, toggleStatus, approve, decline, resetPassword }
 
-/// Edit details, Deactivate or Reactivate, Send password reset. A pending
-/// sign-up (3.A) offers Approve and Decline in place of the status
-/// toggle. No Delete (2026-11-26): an account is deactivated, so the
-/// reports and work it did keep its name.
+/// Edit details, Deactivate/Reactivate, Send password reset (decided for
+/// 2.C; the frame draws the ⋮ but not its contents). A pending sign-up
+/// (3.A) offers Approve and Decline in place of the status toggle.
+/// Accounts are not deleted (2026-11-26).
 class _RowMenu extends ConsumerWidget {
   const _RowMenu({required this.person, required this.isSelf});
 
@@ -603,265 +497,130 @@ class _RowMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = person.accountStatus == AccountStatus.active;
     final pending = person.accountStatus == AccountStatus.pending;
-    final muted = DashColors.toneInk(DashTone.ended);
-
-    void run(_RowAction action) => switch (action) {
-      _RowAction.edit => showEditAccountDialog(
-        context,
-        person: person,
-        isSelf: isSelf,
-      ),
-      _RowAction.toggleStatus => confirmStatusChange(
-        context,
-        ref,
-        person: person,
-        to: active ? AccountStatus.inactive : AccountStatus.active,
-      ),
-      _RowAction.approve => confirmApproval(context, ref, person: person),
-      _RowAction.decline => confirmStatusChange(
-        context,
-        ref,
-        person: person,
-        to: AccountStatus.inactive,
-      ),
-      _RowAction.resetPassword => sendPasswordReset(
-        context,
-        ref,
-        person: person,
-      ),
-    };
-
-    Widget item(
-      String label,
-      IconData icon,
-      _RowAction action, {
-      DashTone tone = DashTone.ended,
-      String? reason,
-    }) => MenuItemButton(
-      style: reportsDeskMenuItemStyle(),
-      leadingIcon: Icon(
-        icon,
-        size: 16,
-        color: reason == null ? DashColors.toneInk(tone) : muted,
-      ),
-      onPressed: reason == null ? () => run(action) : null,
-      child: SizedBox(
-        width: 220,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label),
-            if (reason != null) ...[
-              const SizedBox(height: 2),
-              Text(reason, style: DashText.caption, maxLines: 2),
-            ],
-          ],
+    return PopupMenuButton<_RowAction>(
+      tooltip: 'Account actions',
+      icon: Icon(Icons.more_vert_rounded, size: 20, color: AppColors.iconMuted),
+      onSelected: (action) => switch (action) {
+        _RowAction.edit => showEditAccountDialog(
+          context,
+          person: person,
+          isSelf: isSelf,
         ),
-      ),
-    );
-
-    return MenuAnchor(
-      style: barPopoverStyle(),
-      menuChildren: [
-        item('Edit details', Icons.edit_outlined, _RowAction.edit),
-        if (pending) ...[
-          item(
-            'Approve',
-            Icons.check_circle_outline,
-            _RowAction.approve,
-            tone: DashTone.done,
-          ),
-          item(
-            'Decline',
-            Icons.block_outlined,
-            _RowAction.decline,
-            tone: DashTone.danger,
-          ),
+        _RowAction.toggleStatus => confirmStatusChange(
+          context,
+          ref,
+          person: person,
+          to: active ? AccountStatus.inactive : AccountStatus.active,
+        ),
+        _RowAction.approve => confirmApproval(context, ref, person: person),
+        _RowAction.decline => confirmStatusChange(
+          context,
+          ref,
+          person: person,
+          to: AccountStatus.inactive,
+        ),
+        _RowAction.resetPassword => sendPasswordReset(
+          context,
+          ref,
+          person: person,
+        ),
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: _RowAction.edit,
+          child: Text('Edit details'),
+        ),
+        if (pending) ...const [
+          PopupMenuItem(value: _RowAction.approve, child: Text('Approve')),
+          PopupMenuItem(value: _RowAction.decline, child: Text('Decline')),
         ] else
-          item(
-            active ? 'Deactivate' : 'Reactivate',
-            active ? Icons.person_off_outlined : Icons.person_outline,
-            _RowAction.toggleStatus,
-            tone: active ? DashTone.danger : DashTone.done,
+          PopupMenuItem(
+            value: _RowAction.toggleStatus,
             // Your own account cannot be deactivated from here — nor, by
             // the security rules, from anywhere.
-            reason: isSelf && active
-                ? 'You cannot deactivate your own account.'
-                : null,
+            enabled: !(isSelf && active),
+            child: Text(active ? 'Deactivate' : 'Reactivate'),
           ),
-        item(
-          'Send password reset',
-          Icons.lock_reset_outlined,
-          _RowAction.resetPassword,
+        // No Delete account (2026-11-26): an account is deactivated, so
+        // the reports and work it did keep its name.
+        const PopupMenuItem(
+          value: _RowAction.resetPassword,
+          child: Text('Send password reset'),
         ),
       ],
-      builder: (context, controller, _) => IconButton(
-        tooltip: 'Account actions',
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
-        style: reportsDeskToolbarButtonStyle(selected: controller.isOpen)
-            .copyWith(
-              minimumSize: const WidgetStatePropertyAll(
-                Size(
-                  ReportsDeskMetrics.toolbarHeight,
-                  ReportsDeskMetrics.toolbarHeight,
-                ),
-              ),
-              padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            ),
-        icon: ShellIcon(ShellIcons.more, size: 16, color: muted),
-      ),
     );
   }
 }
 
-/// "Rows: 10": how many accounts a page shows.
-class _PageSizeMenu extends StatelessWidget {
-  const _PageSizeMenu({required this.value, required this.onChanged});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  static const List<int> _sizes = [10, 25, 50];
+/// ROLE LEGEND (Figma `89:4924`).
+class _RoleLegend extends StatelessWidget {
+  const _RoleLegend();
 
   @override
-  Widget build(BuildContext context) => MenuAnchor(
-    style: barPopoverStyle(),
-    alignmentOffset: const Offset(0, 4),
-    menuChildren: [
-      for (final size in _sizes)
-        MenuItemButton(
-          style: reportsDeskMenuItemStyle(),
-          trailingIcon: size == value
-              ? ShellIcon(
-                  ShellIcons.done,
-                  size: 16,
-                  color: DashColors.focusRing,
-                )
-              : const SizedBox(width: 16),
-          onPressed: () => onChanged(size),
-          child: SizedBox(width: 96, child: Text('$size per page')),
-        ),
-    ],
-    builder: (context, controller, _) => SizedBox(
-      key: const ValueKey('page-size-picker'),
-      height: 32 * _px,
-      child: OutlinedButton(
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
-        style: reportsDeskToolbarButtonStyle().copyWith(
-          minimumSize: const WidgetStatePropertyAll(Size(0, 32 * _px)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 10),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(25),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.all(color: AppColors.borderStrong),
+      borderRadius: AppRadius.medium,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ROLE LEGEND', style: AppTextStyles.legendTitle),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 64,
+          runSpacing: 12,
           children: [
-            Text('Rows: $value', style: DashText.meta),
-            const SizedBox(width: 4),
-            ShellIcon(
-              ShellIcons.chevronDown,
-              size: 12,
-              color: DashColors.toneInk(DashTone.ended),
+            for (final role in UserRole.values)
+              _LegendItem(color: _dotFor(role), label: role.label),
+            _LegendItem(
+              color: AppColors.accountInactiveDot,
+              label: 'Inactive account',
+              muted: true,
             ),
           ],
         ),
-      ),
+      ],
     ),
   );
+
+  static Color _dotFor(UserRole role) => switch (role) {
+    UserRole.requestor => AppColors.roleRequestorDot,
+    UserRole.maintenancePersonnel => AppColors.roleMaintenanceDot,
+    UserRole.admin => AppColors.roleAdminDot,
+  };
 }
 
-// --- what the roles mean ---------------------------------------------------
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({
+    required this.color,
+    required this.label,
+    this.muted = false,
+  });
 
-/// What each role does and what each status means: the old legend, in
-/// words rather than dots.
-class _RoleGuide extends StatelessWidget {
-  const _RoleGuide();
-
-  static const Map<UserRole, String> _roles = {
-    UserRole.requestor:
-        'Files damage reports and follows them from their phone.',
-    UserRole.maintenancePersonnel:
-        'Takes work orders, records materials and submits accomplishment '
-        'reports from their phone.',
-    UserRole.admin:
-        'Runs this console: reviews reports, assigns work and manages '
-        'accounts.',
-  };
-
-  static const Map<AccountStatus, String> _statuses = {
-    AccountStatus.pending: 'Signed up and waiting for approval.',
-    AccountStatus.active: 'Can sign in.',
-    AccountStatus.inactive: 'Deactivated or declined; cannot sign in.',
-  };
+  final Color color;
+  final String label;
+  final bool muted;
 
   @override
-  Widget build(BuildContext context) {
-    Widget entry(Widget chip, String text) => Padding(
-      padding: const EdgeInsets.only(bottom: DashMetrics.controlGap + 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 132 * _px,
-            child: Align(alignment: Alignment.centerLeft, child: chip),
-          ),
-          const SizedBox(width: DashMetrics.controlGap),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(text, style: DashText.body),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
-    );
-
-    final roles = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final MapEntry(key: role, value: text) in _roles.entries)
-          entry(_RoleChip(role: role), text),
-      ],
-    );
-    final statuses = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final MapEntry(key: status, value: text) in _statuses.entries)
-          entry(
-            ToneChip(
-              label: sentenceCase(status.label),
-              tone: _statusTone(status),
-            ),
-            text,
-          ),
-      ],
-    );
-
-    return DashboardCard(
-      title: 'Roles and statuses',
-      subtitle: 'What each account can do, and whether it can sign in.',
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth >= 760
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 6, child: roles),
-                  const SizedBox(width: DashMetrics.gutter * 2),
-                  Expanded(flex: 5, child: statuses),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  roles,
-                  const SizedBox(height: DashMetrics.bodyGap),
-                  statuses,
-                ],
-              ),
+      const SizedBox(width: 8),
+      Text(
+        label,
+        style: AppTextStyles.legendItem.copyWith(
+          color: muted ? AppColors.iconMuted : null,
+        ),
       ),
-    );
-  }
+    ],
+  );
 }

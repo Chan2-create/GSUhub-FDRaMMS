@@ -45,7 +45,7 @@ void main() {
     // instead — the behaviour this test now exists to hold in place.
     await pumpApp(tester, user: null);
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
   });
 
   testWidgets('the mobile app boots a signed-out visitor to the staff '

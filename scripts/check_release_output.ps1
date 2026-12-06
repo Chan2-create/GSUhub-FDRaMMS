@@ -111,10 +111,7 @@ $foundProjectId = $false
 
 if ($WebDir) {
   $dir = Resolve-Path $WebDir
-  # *.symbols are the renderer's debug symbol maps (Flutter 3.50 ships
-  # skwasm_heavy.js.symbols): numbered names, where "9099:" is an entry
-  # number, not the Auth emulator's port. The browser never loads them.
-  Get-ChildItem $dir -Recurse -File | Where-Object { $_.FullName -notmatch '\\\.vercel\\' -and $_.Extension -ne '.symbols' } | ForEach-Object {
+  Get-ChildItem $dir -Recurse -File | Where-Object { $_.FullName -notmatch '\\\.vercel\\' } | ForEach-Object {
     $text = Read-Latin1 ([System.IO.File]::ReadAllBytes($_.FullName))
     $relative = $_.FullName.Substring($dir.Path.Length + 1)
     $problems += Find-Problems $relative $text

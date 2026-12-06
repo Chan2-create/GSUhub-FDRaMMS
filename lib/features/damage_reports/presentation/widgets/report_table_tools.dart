@@ -3,14 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/result.dart';
-import '../../../../shells/admin/shell/bar_controls.dart';
 import '../../../preferences/data/models/admin_preferences.dart';
 import '../../../preferences/presentation/preferences_providers.dart';
-import '../desktop/reports_desktop_tokens.dart';
 import '../report_columns.dart';
 import '../report_providers.dart';
 
@@ -23,9 +21,7 @@ void _say(BuildContext context, String message) =>
 /// another computer. One click puts a saved set back; the page's own
 /// address then holds it, as any filter does.
 class SavedFiltersMenu extends ConsumerWidget {
-  const SavedFiltersMenu({super.key, this.desktop = false});
-
-  final bool desktop;
+  const SavedFiltersMenu({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,19 +32,16 @@ class SavedFiltersMenu extends ConsumerWidget {
     final query = _savedQuery(ref.watch(reportsViewProvider).toQuery());
 
     return MenuAnchor(
-      style: desktop ? barPopoverStyle() : null,
       menuChildren: [
         MenuItemButton(
           key: const ValueKey('save-current-filters'),
-          style: desktop ? reportsDeskMenuItemStyle() : null,
-          leadingIcon: const Icon(Icons.bookmark_add_outlined, size: 18),
+          leadingIcon: const Icon(Icons.bookmark_add_rounded, size: 18),
           onPressed: () => _saveCurrent(context, ref, query),
           child: const Text('Save current filters…'),
         ),
         if (saved.isNotEmpty) const Divider(height: 1),
         for (final filter in saved)
           MenuItemButton(
-            style: desktop ? reportsDeskMenuItemStyle() : null,
             onPressed: () =>
                 context.go(RoutePaths.adminReportsWith(filter.query)),
             leadingIcon: Icon(
@@ -71,39 +64,21 @@ class SavedFiltersMenu extends ConsumerWidget {
           ),
         if (saved.isEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              desktop ? ReportsDeskMetrics.popoverPadding : 16,
-              4,
-              desktop ? ReportsDeskMetrics.popoverPadding : 16,
-              12,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Text(
               'None saved yet. Set the filters you use often, then save '
               'them here.',
-              style: AppTextStyles.bodySmall,
+              style: AppType.bodySmall,
             ),
           ),
       ],
       builder: (context, controller, _) => OutlinedButton.icon(
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        icon: const Icon(Icons.bookmarks_outlined, size: 18),
+        icon: const Icon(Icons.bookmarks_rounded, size: 18),
         label: Text(
           saved.isEmpty ? 'Saved filters' : 'Saved (${saved.length})',
         ),
-        style: desktop
-            ? reportsDeskToolbarButtonStyle()
-            : OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-              ),
       ),
     );
   }
@@ -201,7 +176,7 @@ class _NameDialogState extends State<_NameDialog> {
           Text(
             'The filters, the search and the sort on the page now. Saving '
             'under a name you already use replaces it.',
-            style: AppTextStyles.bodySmall,
+            style: AppType.bodySmall,
           ),
           const SizedBox(height: 16),
           TextField(
@@ -237,9 +212,7 @@ class _NameDialogState extends State<_NameDialog> {
 /// Which of the table's columns show (2026-12-02), saved per
 /// administrator. The report's number and the row's actions always do.
 class ReportColumnsMenu extends ConsumerWidget {
-  const ReportColumnsMenu({super.key, this.desktop = false});
-
-  final bool desktop;
+  const ReportColumnsMenu({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -258,11 +231,9 @@ class ReportColumnsMenu extends ConsumerWidget {
     }
 
     return MenuAnchor(
-      style: desktop ? barPopoverStyle() : null,
       menuChildren: [
         for (final column in ReportColumn.values)
           CheckboxMenuButton(
-            style: desktop ? reportsDeskMenuItemStyle() : null,
             value: !hidden.contains(column),
             closeOnActivate: false,
             onChanged: (shown) => save(
@@ -274,7 +245,6 @@ class ReportColumnsMenu extends ConsumerWidget {
           ),
         const Divider(height: 1),
         MenuItemButton(
-          style: desktop ? reportsDeskMenuItemStyle() : null,
           leadingIcon: const Icon(Icons.restart_alt_rounded, size: 18),
           onPressed: hidden.isEmpty ? null : () => save(const {}),
           child: const Text('Reset to default'),
@@ -283,23 +253,11 @@ class ReportColumnsMenu extends ConsumerWidget {
       builder: (context, controller, _) => OutlinedButton.icon(
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        icon: const Icon(Icons.view_column_outlined, size: 18),
+        icon: const Icon(Icons.view_column_rounded, size: 18),
         label: Text(
           hidden.isEmpty ? 'Columns' : 'Columns (${hidden.length} hidden)',
         ),
-        style: desktop
-            ? reportsDeskToolbarButtonStyle()
-            : OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-              ),
+        style: OutlinedButton.styleFrom(foregroundColor: AppColors.textPrimary),
       ),
     );
   }

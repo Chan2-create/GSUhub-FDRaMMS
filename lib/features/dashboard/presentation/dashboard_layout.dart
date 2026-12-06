@@ -3,69 +3,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../preferences/data/models/admin_preferences.dart';
 import '../../preferences/presentation/preferences_providers.dart';
 
-/// Where a dashboard widget sits on a wide screen: full row, primary
-/// wide panel, or compact panel. On a narrow screen every widget is one
-/// under the other, in the administrator's order.
+/// Where a dashboard widget sits on a wide screen: across the page, in
+/// the main column, or in the narrow column beside it. On a narrow screen
+/// every widget is one under the other, in the administrator's order.
 enum DashboardZone { full, main, side }
 
 /// The dashboard's widgets (2026-12-02), each of which an administrator
 /// may hide or move.
 enum DashboardWidget {
-  summary('Key metrics', DashboardZone.full, wideSpan: 12, mediumSpan: 12),
-  recentReports(
-    'Recent reports',
-    DashboardZone.main,
-    wideSpan: 8,
-    mediumSpan: 12,
-  ),
-  overdue('Overdue reports', DashboardZone.main, wideSpan: 4, mediumSpan: 6),
-  statusBreakdown(
-    'Report status breakdown',
-    DashboardZone.full,
-    wideSpan: 12,
-    mediumSpan: 12,
-  ),
-  categories(
-    'Reports by category',
-    DashboardZone.side,
-    wideSpan: 4,
-    mediumSpan: 6,
-  ),
-  workload(
-    'Utility personnel workload',
-    DashboardZone.main,
-    wideSpan: 4,
-    mediumSpan: 6,
-  ),
-  activity('Recent activity', DashboardZone.side, wideSpan: 4, mediumSpan: 6),
-  buildings(
-    'Open reports by building',
-    DashboardZone.main,
-    wideSpan: 6,
-    mediumSpan: 6,
-  ),
-  priority(
-    'Reports by priority',
-    DashboardZone.full,
-    wideSpan: 6,
-    mediumSpan: 6,
-  );
+  summary('Status summary', DashboardZone.full),
+  recentReports('Recent reports', DashboardZone.main),
+  overdue('Overdue reports', DashboardZone.main),
+  workload('Utility personnel workload', DashboardZone.main),
+  buildings('Open reports by building', DashboardZone.main),
+  categories('Reports by category', DashboardZone.side),
+  activity('Recent activity', DashboardZone.side),
+  priority('Reports by priority', DashboardZone.full);
 
-  const DashboardWidget(
-    this.label,
-    this.zone, {
-    required this.wideSpan,
-    required this.mediumSpan,
-  });
+  const DashboardWidget(this.label, this.zone);
 
   final String label;
   final DashboardZone zone;
 
-  /// Columns out of 12 on wide desktop screens (`>= 1100px`).
-  final int wideSpan;
-
-  /// Columns out of 12 on medium tablet screens (`720px..1099px`).
-  final int mediumSpan;
+  /// Overdue and workload share a row when they are next to each other.
+  bool get halfWidth =>
+      this == DashboardWidget.overdue || this == DashboardWidget.workload;
 
   static DashboardWidget? fromName(String name) {
     for (final widget in values) {

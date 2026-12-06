@@ -42,8 +42,8 @@ void main() {
     );
 
     expect(find.text('Most used materials'), findsOneWidget);
-    final tape = tester.getTopLeft(find.text('Insulation Tape'));
-    final bulbs = tester.getTopLeft(find.text('LED Bulbs'));
+    final tape = tester.getTopLeft(find.text('INSULATION TAPE'));
+    final bulbs = tester.getTopLeft(find.text('LED BULBS'));
     // The tape went on two jobs, the bulbs on one.
     expect(tape.dy, lessThan(bulbs.dy));
     expect(find.text('3 rolls · 2 jobs'), findsOneWidget);

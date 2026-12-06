@@ -122,16 +122,11 @@ class AnalyticsSummary {
       pendingOrOverduePrevious: start == null
           ? null
           : _pendingOrOverdueAt(start, reports, workOrders),
-      monthlyVolume: _monthlyVolume(reports, now, context.year),
+      monthlyVolume: _monthlyVolume(reports, now),
       weeklyVolume: _weeklyVolume(reports, now),
       byCategory: _byCategory(current),
       byBuilding: _byBuilding(current),
-      resolutionByMonth: _resolutionByMonth(
-        workOrders,
-        submittedAt,
-        now,
-        context.year,
-      ),
+      resolutionByMonth: _resolutionByMonth(workOrders, submittedAt, now),
       topIssues: _topIssues(reports, workOrders, submittedAt, now),
     );
   }
@@ -194,8 +189,8 @@ class AnalyticsSummary {
       'target completion date. The change is against the count when the '
       'period began.';
 
-  /// The twelve calendar months shown by the trend charts.
-  static const int trendMonths = 12;
+  /// How many months the trend charts span — the design's NOV–APR.
+  static const int trendMonths = 6;
 
   /// How many buildings and issues the ranked lists show.
   static const int rankedRows = 5;
@@ -304,10 +299,7 @@ class AnalyticsSummary {
     ];
   }
 
-  static List<DateTime> _monthsFor(DateTime now, int? year) {
-    if (year != null) {
-      return [for (var month = 1; month <= 12; month++) DateTime(year, month)];
-    }
+  static List<DateTime> _lastMonths(DateTime now) {
     final local = now.toLocal();
     return [
       for (var i = trendMonths - 1; i >= 0; i--)
@@ -323,9 +315,8 @@ class AnalyticsSummary {
   static List<MonthlyValue<int>> _monthlyVolume(
     List<DamageReport> reports,
     DateTime now,
-    int? year,
   ) => [
-    for (final month in _monthsFor(now, year))
+    for (final month in _lastMonths(now))
       MonthlyValue(
         month: month,
         value: reports.where((r) => _sameMonth(r.submittedAt, month)).length,
@@ -375,9 +366,8 @@ class AnalyticsSummary {
     List<WorkOrder> workOrders,
     Map<String, DateTime> submittedAt,
     DateTime now,
-    int? year,
   ) => [
-    for (final month in _monthsFor(now, year))
+    for (final month in _lastMonths(now))
       MonthlyValue(
         month: month,
         value: _averageDays(
@@ -457,9 +447,8 @@ class AnalyticsSummary {
 /// computed at — passed in rather than read from the clock, so the
 /// computation is a pure function a test can pin.
 class DateFilterContext {
-  const DateFilterContext({required this.range, required this.now, this.year});
+  const DateFilterContext({required this.range, required this.now});
 
   final DateRangeFilter range;
   final DateTime now;
-  final int? year;
 }

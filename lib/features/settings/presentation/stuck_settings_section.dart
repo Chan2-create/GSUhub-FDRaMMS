@@ -115,46 +115,48 @@ class _StuckSettingsSectionState extends ConsumerState<StuckSettingsSection>
       }
     });
     reportUnsaved(widget.onUnsavedChanged, unsaved: _unsaved);
-    return SettingsCard(
-      title: 'Stuck reports',
-      leading: const SettingsCardIcon(Icons.hourglass_bottom_rounded),
-      subtitle:
-          'How long a report may wait in one status before it is '
-          'flagged Stuck on Damage Reports and counted on the dashboard. '
-          'Working days only: Saturdays, Sundays and the holidays in '
-          'Settings are skipped. Work In Progress is flagged once its '
-          'schedule date has passed. Nothing changes a report; it is '
-          'a warning.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _field(
-            'Pending for more than',
-            'From the day the report was filed.',
-            _pending,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsGroup(
+          title: 'Stuck reports',
+          description:
+              'How long a report may wait in one status before it is '
+              'flagged Stuck on Damage Reports and counted on the dashboard. '
+              'Working days only: Saturdays, Sundays and the holidays in '
+              'Settings are skipped. Work In Progress is flagged once its '
+              'schedule date has passed. Nothing changes a report; it is '
+              'a warning.',
+          child: Column(
+            children: [
+              _field(
+                'Pending for more than',
+                'From the day the report was filed.',
+                _pending,
+              ),
+              _field(
+                'Under Review with no change for more than',
+                'From the last change to the report.',
+                _review,
+              ),
+              _field(
+                'Assigned, work not started, for more than',
+                'From the day the work order was made.',
+                _assigned,
+              ),
+            ],
           ),
-          _field(
-            'Under Review with no change for more than',
-            'From the last change to the report.',
-            _review,
-          ),
-          _field(
-            'Assigned, work not started, for more than',
-            'From the day the work order was made.',
-            _assigned,
-          ),
-          SettingsSaveBar(
-            state: _unsaved
-                ? SettingsSaveState.unsaved
-                : SettingsSaveState.saved,
-            canDiscard: _unsaved && !_saving,
-            onDiscard: _discard,
-            canSave: _unsaved && _valid && !_saving,
-            onSave: _save,
-            saving: _saving,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 16),
+        SettingsSaveBar(
+          state: _unsaved ? SettingsSaveState.unsaved : SettingsSaveState.saved,
+          canDiscard: _unsaved && !_saving,
+          onDiscard: _discard,
+          canSave: _unsaved && _valid && !_saving,
+          onSave: _save,
+          saving: _saving,
+        ),
+      ],
     );
   }
 }

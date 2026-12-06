@@ -1,5 +1,3 @@
-import 'dart:ui' show PointerDeviceKind;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +7,6 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/reports_screen.dart';
-import 'package:gsuhub/features/damage_reports/presentation/widgets/report_filter_bar.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -54,79 +51,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Opens the desktop filter popover and picks [option].
+  /// Opens a filter dropdown and picks [option].
   Future<void> choose(
     WidgetTester tester,
     String dropdown,
     String option,
   ) async {
-    await tester.tap(find.text('Filters'));
+    await tester.tap(find.text(dropdown));
     await tester.pumpAndSettle();
-    final filterName = dropdown == 'Damage Type' ? 'Damage type' : dropdown;
-    await tester.tap(find.text(filterName).first);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(option).first);
+    await tester.tap(find.text(option).last);
     await tester.pumpAndSettle();
   }
-
-  Future<TestGesture> hover(WidgetTester tester, Finder finder) async {
-    final position = tester.getCenter(finder);
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: position);
-    await mouse.moveTo(position);
-    await tester.pumpAndSettle();
-    return mouse;
-  }
-
-  testWidgets('filter toolbar wraps cleanly at phone width', (tester) async {
-    tester.view
-      ..physicalSize = const Size(360, 900)
-      ..devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      fakeAdminScope(
-        child: const MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: ReportFilterBar())),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Damage Type'), findsOneWidget);
-    final filterLabel = tester.widget<Text>(find.text('Damage Type')).style!;
-    expect(filterLabel.fontSize, 14);
-    expect(filterLabel.fontWeight, FontWeight.w600);
-    expect(find.text('Archived'), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
-  });
-
-  testWidgets('screen fits desktop widths and keeps the compact phone UI', (
-    tester,
-  ) async {
-    for (final width in [1024.0, 1280.0, 1920.0, 390.0]) {
-      tester.view
-        ..physicalSize = Size(width, 1100)
-        ..devicePixelRatio = 1.0;
-
-      await tester.pumpWidget(
-        fakeAdminScope(
-          child: const MaterialApp(home: Scaffold(body: ReportsScreen())),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull, reason: 'width $width');
-      if (width < 720) {
-        expect(find.byType(ReportFilterBar), findsOneWidget);
-      } else {
-        expect(find.text('Filters'), findsOneWidget);
-      }
-    }
-    addTearDown(tester.view.reset);
-  });
 
   group('duplicates (4.C)', () {
     testWidgets('marks the reports the duplicate rules flag', (tester) async {
@@ -158,6 +93,7 @@ void main() {
 
       expect(find.byTooltip('Possible duplicate of #REP-2'), findsOneWidget);
       expect(find.byTooltip('Possible duplicate of #REP-1'), findsOneWidget);
+      expect(find.byIcon(Icons.content_copy_rounded), findsNWidgets(2));
     });
   });
 
@@ -174,11 +110,8 @@ void main() {
       expect(find.text('Maria Santos'), findsOneWidget);
       expect(find.text('John Cruz'), findsOneWidget);
       expect(find.text('Electrical'), findsNWidgets(2));
-      expect(
-        tester.widget<Text>(find.text('Broken Ceiling Fan')).style?.fontWeight,
-        FontWeight.w600,
-      );
-      expect(find.text('Pending'), findsWidgets);
+      // The 2.A label for `submitted`, kept for 2.B.
+      expect(find.text('PENDING'), findsWidgets);
     });
 
     testWidgets('an unclassified report says so rather than blank', (
@@ -208,15 +141,10 @@ void main() {
         ),
       ]);
 
-      // The dashboard indicator labels the requestor's priority as
-      // unconfirmed and explains it in its tooltip.
-      expect(find.text('High'), findsNWidgets(2));
-      expect(
-        find.byTooltip(
-          'High priority, as the reporter asked; not yet confirmed by an administrator',
-        ),
-        findsOneWidget,
-      );
+      // The requestor's own priority is marked with an asterisk and a
+      // tooltip; the administrator's confirmed one is not.
+      expect(find.text('HIGH*'), findsOneWidget);
+      expect(find.text('HIGH'), findsOneWidget);
     });
 
     testWidgets('shows an empty state on a database with no reports', (
@@ -224,7 +152,12 @@ void main() {
     ) async {
       await pump(tester, []);
 
-      expect(find.text('No damage reports yet'), findsOneWidget);
+      expect(
+        find.text(
+          'No damage reports have been submitted yet. They arrive here from the faculty and staff app.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 
@@ -255,28 +188,10 @@ void main() {
         ),
       ]);
 
-      await choose(tester, 'Status', 'Approved');
+      await choose(tester, 'Status', 'APPROVED');
 
       expect(find.text('#REP-2'), findsOneWidget);
       expect(find.text('#REP-1'), findsNothing);
-    });
-
-    testWidgets('status options scroll inside a bounded menu', (tester) async {
-      await pump(tester, [report(id: 'rep-1', title: 'Broken Ceiling Fan')]);
-
-      await tester.tap(find.text('Filters'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Status').first);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      final archived = find.text('Archived').first;
-      await tester.ensureVisible(archived);
-      await tester.pumpAndSettle();
-      await tester.tap(archived);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Status: Archived'), findsOneWidget);
-      expect(find.text('Status'), findsOneWidget);
     });
 
     testWidgets('priority filters on the effective priority', (tester) async {
@@ -297,7 +212,7 @@ void main() {
         ),
       ]);
 
-      await choose(tester, 'Priority', 'Critical');
+      await choose(tester, 'Priority', 'CRITICAL');
 
       expect(find.text('#REP-2'), findsOneWidget);
       expect(find.text('#REP-1'), findsNothing);
@@ -312,7 +227,12 @@ void main() {
 
       // Different wording from "none have been submitted": the database is
       // not empty, the filter is just narrow.
-      expect(find.text('No reports match these filters'), findsOneWidget);
+      expect(
+        find.text(
+          'No reports match these filters. Clear a filter to see more.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Clear all filters restores every row', (tester) async {
@@ -350,7 +270,7 @@ void main() {
     testWidgets('splits the list into pages of ten', (tester) async {
       await pump(tester, many(12));
 
-      expect(find.text('1-10 of 12'), findsOneWidget);
+      expect(find.text('Showing 1 to 10 of 12 reports'), findsOneWidget);
       expect(find.text('#REP-1'), findsOneWidget);
       expect(find.text('#REP-11'), findsNothing);
     });
@@ -358,10 +278,10 @@ void main() {
     testWidgets('the second page shows the remainder', (tester) async {
       await pump(tester, many(12));
 
-      await tester.tap(find.byTooltip('Next page'));
+      await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
 
-      expect(find.text('11-12 of 12'), findsOneWidget);
+      expect(find.text('Showing 11 to 12 of 12 reports'), findsOneWidget);
       expect(find.text('#REP-11'), findsOneWidget);
       expect(find.text('#REP-1'), findsNothing);
     });
@@ -378,46 +298,46 @@ void main() {
         ),
       ]);
 
-      await tester.tap(find.byTooltip('Next page'));
+      await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
-      expect(find.text('11-13 of 13'), findsOneWidget);
+      expect(find.text('Showing 11 to 13 of 13 reports'), findsOneWidget);
 
       await choose(tester, 'Damage Type', 'Plumbing');
 
-      expect(find.text('1-1 of 1'), findsOneWidget);
+      expect(find.text('Showing 1 to 1 of 1 report'), findsOneWidget);
       expect(find.text('#REP-PLUMB'), findsOneWidget);
     });
   });
 
-  // Since 2026-11-15 (§34): the row opens on tap, with one menu for
-  // secondary actions; and no inert emergency card under the table.
+  // Since 2026-11-15 (§34): View, then one menu per row, in place of the
+  // four icons, two of which were greyed out on every row; and no inert
+  // emergency card under the table.
   group('row actions', () {
     Future<void> openMenu(WidgetTester tester, String id) async {
-      final mouse = await hover(tester, find.text(id));
-      final menu = find.byTooltip('Actions for $id');
-      await tester.ensureVisible(menu);
       await tester.tap(find.byTooltip('Actions for $id'));
       await tester.pumpAndSettle();
-      await mouse.removePointer();
     }
 
-    bool enabled(WidgetTester tester, String label) =>
-        tester
-            .widget<MenuItemButton>(
-              find.ancestor(
-                of: find.text(label),
-                matching: find.byType(MenuItemButton),
-              ),
-            )
-            .onPressed !=
-        null;
+    Future<void> closeMenu(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
 
-    testWidgets('rows open directly and keep one menu for secondary actions', (
+    bool enabled(WidgetTester tester, String label) => tester
+        .widget<PopupMenuItem<Object?>>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+          ),
+        )
+        .enabled;
+
+    testWidgets('every row has View and one menu; nothing sits greyed out', (
       tester,
     ) async {
       await pump(tester, [report(id: 'rep-1', title: 'Flickering Lights')]);
 
-      expect(find.widgetWithText(OutlinedButton, 'View'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'View'), findsOneWidget);
       expect(find.byTooltip('Actions for #REP-1'), findsOneWidget);
       expect(find.byTooltip('Assign this report'), findsNothing);
       expect(
@@ -426,9 +346,8 @@ void main() {
       );
     });
 
-    testWidgets('an approved report offers Assign or schedule, not Archive', (
-      tester,
-    ) async {
+    testWidgets('an approved report offers Open and Assign or schedule, not '
+        'Archive', (tester) async {
       await pump(tester, [
         report(
           id: 'rep-1',
@@ -439,7 +358,7 @@ void main() {
       ]);
       await openMenu(tester, '#REP-1');
 
-      expect(find.text('Open'), findsNothing);
+      expect(enabled(tester, 'Open'), isTrue);
       expect(enabled(tester, 'Assign or schedule'), isTrue);
       expect(enabled(tester, 'Archive'), isFalse);
       expect(
@@ -465,20 +384,19 @@ void main() {
       expect(enabled(tester, 'Assign or schedule'), isTrue);
     });
 
-    testWidgets('a submitted report has no Assign and cannot be archived', (
+    testWidgets('a submitted report has no Assign; a closed one archives', (
       tester,
     ) async {
-      await pump(tester, [report(id: 'rep-1', title: 'Flickering Lights')]);
+      await pump(tester, [
+        report(id: 'rep-1', title: 'Flickering Lights'),
+        report(id: 'rep-2', title: 'Cracked Wall', status: ReportStatus.closed),
+      ]);
 
       await openMenu(tester, '#REP-1');
       expect(find.text('Assign or schedule'), findsNothing);
       expect(enabled(tester, 'Archive'), isFalse);
-    });
+      await closeMenu(tester);
 
-    testWidgets('a closed report can be archived', (tester) async {
-      await pump(tester, [
-        report(id: 'rep-2', title: 'Cracked Wall', status: ReportStatus.closed),
-      ]);
       await openMenu(tester, '#REP-2');
       expect(enabled(tester, 'Archive'), isTrue);
     });

@@ -5,7 +5,6 @@ import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
-import 'package:gsuhub/shells/admin/dashboard/dashboard_card.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_requestor_app.dart';
@@ -42,14 +41,8 @@ void main() {
     await pump(tester);
 
     // Recent Reports' View All; Utility Personnel Workload has one too,
-    // in the team rail above it since 2026-12-04.
-    final viewAll = find.descendant(
-      of: find.ancestor(
-        of: find.text('Recently filed'),
-        matching: find.byType(DashboardCard),
-      ),
-      matching: find.widgetWithText(TextButton, 'View all'),
-    );
+    // further down (2026-12-01).
+    final viewAll = find.widgetWithText(TextButton, 'View all').first;
     await tester.ensureVisible(viewAll);
     await tester.pumpAndSettle();
     await tester.tap(viewAll);
@@ -58,14 +51,13 @@ void main() {
     expect(where(), RoutePaths.adminReports);
   });
 
-  testWidgets('a row opens that report', (tester) async {
+  testWidgets('a row\'s view button opens that report', (tester) async {
     await pump(tester);
 
-    // The whole row is the button since 2026-12-04; no eye icon.
-    final open = find.byKey(const ValueKey('recent-r-1'));
-    await tester.ensureVisible(open);
+    final open = find.byTooltip('Open the report');
+    await tester.ensureVisible(open.first);
     await tester.pumpAndSettle();
-    await tester.tap(open);
+    await tester.tap(open.first);
     await tester.pumpAndSettle();
 
     expect(where(), RoutePaths.adminReportDetailFor('r-1'));

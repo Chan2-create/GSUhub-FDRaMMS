@@ -24,11 +24,8 @@ import 'widgets/admin_sidebar.dart';
 import 'widgets/admin_top_bar.dart';
 import 'widgets/first_load_bar.dart';
 
-/// Chrome around every admin screen (inset layout, 2026-12-04): the
-/// sidebar straight on a navy canvas, and beside it one rounded panel,
-/// inset from the window's other edges, holding the top bar over the
-/// routed page. A phone-width window keeps the plain layout, the sidebar
-/// in a drawer behind the top bar's menu button.
+/// Chrome around every admin screen: sidebar, top bar, gold accent rule,
+/// and the routed content area (Figma node `196:534`).
 ///
 /// 1.A left this as a bare router outlet; 2.A gives it the real layout.
 class AdminShell extends ConsumerWidget {
@@ -255,29 +252,4 @@ class AdminShell extends ConsumerWidget {
     if (location.startsWith(RoutePaths.adminHelp)) return 'Help';
     return 'GSU Administration';
   }
-}
-
-/// The main area (2026-12-04): one rounded surface, inset into the navy
-/// canvas, holding the top bar and the page. Its corners clip what
-/// scrolls inside; its 1px edge keeps it apart from the canvas in the
-/// dark theme, where the page is nearly as dark.
-class _InsetPanel extends StatelessWidget {
-  const _InsetPanel({required this.child});
-
-  final Widget child;
-
-  // A Material, not a coloured box: the page's tiles paint their ink on
-  // the nearest Material, which a coloured box above it would hide.
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.pageBackground,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: const BorderRadius.all(
-        Radius.circular(ShellMetrics.panelRadius),
-      ),
-      side: BorderSide(color: AppColors.border),
-    ),
-    child: child,
-  );
 }

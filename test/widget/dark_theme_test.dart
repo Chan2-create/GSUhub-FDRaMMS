@@ -267,7 +267,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
     expect(AppColors.brightness, Brightness.light);
   });
 }

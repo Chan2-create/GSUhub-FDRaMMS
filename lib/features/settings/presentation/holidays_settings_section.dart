@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
-import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/widgets/async_value_view.dart';
-import '../../../shells/admin/dashboard/status_chip.dart';
-import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
+import '../../../core/widgets/section_card.dart';
 import '../data/models/holiday.dart';
 import 'holiday_providers.dart';
 import 'widgets/settings_parts.dart';
@@ -77,9 +76,8 @@ class _HolidaysSettingsSectionState
   }
 
   @override
-  Widget build(BuildContext context) => SettingsCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Holidays',
-    leading: const SettingsCardIcon(Icons.event_outlined),
     subtitle:
         'Days no work is scheduled on, besides Saturdays and Sundays. The '
         'date pickers for schedules, target dates and task due dates leave '
@@ -98,7 +96,7 @@ class _HolidaysSettingsSectionState
               OutlinedButton.icon(
                 key: const ValueKey('new-holiday-day'),
                 onPressed: _adding ? null : _pickDay,
-                icon: const Icon(Icons.event_outlined, size: 18),
+                icon: const Icon(Icons.event_rounded, size: 18),
                 label: Text(
                   _day == null ? 'Choose date' : _shown.format(_day!),
                 ),
@@ -190,44 +188,33 @@ class _HolidayRowState extends ConsumerState<_HolidayRow> {
   Widget build(BuildContext context) {
     final holiday = widget.holiday;
     final past = holiday.day.isBefore(DateUtils.dateOnly(DateTime.now()));
-    final ink = past ? AppColors.textFaint : AppColors.textPrimary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: DashColors.divider)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 150,
-              child: Text(
-                _shown.format(holiday.day),
-                style: DashText.body.copyWith(
-                  color: past ? ink : AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 140,
+            child: Text(
+              _shown.format(holiday.day),
+              style: AppTextStyles.fieldValue.copyWith(
+                color: past ? AppColors.textFaint : null,
               ),
             ),
-            Expanded(
-              child: Text(
-                holiday.name,
-                style: DashText.body.copyWith(color: ink),
+          ),
+          Expanded(
+            child: Text(
+              holiday.name,
+              style: AppTextStyles.fieldValue.copyWith(
+                color: past ? AppColors.textFaint : null,
               ),
             ),
-            if (past) ...[
-              const ToneChip(label: 'Past', tone: DashTone.ended),
-              const SizedBox(width: 8),
-            ],
-            InventoryRowIconButton(
-              tooltip: 'Remove ${holiday.name}',
-              icon: Icons.delete_outline,
-              danger: true,
-              onPressed: _busy ? null : _remove,
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'Remove ${holiday.name}',
+            onPressed: _busy ? null : _remove,
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+          ),
+        ],
       ),
     );
   }

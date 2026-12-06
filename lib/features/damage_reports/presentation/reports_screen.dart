@@ -4,12 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
-import '../../../core/enums/priority_level.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/app_data_table.dart';
@@ -26,11 +25,6 @@ import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
 import '../data/models/damage_report.dart';
-import 'desktop/reports_desktop_header.dart';
-import 'desktop/reports_desktop_map.dart';
-import 'desktop/reports_desktop_reveal.dart';
-import 'desktop/reports_desktop_table.dart';
-import 'desktop/reports_desktop_toolbar.dart';
 import 'report_columns.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
@@ -108,47 +102,6 @@ class _ReportsBody extends StatelessWidget {
   const _ReportsBody();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (constraints.maxWidth < Breakpoints.compact) {
-        return const _CompactReportsBody();
-      }
-      return TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ReportsDesktopReveal(child: ReportsDesktopHeader()),
-            SizedBox(height: 24),
-            ReportsDesktopReveal(staggerIndex: 1, child: ReportsDesktopKpis()),
-            SizedBox(height: 24),
-            ReportsDesktopReveal(
-              staggerIndex: 2,
-              child: ReportsDesktopToolbar(),
-            ),
-            SizedBox(height: 16),
-            ReportsDesktopReveal(
-              staggerIndex: 3,
-              child: _ReportsTableCard(desktop: true),
-            ),
-            SizedBox(height: 32),
-            ReportsDesktopReveal(
-              staggerIndex: 4,
-              child: ReportsDesktopMapPanel(),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-class _CompactReportsBody extends StatelessWidget {
-  const _CompactReportsBody();
-
-  @override
   Widget build(BuildContext context) => const Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -194,7 +147,7 @@ class _StatRow extends ConsumerWidget {
     final cards = <Widget>[
       StatCard(
         label: 'Total open',
-        icon: Icons.assignment_outlined,
+        icon: Icons.assignment_rounded,
         value: resolved?.totalOpen,
         accent: AppColors.statAccentTotal,
         definition: 'Reports that are neither completed nor discarded.',
@@ -212,7 +165,7 @@ class _StatRow extends ConsumerWidget {
       ),
       StatCard(
         label: 'Average response',
-        icon: Icons.timer_outlined,
+        icon: Icons.timer_rounded,
         valueText: resolved == null
             ? null
             : formatResponseTime(resolved.averageResponse),
@@ -235,7 +188,24 @@ class _StatRow extends ConsumerWidget {
       ),
     ];
 
-    return StatCardGrid(cards: cards);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 440
+            ? 2
+            : 1;
+        const gap = 24.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards) SizedBox(width: width, child: card),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -256,9 +226,7 @@ final _selectedReportsProvider =
     NotifierProvider<_SelectedReports, Set<Object>>(_SelectedReports.new);
 
 class _ReportsTableCard extends ConsumerWidget {
-  const _ReportsTableCard({this.desktop = false});
-
-  final bool desktop;
+  const _ReportsTableCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -270,31 +238,6 @@ class _ReportsTableCard extends ConsumerWidget {
         filtered.value?.fold((reports) => reports.length, (_) => 0) ?? 0;
     final selected = ref.watch(_selectedReportsProvider);
 
-    if (desktop) {
-      final hidden = ref.watch(hiddenReportColumnsProvider);
-      return ReportsDesktopTableCard(
-        page: page,
-        totalItems: total,
-        view: view,
-        hiddenColumns: hidden,
-        assignees: ref.watch(reportAssigneesProvider),
-        selected: selected,
-        onSelectionChanged: ref.read(_selectedReportsProvider.notifier).set,
-        onClearSelection: () =>
-            ref.read(_selectedReportsProvider.notifier).set(const {}),
-        onArchiveSelected: () => _archiveSelectedReports(context, ref),
-        onOpen: (report) =>
-            context.go(RoutePaths.adminReportDetailFor(report.id)),
-        rowActions: (report, onFocusChange) =>
-            _RowActions(report, desktop: true, onFocusChange: onFocusChange),
-        onSort: controller.sortBy,
-        onClearFilters: controller.clearFilters,
-        onRetry: () => ref.invalidate(reportsStreamProvider),
-        onPageChanged: controller.setPage,
-        onPageSizeChanged: controller.setPageSize,
-      );
-    }
-
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -303,7 +246,9 @@ class _ReportsTableCard extends ConsumerWidget {
           right: BorderSide(color: AppColors.borderStrong),
           bottom: BorderSide(color: AppColors.borderStrong),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.md),
+        ),
       ),
       child: Column(
         children: [
@@ -348,7 +293,10 @@ class _BulkBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Container(
     width: double.infinity,
     color: AppColors.statusUnderReviewFill,
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xlSm,
+      vertical: 10,
+    ),
     child: Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 16,
@@ -356,13 +304,11 @@ class _BulkBar extends ConsumerWidget {
       children: [
         Text(
           '$count selected',
-          style: AppTextStyles.tableCellStrong.copyWith(
-            color: AppColors.statusUnderReviewInk,
-          ),
+          style: AppType.label.copyWith(color: AppColors.statusUnderReviewInk),
         ),
         FilledButton.icon(
-          onPressed: () => _archiveSelectedReports(context, ref),
-          icon: const Icon(Icons.archive_outlined, size: 18),
+          onPressed: () => _archiveSelected(context, ref),
+          icon: const Icon(Icons.archive_rounded, size: 18),
           label: const Text('Archive selected'),
         ),
         TextButton(
@@ -373,45 +319,42 @@ class _BulkBar extends ConsumerWidget {
       ],
     ),
   );
-}
 
-/// Asks first, naming how many, then archives each in turn.
-Future<void> _archiveSelectedReports(
-  BuildContext context,
-  WidgetRef ref,
-) async {
-  final ids = ref.read(_selectedReportsProvider).cast<String>().toList();
-  final controller = ref.read(reportReviewControllerProvider);
-  final n = ids.length;
-  final done = await showConfirmDeleteDialog(
-    context: context,
-    title: 'Archive $n report${n == 1 ? '' : 's'}?',
-    message:
-        'The $n selected report${n == 1 ? ' leaves' : 's leave'} the '
-        'Damage Reports list and go${n == 1 ? 'es' : ''} to the archive '
-        '(the Archived filter). Nothing is deleted: status, timeline and '
-        'audit trail stay, requestors still see their reports, and each '
-        'can be restored.',
-    doneMessage: 'Archived $n report${n == 1 ? '' : 's'}.',
-    confirmLabel: 'Archive $n',
-    busyLabel: 'Archiving…',
-    onConfirm: () async {
-      final refused = <String>[];
-      for (final id in ids) {
-        final result = await controller.setArchived(id, archived: true);
-        if (result.isFailure) refused.add(DisplayId.report(id));
-      }
-      return refused.isEmpty
-          ? const Result.success(null)
-          : Result.failure(
-              ValidationFailure(
-                '${n - refused.length} of $n archived. Not archived: '
-                '${refused.join(', ')}. Open each to see why.',
-              ),
-            );
-    },
-  );
-  if (done) ref.read(_selectedReportsProvider.notifier).set(const {});
+  /// Asks first, naming how many, then archives each in turn.
+  Future<void> _archiveSelected(BuildContext context, WidgetRef ref) async {
+    final ids = ref.read(_selectedReportsProvider).cast<String>().toList();
+    final controller = ref.read(reportReviewControllerProvider);
+    final n = ids.length;
+    final done = await showConfirmDeleteDialog(
+      context: context,
+      title: 'Archive $n report${n == 1 ? '' : 's'}?',
+      message:
+          'The $n selected report${n == 1 ? ' leaves' : 's leave'} the '
+          'Damage Reports list and go${n == 1 ? 'es' : ''} to the archive '
+          '(the Archived filter). Nothing is deleted: status, timeline and '
+          'audit trail stay, requestors still see their reports, and each '
+          'can be restored.',
+      doneMessage: 'Archived $n report${n == 1 ? '' : 's'}.',
+      confirmLabel: 'Archive $n',
+      busyLabel: 'Archiving…',
+      onConfirm: () async {
+        final refused = <String>[];
+        for (final id in ids) {
+          final result = await controller.setArchived(id, archived: true);
+          if (result.isFailure) refused.add(DisplayId.report(id));
+        }
+        return refused.isEmpty
+            ? const Result.success(null)
+            : Result.failure(
+                ValidationFailure(
+                  '${n - refused.length} of $n archived. Not archived: '
+                  '${refused.join(', ')}. Open each to see why.',
+                ),
+              );
+      },
+    );
+    if (done) ref.read(_selectedReportsProvider.notifier).set(const {});
+  }
 }
 
 class _ReportsTable extends ConsumerWidget {
@@ -428,466 +371,104 @@ class _ReportsTable extends ConsumerWidget {
     final hidden = ref.watch(hiddenReportColumnsProvider);
     bool shows(ReportColumn column) => !hidden.contains(column);
 
-    final selection = AppTableSelection<DamageReport>(
-      keyOf: (report) => report.id,
-      selected: ref.watch(_selectedReportsProvider),
-      canSelect: (report) => report.canBeArchived,
-      reasonUnselectable: (report) => report.isArchived
-          ? 'Already archived.'
-          : 'Only a closed, merged or rejected report can be archived.',
-      onChanged: ref.read(_selectedReportsProvider.notifier).set,
-    );
-    void onOpen(DamageReport report) =>
-        context.go(RoutePaths.adminReportDetailFor(report.id));
-    void onSort(ReportSort sort) =>
-        ref.read(reportsViewProvider.notifier).sortBy(sort);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < Breakpoints.compact) {
-          return _CompactReportsList(
-            reports: reports,
-            selection: selection,
-            selected: ref.watch(_selectedReportsProvider),
-            assignees: assignees,
-            dateFormat: dateFormat,
-            showPhoto: shows(ReportColumn.photo),
-            showReporter: shows(ReportColumn.reporter),
-            showDamageType: shows(ReportColumn.damageType),
-            showLocation: shows(ReportColumn.location),
-            showAssignedTo: shows(ReportColumn.assignedTo),
-            showPriority: shows(ReportColumn.priority),
-            showStatus: shows(ReportColumn.status),
-            showSubmitted: shows(ReportColumn.submitted),
-            sort: view.sort,
-            ascending: view.ascending,
-            onOpen: onOpen,
-            onSort: onSort,
-          );
-        }
-
-        return AppDataTable<DamageReport>(
-          rows: reports,
-          sortKey: view.sort,
-          ascending: view.ascending,
-          onSort: (key) => onSort(key as ReportSort),
-          onRowTap: onOpen,
-          rowLabel: (report) => 'report ${DisplayId.report(report.id)}',
-          selection: selection,
-          columns: [
-            AppTableColumn(
-              label: 'Report',
-              width: 260,
-              sortKey: ReportSort.id,
-              cell: (report) => _ReportIdentityCell(
-                report: report,
-                showPhoto: shows(ReportColumn.photo),
-                showReporter: shows(ReportColumn.reporter),
-              ),
-            ),
-            if (shows(ReportColumn.damageType))
-              AppTableColumn(
-                label: 'Damage Type',
-                cell: (report) => Text(
-                  report.category?.label ?? 'Unclassified',
-                  style: AppTextStyles.tableCellStrong,
-                ),
-              ),
-            if (shows(ReportColumn.location))
-              AppTableColumn(
-                label: 'Location',
-                sortKey: ReportSort.location,
-                cell: (report) => Text(
-                  report.facilityName ?? report.locationDescription ?? '—',
-                  style: AppTextStyles.tableCellStrong,
-                ),
-              ),
-            if (shows(ReportColumn.assignedTo))
-              AppTableColumn(
-                label: 'Assigned To',
-                cell: (report) => Text(
-                  assignees[report.id] ?? '—',
-                  style: AppTextStyles.tableCellStrong,
-                ),
-              ),
-            if (shows(ReportColumn.priority))
-              AppTableColumn(
-                label: 'Priority',
-                width: 130,
-                sortKey: ReportSort.priority,
-                cell: (report) => _ReportPriorityLabel(
-                  level: report.effectivePriority,
-                  confirmed: report.isPriorityConfirmed,
-                ),
-              ),
-            if (shows(ReportColumn.status))
-              AppTableColumn(
-                label: 'Status',
-                width: 180,
-                sortKey: ReportSort.status,
-                cell: (report) => _ReportStatusCell(report: report),
-              ),
-            if (shows(ReportColumn.submitted))
-              AppTableColumn(
-                label: 'Date Submitted',
-                width: 140,
-                sortKey: ReportSort.submitted,
-                cell: (report) => Text(
-                  dateFormat.format(report.submittedAt.toLocal()),
-                  style: AppTextStyles.tableCellStrong,
-                ),
-              ),
-            const AppTableColumn(
-              label: 'Actions',
-              width: 48,
-              alignment: Alignment.centerRight,
-              cell: _RowActions.new,
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _CompactReportsList extends StatelessWidget {
-  const _CompactReportsList({
-    required this.reports,
-    required this.selection,
-    required this.selected,
-    required this.assignees,
-    required this.dateFormat,
-    required this.showPhoto,
-    required this.showReporter,
-    required this.showDamageType,
-    required this.showLocation,
-    required this.showAssignedTo,
-    required this.showPriority,
-    required this.showStatus,
-    required this.showSubmitted,
-    required this.sort,
-    required this.ascending,
-    required this.onOpen,
-    required this.onSort,
-  });
-
-  final List<DamageReport> reports;
-  final AppTableSelection<DamageReport> selection;
-  final Set<Object> selected;
-  final Map<String, String> assignees;
-  final DateFormat dateFormat;
-  final bool showPhoto;
-  final bool showReporter;
-  final bool showDamageType;
-  final bool showLocation;
-  final bool showAssignedTo;
-  final bool showPriority;
-  final bool showStatus;
-  final bool showSubmitted;
-  final ReportSort sort;
-  final bool ascending;
-  final ValueChanged<DamageReport> onOpen;
-  final ValueChanged<ReportSort> onSort;
-
-  @override
-  Widget build(BuildContext context) {
-    final selectable = reports.where(selection.canSelect).toList();
-    final selectableKeys = selectable.map(selection.keyOf).toSet();
-    final selectedCount = selectableKeys.where(selected.contains).length;
-    final selectAllValue = selectedCount == 0
-        ? false
-        : selectedCount == selectableKeys.length
-        ? true
-        : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
-          child: Row(
-            children: [
-              if (selectable.isNotEmpty) ...[
-                Checkbox(
-                  tristate: true,
-                  value: selectAllValue,
-                  semanticLabel: 'Select all reports that can be archived',
-                  onChanged: (_) {
-                    final next = {...selected};
-                    if (selectAllValue == true) {
-                      next.removeAll(selectableKeys);
-                    } else {
-                      next.addAll(selectableKeys);
-                    }
-                    selection.onChanged(next);
-                  },
-                ),
-                const Expanded(child: Text('Select eligible reports')),
-              ] else
-                const Spacer(),
-              PopupMenuButton<ReportSort>(
-                tooltip: 'Sort reports',
-                icon: const Icon(Icons.sort_rounded),
-                onSelected: onSort,
-                itemBuilder: (context) => [
-                  for (final option in ReportSort.values)
-                    PopupMenuItem(
-                      value: option,
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(_sortLabel(option))),
-                          if (sort == option)
-                            Icon(
-                              ascending
-                                  ? Icons.arrow_upward_rounded
-                                  : Icons.arrow_downward_rounded,
-                              size: 16,
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
+    return AppDataTable<DamageReport>(
+      rows: reports,
+      sortKey: view.sort,
+      ascending: view.ascending,
+      onSort: (key) =>
+          ref.read(reportsViewProvider.notifier).sortBy(key as ReportSort),
+      // The whole row opens the report (2026-12-01).
+      onRowTap: (report) =>
+          context.go(RoutePaths.adminReportDetailFor(report.id)),
+      rowLabel: (report) => 'report ${DisplayId.report(report.id)}',
+      selection: AppTableSelection<DamageReport>(
+        keyOf: (report) => report.id,
+        selected: ref.watch(_selectedReportsProvider),
+        canSelect: (report) => report.canBeArchived,
+        reasonUnselectable: (report) => report.isArchived
+            ? 'Already archived.'
+            : 'Only a closed, merged or rejected report can be archived.',
+        onChanged: ref.read(_selectedReportsProvider.notifier).set,
+      ),
+      columns: [
+        AppTableColumn(
+          label: 'Report ID',
+          width: 150,
+          sortKey: ReportSort.id,
+          cell: (report) => _ReportIdCell(report: report),
         ),
-        for (final report in reports)
-          _CompactReportCard(
-            report: report,
-            selection: selection,
-            selected: selected.contains(selection.keyOf(report)),
-            assignee: assignees[report.id],
-            dateFormat: dateFormat,
-            showPhoto: showPhoto,
-            showReporter: showReporter,
-            showDamageType: showDamageType,
-            showLocation: showLocation,
-            showAssignedTo: showAssignedTo,
-            showPriority: showPriority,
-            showStatus: showStatus,
-            showSubmitted: showSubmitted,
-            onOpen: onOpen,
+        // The first photo, small (2026-12-02): only the page's rows are
+        // drawn, each decoded at its size; pressed, it opens large.
+        if (shows(ReportColumn.photo))
+          AppTableColumn(
+            label: 'Photo',
+            width: 76,
+            cell: (report) => _PhotoCell(report: report),
           ),
+        if (shows(ReportColumn.reporter))
+          AppTableColumn(
+            label: 'Reporter',
+            cell: (report) => Text(report.reporterName, style: AppType.body),
+          ),
+        if (shows(ReportColumn.damageType))
+          AppTableColumn(
+            label: 'Damage Type',
+            cell: (report) => Text(
+              report.category?.label ?? 'Unclassified',
+              style: AppType.body,
+            ),
+          ),
+        if (shows(ReportColumn.location))
+          AppTableColumn(
+            label: 'Location',
+            sortKey: ReportSort.location,
+            cell: (report) => Text(
+              report.facilityName ?? report.locationDescription ?? '—',
+              style: AppType.body,
+            ),
+          ),
+        if (shows(ReportColumn.assignedTo))
+          AppTableColumn(
+            label: 'Assigned To',
+            cell: (report) =>
+                Text(assignees[report.id] ?? '—', style: AppType.body),
+          ),
+        if (shows(ReportColumn.priority))
+          AppTableColumn(
+            label: 'Priority',
+            width: 130,
+            sortKey: ReportSort.priority,
+            cell: (report) => PriorityChip(
+              level: report.effectivePriority,
+              confirmed: report.isPriorityConfirmed,
+            ),
+          ),
+        if (shows(ReportColumn.status))
+          AppTableColumn(
+            label: 'Status',
+            width: 150,
+            sortKey: ReportSort.status,
+            cell: (report) => StatusChip.report(report.status),
+          ),
+        if (shows(ReportColumn.submitted))
+          AppTableColumn(
+            label: 'Date Submitted',
+            width: 140,
+            sortKey: ReportSort.submitted,
+            cell: (report) => Text(
+              dateFormat.format(report.submittedAt.toLocal()),
+              style: AppType.body,
+            ),
+          ),
+        const AppTableColumn(
+          label: 'Actions',
+          width: 120,
+          alignment: Alignment.centerRight,
+          cell: _RowActions.new,
+        ),
       ],
     );
   }
-
-  static String _sortLabel(ReportSort sort) => switch (sort) {
-    ReportSort.priority => 'Priority',
-    ReportSort.id => 'Report ID',
-    ReportSort.status => 'Status',
-    ReportSort.submitted => 'Date submitted',
-    ReportSort.location => 'Location',
-  };
-}
-
-class _CompactReportCard extends StatelessWidget {
-  const _CompactReportCard({
-    required this.report,
-    required this.selection,
-    required this.selected,
-    required this.assignee,
-    required this.dateFormat,
-    required this.showPhoto,
-    required this.showReporter,
-    required this.showDamageType,
-    required this.showLocation,
-    required this.showAssignedTo,
-    required this.showPriority,
-    required this.showStatus,
-    required this.showSubmitted,
-    required this.onOpen,
-  });
-
-  final DamageReport report;
-  final AppTableSelection<DamageReport> selection;
-  final bool selected;
-  final String? assignee;
-  final DateFormat dateFormat;
-  final bool showPhoto;
-  final bool showReporter;
-  final bool showDamageType;
-  final bool showLocation;
-  final bool showAssignedTo;
-  final bool showPriority;
-  final bool showStatus;
-  final bool showSubmitted;
-  final ValueChanged<DamageReport> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final canSelect = selection.canSelect(report);
-    final identity = _ReportIdentityCell(
-      report: report,
-      showPhoto: showPhoto,
-      showReporter: showReporter,
-    );
-    final fields = <Widget>[
-      if (showDamageType)
-        _CompactReportField(
-          label: 'Damage type',
-          value: report.category?.label ?? 'Unclassified',
-        ),
-      if (showLocation)
-        _CompactReportField(
-          label: 'Location',
-          value: report.facilityName ?? report.locationDescription ?? '—',
-        ),
-      if (showAssignedTo)
-        _CompactReportField(label: 'Assigned to', value: assignee ?? '—'),
-      if (showPriority)
-        _CompactReportField(
-          label: 'Priority',
-          valueWidget: _ReportPriorityLabel(
-            level: report.effectivePriority,
-            confirmed: report.isPriorityConfirmed,
-          ),
-        ),
-      if (showStatus)
-        _CompactReportField(
-          label: 'Status',
-          valueWidget: _ReportStatusCell(report: report),
-        ),
-      if (showSubmitted)
-        _CompactReportField(
-          label: 'Date submitted',
-          value: dateFormat.format(report.submittedAt.toLocal()),
-        ),
-    ];
-
-    return Semantics(
-      button: true,
-      label: 'Open report ${DisplayId.report(report.id)}',
-      child: Container(
-        key: ValueKey('report-card-${report.id}'),
-        margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.08)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.borderSubtle,
-          ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: () => onOpen(report),
-            borderRadius: BorderRadius.circular(13),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      if (canSelect)
-                        Checkbox(
-                          value: selected,
-                          semanticLabel:
-                              'Select report ${DisplayId.report(report.id)}',
-                          onChanged: (value) {
-                            final next = {...selection.selected};
-                            value == true
-                                ? next.add(selection.keyOf(report))
-                                : next.remove(selection.keyOf(report));
-                            selection.onChanged(next);
-                          },
-                        ),
-                      Expanded(child: identity),
-                      const SizedBox(width: 8),
-                      _RowActions(report),
-                    ],
-                  ),
-                  if (fields.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Divider(height: 1, color: AppColors.borderSubtle),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final columns = constraints.maxWidth >= 420 ? 2 : 1;
-                        const gap = 12.0;
-                        final width =
-                            (constraints.maxWidth - gap * (columns - 1)) /
-                            columns;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: 12,
-                          children: [
-                            for (final field in fields)
-                              SizedBox(width: width, child: field),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CompactReportField extends StatelessWidget {
-  const _CompactReportField({required this.label, this.value, this.valueWidget})
-    : assert(value != null || valueWidget != null);
-
-  final String label;
-  final String? value;
-  final Widget? valueWidget;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(label, style: AppTextStyles.tableCellCaption),
-      const SizedBox(height: 4),
-      if (valueWidget case final widget?)
-        widget
-      else
-        Text(value!, style: AppTextStyles.tableCellStrong),
-    ],
-  );
-}
-
-class _ReportIdentityCell extends StatelessWidget {
-  const _ReportIdentityCell({
-    required this.report,
-    required this.showPhoto,
-    required this.showReporter,
-  });
-
-  final DamageReport report;
-  final bool showPhoto;
-  final bool showReporter;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (showPhoto) ...[_PhotoCell(report: report), const SizedBox(width: 12)],
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showReporter)
-              Text(
-                report.reporterName,
-                style: AppTextStyles.tableCellStrong,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            _ReportIdCell(report: report),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 /// The report's first photo, or a mark that it has none (2026-12-02).
@@ -907,10 +488,10 @@ class _PhotoCell extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.medium,
           ),
           child: Icon(
-            Icons.image_not_supported_outlined,
+            Icons.image_not_supported_rounded,
             size: 18,
             color: AppColors.textFaint,
             semanticLabel: 'No photo',
@@ -924,72 +505,6 @@ class _PhotoCell extends StatelessWidget {
       height: 44,
       semanticLabel: 'Photo of report ${DisplayId.report(report.id)}',
     );
-  }
-}
-
-class _ReportStatusCell extends ConsumerWidget {
-  const _ReportStatusCell({required this.report});
-
-  final DamageReport report;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final stuck = ref.watch(stuckReportsProvider)[report.id];
-    final status = StatusChip.report(report.status, subtle: true);
-    if (stuck == null) return status;
-
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        status,
-        Tooltip(
-          message: stuck.describe(ref.watch(stuckLimitsProvider)),
-          child: const StuckBadge(),
-        ),
-      ],
-    );
-  }
-}
-
-class _ReportPriorityLabel extends StatelessWidget {
-  const _ReportPriorityLabel({required this.level, required this.confirmed});
-
-  final PriorityLevel level;
-  final bool confirmed;
-
-  Color get _ink => switch (level) {
-    PriorityLevel.low => AppColors.priorityLowForeground,
-    PriorityLevel.medium => AppColors.priorityMediumForeground,
-    PriorityLevel.high => AppColors.statusWorkingInk,
-    PriorityLevel.critical =>
-      AppColors.brightness == Brightness.dark
-          ? AppColors.statusRejectedInk
-          : AppColors.priorityCriticalBackground,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final label = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: _ink, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '${level.label}${confirmed ? '' : '*'}',
-          style: AppTextStyles.priorityChip.copyWith(color: _ink),
-        ),
-      ],
-    );
-
-    return confirmed
-        ? label
-        : Tooltip(message: PriorityChip.unconfirmedTooltip, child: label);
   }
 }
 
@@ -1008,6 +523,7 @@ class _ReportIdCell extends ConsumerWidget {
       _ => const <String, List<DuplicateCandidate>>{},
     };
     final candidates = flags[report.id] ?? const <DuplicateCandidate>[];
+    final stuck = ref.watch(stuckReportsProvider)[report.id];
 
     return Row(
       children: [
@@ -1015,11 +531,18 @@ class _ReportIdCell extends ConsumerWidget {
           child: Text(
             DisplayId.report(report.id),
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.monoIdentifier.copyWith(
-              color: AppColors.primary,
-            ),
+            style: AppType.mono.copyWith(color: AppColors.primary),
           ),
         ),
+        // Waiting too long in one status (2026-12-01): the reason, and
+        // the limit from Settings, in the tooltip.
+        if (stuck != null) ...[
+          const SizedBox(width: 6),
+          Tooltip(
+            message: stuck.describe(ref.watch(stuckLimitsProvider)),
+            child: const StuckBadge(),
+          ),
+        ],
         if (candidates.isNotEmpty) ...[
           const SizedBox(width: 6),
           Tooltip(
@@ -1029,7 +552,7 @@ class _ReportIdCell extends ConsumerWidget {
             child: Semantics(
               label: 'Possible duplicate',
               child: Icon(
-                Icons.content_copy_outlined,
+                Icons.content_copy_rounded,
                 size: 16,
                 color: AppColors.duplicateFlag,
               ),
@@ -1041,58 +564,59 @@ class _ReportIdCell extends ConsumerWidget {
   }
 }
 
-/// The row opens on tap; this menu contains only secondary actions.
+/// View, then one menu with what else the row can do.
 ///
 /// The design (`196:1371`) drew View and four icons here: assign, edit,
-/// merge and delete. The row now opens on tap. Edit and merge were never
-/// functions of the console, and reports are archived, never deleted. The
-/// menu contains Assign or schedule where that step comes next, and Archive
-/// or Unarchive, each asking first. A status changes only on the report page.
+/// merge and delete. Edit and merge were never functions of the console,
+/// and reports are archived, never deleted. Since 2026-12-01 the menu has
+/// exactly: Open; Assign or schedule, which opens the report page at its
+/// assignment section, offered only where that step comes next; and
+/// Archive or Unarchive, each asking first. A status changes only through
+/// the steps on the report page, so there is no status shortcut here.
 class _RowActions extends StatelessWidget {
-  const _RowActions(this.report, {this.desktop = false, this.onFocusChange});
+  const _RowActions(this.report);
 
   final DamageReport report;
-  final bool desktop;
-  final ValueChanged<bool>? onFocusChange;
 
   @override
-  Widget build(BuildContext context) =>
-      _RowMenu(report, desktop: desktop, onFocusChange: onFocusChange);
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      RowViewButton(
+        onPressed: () => context.go(RoutePaths.adminReportDetailFor(report.id)),
+      ),
+      const SizedBox(width: 4),
+      _RowMenu(report),
+    ],
+  );
 }
 
-enum _RowAction { assign, archive }
+enum _RowAction { open, assign, archive }
 
 class _RowMenu extends StatelessWidget {
-  const _RowMenu(this.report, {this.desktop = false, this.onFocusChange});
+  const _RowMenu(this.report);
 
   final DamageReport report;
-  final bool desktop;
-  final ValueChanged<bool>? onFocusChange;
 
   @override
   Widget build(BuildContext context) {
-    if (desktop) {
-      return ReportsDesktopRowMenu(
-        report: report,
-        onAssign: () =>
-            context.go(RoutePaths.adminReportAssignmentFor(report.id)),
-        onArchive: () {
-          confirmReportArchive(context, report);
-        },
-        onFocusChange: onFocusChange ?? (_) {},
-      );
-    }
-
     final archivable = report.isArchived || report.canBeArchived;
     return RowMenuButton<_RowAction>(
       tooltip: 'Actions for ${DisplayId.report(report.id)}',
       onSelected: (action) => switch (action) {
+        _RowAction.open => context.go(
+          RoutePaths.adminReportDetailFor(report.id),
+        ),
         _RowAction.assign => context.go(
           RoutePaths.adminReportAssignmentFor(report.id),
         ),
         _RowAction.archive => confirmReportArchive(context, report),
       },
       items: [
+        const PopupMenuItem(
+          value: _RowAction.open,
+          child: RowMenuEntry('Open'),
+        ),
         // Approved with no work order: assigning, or scheduling when
         // nobody is free, is the next step, on the report page.
         if (report.awaitsAssignment)

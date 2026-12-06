@@ -21,17 +21,6 @@ final analyticsRangeProvider =
       AnalyticsRangeController.new,
     );
 
-class AnalyticsYearController extends Notifier<int?> {
-  @override
-  int? build() => DateTime.now().year;
-
-  void set(int? year) => state = year;
-}
-
-final analyticsYearProvider = NotifierProvider<AnalyticsYearController, int?>(
-  AnalyticsYearController.new,
-);
-
 /// The Analytics figures, recomputed whenever a report, a work order or
 /// the range changes.
 ///
@@ -41,7 +30,6 @@ final analyticsYearProvider = NotifierProvider<AnalyticsYearController, int?>(
 final analyticsSummaryProvider = Provider<AsyncValue<Result<AnalyticsSummary>>>(
   (ref) {
     final range = ref.watch(analyticsRangeProvider);
-    final year = ref.watch(analyticsYearProvider);
     final reports = ref.watch(reportsStreamProvider);
     final workOrders = ref.watch(workOrdersStreamProvider);
 
@@ -64,11 +52,7 @@ final analyticsSummaryProvider = Provider<AsyncValue<Result<AnalyticsSummary>>>(
           (workOrderList) => AnalyticsSummary.compute(
             reports: reportList,
             workOrders: workOrderList,
-            context: DateFilterContext(
-              range: range,
-              year: year,
-              now: DateTime.now(),
-            ),
+            context: DateFilterContext(range: range, now: DateTime.now()),
           ),
         ),
         Result<AnalyticsSummary>.failure,

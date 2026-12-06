@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' show IconData, Icons;
 
 import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/shell_tokens.dart';
 
 /// One entry in the admin sidebar.
 class AdminNavItem {
@@ -16,9 +15,8 @@ class AdminNavItem {
 
   final String label;
 
-  /// The item's icon: one of the frame's Lucide set ([ShellIcons],
-  /// 2026-12-04), which replaced the Figma exports and Material
-  /// fallbacks, mixed filled and outlined, on four canvas sizes.
+  /// Path to the SVG exported from Figma, or null when the design
+  /// supplied no glyph.
   final String? iconAsset;
 
   /// Drawn when [iconAsset] is null.
@@ -60,25 +58,25 @@ const List<AdminNavGroup> adminNavGroups = [
     items: [
       AdminNavItem(
         label: 'Dashboard',
-        iconAsset: ShellIcons.dashboard,
+        iconAsset: 'assets/icons/nav_dashboard.svg',
         path: RoutePaths.adminDashboard,
         isEnabled: true,
       ),
       AdminNavItem(
         label: 'Damage Reports',
-        iconAsset: ShellIcons.reports,
+        iconAsset: 'assets/icons/nav_reports.svg',
         path: RoutePaths.adminReports,
         isEnabled: true,
       ),
       AdminNavItem(
         label: 'Inventory Management',
-        iconAsset: ShellIcons.inventory,
+        iconAsset: 'assets/icons/nav_inventory.svg',
         path: RoutePaths.adminInventory,
         isEnabled: true,
       ),
       AdminNavItem(
         label: 'Personnel',
-        iconAsset: ShellIcons.personnel,
+        iconAsset: 'assets/icons/nav_personnel.svg',
         path: RoutePaths.adminPersonnel,
         isEnabled: true,
       ),
@@ -89,7 +87,7 @@ const List<AdminNavGroup> adminNavGroups = [
     items: [
       AdminNavItem(
         label: 'Task Assignment',
-        iconAsset: ShellIcons.tasks,
+        iconAsset: 'assets/icons/nav_tasks.svg',
         path: RoutePaths.adminTaskAssignment,
         isEnabled: true,
       ),
@@ -99,14 +97,14 @@ const List<AdminNavGroup> adminNavGroups = [
       // The only deviation from the 2.A sidebar, and a deliberate one.
       AdminNavItem(
         label: 'Work Order Management',
-        iconAsset: ShellIcons.workOrders,
+        iconAsset: 'assets/icons/nav_tasks.svg',
         path: RoutePaths.adminWorkOrders,
         isEnabled: true,
       ),
       // No Map View item since 2026-11-26: the map is on Damage Reports.
       AdminNavItem(
         label: 'Analytics',
-        iconAsset: ShellIcons.analytics,
+        iconAsset: 'assets/icons/nav_analytics.svg',
         path: RoutePaths.adminAnalytics,
         isEnabled: true,
       ),
@@ -117,7 +115,7 @@ const List<AdminNavGroup> adminNavGroups = [
     items: [
       AdminNavItem(
         label: 'User Accounts',
-        iconAsset: ShellIcons.users,
+        iconAsset: 'assets/icons/nav_users.svg',
         path: RoutePaths.adminUsers,
         isEnabled: true,
       ),
@@ -142,7 +140,7 @@ const List<AdminNavGroup> adminNavGroups = [
       ),
       AdminNavItem(
         label: 'Settings',
-        iconAsset: ShellIcons.settings,
+        iconAsset: 'assets/icons/nav_settings.svg',
         path: RoutePaths.adminSettings,
         isEnabled: true,
       ),

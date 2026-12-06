@@ -33,10 +33,8 @@ import 'admin_profile_menu.dart';
 /// filing a report is a faculty and staff function (manuscript §1.5),
 /// done from the mobile app, and it only ever showed disabled here.
 ///
-/// Export Data downloads the Analytics reports from any page (2.C). The
-/// design's Report New Damage button was removed (Chris, 2026-11-25):
-/// filing a report is a faculty and staff function (manuscript §1.5),
-/// done from the mobile app.
+/// [pageControls] is the slot a page fills with its own control, as
+/// Analytics does with its period selector (Figma `87:4308`).
 class AdminTopBar extends StatelessWidget {
   const AdminTopBar({
     required this.pageTitle,
@@ -44,13 +42,11 @@ class AdminTopBar extends StatelessWidget {
     required this.user,
     required this.onSignOut,
     super.key,
-    this.trail = const [],
     this.pageControls,
     this.showMenuButton = false,
     this.brandWidth,
   });
 
-  /// The page's own name, the breadcrumb's last step.
   final String pageTitle;
 
   /// Drives the red dot on the bell. Zero hides it.
@@ -298,40 +294,6 @@ class _Brand extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
               ),
             ),
-          ],
-          const SizedBox(width: BarMetrics.groupGap),
-          // No Report New Damage (removed 2026-11-25): reports are filed
-          // by faculty and staff from the phone app.
-          switch (tier) {
-            _BarTier.wide => const AdminGlobalSearch(),
-            _BarTier.medium || _BarTier.narrow => const AdminGlobalSearch(
-              width: BarMetrics.searchWidthCompact,
-            ),
-            _ => const AdminGlobalSearch(iconOnly: true),
-          },
-          if (tier != _BarTier.drawer) ...[
-            const SizedBox(width: BarMetrics.gap),
-            BarDateChip(iconOnly: tier.index >= _BarTier.narrow.index),
-          ],
-          const SizedBox(width: BarMetrics.gap),
-          BarExportMenu(iconOnly: tier.index >= _BarTier.compact.index),
-          const SizedBox(width: BarMetrics.gap),
-          AdminBellMenu(unreadCount: unreadNotifications),
-          if (tier != _BarTier.drawer) ...[
-            const SizedBox(width: BarMetrics.iconGapTight),
-            // What the first-time tour points at (2026-12-02).
-            KeyedSubtree(key: TourTargets.help, child: const BarHelpMenu()),
-          ],
-          const SizedBox(width: BarMetrics.gap),
-          if (tier != _BarTier.drawer) ...[
-            const _Rule(),
-            const SizedBox(width: BarMetrics.gap),
-          ],
-          AdminProfileMenu(
-            user: user,
-            onSignOut: onSignOut,
-            showName: tier == _BarTier.wide,
-            compact: tier == _BarTier.drawer,
           ),
         const Positioned(
           left: -1,

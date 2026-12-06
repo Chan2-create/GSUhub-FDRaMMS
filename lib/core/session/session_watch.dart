@@ -161,10 +161,7 @@ class SessionWatch {
     // it was on may be none of theirs now.
     _go?.call(
       expired && reason == SessionEndReason.idle
-          ? AppRouteGuard.signedOutLocationFor(
-              location,
-              showInactivityNotice: true,
-            )
+          ? AppRouteGuard.signedOutLocationFor(location)
           : AppRouteGuard.loginPageFor(location),
     );
   }

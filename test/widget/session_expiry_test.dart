@@ -261,10 +261,6 @@ void main() {
         expect(login, findsOneWidget);
         expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
         expect(
-          tester.widget<AdminLoginScreen>(login).showInactivityNotice,
-          isTrue,
-        );
-        expect(
           tester.widget<AdminLoginScreen>(login).redirectTo,
           RoutePaths.adminReports,
           reason: 'the page the session ended on',
@@ -275,11 +271,8 @@ void main() {
               .currentConfiguration
               .uri
               .toString(),
-          '/admin/login?redirect=%2Fadmin%2Freports&notice=inactivity',
+          '/admin/login?redirect=%2Fadmin%2Freports',
         );
-        await tester.tap(find.byTooltip('Dismiss notice'));
-        await tester.pumpAndSettle();
-        expect(find.text(SessionPolicy.endedMessage), findsNothing);
         expect(auth.currentUser, isNull);
       },
     );

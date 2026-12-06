@@ -1,50 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
-import '../../../core/errors/failures.dart';
-import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
-import '../../../core/utils/result.dart';
-import '../../../shells/admin/dashboard/dashboard_card.dart';
-import '../../../shells/admin/dashboard/insights_panel.dart';
-import '../../damage_reports/presentation/desktop/reports_desktop_reveal.dart';
-import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
+import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/category_donut.dart';
+import '../../../core/widgets/feedback_states.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../damage_reports/presentation/report_providers.dart';
-import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../work_orders/presentation/work_order_providers.dart';
 import 'analytics_providers.dart';
 import 'analytics_summary.dart';
 import 'personnel_performance.dart';
-import 'widgets/analytics_desk_parts.dart';
 import 'widgets/analytics_kpi_row.dart';
-import 'widgets/analytics_range_select.dart';
 import 'widgets/building_bars.dart';
+import 'widgets/export_data_button.dart';
 import 'widgets/inventory_section.dart';
 import 'widgets/monthly_volume_chart.dart';
 import 'widgets/resolution_trend_chart.dart';
 import 'widgets/top_issues_table.dart';
 
-const double _px = 1 / ShellMetrics.consoleScale;
-
-/// Maintenance analytics (Objective 2.C).
+/// Maintenance analytics (Figma node `61:5086`, content area only).
 ///
 /// Every figure is computed from the live report and work-order feeds for
-/// the period chosen in the header; nothing on this page is stored.
-///
-/// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
-/// the period and the months in the page's header, the four key numbers
-/// as a strip, then the charts, the busiest issues, the personnel and the
-/// materials, each a Dashboard card. The figures, the period and the
-/// exports are unchanged.
+/// the period chosen in the top bar; nothing on this page is stored. The
+/// mockup's 148 / 3.2 / 87% / 6 and its sample rows appear nowhere here.
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
 
-  /// The charts sit two to a row from this content width.
-  static const double twoUpFrom = 960;
+  static const double _gap = 24;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,264 +38,198 @@ class AnalyticsScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(Breakpoints.gutter(context)),
-      child: TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The sections come in one after another on a desktop, as on
-            // Damage Reports; on a phone, as they are.
-            final animate = constraints.maxWidth >= Breakpoints.compact;
-            Widget reveal(int index, Widget child) => animate
-                ? ReportsDesktopReveal(staggerIndex: index, child: child)
-                : child;
-            const gap = SizedBox(height: DashMetrics.gutter);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                reveal(0, const _Header()),
-                gap,
-                reveal(1, AnalyticsKpiRow(summary: summary)),
-                const SizedBox(height: DashMetrics.gutter + 8 * _px),
-                reveal(2, _Charts(summary: summary)),
-                gap,
-                // Each utility person's work in the period (2026-12-01).
-                reveal(3, const PersonnelPerformanceSection()),
-                gap,
-                // Objective 6.C: the inventory, on the same period.
-                reveal(4, const InventoryAnalyticsSection()),
-              ],
-            );
-          },
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PageHeader(
+            title: 'Analytics',
+            subtitle:
+                'How reports, work orders and stock moved over the period.',
+            action: ExportDataButton(),
+          ),
+          const SizedBox(height: PageHeader.gapBelow),
+          AnalyticsKpiRow(summary: summary),
+          const SizedBox(height: 24),
+          // The design sets the charts on a tinted panel of their own.
+          ColoredBox(
+            color: AppColors.surfaceSunken,
+            child: Padding(
+              padding: EdgeInsets.all(Breakpoints.gutter(context)),
+              child: AsyncValueView<AnalyticsSummary>(
+                value: summary,
+                loadingHeight: 480,
+                onRetry: () => ref
+                  ..invalidate(reportsStreamProvider)
+                  ..invalidate(workOrdersStreamProvider),
+                data: (data) => _Charts(summary: data),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Each utility person's work in the period (2026-12-01).
+          const PersonnelPerformanceSection(),
+          const SizedBox(height: 24),
+          // Objective 6.C: the inventory, on the same period.
+          const InventoryAnalyticsSection(),
+        ],
       ),
     );
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: ReportsDeskMetrics.sectionGap,
-    runSpacing: ReportsDeskMetrics.toolbarGap * 2,
-    children: [
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text('Analytics', style: DashText.pageTitle),
-            ),
-            const SizedBox(height: DashMetrics.headerGap),
-            Text(
-              'How reports, work orders and stock moved over the period.',
-              style: DashText.body,
-            ),
-          ],
-        ),
-      ),
-      const Wrap(
-        spacing: ReportsDeskMetrics.toolbarGap,
-        runSpacing: ReportsDeskMetrics.toolbarGap,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [AnalyticsRangeSelect(), AnalyticsYearSelect()],
-      ),
-    ],
-  );
-}
-
-class _Charts extends ConsumerWidget {
+class _Charts extends StatelessWidget {
   const _Charts({required this.summary});
 
-  final AsyncValue<Result<AnalyticsSummary>> summary;
+  final AnalyticsSummary summary;
+
+  static const EdgeInsets _header = EdgeInsets.fromLTRB(25, 25, 25, 0);
+  static const EdgeInsets _body = EdgeInsets.fromLTRB(25, 24, 25, 25);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final failure = switch (summary) {
-      AsyncError(:final error) =>
-        error is Failure ? error.message : UnknownFailure.defaultMessage,
-      AsyncData(value: Error(:final failure)) => failure.message,
-      _ => null,
-    };
-    final data = switch (summary) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => null,
-    };
-    if (failure != null || data == null) {
-      return DashboardCard(
-        title: 'Charts',
-        subtitle: 'Reports and work orders over the period.',
-        contentPadding: EdgeInsets.zero,
-        child: failure == null
-            ? const InventorySkeletonRows()
-            : InventoryTableState(
-                message: failure,
-                icon: ShellIcons.cancelled,
-                danger: true,
-                action: OutlinedButton(
-                  onPressed: () => ref
-                    ..invalidate(reportsStreamProvider)
-                    ..invalidate(workOrdersStreamProvider),
-                  style: reportsDeskToolbarButtonStyle(),
-                  child: const Text('Try again'),
-                ),
-              ),
-      );
-    }
+  Widget build(BuildContext context) {
+    final badge = ResolutionTrendChart.badgeFor(summary.resolutionByMonth);
+    final period = summary.range.label.toLowerCase();
 
-    return LayoutBuilder(
-      builder: (context, constraints) => _layout(
-        context,
-        data,
-        twoUp: constraints.maxWidth >= AnalyticsScreen.twoUpFrom,
-      ),
+    final monthly = _VolumeCard(
+      summary: summary,
+      headerPadding: _header,
+      contentPadding: _body,
     );
-  }
-
-  Widget _layout(
-    BuildContext context,
-    AnalyticsSummary data, {
-    required bool twoUp,
-  }) {
-    final period = data.range.label.toLowerCase();
-    final badge = ResolutionTrendChart.badgeFor(data.resolutionByMonth);
-    // Two charts in a row read best at the same height; one over the
-    // other, each takes what it needs.
-    Widget body(Widget child) => twoUp
-        ? ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 260 * _px),
-            child: Align(alignment: Alignment.topCenter, child: child),
-          )
-        : child;
-
-    final volume = _VolumeCard(summary: data, body: body);
-    final byType = DashboardCard(
+    final byType = SectionCard(
       title: 'Reports by damage type',
-      subtitle: 'Filed in the $period.',
-      child: body(
-        data.byCategory.isEmpty
-            ? AnalyticsEmpty('No reports in the $period.')
-            : CategoryBreakdown(slices: data.byCategory),
-      ),
+      titleStyle: AppTextStyles.chartTitle,
+      headerPadding: _header,
+      contentPadding: _body,
+      child: summary.byCategory.isEmpty
+          ? _Empty('No reports in the $period.')
+          : CategoryDonut.besideLegend(slices: summary.byCategory),
     );
-    final byBuilding = DashboardCard(
+    final byBuilding = SectionCard(
       title: 'Reports by building',
-      subtitle: 'The busiest locations in the $period.',
-      child: body(
-        data.byBuilding.isEmpty
-            ? AnalyticsEmpty(
-                'No reports in the $period.',
-                icon: ShellIcons.facilities,
-              )
-            : BuildingBars(buildings: data.byBuilding),
-      ),
+      titleStyle: AppTextStyles.chartTitle,
+      headerPadding: _header,
+      contentPadding: _body,
+      child: summary.byBuilding.isEmpty
+          ? _Empty('No reports in the $period.')
+          : BuildingBars(buildings: summary.byBuilding),
     );
-    final resolution = DashboardCard(
+    final resolution = SectionCard(
       title: 'Average resolution time by month',
-      subtitle: 'Days from the report to sign-off, by month finished.',
+      titleStyle: AppTextStyles.chartTitle,
+      headerPadding: _header,
+      contentPadding: _body,
       trailing: badge == null
           ? null
           : ResolutionBadge(text: badge.text, improved: badge.improved),
-      child: body(
-        data.resolutionByMonth.every((m) => m.value == null)
-            ? const AnalyticsEmpty(
-                'No work orders completed in the last 12 months.',
-                icon: ShellIcons.overdue,
-              )
-            : ResolutionTrendChart(months: data.resolutionByMonth),
-      ),
+      child: summary.resolutionByMonth.every((m) => m.value == null)
+          ? const _Empty('No work orders completed in the last six months.')
+          : ResolutionTrendChart(months: summary.resolutionByMonth),
     );
-    final issues = DashboardCard(
+    final issues = SectionCard(
       title: 'Top reported issues this month',
-      subtitle: 'By damage type and building, the busiest first.',
+      titleStyle: AppTextStyles.chartTitle,
+      headerPadding: const EdgeInsets.all(24),
+      headerColor: AppColors.tableTitleBar,
       dividerUnderHeader: true,
       contentPadding: EdgeInsets.zero,
-      footer: DashboardCardAction(
-        label: 'View detailed report',
-        onPressed: () => context.go(RoutePaths.adminReports),
-      ),
-      child: TopIssuesTable(issues: data.topIssues),
+      child: TopIssuesTable(issues: summary.topIssues),
     );
 
-    Widget pair(Widget left, Widget right) => twoUp
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: left),
-              const SizedBox(width: DashMetrics.gutter),
-              Expanded(child: right),
-            ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              left,
-              const SizedBox(height: DashMetrics.gutter),
-              right,
-            ],
-          );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoUp = constraints.maxWidth >= 900;
+        Widget pair(Widget left, Widget right) => twoUp
+            ? IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: left),
+                    const SizedBox(width: AnalyticsScreen._gap),
+                    Expanded(child: right),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  left,
+                  const SizedBox(height: AnalyticsScreen._gap),
+                  right,
+                ],
+              );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        pair(volume, byType),
-        const SizedBox(height: DashMetrics.gutter),
-        pair(byBuilding, resolution),
-        const SizedBox(height: DashMetrics.gutter),
-        issues,
-      ],
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            pair(monthly, byType),
+            const SizedBox(height: 32),
+            pair(byBuilding, resolution),
+            const SizedBox(height: 32),
+            issues,
+          ],
+        );
+      },
     );
   }
 }
 
 /// Report volume, by month or, since 2026-12-01, by week.
-class _VolumeCard extends ConsumerStatefulWidget {
-  const _VolumeCard({required this.summary, required this.body});
+class _VolumeCard extends StatefulWidget {
+  const _VolumeCard({
+    required this.summary,
+    required this.headerPadding,
+    required this.contentPadding,
+  });
 
   final AnalyticsSummary summary;
-  final Widget Function(Widget child) body;
+  final EdgeInsets headerPadding;
+  final EdgeInsets contentPadding;
 
   @override
-  ConsumerState<_VolumeCard> createState() => _VolumeCardState();
+  State<_VolumeCard> createState() => _VolumeCardState();
 }
 
-class _VolumeCardState extends ConsumerState<_VolumeCard> {
+class _VolumeCardState extends State<_VolumeCard> {
   bool _weekly = false;
 
   @override
-  Widget build(BuildContext context) {
-    final year = ref.watch(analyticsYearProvider);
-    final weeks = widget.summary.weeklyVolume.length;
-    return DashboardCard(
-      title: _weekly ? 'Weekly report volume' : 'Monthly report volume',
-      subtitle: _weekly
-          ? 'Reports filed each week, the last $weeks.'
-          : year == null
-          ? 'Reports filed each month, the last 12.'
-          : 'Reports filed each month of $year.',
-      trailing: AnalyticsSegmented<bool>(
-        semanticLabel: 'Report volume by',
-        value: _weekly,
-        onChanged: (weekly) => setState(() => _weekly = weekly),
-        options: const [(false, 'Month'), (true, 'Week')],
+  Widget build(BuildContext context) => SectionCard(
+    title: _weekly ? 'Weekly Report Volume' : 'Monthly Report Volume',
+    titleStyle: AppTextStyles.chartTitle,
+    headerPadding: widget.headerPadding,
+    contentPadding: widget.contentPadding,
+    trailing: SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, label: Text('Month')),
+        ButtonSegment(value: true, label: Text('Week')),
+      ],
+      selected: {_weekly},
+      onSelectionChanged: (choice) => setState(() => _weekly = choice.single),
+    ),
+    child: MonthlyVolumeChart(
+      months: _weekly
+          ? widget.summary.weeklyVolume
+          : widget.summary.monthlyVolume,
+      weekly: _weekly,
+    ),
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.message);
+
+  final String message;
+
+  // The chart's height, so the card does not jump when data arrives.
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 160,
+    child: Center(
+      child: EmptyState(
+        message: message,
+        icon: Icons.insights_rounded,
+        compact: true,
       ),
-      child: widget.body(
-        MonthlyVolumeChart(
-          // A new key replays the bars' growth when the series changes.
-          key: ValueKey(_weekly),
-          months: _weekly
-              ? widget.summary.weeklyVolume
-              : widget.summary.monthlyVolume,
-          weekly: _weekly,
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

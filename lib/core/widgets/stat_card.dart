@@ -3,12 +3,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
-import '../constants/app_text_styles.dart';
-import 'motion.dart';
+import '../constants/app_typography.dart';
+import 'app_card.dart';
+import 'badges.dart';
+import 'feedback_states.dart';
 import 'themed_svg.dart';
 
-/// A KPI's change against the previous period, as the chip in an Analytics
-/// tile shows it (Figma `85:3654`).
+/// A KPI's change against the previous period, as the chip in the corner
+/// of an Analytics tile shows it (Figma `85:3654`).
 class StatTrend {
   const StatTrend({
     required this.text,
@@ -22,84 +24,26 @@ class StatTrend {
   /// Which way the arrow points.
   final bool isIncrease;
 
-  /// Whether the change is good news.
+  /// Whether the change is good news. Fewer overdue jobs is a decrease that
+  /// is favourable; more reports is an increase that is not, necessarily —
+  /// the caller decides, since only it knows what the number measures.
   final bool isFavourable;
 }
 
-/// Responsive grid for [StatCard] rows that keeps cards in the same row at an
-/// equal height across all admin console pages.
-class StatCardGrid extends StatelessWidget {
-  const StatCardGrid({
-    required this.cards,
-    super.key,
-    this.maxColumns = 4,
-    this.gap = 20,
-  });
+enum _StatCardStyle { dashboard, metric, kpi }
 
-  final List<Widget> cards;
-  final int maxColumns;
-  final double gap;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 960
-          ? maxColumns
-          : constraints.maxWidth >= 500
-          ? 2.clamp(1, maxColumns)
-          : 1;
-
-      if (columns == 1) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) SizedBox(height: gap),
-              cards[i],
-            ],
-          ],
-        );
-      }
-
-      final rows = <List<Widget>>[];
-      for (var i = 0; i < cards.length; i += columns) {
-        rows.add(cards.sublist(i, (i + columns).clamp(0, cards.length)));
-      }
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var r = 0; r < rows.length; r++) ...[
-            if (r > 0) SizedBox(height: gap),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var c = 0; c < columns; c++) ...[
-                    if (c > 0) SizedBox(width: gap),
-                    Expanded(
-                      child: c < rows[r].length
-                          ? rows[r][c]
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      );
-    },
-  );
-}
-
-/// Unified summary card shared across all admin console screens (Dashboard,
-/// Damage Reports, Work Orders, Inventory, Maintenance Personnel, Analytics).
+/// Summary tile — a large number with a caption.
 ///
-/// Renders one consistent card geometry: a 4px semantic left accent rule, 14px
-/// rounded corners, 1px hairline border, soft ambient elevation, top-right
-/// tinted icon badge, crisp tabular value, and optional bottom metadata
-/// (trend, note, progress bar, or alert pill).
+/// Three layouts from three frames, sharing one set of behaviour: a
+/// spinner while loading, a dash (never a zero) when the number cannot be
+/// read, and an optional tooltip explaining how the number is computed.
+///
+/// - [StatCard.new] — the dashboard's tile, a coloured rule down its left
+///   edge (Figma `196:571`).
+/// - [StatCard.metric] — the Personnel tile: caption over value, icon in
+///   the corner (Figma `201:4684`).
+/// - [StatCard.kpi] — the Analytics tile: icon and trend chip, caption,
+///   value, then a footnote or progress bar (Figma `85:3650`).
 class StatCard extends StatelessWidget {
   const StatCard({
     required this.label,
@@ -107,10 +51,6 @@ class StatCard extends StatelessWidget {
     super.key,
     this.value,
     this.valueText,
-    this.unit,
-    this.subtitle,
-    this.subtitleColor,
-    this.valueColor,
     this.definition,
     this.isLoading = false,
     this.hasError = false,
@@ -118,56 +58,63 @@ class StatCard extends StatelessWidget {
     this.footer,
     this.onTap,
     this.alert,
-  }) : iconAsset = null,
+  }) : _style = _StatCardStyle.dashboard,
+       iconAsset = null,
+       unit = null,
        trend = null,
        footnote = null,
-       progress = null;
+       footnoteColor = null,
+       progress = null,
+       valueColor = null;
 
-  /// Personnel metric tile, rendered in the unified card design.
+  /// Personnel metric tile. With an [accent], the border takes that colour
+  /// and thickens on the left, as AVAILABLE NOW and ON TASK do.
   const StatCard.metric({
     required this.label,
+    required String this.iconAsset,
     super.key,
-    this.iconAsset,
-    this.icon,
     this.accent,
     this.value,
-    this.subtitle,
-    this.subtitleColor,
     this.definition,
     this.isLoading = false,
     this.hasError = false,
-  }) : footer = null,
+  }) : _style = _StatCardStyle.metric,
+       icon = null,
+       footer = null,
        onTap = null,
        alert = null,
        valueText = null,
        unit = null,
        trend = null,
        footnote = null,
+       footnoteColor = null,
        progress = null,
        valueColor = null;
 
-  /// Analytics KPI tile, rendered in the unified card design.
+  /// Analytics KPI tile.
   const StatCard.kpi({
     required this.label,
+    required String this.iconAsset,
     super.key,
-    this.iconAsset,
-    this.icon,
-    this.accent,
     this.value,
     this.valueText,
     this.unit,
     this.trend,
     this.footnote,
+    this.footnoteColor,
     this.progress,
     this.valueColor,
     this.definition,
     this.isLoading = false,
     this.hasError = false,
-  }) : subtitle = null,
-       subtitleColor = null,
+  }) : _style = _StatCardStyle.kpi,
+       accent = null,
+       icon = null,
        footer = null,
        onTap = null,
        alert = null;
+
+  final _StatCardStyle _style;
 
   final String label;
 
@@ -175,315 +122,241 @@ class StatCard extends StatelessWidget {
   /// and while unset.
   final int? value;
 
-  /// A pre-formatted value, for metrics that are not counts ("4.2h", "₱10,000").
+  /// A pre-formatted value, for metrics that are not counts ("4.2h").
   /// Takes precedence over [value]; null falls back to it.
   final String? valueText;
 
-  /// Optional unit shown baseline-aligned next to [valueText] (e.g. "days").
-  final String? unit;
-
-  /// Optional short line under the value (e.g. "Across 1 material").
-  final String? subtitle;
-
-  /// Optional override color for [subtitle].
-  final Color? subtitleColor;
-
-  /// Overrides the value color (e.g. red for overdue / low stock warnings).
-  final Color? valueColor;
-
-  /// How the number is computed, shown as a tooltip on the card.
+  /// How the number is computed, shown as a tooltip on the card. Metrics
+  /// whose definition is a judgement call — what "response time" measures
+  /// from and to — should carry one, so the figure can be defended.
   final String? definition;
 
-  /// Left semantic accent bar and icon badge tint.
+  /// The dashboard tile's left rule, or a metric tile's border.
   final Color? accent;
 
-  /// Optional Material icon shown in the top-right tinted badge.
-  final IconData? icon;
-
-  /// Legacy SVG icon asset fallback when [icon] is not supplied.
+  /// The metric tile's corner icon, or the KPI tile's icon tile. Drawn at
+  /// the SVG's own size.
   final String? iconAsset;
+
+  /// Text after a KPI value, smaller — "days".
+  final String? unit;
 
   final StatTrend? trend;
 
-  /// Comparison note shown alongside [trend] (e.g. "vs last month").
+  /// The KPI tile's last line — "vs last month".
   final String? footnote;
 
-  /// 0.0–1.0 draws a slim progress bar (e.g. Completion Rate).
+  /// Overrides the footnote's colour, for a line that is a warning
+  /// ("2 overdue").
+  final Color? footnoteColor;
+
+  /// 0.0–1.0 fills a progress bar in place of the footnote.
   final double? progress;
+
+  /// Overrides the KPI value colour, for a number that is a warning in
+  /// itself (PENDING / OVERDUE draws it red).
+  final Color? valueColor;
 
   final bool isLoading;
   final bool hasError;
 
-  /// Optional bottom widget (e.g. [TrendLine]).
+  /// The dashboard tile's icon, beside its number (2026-12-01).
+  final IconData? icon;
+
+  /// A line under the dashboard tile's caption: its [TrendLine].
   final Widget? footer;
 
-  /// Opens what the number counts: the card becomes interactive with hover.
+  /// Opens what the number counts (2026-12-01): the tile becomes a
+  /// button, with a hand cursor, hover and focus.
   final VoidCallback? onTap;
 
-  /// When set, displays a warning pill and subtle warm surface tint.
+  /// When set, the tile asks for action: a warning fill and border, a
+  /// warning icon and this text ("Action needed"). Null draws it plainly.
   final String? alert;
 
   @override
   Widget build(BuildContext context) {
-    final card = _buildUnifiedCard();
+    final card = switch (_style) {
+      _StatCardStyle.dashboard => _dashboardCard(),
+      _StatCardStyle.metric => _metricCard(),
+      _StatCardStyle.kpi => _kpiCard(),
+    };
     final text = definition;
     return text == null ? card : Tooltip(message: text, child: card);
   }
 
-  Widget _buildUnifiedCard() {
+  // --- dashboard (196:571; redrawn 2026-12-05) ---
+  //
+  // The icon on its tinted tile, the number large, the caption under it,
+  // then the trend. A tile that asks for action says so in words, with a
+  // warning badge and edge, never by colour alone.
+
+  Widget _dashboardCard() {
     final alerting = alert != null && !isLoading && !hasError;
-    final rule = alerting
-        ? AppColors.statusWorkingInk
-        : (accent ?? valueColor ?? AppColors.statAccentTotal);
-    final bottomNote = subtitle ?? footnote;
-    final hasTrend = trend != null && !isLoading && !hasError;
-    final hasProgress = progress != null;
-    final hasFooter = footer != null && !isLoading && !hasError;
-    final hasBottomSection =
-        alerting ||
-        hasTrend ||
-        hasProgress ||
-        hasFooter ||
-        (bottomNote != null && bottomNote.isNotEmpty);
-
-    final baseBorder = alerting
-        ? AppColors.statusWorkingInk.withValues(alpha: 0.55)
-        : AppColors.cardOutline;
-    final tap = onTap;
-
-    return _HoverSurface(
-      cursor: tap != null ? SystemMouseCursors.click : MouseCursor.defer,
-      builder: (context, hovered) {
-        final duration = motionDuration(
-          context,
-          const Duration(milliseconds: 160),
-        );
-        final reduced = MediaQuery.disableAnimationsOf(context);
-        final borderColor = hovered
-            ? Color.lerp(baseBorder, rule, 0.45)!
-            : baseBorder;
-
-        final body = IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AnimatedContainer(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                width: hovered ? 5 : 4,
-                color: rule,
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 18, 16),
+    final ink = alerting ? AppColors.warning : (accent ?? AppColors.primary);
+    return AppCard(
+      onTap: onTap,
+      accent: alerting ? AppColors.warning : null,
+      padding: AppSpacing.cardCompact,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 96),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  label,
-                                  style: AppTextStyles.statLabel.copyWith(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 13,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                _valueRow(
-                                  AppTextStyles.statValue.copyWith(
-                                    color: valueColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (alerting ||
-                              icon != null ||
-                              iconAsset != null) ...[
-                            const SizedBox(width: 12),
-                            ExcludeSemantics(
-                              child: _trailingIcon(
-                                alerting: alerting,
-                                color: rule,
-                                hovered: hovered,
-                                duration: duration,
-                              ),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        label,
+                        style: AppType.label.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (hasBottomSection) ...[
-                        const SizedBox(height: 12),
-                        if (hasProgress) ...[
-                          _ProgressBar(
-                            fraction: isLoading || hasError ? 0 : progress!,
-                            color: rule,
-                          ),
-                          if (hasTrend ||
-                              (bottomNote != null &&
-                                  bottomNote.isNotEmpty)) ...[
-                            const SizedBox(height: 8),
-                            _bottomMeta(
-                              alerting: alerting,
-                              hasTrend: hasTrend,
-                              bottomNote: bottomNote,
-                              hasFooter: hasFooter,
-                            ),
-                          ],
-                        ] else
-                          _bottomMeta(
-                            alerting: alerting,
-                            hasTrend: hasTrend,
-                            bottomNote: bottomNote,
-                            hasFooter: hasFooter,
-                          ),
-                      ],
+                      const SizedBox(height: AppSpacing.xs),
+                      _value(AppType.display, spinnerSize: 30),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                IconTile(
+                  icon: alerting
+                      ? Icons.warning_amber_rounded
+                      : (icon ?? Icons.insights_rounded),
+                  color: ink,
+                ),
+              ],
+            ),
+            if (alerting) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppBadge(
+                label: alert!,
+                tone: NoticeTone.warning,
+                icon: Icons.priority_high_rounded,
               ),
             ],
-          ),
-        );
-
-        return AnimatedContainer(
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 122),
-          transform: hovered && !reduced
-              ? Matrix4.translationValues(0, -2, 0)
-              : Matrix4.identity(),
-          decoration: BoxDecoration(
-            color: alerting
-                ? AppColors.statusWorkingFill.withValues(
-                    alpha: hovered ? 0.6 : 0.45,
-                  )
-                : AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
-            boxShadow: hovered ? AppShadows.cardHover : AppShadows.card,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: tap == null
-                ? body
-                : Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      onTap: tap,
-                      hoverColor: Colors.transparent,
-                      splashColor: rule.withValues(alpha: 0.08),
-                      child: body,
-                    ),
-                  ),
-          ),
-        );
-      },
+            if (footer != null && !isLoading && !hasError) ...[
+              const SizedBox(height: AppSpacing.sm),
+              footer!,
+            ],
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _trailingIcon({
-    required bool alerting,
-    required Color color,
-    required bool hovered,
-    required Duration duration,
-  }) {
-    if (alerting || icon != null) {
-      return AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: color.withValues(
-            alpha: hovered
-                ? (alerting ? 0.22 : 0.20)
-                : (alerting ? 0.14 : 0.12),
-          ),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: AnimatedScale(
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          scale: hovered ? 1.06 : 1.0,
-          child: Icon(
-            alerting ? Icons.warning_amber_rounded : icon,
-            size: 20,
-            color: color,
-          ),
-        ),
-      );
-    }
-    return SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!);
-  }
+  // --- metric (201:4684; redrawn 2026-12-05) ---
 
-  Widget _bottomMeta({
-    required bool alerting,
-    required bool hasTrend,
-    required String? bottomNote,
-    required bool hasFooter,
-  }) => Wrap(
-    spacing: 8,
-    runSpacing: 6,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      if (alerting)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppColors.statusWorkingFill,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.statusWorkingInk.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Text(
-            alert!,
-            style: AppTextStyles.statLabel.copyWith(
-              color: AppColors.statusWorkingInk,
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
-            ),
+  Widget _metricCard() => AppCard(
+    accent: accent,
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: AppType.caps,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _value(AppType.display, spinnerSize: 30),
+            ],
           ),
         ),
-      if (hasTrend) _TrendChip(trend: trend!),
-      if (bottomNote != null && bottomNote.isNotEmpty)
-        Text(
-          bottomNote,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: subtitleColor ?? AppColors.textMuted,
-            fontWeight: subtitleColor != null ? FontWeight.w600 : null,
+        SizedBox(
+          width: 40,
+          height: 40,
+          child: FittedBox(
+            child: SvgPicture.asset(colorMapper: themedSvgColors, iconAsset!),
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-      if (hasFooter) footer!,
-    ],
+      ],
+    ),
   );
 
-  Widget _valueRow(TextStyle style) {
+  // --- kpi (85:3650; redrawn 2026-12-05) ---
+
+  Widget _kpiCard() {
+    final bar = progress;
+    final note = footnote;
+    final trendChip = trend;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: FittedBox(
+                  child: SvgPicture.asset(
+                    colorMapper: themedSvgColors,
+                    iconAsset!,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (trendChip != null && !isLoading && !hasError)
+                _TrendChip(trend: trendChip),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            label.toUpperCase(),
+            style: AppType.caps,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _kpiValueRow(),
+          if (bar != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            _ProgressBar(fraction: isLoading || hasError ? 0 : bar),
+          ] else if (note != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              note,
+              style: AppType.bodySmall.copyWith(color: footnoteColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _kpiValueRow() {
+    final style = AppType.display.copyWith(color: valueColor);
     final unitText = unit;
     if (unitText == null || isLoading || hasError || _text == null) {
-      return _value(style, spinnerSize: 30);
+      return _value(style, spinnerSize: 40);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Flexible(child: _value(style, spinnerSize: 30)),
-        const SizedBox(width: 5),
-        Text(unitText, style: AppTextStyles.kpiUnit),
+        _value(style, spinnerSize: 40),
+        const SizedBox(width: 4),
+        Text(unitText, style: AppType.bodySmall),
       ],
     );
   }
+
+  // --- shared ---
 
   String? get _text => valueText ?? (value == null ? null : '$value');
 
@@ -500,37 +373,13 @@ class StatCard extends StatelessWidget {
     }
     final text = _text;
     if (hasError || text == null) {
+      // A dash rather than a zero: "we could not read this" and "there are
+      // none" are different facts, and showing 0 for the former would be a
+      // lie the administrator acts on.
       return Text('—', style: style.copyWith(color: AppColors.textFaint));
     }
-    return Text(
-      text,
-      style: style,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+    return Text(text, style: style);
   }
-}
-
-class _HoverSurface extends StatefulWidget {
-  const _HoverSurface({required this.builder, this.cursor = MouseCursor.defer});
-
-  final Widget Function(BuildContext context, bool hovered) builder;
-  final MouseCursor cursor;
-
-  @override
-  State<_HoverSurface> createState() => _HoverSurfaceState();
-}
-
-class _HoverSurfaceState extends State<_HoverSurface> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: widget.cursor,
-    onEnter: (_) => setState(() => _hovered = true),
-    onExit: (_) => setState(() => _hovered = false),
-    child: widget.builder(context, _hovered),
-  );
 }
 
 class _TrendChip extends StatelessWidget {
@@ -547,10 +396,10 @@ class _TrendChip extends StatelessWidget {
         ? AppColors.trendGoodForeground
         : AppColors.trendBadForeground;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.pill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -565,7 +414,7 @@ class _TrendChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             trend.text,
-            style: AppTextStyles.trendChip.copyWith(color: foreground),
+            style: AppType.caps.copyWith(color: foreground, letterSpacing: 0),
           ),
         ],
       ),
@@ -574,26 +423,27 @@ class _TrendChip extends StatelessWidget {
 }
 
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.fraction, required this.color});
+  const _ProgressBar({required this.fraction});
 
   final double fraction;
-  final Color color;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(999),
+    borderRadius: AppRadius.pill,
+    // Full width, stated, for the same reason as Analytics' building bars:
+    // in a loose parent the fill would shrink the track to its own width.
     child: SizedBox(
       width: double.infinity,
-      height: 7,
+      height: 6,
       child: ColoredBox(
         color: AppColors.trackBackground,
         child: FractionallySizedBox(
           alignment: Alignment.centerLeft,
           widthFactor: fraction.clamp(0.0, 1.0),
-          child: DecoratedBox(
+          child: const DecoratedBox(
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: const BorderRadius.all(Radius.circular(999)),
+              color: AppColors.progressFill,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
             ),
           ),
         ),
@@ -603,7 +453,9 @@ class _ProgressBar extends StatelessWidget {
 }
 
 /// "↑ 2 vs last week" under a dashboard tile (2026-12-01): the change in a
-/// count against the period before.
+/// count against the period before. The arrow and the words always say
+/// which way it went; the colour only adds to them, green or red where a
+/// rise is plainly good or bad ([upIsGood]), grey where it is neither.
 class TrendLine extends StatelessWidget {
   const TrendLine({
     required this.current,
@@ -620,7 +472,7 @@ class TrendLine extends StatelessWidget {
   final String versus;
 
   /// True when more is good news, false when it is bad, null when it is
-  /// neither.
+  /// neither (more reports filed is not good or bad in itself).
   final bool? upIsGood;
 
   @override
@@ -654,7 +506,7 @@ class TrendLine extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              style: AppTextStyles.statLabel.copyWith(
+              style: AppType.bodySmall.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,
               ),

@@ -3,35 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
-import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/category_chip.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../settings/presentation/widgets/settings_parts.dart';
 import '../data/models/classification_rules_config.dart';
 import '../domain/keyword_classifier.dart';
 import 'classification_providers.dart';
 import 'keyword_draft.dart';
 import 'keyword_settings_controller.dart';
-
-// The Dashboard's type (2026-12-05).
-TextStyle get _keywordHelpTextStyle =>
-    DashText.caption.copyWith(color: AppColors.textSecondary);
-
-TextStyle get _keywordMetaTextStyle =>
-    DashText.meta.copyWith(color: DashColors.toneInk(DashTone.ended));
-
-TextStyle get _keywordCategoryTextStyle => DashText.body.copyWith(
-  fontWeight: FontWeight.w600,
-  color: AppColors.textPrimary,
-);
-
-TextStyle get _keywordChipTextStyle =>
-    DashText.body.copyWith(color: AppColors.textPrimary);
-
-TextStyle get _keywordEntryTextStyle =>
-    DashText.body.copyWith(color: AppColors.textPrimary);
 
 /// The Settings page's keyword dictionary (Objective 4.A): the keywords
 /// each damage type is recognised by, which an administrator adds and
@@ -120,19 +103,21 @@ class _KeywordEditorState extends ConsumerState<_KeywordEditor>
   Widget build(BuildContext context) {
     reportUnsaved(widget.onUnsavedChanged, unsaved: _hasChanges);
 
-    final editor = SettingsCard(
+    final editor = SectionCard(
       title: 'Classification keywords',
       subtitle:
           'A new report\'s title and description are checked against these '
           'keywords, and it gets the damage type with the most matches. A '
           'report that matches none, or two types equally, is left for an '
           'administrator to classify.',
-      leading: const SettingsCardIcon(Icons.rule_rounded),
-      trailing: _KeywordSaveBadge(
-        isDefault: _isManuscriptList,
-        label: _isManuscriptList
-            ? 'Not saved yet'
-            : 'Last saved ${DateFormat('d MMM y, h:mm a').format(widget.config.updatedAt.toLocal())}',
+      trailing: Padding(
+        padding: const EdgeInsets.only(left: 24),
+        child: Text(
+          _isManuscriptList
+              ? 'Not saved yet'
+              : 'Last saved ${DateFormat('d MMM y, h:mm a').format(widget.config.updatedAt.toLocal())}',
+          style: AppType.bodySmall,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +131,7 @@ class _KeywordEditorState extends ConsumerState<_KeywordEditor>
           ],
           for (final category in DamageCategory.values) ...[
             if (category != DamageCategory.values.first)
-              Divider(height: 28, color: DashColors.divider),
+              const Divider(height: 28),
             _CategoryKeywords(
               category: category,
               draft: _draft,
@@ -182,62 +167,14 @@ class _KeywordEditorState extends ConsumerState<_KeywordEditor>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(flex: 3, child: editor),
-                const SizedBox(width: DashMetrics.gutter),
+                const SizedBox(width: 24),
                 Expanded(flex: 2, child: tryIt),
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                editor,
-                const SizedBox(height: DashMetrics.gutter),
-                tryIt,
-              ],
+              children: [editor, const SizedBox(height: 24), tryIt],
             ),
-    );
-  }
-}
-
-class _KeywordSaveBadge extends StatelessWidget {
-  const _KeywordSaveBadge({required this.isDefault, required this.label});
-
-  final bool isDefault;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = isDefault ? DashTone.waiting : DashTone.done;
-    final ink = DashColors.toneInk(tone);
-    return Container(
-      key: const ValueKey('keyword-save-status'),
-      height: DashMetrics.chipHeight + 4,
-      padding: const EdgeInsets.symmetric(horizontal: DashMetrics.chipPadding),
-      decoration: BoxDecoration(
-        color: DashColors.toneFill(tone),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isDefault
-                ? Icons.cloud_upload_outlined
-                : Icons.check_circle_outline,
-            size: 14,
-            color: ink,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              style: DashText.meta.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -307,40 +244,14 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
     final category = widget.category;
     final keywords = widget.draft.keywordsOf(category);
 
-    final colours = CategoryChip.colorsOf(category);
-    final heading = Row(
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: colours.background,
-              borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-            ),
-            child: Icon(
-              CategoryChip.iconOf(category),
-              size: 16,
-              color: colours.foreground,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(category.label, style: _keywordCategoryTextStyle),
-              const SizedBox(height: 2),
-              Text(
-                keywords.length == 1
-                    ? '1 keyword'
-                    : '${keywords.length} keywords',
-                style: _keywordMetaTextStyle,
-              ),
-            ],
-          ),
+        Text(category.label, style: AppTextStyles.fieldValue),
+        const SizedBox(height: 2),
+        Text(
+          keywords.length == 1 ? '1 keyword' : '${keywords.length} keywords',
+          style: AppType.bodySmall,
         ),
       ],
     );
@@ -351,7 +262,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
           Text(
             'No keywords. A report gets this type only when an '
             'administrator chooses it.',
-            style: _keywordHelpTextStyle,
+            style: AppType.bodySmall,
           ),
           const SizedBox(height: 8),
         ],
@@ -362,7 +273,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
           children: [
             for (final keyword in keywords)
               InputChip(
-                label: Text(keyword, style: _keywordChipTextStyle),
+                label: Text(keyword),
                 onDeleted: widget.enabled
                     ? () => widget.onChanged(
                         widget.draft.removing(category, keyword),
@@ -372,8 +283,8 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
               ),
             if (!_adding)
               ActionChip(
-                avatar: const Icon(Icons.add, size: 18),
-                label: Text('Add keyword', style: _keywordChipTextStyle),
+                avatar: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Add keyword'),
                 tooltip: 'Add a keyword to ${category.label}',
                 onPressed: widget.enabled ? _open : null,
               ),
@@ -400,13 +311,12 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: 'Add a keyword or phrase',
-                      hintStyle: _keywordMetaTextStyle,
                       counterText: '',
                       errorText: _problem,
                       errorMaxLines: 3,
                       border: const OutlineInputBorder(),
                     ),
-                    style: _keywordEntryTextStyle,
+                    style: AppTextStyles.inputText,
                   ),
                 ),
               ),
@@ -417,7 +327,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
                   message: 'Add to ${category.label}',
                   child: TextButton.icon(
                     onPressed: widget.enabled ? _add : null,
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const Icon(Icons.add_rounded, size: 16),
                     label: const Text('Add'),
                   ),
                 ),
@@ -427,7 +337,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
                 child: IconButton(
                   tooltip: 'Done adding to ${category.label}',
                   onPressed: _close,
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(Icons.close_rounded, size: 18),
                 ),
               ),
             ],
@@ -447,7 +357,7 @@ class _CategoryKeywordsState extends State<_CategoryKeywords> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 196, child: heading),
+        SizedBox(width: 160, child: heading),
         const SizedBox(width: 16),
         Expanded(child: editor),
       ],
@@ -476,12 +386,11 @@ class _TryDescriptionState extends State<_TryDescription> {
   }
 
   @override
-  Widget build(BuildContext context) => SettingsCard(
+  Widget build(BuildContext context) => SectionCard(
     title: 'Try a description',
     subtitle:
         'Type what a requestor might write to see how the keywords classify '
         'it, unsaved changes included.',
-    leading: const SettingsCardIcon(Icons.science_outlined),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -490,13 +399,12 @@ class _TryDescriptionState extends State<_TryDescription> {
           minLines: 3,
           maxLines: 6,
           onChanged: (_) => setState(() {}),
-          style: _keywordEntryTextStyle,
+          style: AppTextStyles.inputText,
           decoration: const InputDecoration(
             hintText:
                 'e.g. Water is leaking from the pipe under the sink and '
                 'the floor is flooding.',
-            // The console's field, from the Settings page's theme.
-            contentPadding: EdgeInsets.all(14),
+            border: OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 16),
@@ -520,7 +428,7 @@ class _TryResult extends StatelessWidget {
     if (text.trim().isEmpty) {
       return Text(
         'The result appears here as you type.',
-        style: _keywordHelpTextStyle,
+        style: AppType.bodySmall,
       );
     }
     final found = [
@@ -530,51 +438,24 @@ class _TryResult extends StatelessWidget {
           '${category.label}: ${keywords.map((k) => '"$k"').join(', ')}',
     ];
 
-    final tone = switch (result) {
-      ClassificationResult(category: _?) => DashTone.done,
-      _ => DashTone.waiting,
-    };
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: DashColors.toneFill(tone),
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            switch (result) {
-              ClassificationResult(category: final category?) =>
-                'Classified as ${category.label}.',
-              ClassificationResult(isTie: true) =>
-                'Two damage types match equally, so an administrator would '
-                    'classify it.',
-              _ => 'No keyword matched, so an administrator would classify it.',
-            },
-            style: DashText.body.copyWith(
-              fontWeight: FontWeight.w600,
-              color: DashColors.toneInk(tone),
-            ),
-          ),
-          if (found.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Keywords found',
-              style: DashText.meta.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            for (final line in found)
-              Text(
-                line,
-                style: DashText.caption.copyWith(color: AppColors.textPrimary),
-              ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(switch (result) {
+          ClassificationResult(category: final category?) =>
+            'Classified as ${category.label}.',
+          ClassificationResult(isTie: true) =>
+            'Two damage types match equally, so an administrator would '
+                'classify it.',
+          _ => 'No keyword matched, so an administrator would classify it.',
+        }, style: AppTextStyles.fieldValue),
+        if (found.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('Keywords found', style: AppType.caps),
+          const SizedBox(height: 4),
+          for (final line in found) Text(line, style: AppType.bodySmall),
         ],
-      ),
+      ],
     );
   }
 }

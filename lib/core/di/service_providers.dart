@@ -19,11 +19,9 @@ import '../services/firebase/firebase_account_provisioning_service.dart';
 import '../services/firebase/firebase_auth_service.dart';
 import '../services/firebase/firebase_call_guard.dart';
 import '../services/firebase/firebase_initializer.dart';
-import '../services/firebase/firebase_sign_in_persistence.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
 import '../services/photo_picker_service.dart';
-import '../services/sign_in_persistence.dart';
 import '../services/storage_service.dart';
 import '../services/supabase/supabase_call_guard.dart';
 import '../services/supabase/supabase_change_channel.dart';
@@ -130,12 +128,6 @@ final authServiceProvider = Provider<AuthService>((ref) {
     guard: ref.watch(firebaseCallGuardProvider),
   );
 });
-
-/// Whether the console's next sign-in outlives the browser: its sign-in
-/// page's "Remember me" (2026-12-05). Overridden in tests.
-final signInPersistenceProvider = Provider<SignInPersistence>(
-  (ref) => FirebaseSignInPersistence(ref.watch(firebaseStartupProvider).auth),
-);
 
 /// Concrete auth service, for the few callers that need the extras beyond
 /// the interface (token refresh).

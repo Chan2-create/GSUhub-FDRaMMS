@@ -12,7 +12,6 @@ Future<void> loadAppFonts() async {
   const families = {
     'Public Sans': ['Regular', 'Medium', 'SemiBold', 'Bold'],
     'Poppins': ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold'],
-    'PlusJakartaSans': ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'],
     'Roboto Mono': ['Regular'],
   };
   for (final MapEntry(key: family, value: weights) in families.entries) {

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/enums/tool_status.dart';
-import '../../../core/errors/failures.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/result.dart';
-import '../../../shells/admin/dashboard/dashboard_card.dart';
-import '../../../shells/admin/dashboard/status_chip.dart';
-import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
-import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
+import '../../../core/widgets/async_value_view.dart';
+import '../../../core/widgets/themed_svg.dart';
+import '../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../inventory/presentation/widgets/material_dialogs.dart';
 import '../../qr_codes/domain/personnel_scan_resolver.dart';
 import '../../qr_codes/presentation/qr_label.dart';
@@ -25,68 +25,13 @@ import 'tool_providers.dart';
 import 'widgets/tool_dialogs.dart';
 import 'widgets/tool_request_widgets.dart';
 
-/// Figure 15's Scan QR: finds a material or tool by its label and opens
-/// its record. In the page's header since 2026-12-05, since a label may
-/// be either; what it does is unchanged.
-Future<void> scanInventoryLabel(BuildContext context, WidgetRef ref) async {
-  final code = await ref.read(consoleScanLauncherProvider)(context);
-  if (code == null || !context.mounted) return;
-  final match = await ref.read(personnelScanResolverProvider).resolve(code);
-  if (!context.mounted) return;
-  switch (match) {
-    case Success(value: MaterialMatch(:final item)):
-      await showMaterialDetailsDialog(context, item.id);
-    case Success(value: ToolMatch(:final tool)):
-      await showToolDetailsDialog(context, tool.id);
-    case Success(value: PlaceMatch(:final place)):
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'That is the label of ${place.facility.buildingName}'
-            '${place.facility.roomIdentifier == null ? '' : ', ${place.facility.roomIdentifier}'}'
-            '. Rooms are on the Facilities & Equipment page.',
-          ),
-        ),
-      );
-    case Error(:final failure):
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(failure.message),
-          backgroundColor: AppColors.error,
-        ),
-      );
-  }
-}
-
-/// A tool's status, as a tone: on the shelf green, waiting on someone or
-/// on its repair amber, out with a technician navy, retired neutral. Red
-/// is kept for danger (2026-12-05); a tool being fixed is not one.
-DashTone toolStatusTone(ToolStatus status) => switch (status) {
-  ToolStatus.available => DashTone.done,
-  ToolStatus.reserved => DashTone.waiting,
-  ToolStatus.borrowed => DashTone.active,
-  ToolStatus.inRepair => DashTone.waiting,
-  ToolStatus.retired => DashTone.ended,
-};
-
-/// A tool request's state, as a tone.
-DashTone toolTransactionTone(ToolTransactionStatus status) => switch (status) {
-  ToolTransactionStatus.pendingConfirmation ||
-  ToolTransactionStatus.awaitingReturn => DashTone.waiting,
-  ToolTransactionStatus.overdue => DashTone.danger,
-  ToolTransactionStatus.borrowed => DashTone.active,
-  ToolTransactionStatus.returned => DashTone.done,
-  ToolTransactionStatus.cancelled ||
-  ToolTransactionStatus.expired => DashTone.ended,
-};
-
-/// "Tool assets & tracking", the tools half of the console's Inventory
+/// "Tool Assets & Tracking", the tools half of the console's Inventory
 /// page (Figure 15; Objective 6.B): every tool, its status and condition,
-/// who has it, its QR label, and Check out, Check in and Delete.
+/// who has it, its QR label, and Check Out, Check In and Delete. Scan QR
+/// opens a material's or tool's record from its label.
 ///
-/// Restyled on 2026-12-05 in the Dashboard's and Damage Reports' look:
-/// the requests waiting on a technician in a card above, the tools in the
-/// console's table below. What each button does is unchanged.
+/// Moved out of the inventory screen on 2026-11-14 so that the tools
+/// feature holds all of its own screens; nothing in it changed.
 class ToolsSection extends ConsumerStatefulWidget {
   const ToolsSection({super.key});
 
@@ -95,25 +40,43 @@ class ToolsSection extends ConsumerStatefulWidget {
 }
 
 class _ToolsSectionState extends ConsumerState<ToolsSection> {
-  static const int _pageSize = 10;
+  static const int _pageSize = 5;
   int _page = 0;
 
-  static const List<InventoryColumn> _columns = [
-    InventoryColumn('Tool', flex: 26),
-    InventoryColumn('Status', flex: 15),
-    InventoryColumn('Condition', flex: 12),
-    InventoryColumn('Current user', flex: 20),
-    InventoryColumn('QR', flex: 7, alignment: AlignmentDirectional.center),
-    InventoryColumn(
-      '',
-      width: 232 / ShellMetrics.consoleScale,
-      alignment: AlignmentDirectional.centerEnd,
-    ),
-  ];
+  /// Figure 15's Scan QR: finds a material or tool by its label.
+  Future<void> _scan() async {
+    final code = await ref.read(consoleScanLauncherProvider)(context);
+    if (code == null || !mounted) return;
+    final match = await ref.read(personnelScanResolverProvider).resolve(code);
+    if (!mounted) return;
+    switch (match) {
+      case Success(value: MaterialMatch(:final item)):
+        await showMaterialDetailsDialog(context, item.id);
+      case Success(value: ToolMatch(:final tool)):
+        await showToolDetailsDialog(context, tool.id);
+      case Success(value: PlaceMatch(:final place)):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'That is the label of ${place.facility.buildingName}'
+              '${place.facility.roomIdentifier == null ? '' : ', ${place.facility.roomIdentifier}'}'
+              '. Rooms are on the Facilities & Equipment page.',
+            ),
+          ),
+        );
+      case Error(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(failure.message),
+            backgroundColor: AppColors.error,
+          ),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final value = ref.watch(allToolsProvider);
+    final tools = ref.watch(allToolsProvider);
     final loans = switch (ref.watch(openLoansProvider)) {
       AsyncData(value: Success(:final value)) => {
         for (final loan in value) loan.id: loan,
@@ -129,126 +92,152 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
     };
     final waiting = {for (final request in open) request.toolId: request};
 
-    final tools = switch (value) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => null,
-    };
-    final out = tools
-        ?.where(
-          (tool) =>
-              tool.status == ToolStatus.borrowed ||
-              tool.status == ToolStatus.reserved,
-        )
-        .length;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (open.isNotEmpty) ...[
-          _WaitingRequests(requests: open, names: names),
-          const SizedBox(height: DashMetrics.gutter),
+          ToolRequestsPanel(requests: open, names: names),
+          const SizedBox(height: 40),
         ],
-        DashboardCard(
+        InventorySectionHeader(
           title: 'Tool assets & tracking',
-          subtitle: tools == null
-              ? 'Every tool, where it is, and who has it.'
-              : [
-                  '${tools.length} tool${tools.length == 1 ? '' : 's'}',
-                  if ((out ?? 0) > 0) '$out out or reserved',
-                ].join(' · '),
-          contentPadding: const EdgeInsets.only(top: DashMetrics.bodyGap),
-          trailing: FilledButton.icon(
-            onPressed: () => showToolFormDialog(context),
-            style: inventoryPrimaryButtonStyle(),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add new tool'),
-          ),
-          child: _table(context, value, tools, loans, waiting, names),
+          actions: [
+            InventoryOutlineButton(
+              label: 'Scan QR',
+              iconAsset: 'assets/icons/inventory_scan.svg',
+              onPressed: _scan,
+            ),
+            InventoryTonalButton(
+              label: 'Add new tool',
+              onPressed: () => showToolFormDialog(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        AsyncValueView<List<Tool>>(
+          value: tools,
+          loadingHeight: 300,
+          onRetry: () => ref.invalidate(allToolsProvider),
+          data: (tools) {
+            final pages = (tools.length / _pageSize).ceil().clamp(1, 1 << 20);
+            final page = _page.clamp(0, pages - 1);
+            final rows = tools.skip(page * _pageSize).take(_pageSize).toList();
+            return _ToolTable(
+              rows: rows,
+              loans: loans,
+              waiting: waiting,
+              names: names,
+              footer: _TableFooter(
+                first: tools.isEmpty ? 0 : page * _pageSize + 1,
+                last: page * _pageSize + rows.length,
+                total: tools.length,
+                page: page,
+                pages: pages,
+                onPage: (page) => setState(() => _page = page),
+              ),
+            );
+          },
         ),
       ],
     );
   }
+}
 
-  Widget _table(
-    BuildContext context,
-    AsyncValue<Result<List<Tool>>> value,
-    List<Tool>? tools,
-    Map<String, ToolLoan> loans,
-    Map<String, ToolRequest> waiting,
-    Map<String, String> names,
-  ) {
-    final failure = switch (value) {
-      AsyncError(:final error) =>
-        error is Failure ? error.message : UnknownFailure.defaultMessage,
-      AsyncData(value: Error(:final failure)) => failure.message,
-      _ => null,
-    };
-    if (failure != null) {
-      return InventoryTable(
-        columns: _columns,
-        minWidth: 880,
-        children: [
-          InventoryTableState(
-            message: failure,
-            icon: ShellIcons.cancelled,
-            danger: true,
-            action: OutlinedButton(
-              onPressed: () => ref.invalidate(allToolsProvider),
-              style: reportsDeskToolbarButtonStyle(),
-              child: const Text('Try again'),
+class _ToolTable extends StatelessWidget {
+  const _ToolTable({
+    required this.rows,
+    required this.loans,
+    required this.waiting,
+    required this.names,
+    required this.footer,
+  });
+
+  final List<Tool> rows;
+  final Map<String, ToolLoan> loans;
+
+  /// The request waiting on each tool, by tool id.
+  final Map<String, ToolRequest> waiting;
+
+  final Map<String, String> names;
+  final Widget footer;
+
+  /// Figure 15's column widths, as flex weights; Actions took 40 from Tool
+  /// Name for the delete button (2026-11-08), so a row stays one line.
+  static const List<(String, int, Alignment)> _columns = [
+    ('Tool ID', 106, Alignment.centerLeft),
+    ('Tool Name', 176, Alignment.centerLeft),
+    ('Status', 135, Alignment.centerLeft),
+    ('Condition', 109, Alignment.centerLeft),
+    ('Current User', 153, Alignment.centerLeft),
+    ('QR', 88, Alignment.center),
+    ('Actions', 190, Alignment.centerRight),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.all(color: AppColors.borderStrong),
+      borderRadius: AppRadius.medium,
+      boxShadow: AppShadows.resting,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final table = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ColoredBox(
+              color: AppColors.inventoryTableBand,
+              child: _row([
+                for (final (label, _, _) in _columns)
+                  Text(label, style: AppTextStyles.inventoryCaption),
+              ]),
             ),
-          ),
-        ],
-      );
-    }
-    if (tools == null) {
-      return const InventoryTable(
-        columns: _columns,
-        minWidth: 880,
-        children: [InventorySkeletonRows()],
-      );
-    }
-    if (tools.isEmpty) {
-      return const InventoryTable(
-        columns: _columns,
-        minWidth: 880,
-        children: [
-          InventoryTableState(
-            icon: ShellIcons.tool,
-            message:
-                'No tools yet. Register the store’s tools with Add new tool.',
-          ),
-        ],
-      );
-    }
+            Divider(height: 1, color: AppColors.borderStrong),
+            if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  'No tools yet. Register the store’s tools with Add New '
+                  'Tool.',
+                  style: AppTextStyles.inventoryStatNote,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            for (final tool in rows) ...[
+              _toolRow(context, tool),
+              Divider(height: 1, color: AppColors.borderStrong),
+            ],
+            ColoredBox(color: AppColors.inventoryTableBand, child: footer),
+          ],
+        );
+        // Below the design's width the table scrolls sideways rather
+        // than squeezing its columns.
+        if (constraints.maxWidth >= 900) return table;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: 960, child: table),
+        );
+      },
+    ),
+  );
 
-    final pages = (tools.length / _pageSize).ceil();
-    final page = _page.clamp(0, pages - 1);
-    final rows = tools.skip(page * _pageSize).take(_pageSize);
-    return InventoryTable(
-      columns: _columns,
-      minWidth: 880,
-      footer: InventoryPager(
-        page: page,
-        pageSize: _pageSize,
-        total: tools.length,
-        noun: 'tool',
-        onPage: (page) => setState(() => _page = page),
-      ),
-      children: [
-        for (final tool in rows)
-          _toolRow(context, tool, loans, waiting[tool.id], names),
-      ],
-    );
-  }
+  Widget _row(List<Widget> cells, {double vertical = 16}) => Row(
+    children: [
+      for (var i = 0; i < cells.length; i++)
+        Expanded(
+          flex: _columns[i].$2,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: vertical),
+            child: Align(alignment: _columns[i].$3, child: cells[i]),
+          ),
+        ),
+    ],
+  );
 
-  Widget _toolRow(
-    BuildContext context,
-    Tool tool,
-    Map<String, ToolLoan> loans,
-    ToolRequest? request,
-    Map<String, String> names,
-  ) {
+  Widget _toolRow(BuildContext context, Tool tool) {
+    final request = waiting[tool.id];
     // Reserved: the technician it waits for, though they do not have it
     // yet (2026-11-16).
     final holder =
@@ -256,87 +245,98 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
         (tool.status == ToolStatus.reserved ? request?.personnelId : null);
     final holderName = holder == null ? null : names[holder] ?? 'A technician';
     final loan = tool.currentLoanId == null ? null : loans[tool.currentLoanId];
-    final muted = DashColors.toneInk(DashTone.ended);
-
-    return InventoryTableRow(
-      key: ValueKey(tool.id),
-      columns: _columns,
-      onTap: () => showToolDetailsDialog(context, tool.id),
-      cells: [
-        Row(
-          children: [
-            Container(
-              width: 40 / ShellMetrics.consoleScale,
-              height: 40 / ShellMetrics.consoleScale,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: ReportsDeskColors.inputFill,
-                border: Border.all(color: ReportsDeskColors.divider),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(Icons.handyman_outlined, size: 18, color: muted),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: InventoryTwoLine(
-                title: tool.name,
-                subtitle: tool.toolCode,
-              ),
-            ),
-          ],
-        ),
-        ToneChip(label: tool.status.label, tone: toolStatusTone(tool.status)),
-        Text(
-          tool.condition.label,
-          maxLines: 1,
+    return _row([
+      InkWell(
+        onTap: () => showToolDetailsDialog(context, tool.id),
+        child: Text(
+          tool.toolCode,
+          style: AppType.label,
           overflow: TextOverflow.ellipsis,
-          style: DashText.body,
         ),
-        if (holderName == null)
-          Text('—', style: DashText.body.copyWith(color: muted))
-        else
-          Row(
-            children: [
-              InventoryAvatarDot(name: holderName),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InventoryTwoLine(
-                  title: holderName,
-                  // Reserved, not lent: the name is who is to collect it.
-                  subtitle: tool.status == ToolStatus.reserved
-                      ? 'to collect'
-                      : null,
-                  titleStyle: DashText.body,
-                ),
-              ),
-            ],
+      ),
+      InkWell(
+        onTap: () => showToolDetailsDialog(context, tool.id),
+        child: Text(
+          tool.name,
+          style: AppTextStyles.inventoryCell,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      InventoryBadge.tool(tool.status),
+      Text(tool.condition.label, style: AppTextStyles.inventoryCell),
+      if (holderName == null)
+        Text(
+          '—',
+          style: AppTextStyles.inventoryCell.copyWith(
+            fontStyle: FontStyle.italic,
+            color: AppColors.inventoryLabel,
           ),
-        InventoryRowIconButton(
-          tooltip: 'QR label for ${tool.toolCode}',
-          icon: Icons.qr_code_2_rounded,
-          onPressed: () => showQrLabelDialog(context, QrLabel.tool(tool)),
-        ),
+        )
+      else
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(
-              child: _toolAction(context, tool, holderName, loan, request),
-            ),
+            InventoryAvatar(name: holderName),
             const SizedBox(width: 4),
-            InventoryRowIconButton(
-              tooltip: 'Delete ${tool.name}',
-              icon: Icons.delete_outline_rounded,
-              danger: true,
-              onPressed: () => showDeleteToolDialog(context, tool),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    holderName,
+                    style: AppTextStyles.inventoryCell,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  // Reserved, not lent: the name is who is to collect it.
+                  if (tool.status == ToolStatus.reserved)
+                    Text(
+                      'to collect',
+                      style: AppTextStyles.inventoryCell.copyWith(
+                        fontSize: 12,
+                        color: AppColors.inventoryLabel,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
-      ],
-    );
+      IconButton(
+        tooltip: 'QR label for ${tool.toolCode}',
+        onPressed: () => showQrLabelDialog(context, QrLabel.tool(tool)),
+        icon: SvgPicture.asset(
+          colorMapper: themedSvgColors,
+          'assets/icons/inventory_qr.svg',
+        ),
+      ),
+      Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        children: [
+          _toolAction(context, tool, holderName, loan, request),
+          _delete(context, tool),
+        ],
+      ),
+    ], vertical: 20);
   }
 
-  /// Since 2026-11-16 neither button moves the tool: Check out asks a
-  /// technician to collect it, Check in asks for it back, and each waits
+  /// Delete, after asking; a tool out on loan is refused, and says so.
+  Widget _delete(BuildContext context, Tool tool) => IconButton(
+    tooltip: 'Delete ${tool.name}',
+    visualDensity: VisualDensity.compact,
+    onPressed: () => showDeleteToolDialog(context, tool),
+    icon: Icon(
+      Icons.delete_outline_rounded,
+      size: 20,
+      color: AppColors.inventoryLabel,
+    ),
+  );
+
+  /// Since 2026-11-16 neither button moves the tool: Check Out asks a
+  /// technician to collect it, Check In asks for it back, and each waits
   /// for the technician to scan the tool. While one waits, the row says
   /// so; a checkout still waiting can be cancelled from here.
   Widget _toolAction(
@@ -345,15 +345,13 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
     String? holderName,
     ToolLoan? loan,
     ToolRequest? request,
-  ) {
-    final muted = DashColors.toneInk(DashTone.ended);
-    return switch (tool.status) {
-      ToolStatus.available => FilledButton(
-        onPressed: () => showCheckOutDialog(context, tool),
-        style: inventoryPrimaryButtonStyle(compact: true),
-        child: const Text('Check out'),
-      ),
-      ToolStatus.reserved => Tooltip(
+  ) => switch (tool.status) {
+    ToolStatus.available => InventoryNavyButton(
+      label: 'Check out',
+      onPressed: () => showCheckOutDialog(context, tool),
+    ),
+    ToolStatus.reserved => Consumer(
+      builder: (context, ref, _) => Tooltip(
         message:
             'Waiting for ${holderName ?? 'the technician'} to scan it and '
             'confirm. Cancel to put it back on the shelf.',
@@ -366,183 +364,130 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
                   request,
                   technicianName: holderName,
                 ),
-          style: inventoryQuietButtonStyle(),
-          child: const Text('Cancel request'),
+          child: Text(
+            'Cancel request',
+            style: AppType.label.copyWith(color: AppColors.inventoryHeading),
+          ),
         ),
       ),
-      ToolStatus.borrowed when request != null => () {
-        final status = request.statusAt(DateTime.now());
-        return Tooltip(
-          message:
-              '${toolRequestTiming(request)}. It is back once '
-              '${holderName ?? 'the technician'} scans it.',
-          child: Text(
-            sentenceCase(status.label),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashText.button.copyWith(
-              color: DashColors.toneInk(toolTransactionTone(status)),
+    ),
+    ToolStatus.borrowed when request != null => () {
+      final status = request.statusAt(DateTime.now());
+      return Tooltip(
+        message:
+            '${toolRequestTiming(request)}. It is back once '
+            '${holderName ?? 'the technician'} scans it.',
+        child: Text(
+          status.label,
+          style: AppType.label.copyWith(
+            color: status == ToolTransactionStatus.overdue
+                ? AppColors.error
+                : AppColors.inventoryLowStockText,
+          ),
+        ),
+      );
+    }(),
+    ToolStatus.borrowed => TextButton(
+      onPressed: tool.currentLoanId == null
+          ? null
+          : () => showCheckInDialog(
+              context,
+              tool: tool,
+              loanId: tool.currentLoanId!,
+              loan: loan,
+              holderName: holderName,
+            ),
+      child: Text(
+        'Check in',
+        style: AppType.label.copyWith(color: AppColors.inventoryHeading),
+      ),
+    ),
+    ToolStatus.inRepair => Tooltip(
+      message: 'In repair. Bring it back from its details.',
+      child: Text(
+        'Locked',
+        style: AppType.label.copyWith(color: AppColors.inventoryLabel),
+      ),
+    ),
+    ToolStatus.retired => Text(
+      'Retired',
+      style: AppType.label.copyWith(color: AppColors.inventoryLabel),
+    ),
+  };
+}
+
+/// "Showing 1-5 of 124 tools", with the page and its arrows.
+class _TableFooter extends StatelessWidget {
+  const _TableFooter({
+    required this.first,
+    required this.last,
+    required this.total,
+    required this.page,
+    required this.pages,
+    required this.onPage,
+  });
+
+  final int first;
+  final int last;
+  final int total;
+  final int page;
+  final int pages;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget arrow(String asset, String tooltip, VoidCallback? onPressed) =>
+        Tooltip(
+          message: tooltip,
+          child: InkWell(
+            onTap: onPressed,
+            child: Opacity(
+              opacity: onPressed == null ? 0.4 : 1,
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.borderStrong),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                child: SvgPicture.asset(
+                  colorMapper: themedSvgColors,
+                  asset,
+                  width: 12,
+                  height: 12,
+                ),
+              ),
             ),
           ),
         );
-      }(),
-      ToolStatus.borrowed => TextButton(
-        onPressed: tool.currentLoanId == null
-            ? null
-            : () => showCheckInDialog(
-                context,
-                tool: tool,
-                loanId: tool.currentLoanId!,
-                loan: loan,
-                holderName: holderName,
-              ),
-        style: inventoryQuietButtonStyle(),
-        child: const Text('Check in'),
-      ),
-      ToolStatus.inRepair => Tooltip(
-        message: 'In repair. Bring it back from its details.',
-        child: Text('Locked', style: DashText.button.copyWith(color: muted)),
-      ),
-      ToolStatus.retired => Text(
-        'Retired',
-        style: DashText.button.copyWith(color: muted),
-      ),
-    };
-  }
-}
 
-/// The requests still waiting for a technician (2026-11-16): what is out
-/// for collection, what has been asked back, what is late. Each can be
-/// cancelled. Hidden when nothing waits.
-class _WaitingRequests extends ConsumerWidget {
-  const _WaitingRequests({required this.requests, required this.names});
-
-  final List<ToolRequest> requests;
-
-  /// Technicians' names by id.
-  final Map<String, String> names;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final late = requests
-        .where(
-          (request) => request.statusAt(now) == ToolTransactionStatus.overdue,
-        )
-        .length;
-    return DashboardCard(
-      title: 'Waiting for a technician',
-      subtitle: [
-        '${requests.length} request${requests.length == 1 ? '' : 's'} '
-            'waiting for the technician to scan the tool and confirm',
-        if (late > 0) '$late overdue',
-      ].join(' · '),
-      dividerUnderHeader: true,
-      contentPadding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, request) in requests.indexed) ...[
-            if (i > 0)
-              Divider(height: 1, thickness: 1, color: DashColors.divider),
-            _WaitingRow(
-              request: request,
-              technician: names[request.personnelId] ?? 'A technician',
-              now: now,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WaitingRow extends ConsumerWidget {
-  const _WaitingRow({
-    required this.request,
-    required this.technician,
-    required this.now,
-  });
-
-  final ToolRequest request;
-  final String technician;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = request.statusAt(now);
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          sentenceCase(request.kind.label),
-          style: DashText.caption.copyWith(
-            color: DashColors.toneInk(DashTone.ended),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${request.toolName} · ${request.toolCode}',
-          style: DashText.body.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          [
-            technician,
-            toolRequestTiming(request),
-            ?request.purpose,
-          ].join(' · '),
-          style: DashText.caption,
-        ),
-        if (request.message case final message?) ...[
-          const SizedBox(height: 2),
-          Text(
-            '“$message”',
-            style: DashText.caption.copyWith(fontStyle: FontStyle.italic),
-          ),
-        ],
-      ],
-    );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ToneChip(
-          label: sentenceCase(status.label),
-          tone: toolTransactionTone(status),
-        ),
-        const SizedBox(width: 8),
-        TextButton(
-          onPressed: () => showCancelToolRequestDialog(
-            context,
-            ref,
-            request,
-            technicianName: technician,
-          ),
-          style: inventoryQuietButtonStyle(),
-          child: const Text('Cancel'),
-        ),
-      ],
-    );
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DashMetrics.cardPadding,
-        vertical: 14,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth < 560
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [details, const SizedBox(height: 8), actions],
-              )
-            : Row(
-                children: [
-                  Expanded(child: details),
-                  const SizedBox(width: 12),
-                  actions,
-                ],
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              total == 0
+                  ? 'No tools'
+                  : 'Showing $first-$last of $total tool${total == 1 ? '' : 's'}',
+              style: AppTextStyles.inventoryCell.copyWith(
+                color: AppColors.inventoryLabel,
               ),
+            ),
+          ),
+          arrow(
+            'assets/icons/page_prev.svg',
+            'Previous page',
+            page > 0 ? () => onPage(page - 1) : null,
+          ),
+          const SizedBox(width: 8),
+          Text('${page + 1}', style: AppType.label),
+          const SizedBox(width: 8),
+          arrow(
+            'assets/icons/page_next.svg',
+            'Next page',
+            page < pages - 1 ? () => onPage(page + 1) : null,
+          ),
+        ],
       ),
     );
   }

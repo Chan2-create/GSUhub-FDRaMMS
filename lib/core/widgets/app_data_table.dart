@@ -153,8 +153,7 @@ class AppDataTable<T> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header(),
-        for (var i = 0; i < rows.length; i++)
-          _row(rows[i], isFirst: i == 0, isStriped: i.isOdd),
+        for (var i = 0; i < rows.length; i++) _row(rows[i], isFirst: i == 0),
       ],
     );
     return scrollable
@@ -283,18 +282,9 @@ class AppDataTable<T> extends StatelessWidget {
     );
   }
 
-  Widget _row(T row, {required bool isFirst, required bool isStriped}) {
-    final rowSelection = selection;
-    final selected =
-        rowSelection != null &&
-        rowSelection.selected.contains(rowSelection.keyOf(row));
+  Widget _row(T row, {required bool isFirst}) {
     final content = Container(
       decoration: BoxDecoration(
-        color: selected
-            ? AppColors.primary.withValues(alpha: 0.08)
-            : isStriped
-            ? AppColors.tableStripe
-            : AppColors.surface,
         border: isFirst
             ? null
             : Border(top: BorderSide(color: AppColors.borderSubtle)),
@@ -321,7 +311,7 @@ class AppDataTable<T> extends StatelessWidget {
         child: InkWell(
           onTap: () => tap(row),
           mouseCursor: SystemMouseCursors.click,
-          hoverColor: AppColors.primary.withValues(alpha: 0.04),
+          hoverColor: AppColors.surfaceMuted,
           child: content,
         ),
       ),

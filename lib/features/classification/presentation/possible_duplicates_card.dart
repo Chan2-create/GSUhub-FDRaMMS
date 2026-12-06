@@ -3,19 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_typography.dart';
 import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/dashboard_tokens.dart';
-import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_review_controller.dart';
-import '../../damage_reports/presentation/widgets/report_detail_parts.dart';
 import '../domain/duplicate_detector.dart';
 import 'classification_providers.dart';
-
-const double _px = 1 / ShellMetrics.consoleScale;
 
 /// Reports that may describe the same damage as this one, and what an
 /// administrator can do about each: merge them, or keep them separate
@@ -47,15 +45,17 @@ class PossibleDuplicatesCard extends ConsumerWidget {
           child: Row(
             children: [
               Icon(
-                Icons.call_merge,
-                size: 20 * _px,
+                Icons.call_merge_rounded,
+                size: 18,
                 color: AppColors.duplicateFlag,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Merged as a duplicate of ${DisplayId.report(parentId)}.',
-                  style: DetailText.note.copyWith(color: AppColors.textPrimary),
+                  style: AppType.bodySmall.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               TextButton(
@@ -85,7 +85,7 @@ class PossibleDuplicatesCard extends ConsumerWidget {
                 child: Text(
                   'Possible duplicates could not be checked: '
                   '${failure.message}',
-                  style: DetailText.note,
+                  style: AppType.bodySmall,
                 ),
               ),
               TextButton(
@@ -104,7 +104,7 @@ class PossibleDuplicatesCard extends ConsumerWidget {
   }
 }
 
-/// The Dashboard's card, slimmer: a line that opens, not a section.
+/// The card's border, smaller than a section card's.
 class _Frame extends StatelessWidget {
   const _Frame({required this.child});
 
@@ -112,12 +112,11 @@ class _Frame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 18 * _px, vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
     decoration: BoxDecoration(
-      color: DashColors.surface,
-      border: Border.all(color: DashColors.outline),
-      borderRadius: BorderRadius.circular(DashMetrics.cardRadius),
-      boxShadow: DashShadows.rest,
+      color: AppColors.surface,
+      border: Border.all(color: AppColors.border),
+      borderRadius: AppRadius.medium,
     ),
     child: child,
   );
@@ -158,33 +157,24 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
-                    Container(
-                      width: 32 * _px,
-                      height: 32 * _px,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.duplicateFlag.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(
-                          DashMetrics.controlRadius,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.content_copy_outlined,
-                        size: 17 * _px,
-                        color: AppColors.duplicateFlag,
-                      ),
+                    Icon(
+                      Icons.content_copy_rounded,
+                      size: 18,
+                      color: AppColors.duplicateFlag,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         label,
-                        style: DetailText.value.copyWith(
+                        style: AppTextStyles.fieldValue.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     Icon(
-                      _open ? Icons.expand_less : Icons.expand_more,
+                      _open
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
                       color: AppColors.textSecondary,
                     ),
                   ],
@@ -196,7 +186,7 @@ class _FoldedDuplicatesState extends State<_FoldedDuplicates> {
             Text(
               'Same place, filed close together, with the same damage type '
               'or similar wording. Nothing is merged until you decide.',
-              style: DetailText.note,
+              style: AppType.bodySmall,
             ),
             for (final candidate in widget.candidates) ...[
               const SizedBox(height: 10),
@@ -293,11 +283,10 @@ class _CandidateRowState extends ConsumerState<_CandidateRow> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
-        border: Border.all(color: DashColors.divider),
+        borderRadius: AppRadius.medium,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14 * _px),
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -316,26 +305,25 @@ class _CandidateRowState extends ConsumerState<_CandidateRow> {
                   ),
                   child: Text(
                     DisplayId.report(other.id),
-                    style: DetailText.mono.copyWith(color: AppColors.primary),
+                    style: AppType.mono.copyWith(color: AppColors.primary),
                   ),
                 ),
                 StatusChip.report(other.status),
               ],
             ),
             const SizedBox(height: 2),
-            const SizedBox(height: 2),
             Text(
               other.title,
-              style: DetailText.value.copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.fieldValue,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
               '${other.reporterName} · ${reasons.join(' · ')}',
-              style: DetailText.note,
+              style: AppType.bodySmall,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,

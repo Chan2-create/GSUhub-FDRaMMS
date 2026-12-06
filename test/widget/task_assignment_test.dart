@@ -11,8 +11,6 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/work_orders/presentation/task_assignment_screen.dart';
-import 'package:gsuhub/shells/admin/dashboard/dashboard_card.dart';
-import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -59,10 +57,9 @@ void main() {
     required List<AppUser> personnel,
     Result<String> assignResult = const Result.success('wo-new'),
     String? preselected,
-    Size size = const Size(1600, 2000),
   }) async {
     tester.view
-      ..physicalSize = size
+      ..physicalSize = const Size(1600, 2000)
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -129,47 +126,7 @@ void main() {
       expect(find.text('Flickering Lights'), findsOneWidget);
       expect(find.text('Still under review'), findsNothing);
       expect(find.text('Already assigned'), findsNothing);
-      expect(find.text('1 pending · pick one to assign it'), findsOneWidget);
-    });
-
-    testWidgets('filters unassigned reports by damage priority', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        reports: [
-          approved(
-            id: 'rep-low',
-            title: 'Low priority issue',
-            officialPriority: PriorityLevel.low,
-          ),
-          approved(
-            id: 'rep-critical',
-            title: 'Critical priority issue',
-            officialPriority: PriorityLevel.critical,
-          ),
-          approved(
-            id: 'rep-medium',
-            title: 'Medium priority issue',
-            officialPriority: PriorityLevel.medium,
-          ),
-        ],
-        personnel: [electrician],
-      );
-
-      expect(find.text('Low priority issue'), findsOneWidget);
-      expect(find.text('Critical priority issue'), findsOneWidget);
-      expect(find.text('Medium priority issue'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Damage priority'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(MenuItemButton, 'Critical'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Critical priority issue'), findsOneWidget);
-      expect(find.text('Low priority issue'), findsNothing);
-      expect(find.text('Medium priority issue'), findsNothing);
-      expect(find.text('3 pending · pick one to assign it'), findsOneWidget);
+      expect(find.text('1 PENDING'), findsOneWidget);
     });
 
     // The repository raises no work order without a damage type, which
@@ -244,11 +201,8 @@ void main() {
 
       expect(find.text('Marcus Wright'), findsOneWidget);
       expect(find.text('2 active'), findsOneWidget);
-      // Two jobs: busy; the other account is closed.
-      expect(find.widgetWithText(ToneChip, 'Busy'), findsOneWidget);
-      expect(find.widgetWithText(ToneChip, 'Inactive'), findsOneWidget);
-      // The queue and the people, each in the console's card.
-      expect(find.byType(DashboardCard), findsNWidgets(2));
+      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('INACTIVE'), findsOneWidget);
     });
 
     testWidgets('with a report picked, lists its trade only (Table 3.3, '
@@ -268,27 +222,6 @@ void main() {
 
       expect(find.text('Marcus Wright'), findsOneWidget);
       expect(find.text('Juan Luna'), findsNothing);
-    });
-
-    testWidgets('stacked on a short window, picking a report brings the '
-        'people into view', (tester) async {
-      await pump(
-        tester,
-        size: const Size(1000, 700),
-        reports: [
-          for (var i = 0; i < 4; i++)
-            approved(id: 'rep-$i', title: 'Report $i'),
-        ],
-        personnel: [electrician],
-      );
-      final rowAssign = find.widgetWithText(OutlinedButton, 'Assign');
-      expect(tester.getRect(rowAssign).top, greaterThan(700));
-
-      await tester.tap(find.text('Assign').first);
-      await tester.pumpAndSettle();
-
-      expect(tester.getRect(rowAssign).bottom, lessThanOrEqualTo(700));
-      expect(tester.widget<OutlinedButton>(rowAssign).onPressed, isNotNull);
     });
 
     testWidgets('cannot assign before a report is chosen', (tester) async {
