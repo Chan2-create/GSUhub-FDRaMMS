@@ -11,7 +11,7 @@ import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
 import '../mobile/brand_header.dart';
-import '../mobile/floating_nav_bar.dart';
+import '../mobile/mobile_bottom_bar.dart' show mobileBottomInset;
 import '../page_refresh.dart';
 import 'requestor_bottom_bar.dart';
 import 'requestor_header.dart';

@@ -34,7 +34,7 @@ void main() {
 
   group('MobileReportOverview', () {
     test('groups reports correctly', () {
-      final reports = [
+      final reports = <DamageReport>[
         // Create mock reports with different statuses
         // Note: This would require creating test fixtures
         // For now, we test the logic with empty list

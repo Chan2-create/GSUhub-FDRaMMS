@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_typography.dart';
-import '../../../core/enums/report_status.dart';
-import '../../data/models/damage_report.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/enums/report_status.dart';
+import '../../../damage_reports/data/models/damage_report.dart';
 
 /// Which urgent action needs the faculty's attention on a report.
 enum UrgentAction {

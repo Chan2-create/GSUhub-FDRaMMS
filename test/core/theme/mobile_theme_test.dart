@@ -29,7 +29,7 @@ void main() {
       'Mobile theme choice provider saves and restores selection',
       (tester) async {
         await tester.pumpWidget(
-          ProviderContainer(
+          ProviderScope(
             child: MaterialApp(
               home: Scaffold(
                 body: Consumer(

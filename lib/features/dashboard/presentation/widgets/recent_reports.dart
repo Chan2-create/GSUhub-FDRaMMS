@@ -5,7 +5,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/relative_time.dart';
-import '../../../../core/widgets/photo_thumbnail.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../damage_reports/data/models/damage_report.dart';
 
@@ -39,12 +38,19 @@ class RecentReportCard extends StatelessWidget {
               borderRadius: const BorderRadius.all(Radius.circular(8)),
             ),
             alignment: Alignment.center,
-            child: report.photoUrl != null
+            clipBehavior: Clip.antiAlias,
+            child: report.photoUrls.isNotEmpty
                 ? Image.network(
-                  report.photoUrl!,
+                  report.photoUrls.first,
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
+                  cacheWidth: 112,
+                  semanticLabel: 'Photo of the damage',
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.broken_image_rounded,
+                    color: AppColors.textFaint,
+                  ),
                 )
                 : Icon(
                   Icons.image_rounded,
