@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,6 +9,7 @@ import '../../../../core/constants/app_typography.dart';
 import '../../../../core/enums/account_status.dart';
 import '../../../../core/enums/personnel_availability.dart';
 import '../../../../core/enums/user_role.dart';
+import '../../../../core/theme/mobile_theme_choice.dart';
 import '../../../../core/utils/initials.dart';
 import '../../../../core/widgets/feedback_states.dart';
 import '../../data/models/app_user.dart';
@@ -159,7 +161,7 @@ class ProfileHeaderCard extends StatelessWidget {
 
 /// What the account holds, in sections: how to reach the person, the
 /// account itself, and for maintenance personnel their work.
-class ProfileSections extends StatelessWidget {
+class ProfileSections extends ConsumerWidget {
   const ProfileSections({required this.person, super.key});
 
   final AppUser person;
@@ -169,7 +171,7 @@ class ProfileSections extends StatelessWidget {
   static const String _none = 'Not on file';
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -246,6 +248,8 @@ class ProfileSections extends StatelessWidget {
           ),
         ],
       ),
+      const SizedBox(height: 12),
+      _SettingsSection(ref: ref),
       const SizedBox(height: 12),
       // Nobody edits their own account here. An administrator is the one
       // who can change it, so theirs says where rather than who to ask.
@@ -400,3 +404,90 @@ class _Card extends StatelessWidget {
     child: child,
   );
 }
+
+/// Settings for the mobile apps (Objective 7, Phase 1): theme choice.
+class _SettingsSection extends ConsumerWidget {
+  const _SettingsSection({required this.ref});
+
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeChoice = ref.watch(mobileThemeChoiceProvider);
+
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Settings', style: AppType.subtitle),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSunken,
+                      borderRadius: AppRadius.large,
+                    ),
+                    child: Icon(
+                      Icons.palette_rounded,
+                      size: 20,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('THEME', style: AppType.caps),
+                        const SizedBox(height: 8),
+                        SegmentedButton<MobileThemeChoice>(
+                          segments: [
+                            ButtonSegment(
+                              value: MobileThemeChoice.light,
+                              icon: Icon(MobileThemeChoice.light.icon, size: 16),
+                              label: Text(MobileThemeChoice.light.label),
+                            ),
+                            ButtonSegment(
+                              value: MobileThemeChoice.dark,
+                              icon: Icon(MobileThemeChoice.dark.icon, size: 16),
+                              label: Text(MobileThemeChoice.dark.label),
+                            ),
+                            ButtonSegment(
+                              value: MobileThemeChoice.system,
+                              icon: Icon(MobileThemeChoice.system.icon, size: 16),
+                              label: Text(MobileThemeChoice.system.label),
+                            ),
+                          ],
+                          selected: {themeChoice},
+                          onSelectionChanged: (selected) {
+                            if (selected.isNotEmpty) {
+                              ref
+                                  .read(mobileThemeChoiceProvider.notifier)
+                                  .choose(selected.first);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

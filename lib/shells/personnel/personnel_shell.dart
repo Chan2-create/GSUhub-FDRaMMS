@@ -4,15 +4,19 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
+import '../../core/theme/mobile_theme.dart';
+import '../../core/theme/mobile_theme_choice.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/nav_badges.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
 import '../../features/qr_codes/presentation/qr_scanner_screen.dart';
-import '../mobile/mobile_bottom_bar.dart';
-import '../mobile/mobile_header.dart';
+import '../../features/user_management/presentation/profile_providers.dart';
+import '../mobile/brand_header.dart';
+import '../mobile/floating_nav_bar.dart';
 import '../page_refresh.dart';
+import 'personnel_bottom_bar.dart';
 
 /// The personnel app's four tabs (Figures 24 and 25: Home, Tasks,
 /// Materials, Profile). Notifications open from the header's bell.
@@ -104,18 +108,36 @@ class PersonnelShell extends ConsumerWidget {
     ];
     final current = PersonnelTab.of(location);
 
+    // Mobile theme: light, dark or as the phone is set (2026-12-05).
+    final platform =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
+    final mobileThemeChoice = ref.watch(mobileThemeChoiceProvider);
+    final mobileBrightness = mobileThemeChoice.resolve(platform);
+
     final page = Scaffold(
       backgroundColor: AppColors.mobilePageBackground,
       extendBody: true,
       body: Column(
         children: [
-          MobileHeader(
-            alertsPath: RoutePaths.personnelAlerts,
-            unreadCount: unread,
+          Consumer(
+            builder: (context, refInner, _) {
+              final userInitials = refInner.watch(signedInProfileProvider).whenData(
+                (user) => user.fullName
+                    .split(' ')
+                    .map((word) => word[0])
+                    .take(2)
+                    .join(),
+              ).value;
+
+              return BrandHeader(
+                appType: 'Utility',
+                unreadCount: unread,
+                userInitials: userInitials,
+                onProfileTap: () => context.go(RoutePaths.personnelProfile),
+              );
+            },
           ),
           const OfflineBanner(),
-          // A semantics container of its own, so the page route's modal
-          // barrier does not hide the header from screen readers.
           Expanded(
             child: Semantics(
               container: true,
@@ -131,12 +153,9 @@ class PersonnelShell extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: MobileBottomBar(
-        tabs: tabs,
+      bottomNavigationBar: PersonnelBottomBar(
         location: location,
-        selected: current == null ? null : tabs[current.index],
-        actionLabel: 'Scan a code',
-        onAction: () => scan(context, ref),
+        onScan: () => scan(context, ref),
       ),
     );
 
@@ -146,13 +165,19 @@ class PersonnelShell extends ConsumerWidget {
         location != RoutePaths.personnelDashboard &&
         (PersonnelTab.values.any((tab) => tab.path == location) ||
             location == RoutePaths.personnelAlerts);
-    if (!isOtherTab) return page;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(RoutePaths.personnelDashboard);
-      },
-      child: page,
+    final scaffold = !isOtherTab
+        ? page
+        : PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) context.go(RoutePaths.personnelDashboard);
+            },
+            child: page,
+          );
+
+    return Theme(
+      data: buildMobileTheme(mobileBrightness),
+      child: scaffold,
     );
   }
 }
