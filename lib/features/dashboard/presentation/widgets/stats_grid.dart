@@ -5,7 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/mobile_tokens.dart';
-import '../mobile_report_overview.dart';
+import '../../../damage_reports/presentation/mobile_report_overview.dart';
 
 /// A single stat tile in the 2×2 grid: icon in a tinted circle, big number,
 /// label, and gray helper line. Tappable to filter My Reports by that group.
@@ -116,7 +116,7 @@ class StatsGrid extends StatelessWidget {
             Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.success,
                 shape: BoxShape.circle,
               ),

@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/theme/mobile_theme.dart';
 import '../../core/theme/mobile_theme_choice.dart';
+import '../../core/utils/initials.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
@@ -14,7 +15,7 @@ import '../../features/notifications/presentation/notification_providers.dart';
 import '../../features/qr_codes/presentation/qr_scanner_screen.dart';
 import '../../features/user_management/presentation/profile_providers.dart';
 import '../mobile/brand_header.dart';
-import '../mobile/floating_nav_bar.dart';
+import '../mobile/mobile_bottom_bar.dart' show mobileBottomInset;
 import '../page_refresh.dart';
 import 'personnel_bottom_bar.dart';
 
@@ -96,17 +97,6 @@ class PersonnelShell extends ConsumerWidget {
     };
     // Each tab counts its own unread notices (2026-11-26).
     final badges = badgeCountsOf(unreadNoticesOf(ref), personnelSectionOf);
-    final tabs = [
-      for (final tab in PersonnelTab.values)
-        MobileTab(
-          label: tab.label,
-          path: tab.path,
-          icon: tab.icon,
-          selectedIcon: tab.selectedIcon,
-          badge: badges[tab.path] ?? 0,
-        ),
-    ];
-    final current = PersonnelTab.of(location);
 
     // Mobile theme: light, dark or as the phone is set (2026-12-05).
     final platform =
@@ -121,13 +111,11 @@ class PersonnelShell extends ConsumerWidget {
         children: [
           Consumer(
             builder: (context, refInner, _) {
-              final userInitials = refInner.watch(signedInProfileProvider).whenData(
-                (user) => user.fullName
-                    .split(' ')
-                    .map((word) => word[0])
-                    .take(2)
-                    .join(),
-              ).value;
+              final userInitials =
+                  switch (refInner.watch(signedInProfileProvider).value) {
+                    Success(value: final user) => initialsOf(user.fullName),
+                    _ => null,
+                  };
 
               return BrandHeader(
                 appType: 'Utility',
@@ -155,6 +143,7 @@ class PersonnelShell extends ConsumerWidget {
       ),
       bottomNavigationBar: PersonnelBottomBar(
         location: location,
+        badges: badges,
         onScan: () => scan(context, ref),
       ),
     );
