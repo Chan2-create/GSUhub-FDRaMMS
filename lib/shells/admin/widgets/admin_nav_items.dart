@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart' show IconData, Icons;
+
 import '../../../core/routing/route_paths.dart';
 
 /// One entry in the admin sidebar.
@@ -8,6 +10,7 @@ class AdminNavItem {
     required this.path,
     required this.isEnabled,
     this.disabledReason,
+    this.fallbackIcon,
   });
 
   final String label;
@@ -15,6 +18,9 @@ class AdminNavItem {
   /// Path to the SVG exported from Figma, or null when the design
   /// supplied no glyph.
   final String? iconAsset;
+
+  /// Drawn when [iconAsset] is null.
+  final IconData? fallbackIcon;
 
   final String path;
 
@@ -38,11 +44,14 @@ class AdminNavGroup {
 /// The sidebar structure, read from Figma node `196:534` in the order and
 /// grouping the design specifies.
 ///
-/// Items resolve to a real screen as their objective lands: Dashboard in
-/// 2.A, then Damage Reports, Task Assignment and Work Order Management in
-/// 2.B, then Personnel, Analytics and User Accounts in 2.C. The rest stay disabled with a tooltip naming the objective that
-/// builds them, because a tile that goes nowhere reads as broken while a
-/// tile that says why reads as unfinished.
+/// Items resolve to a real screen as their objective landed: Dashboard in
+/// 2.A; Damage Reports, Task Assignment and Work Order Management in 2.B;
+/// Personnel, Analytics and User Accounts in 2.C; Inventory Management and
+/// Facilities & Equipment in 6. Notifications (7.A) and Map View
+/// (2026-11-12) left the sidebar on 2026-11-26: the header's bell opens
+/// the notifications, and the map is on Damage Reports. An item that is not built stays disabled with a tooltip
+/// saying why: a tile that goes nowhere reads as broken; a tile that says
+/// why reads as a decision.
 const List<AdminNavGroup> adminNavGroups = [
   AdminNavGroup(
     label: 'Overview',
@@ -63,8 +72,7 @@ const List<AdminNavGroup> adminNavGroups = [
         label: 'Inventory Management',
         iconAsset: 'assets/icons/nav_inventory.svg',
         path: RoutePaths.adminInventory,
-        isEnabled: false,
-        disabledReason: 'Inventory management arrives in Objective 6.',
+        isEnabled: true,
       ),
       AdminNavItem(
         label: 'Personnel',
@@ -93,18 +101,7 @@ const List<AdminNavGroup> adminNavGroups = [
         path: RoutePaths.adminWorkOrders,
         isEnabled: true,
       ),
-      // The Figma node for this item carries no glyph (an empty 24px
-      // frame at y=500), so there is no asset to export. Falls back to a
-      // Material location pin — see docs and the fidelity report.
-      AdminNavItem(
-        label: 'Map View',
-        iconAsset: null,
-        path: RoutePaths.adminMapView,
-        isEnabled: false,
-        disabledReason:
-            'Campus map view is designed but not in the manuscript feature '
-            'list — pending adviser confirmation.',
-      ),
+      // No Map View item since 2026-11-26: the map is on Damage Reports.
       AdminNavItem(
         label: 'Analytics',
         iconAsset: 'assets/icons/nav_analytics.svg',
@@ -122,19 +119,30 @@ const List<AdminNavGroup> adminNavGroups = [
         path: RoutePaths.adminUsers,
         isEnabled: true,
       ),
+      // Objective 6.C, no design: the rooms and equipment the QR codes
+      // name. Beside User Accounts, the other registry the system keeps.
       AdminNavItem(
-        label: 'Notifications',
-        iconAsset: 'assets/icons/nav_notifications.svg',
-        path: RoutePaths.adminNotifications,
-        isEnabled: false,
-        disabledReason: 'The notification centre arrives in a later objective.',
+        label: 'Facilities & Equipment',
+        iconAsset: null,
+        fallbackIcon: Icons.meeting_room_rounded,
+        path: RoutePaths.adminFacilities,
+        isEnabled: true,
+      ),
+      // No Notifications item since 2026-11-26: each item counts its own
+      // unread notices, and the header's bell opens the whole list.
+      // The audit trail, read-only (2026-12-01).
+      AdminNavItem(
+        label: 'Audit Log',
+        iconAsset: null,
+        fallbackIcon: Icons.history_rounded,
+        path: RoutePaths.adminAudit,
+        isEnabled: true,
       ),
       AdminNavItem(
         label: 'Settings',
         iconAsset: 'assets/icons/nav_settings.svg',
         path: RoutePaths.adminSettings,
-        isEnabled: false,
-        disabledReason: 'System settings arrive in a later objective.',
+        isEnabled: true,
       ),
     ],
   ),
