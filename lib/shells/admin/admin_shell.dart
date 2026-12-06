@@ -6,10 +6,10 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/breakpoints.dart';
 import '../../core/di/service_providers.dart';
 import '../../core/routing/route_paths.dart';
-import '../../core/theme/shell_tokens.dart';
 import '../../core/utils/display_id.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
+import '../../features/analytics/presentation/widgets/analytics_range_select.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/dashboard/presentation/dashboard_providers.dart';
 import '../../features/notifications/presentation/nav_badges.dart';
@@ -17,8 +17,6 @@ import '../page_refresh.dart';
 import 'command_palette.dart';
 import 'console_shortcuts.dart';
 import 'onboarding_tour.dart';
-import 'shell/bar_breadcrumb.dart';
-import 'shell/scroll_shadow_frame.dart';
 import 'sidebar_collapse.dart';
 import 'widgets/admin_footer.dart';
 import 'widgets/admin_nav_items.dart';
@@ -37,6 +35,9 @@ class AdminShell extends ConsumerWidget {
   const AdminShell({required this.child, super.key});
 
   final Widget child;
+
+  /// The logo's column beside the icon rail: the logo's own width.
+  static const double _railBrandWidth = 150;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,12 +66,6 @@ class AdminShell extends ConsumerWidget {
     final roomy = width >= Breakpoints.expanded;
     final collapsed = ref.watch(sidebarCollapsedProvider);
     final rail = !drawer && (!roomy || collapsed);
-    // Logout is in the account menu (2026-12-04), which asks first.
-    Future<void> signOut() async {
-      await ref.read(authControllerProvider.notifier).signOut();
-      if (context.mounted) context.go(RoutePaths.adminLogin);
-    }
-
     AdminSidebar sidebar({bool rail = false}) => AdminSidebar(
       currentLocation: location,
       user: user,
@@ -78,67 +73,15 @@ class AdminShell extends ConsumerWidget {
       onToggleCollapsed: roomy && !drawer
           ? ref.read(sidebarCollapsedProvider.notifier).toggle
           : null,
-      onSignOut: signOut,
       // Each item's unread notices, as a number; opening it reads them
       // (2026-11-26).
       badges: badgeCountsOf(unreadNoticesOf(ref), adminSectionOf),
     );
-
-    // The top bar over the page, in the inset panel beside the sidebar
-    // (2026-12-04). No gold rule: the panel's edge is the edge.
-    final crumbs = breadcrumbFor(location);
-    final main = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AdminTopBar(
-          pageTitle: crumbs.title,
-          trail: crumbs.trail,
-          unreadNotifications: unread,
-          user: user,
-          onSignOut: signOut,
-          showMenuButton: drawer,
-          // Analytics' period and months sit in its page header since
-          // 2026-12-05, as the Dashboard's period does.
-        ),
-        // Offline, or the live channel down a while (2026-12-02): the
-        // phone apps' banner, across the whole console.
-        const OfflineBanner(watchLiveSync: true),
-        // A container of its own, so the page route's modal barrier hides
-        // nothing outside it: without one, screen readers lost the sidebar
-        // and the top bar.
-        Expanded(
-          // The top bar's shadow, once the page is scrolled (2026-12-04).
-          child: ScrollShadowFrame(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Semantics(
-                    container: true,
-                    child: NavBadgeClearer(
-                      location: location,
-                      sectionOf: adminSectionOf,
-                      sectionFor: sectionFor,
-                      child: PageRefreshFrame(
-                        child: QuickFadePages(child: child),
-                      ),
-                    ),
-                  ),
-                ),
-                // Over the page's top edge, so nothing moves when it
-                // comes and goes.
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: FirstLoadBar(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const AdminFooter(),
-      ],
-    );
+    // Logout is in the header's account menu, which asks first.
+    Future<void> signOut() async {
+      await ref.read(authControllerProvider.notifier).signOut();
+      if (context.mounted) context.go(RoutePaths.adminLogin);
+    }
 
     // The browser tab names the page (2026-12-02). Reading the theme makes
     // this rebuild after the app's own title is set again on a theme
@@ -153,7 +96,7 @@ class AdminShell extends ConsumerWidget {
             group: PaletteGroup.actions,
             label: 'Take the tour',
             subtitle: 'Six short steps around the console',
-            icon: Icons.tour_outlined,
+            icon: Icons.tour_rounded,
             keywords: 'onboarding introduction help',
             run: (context, ref) =>
                 ref.read(onboardingTourProvider.notifier).start(),
@@ -162,13 +105,7 @@ class AdminShell extends ConsumerWidget {
         // The first-time tour over everything (2026-12-02).
         child: TourHost(
           child: Scaffold(
-            // The canvas the sidebar sits on and the main panel is inset
-            // into (2026-12-04): pale navy in the light theme, navy in the
-            // dark. A phone-width window, with the sidebar in a drawer,
-            // keeps the plain page.
-            backgroundColor: drawer
-                ? AppColors.pageBackground
-                : SidebarColors.canvas,
+            backgroundColor: AppColors.pageBackground,
             drawer: drawer
                 ? Drawer(
                     // Never wider than the window less a strip to close it on;
@@ -179,27 +116,85 @@ class AdminShell extends ConsumerWidget {
                     child: sidebar(),
                   )
                 : null,
-            body: drawer
-                ? main
-                : Row(
+            // As in the dashboard frame: the header and its gold rule run the
+            // full width of the window, the logo over the sidebar's column, and
+            // the sidebar starts beneath them.
+            body: Column(
+              children: [
+                AdminTopBar(
+                  pageTitle: titleFor(location),
+                  unreadNotifications: unread,
+                  user: user,
+                  onSignOut: signOut,
+                  showMenuButton: drawer,
+                  // The logo needs 150px; the icon rail is narrower than that.
+                  brandWidth: drawer
+                      ? null
+                      : rail
+                      ? _railBrandWidth
+                      : AdminSidebar.width,
+                  pageControls: location.startsWith(RoutePaths.adminAnalytics)
+                      ? const AnalyticsRangeSelect()
+                      : null,
+                ),
+                // The gold rule the design runs beneath the top bar.
+                // Gold as an accent, not a band (2026-12-05: was 13 px).
+                Container(height: 4, color: AppColors.accentGold),
+                // Offline, or the live channel down a while (2026-12-02): the
+                // phone apps' banner, across the whole console.
+                const OfflineBanner(watchLiveSync: true),
+                Expanded(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      KeyedSubtree(
-                        key: TourTargets.sidebar,
-                        child: sidebar(rail: rail),
-                      ),
+                      if (!drawer)
+                        KeyedSubtree(
+                          key: TourTargets.sidebar,
+                          child: sidebar(rail: rail),
+                        ),
+                      // A container of its own, so the page route's modal
+                      // barrier hides nothing outside it: without one, screen
+                      // readers lost the sidebar and the top bar.
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: ShellMetrics.panelInset,
-                            end: ShellMetrics.panelInset,
-                            bottom: ShellMetrics.panelInset,
-                          ),
-                          child: _InsetPanel(child: main),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Semantics(
+                                      container: true,
+                                      child: NavBadgeClearer(
+                                        location: location,
+                                        sectionOf: adminSectionOf,
+                                        sectionFor: sectionFor,
+                                        child: PageRefreshFrame(
+                                          child: QuickFadePages(child: child),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Over the page's top edge, so nothing moves
+                                  // when it comes and goes.
+                                  const Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: FirstLoadBar(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const AdminFooter(),
+                          ],
                         ),
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -229,34 +224,6 @@ class AdminShell extends ConsumerWidget {
     return page == 'GSU Administration'
         ? 'GSUhub Admin'
         : '$page · GSUhub Admin';
-  }
-
-  /// The top bar's breadcrumb for [location] (2026-12-04): the sidebar's
-  /// group, then the page's name; on a report's or a work order's own
-  /// page, the module as a link back, then the record's number.
-  static ({List<BarCrumb> trail, String title}) breadcrumbFor(String location) {
-    final path = Uri.parse(location).path;
-    for (final group in adminNavGroups) {
-      for (final item in group.items) {
-        if (!path.startsWith(item.path)) continue;
-        final rest = path.substring(item.path.length).split('/')
-          ..removeWhere((part) => part.isEmpty);
-        final id = rest.isEmpty ? null : rest.first;
-        final record = switch (item.path) {
-          _ when id == null => null,
-          RoutePaths.adminReports => DisplayId.report(id),
-          RoutePaths.adminWorkOrders => DisplayId.workOrder(id),
-          _ => null,
-        };
-        return record == null
-            ? (trail: [BarCrumb(group.label)], title: item.label)
-            : (
-                trail: [BarCrumb(group.label), BarCrumb(item.label, item.path)],
-                title: record,
-              );
-      }
-    }
-    return (trail: const [], title: titleFor(path));
   }
 
   /// The sidebar item [location] is under, by its path, or null.

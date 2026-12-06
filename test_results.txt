@@ -1,0 +1,3 @@
+Could not find the pub cache. No `LOCALAPPDATA` environment variable exists.
+Consider setting the `PUB_CACHE` variable manually.
+Failed to update packages.

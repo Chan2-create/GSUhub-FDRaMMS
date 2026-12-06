@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show IconData;
+import 'package:flutter/material.dart' show IconData, Icons;
 
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/shell_tokens.dart';
@@ -125,7 +125,8 @@ const List<AdminNavGroup> adminNavGroups = [
       // name. Beside User Accounts, the other registry the system keeps.
       AdminNavItem(
         label: 'Facilities & Equipment',
-        iconAsset: ShellIcons.facilities,
+        iconAsset: null,
+        fallbackIcon: Icons.meeting_room_rounded,
         path: RoutePaths.adminFacilities,
         isEnabled: true,
       ),
@@ -134,7 +135,8 @@ const List<AdminNavGroup> adminNavGroups = [
       // The audit trail, read-only (2026-12-01).
       AdminNavItem(
         label: 'Audit Log',
-        iconAsset: ShellIcons.audit,
+        iconAsset: null,
+        fallbackIcon: Icons.history_rounded,
         path: RoutePaths.adminAudit,
         isEnabled: true,
       ),
