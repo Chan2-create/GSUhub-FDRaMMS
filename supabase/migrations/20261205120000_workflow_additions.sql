@@ -1321,11 +1321,20 @@ grant execute on function app.sweep_confirmations() to service_role;
 
 -- Hourly, where the database has pg_cron (the hosted project and the
 -- local stack). The test database has not; the tests run the sweep.
+-- pg_cron is normally there already (20261116015224_tool_requests
+-- installed it), so the job is only scheduled: creating the extension
+-- again sets off Supabase's own pg_cron grants, which fail with
+-- "dependent privileges exist" (2026-12-07).
 do $do$
 begin
-  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
-    perform cron.schedule('gsuhub-confirmations', '15 * * * *', 'select app.sweep_confirmations()');
+  if not exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if not exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+      return;
+    end if;
+    create extension pg_cron with schema pg_catalog;
+    grant usage on schema cron to postgres;
+    grant all privileges on all tables in schema cron to postgres;
   end if;
+  perform cron.schedule('gsuhub-confirmations', '15 * * * *', 'select app.sweep_confirmations()');
 end
 $do$;
