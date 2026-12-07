@@ -18,6 +18,7 @@ class BrandHeader extends ConsumerWidget {
     required this.appType,
     this.unreadCount = 0,
     this.onHelp,
+    this.onNotifications,
     this.onProfileTap,
     this.userInitials,
     super.key,
@@ -36,6 +37,7 @@ class BrandHeader extends ConsumerWidget {
        appType = '',
        unreadCount = 0,
        onHelp = null,
+       onNotifications = null,
        onProfileTap = null,
        userInitials = null;
 
@@ -47,6 +49,10 @@ class BrandHeader extends ConsumerWidget {
 
   /// Callback when Help button is tapped (full mode, Faculty app).
   final VoidCallback? onHelp;
+
+  /// Opens the notifications from the bell (full mode, Utility app,
+  /// whose notifications are not a tab). No bell when null (2026-12-07).
+  final VoidCallback? onNotifications;
 
   /// Callback when profile avatar is tapped (full mode, Utility app).
   final VoidCallback? onProfileTap;
@@ -110,7 +116,10 @@ class BrandHeader extends ConsumerWidget {
                     ],
                   ),
                 ),
-                // Right-side actions: Help or Profile
+                // Right-side actions: the bell (Utility), then Help or
+                // Profile.
+                if (onNotifications != null)
+                  _Bell(count: unreadCount, onPressed: onNotifications!),
                 if (onHelp != null)
                   Tooltip(
                     message: 'Help',
@@ -162,6 +171,39 @@ class BrandHeader extends ConsumerWidget {
 }
 
 /// Compact header for inner pages: back button, title, no curve.
+/// The Utility app's bell, with the unread count (2026-12-07). The
+/// redesign had dropped it, leaving the notifications reachable only from
+/// a push notification. As the header before it: "Notifications", or
+/// "Notifications, 3 unread", and it opens the Notifications page.
+class _Bell extends StatelessWidget {
+  const _Bell({required this.count, required this.onPressed});
+
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: IconButton(
+      tooltip: count > 0 ? 'Notifications, $count unread' : 'Notifications',
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text(count > 99 ? '99+' : '$count'),
+        backgroundColor: AppColors.notificationBadge,
+        textColor: Colors.white,
+        child: Icon(
+          count > 0
+              ? Icons.notifications_rounded
+              : Icons.notifications_none_rounded,
+          color: Colors.white,
+          size: 26,
+        ),
+      ),
+    ),
+  );
+}
+
 /// The GSUhub mark at a readable size, on a light plate (2026-12-07).
 ///
 /// The PNG is a 500-pixel square whose mark fills only 423 × 141 of it

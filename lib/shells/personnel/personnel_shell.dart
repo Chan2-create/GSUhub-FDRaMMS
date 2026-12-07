@@ -117,6 +117,8 @@ class PersonnelShell extends ConsumerWidget {
               return BrandHeader(
                 appType: 'Utility',
                 unreadCount: unread,
+                // The bell: this app's notifications are not a tab.
+                onNotifications: () => context.go(RoutePaths.personnelAlerts),
                 userInitials: userInitials,
                 onProfileTap: () => context.go(RoutePaths.personnelProfile),
               );
