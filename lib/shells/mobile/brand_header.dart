@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/theme/mobile_tokens.dart';
 
 /// The brand curved header for mobile apps (Objective 7, Phase 2): navy
@@ -94,16 +95,8 @@ class BrandHeader extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
-                        width: 100,
-                        height: 36,
-                        child: Image.asset(
-                          'assets/images/gsuhub_logo.png',
-                          fit: BoxFit.contain,
-                          semanticLabel: 'GSUhub',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      const _LogoMark(),
+                      const SizedBox(height: 6),
                       Text(
                         appType,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -169,6 +162,59 @@ class BrandHeader extends ConsumerWidget {
 }
 
 /// Compact header for inner pages: back button, title, no curve.
+/// The GSUhub mark at a readable size, on a light plate (2026-12-07).
+///
+/// The PNG is a 500-pixel square whose mark fills only 423 × 141 of it
+/// (from x 42, y 172), so fitting the whole file into the header left the
+/// mark about 30 × 10. It is cropped to the mark here instead. The plate
+/// keeps the navy "GSU" readable on the navy header, as the console's
+/// header and the report form's do.
+class _LogoMark extends StatelessWidget {
+  const _LogoMark();
+
+  static const double _file = 500;
+  static const double _left = 42;
+  static const double _top = 172;
+  static const double _width = 423;
+  static const double _height = 141;
+
+  /// The mark's drawn height; its width follows (96).
+  static const double height = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    const scale = height / _height;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: const BoxDecoration(
+        color: AppColors.neutral50,
+        borderRadius: AppRadius.medium,
+      ),
+      child: ClipRect(
+        child: Align(
+          // Where the mark sits in the file, as Align counts it: −1 is
+          // flush left (top), 1 flush right (bottom).
+          alignment: const Alignment(
+            2 * _left / (_file - _width) - 1,
+            2 * _top / (_file - _height) - 1,
+          ),
+          widthFactor: _width / _file,
+          heightFactor: _height / _file,
+          child: Image.asset(
+            'assets/images/gsuhub_logo.png',
+            width: _file * scale,
+            height: _file * scale,
+            fit: BoxFit.fill,
+            // Decoded at about the size drawn, not 500 pixels.
+            cacheWidth: (_file * scale * 3).round(),
+            semanticLabel: 'GSUhub',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactHeader extends StatelessWidget {
   const _CompactHeader({
     required this.title,
