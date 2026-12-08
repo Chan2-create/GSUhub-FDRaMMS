@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_spacing.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 
-/// One of the form's coloured panels — navy for the details and photos,
-/// gold for the location (Figma `169:797`, `169:798`, `169:801`): 15px
-/// corners, inset 5px from the screen's left edge.
+/// One of the form's coloured panels, now only the gold one behind the
+/// location (Figma `169:801`): 15px corners, inset 5px from the screen's
+/// edges. The Details step has plain fields since 2026-12-08.
 class FormCard extends StatelessWidget {
   const FormCard({
     required this.color,
@@ -78,27 +77,6 @@ class FieldError extends StatelessWidget {
       child: Text(text, style: AppTextStyles.formError.copyWith(color: color)),
     );
   }
-}
-
-/// The gold-tinted text box behind the title and the description
-/// (`169:674`, `169:707`).
-class TintedTextBox extends StatelessWidget {
-  const TintedTextBox({required this.child, super.key, this.padding});
-
-  final Widget child;
-  final EdgeInsets? padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      color: AppColors.formFieldTint,
-      border: Border.all(color: AppColors.borderStrong),
-      borderRadius: AppRadius.large,
-      boxShadow: AppShadows.resting,
-    ),
-    child: child,
-  );
 }
 
 /// Two fields side by side with the design's 16px gutter — DAMAGE TYPE and

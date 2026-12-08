@@ -6,8 +6,9 @@ import 'geo_coordinates.dart';
 ///
 /// The models keep their field names and their converters, which validate
 /// every field: `snake_case` columns become the `camelCase` fields,
-/// timestamps become UTC [DateTime]s, and `latitude` with `longitude`
-/// become the `coordinates` [GeoCoordinates].
+/// timestamps become UTC [DateTime]s, dates become days at UTC midnight,
+/// and `latitude` with `longitude` become the `coordinates`
+/// [GeoCoordinates].
 abstract final class RowRecord {
   /// The record of a row of a table with an `id` column.
   static DataRecord fromRow(Map<String, dynamic> row) =>
@@ -34,7 +35,11 @@ abstract final class RowRecord {
     final fields = <String, dynamic>{};
     for (final MapEntry(:key, :value) in row.entries) {
       if (key == 'latitude' || key == 'longitude') continue;
-      fields[_camel(key)] = isTimeColumn(key) ? _time(value) : value;
+      fields[_camel(key)] = isTimeColumn(key)
+          ? _time(value)
+          : isDateColumn(key)
+          ? _day(value)
+          : value;
     }
     if (row.containsKey('latitude') || row.containsKey('longitude')) {
       final latitude = row['latitude'] as num?;
@@ -72,6 +77,15 @@ abstract final class RowRecord {
       column == 'scheduled_for' ||
       column == 'rescheduled_to';
 
+  /// Whether [column] is a `date` — a calendar day, which the API sends as
+  /// "2026-12-14" text and the models read as a [DateTime] at UTC midnight.
+  /// Every such column in the migrations must be here, for the same reason
+  /// as [isTimeColumn]: `date_needed` was missing (2026-12-08), and the
+  /// first report with a date needed failed the console's Damage Reports
+  /// and the faculty app's lists alike. `row_record_test.dart` checks.
+  static bool isDateColumn(String column) =>
+      column == 'date_needed' || column == 'day';
+
   static String _camel(String column) {
     final parts = column.split('_');
     return [
@@ -79,6 +93,20 @@ abstract final class RowRecord {
       for (final part in parts.skip(1))
         if (part.isNotEmpty) part[0].toUpperCase() + part.substring(1),
     ].join();
+  }
+
+  /// A `date` as the API sends it ("2026-12-14"), as that day at UTC
+  /// midnight. A calendar day, not a moment: the models keep dates in UTC
+  /// (`RecordConverters.optionalDate`), and the screens print a date
+  /// needed as it is, so a local midnight would turn into the day before
+  /// in the Philippines.
+  static DateTime? _day(Object? value) {
+    if (value == null) return null;
+    if (value is DateTime) {
+      return DateTime.utc(value.year, value.month, value.day);
+    }
+    final parsed = DateTime.parse((value as String).substring(0, 10));
+    return DateTime.utc(parsed.year, parsed.month, parsed.day);
   }
 
   /// A `timestamptz` as the API sends it, as a UTC [DateTime]. A time
