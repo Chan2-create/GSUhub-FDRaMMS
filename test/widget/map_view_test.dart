@@ -19,9 +19,10 @@ import '../support/fake_requestor_app.dart' show currentPath;
 /// on the Facilities page. Over the in-memory backend, with no map tiles
 /// fetched.
 void main() {
-  const library = GeoCoordinates(latitude: 7.2051, longitude: 126.5359);
-  const engineering = GeoCoordinates(latitude: 7.2048, longitude: 126.5354);
-  const gym = GeoCoordinates(latitude: 7.2040, longitude: 126.5362);
+  // On the DOrSU campus: the map stays on it (2026-12-08).
+  const library = GeoCoordinates(latitude: 6.93178, longitude: 126.25484);
+  const engineering = GeoCoordinates(latitude: 6.93123, longitude: 126.25415);
+  const gym = GeoCoordinates(latitude: 6.93105, longitude: 126.25586);
 
   /// Two open reports with a geo-tag, one open without, one closed with.
   Future<PersonnelHarness> console() async {
@@ -133,10 +134,11 @@ void main() {
     );
 
     expect(find.text('Selected report'), findsOneWidget);
-    expect(inMap(find.text('#REP-1')), findsOneWidget);
+    // In the details beside the map, and in the pin's popup (2026-12-08).
+    expect(inMap(find.text('#REP-1')), findsNWidgets(2));
     expect(inMap(find.text('Engineering Building')), findsOneWidget);
     expect(inMap(find.text('Second floor, beside the stairs')), findsOneWidget);
-    expect(find.text('7.20480, 126.53540'), findsOneWidget);
+    expect(find.text('6.93123, 126.25415'), findsOneWidget);
     expect(find.text('No photos were attached.'), findsOneWidget);
 
     await tapInMap(tester, find.widgetWithText(FilledButton, 'Open report'));
@@ -151,7 +153,7 @@ void main() {
 
     await tapInMap(tester, find.text('Broken window'));
     expect(find.text('Selected report'), findsOneWidget);
-    expect(find.text('7.20510, 126.53590'), findsOneWidget);
+    expect(find.text('6.93178, 126.25484'), findsOneWidget);
 
     await tapInMap(tester, find.text('All reports'));
     expect(find.text('Reports on the map'), findsOneWidget);

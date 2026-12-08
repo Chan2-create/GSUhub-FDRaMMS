@@ -222,6 +222,12 @@ rooms and equipment) and is unique; see
 | Which reports are on the map | [`report_map_providers.dart`](lib/features/map_view/presentation/report_map_providers.dart) |
 | Map tiles, the form's geo-tag preview and the pin picker | [`widgets/geo_tag_map.dart`](lib/features/map_view/presentation/widgets/geo_tag_map.dart) |
 | Reading the phone's GPS | [`lib/core/services/device/geolocator_location_service.dart`](lib/core/services/device/geolocator_location_service.dart) |
+| The DOrSU campus outline every map draws (traced from OpenStreetMap; adjust a corner here) | [`lib/core/geo/dorsu_campus.dart`](lib/core/geo/dorsu_campus.dart) |
+| Drawing the outline, and keeping a map on the campus | [`widgets/campus_boundary_layer.dart`](lib/features/map_view/presentation/widgets/campus_boundary_layer.dart) |
+| Report pins coloured by priority (C/H/M/L, hollow while unconfirmed) | [`widgets/priority_pin.dart`](lib/features/map_view/presentation/widgets/priority_pin.dart) |
+| The map's key: priority and building checkboxes, the outside-the-campus count | [`widgets/map_key_card.dart`](lib/features/map_view/presentation/widgets/map_key_card.dart) |
+| A pin's popup (Open report) | [`widgets/report_pin_popup.dart`](lib/features/map_view/presentation/widgets/report_pin_popup.dart) |
+| The campus map at desktop widths | [`reports_desktop_map.dart`](lib/features/damage_reports/presentation/desktop/reports_desktop_map.dart) |
 
 ### Notifications
 

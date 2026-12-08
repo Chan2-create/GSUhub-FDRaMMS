@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/geo/dorsu_campus.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/brand_colors.dart';
 import '../../../../core/theme/dashboard_tokens.dart';
@@ -23,7 +24,11 @@ import '../../../facilities/data/models/building.dart';
 import '../../../facilities/presentation/facility_directory.dart';
 import '../../../map_view/presentation/report_map.dart';
 import '../../../map_view/presentation/report_map_providers.dart';
+import '../../../map_view/presentation/widgets/campus_boundary_layer.dart';
 import '../../../map_view/presentation/widgets/geo_tag_map.dart';
+import '../../../map_view/presentation/widgets/map_key_card.dart';
+import '../../../map_view/presentation/widgets/priority_pin.dart';
+import '../../../map_view/presentation/widgets/report_pin_popup.dart';
 import '../../data/models/damage_report.dart';
 import '../report_providers.dart';
 import 'reports_desktop_tokens.dart';
@@ -213,8 +218,6 @@ class _DesktopMapContent extends ConsumerWidget {
           },
         ),
         const SizedBox(height: ReportsDeskMetrics.toolbarGap * 2),
-        const _MapLegend(),
-        const SizedBox(height: ReportsDeskMetrics.toolbarGap),
         _MapAccuracyNote(data: data, includeFinished: includeFinished),
       ],
     );
@@ -545,99 +548,6 @@ class _MapDetailField extends StatelessWidget {
   );
 }
 
-class _MapLegend extends StatelessWidget {
-  const _MapLegend();
-
-  @override
-  Widget build(BuildContext context) => const Wrap(
-    spacing: 20,
-    runSpacing: 8,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      _LegendItem(marker: _LegendReportMarker(), label: 'Report pin'),
-      _LegendItem(
-        marker: _LegendBuildingMarker(color: BrandColors.navy800),
-        label: 'Pinned building',
-      ),
-    ],
-  );
-}
-
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.marker, required this.label});
-
-  final Widget marker;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      marker,
-      const SizedBox(width: 8),
-      Text(label, style: DashText.caption),
-    ],
-  );
-}
-
-class _LegendReportMarker extends StatelessWidget {
-  const _LegendReportMarker();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    height: 22,
-    child: Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        Positioned(
-          bottom: 1,
-          child: Transform.rotate(
-            angle: math.pi / 4,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: BrandColors.navy800,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          child: Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              color: BrandColors.navy800,
-              shape: BoxShape.circle,
-              border: Border.all(color: BrandColors.white, width: 2),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _LegendBuildingMarker extends StatelessWidget {
-  const _LegendBuildingMarker({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 14,
-    height: 14,
-    decoration: BoxDecoration(
-      color: BrandColors.white,
-      shape: BoxShape.circle,
-      border: Border.all(color: color, width: 2),
-    ),
-  );
-}
-
 class _MapAccuracyNote extends StatelessWidget {
   const _MapAccuracyNote({required this.data, required this.includeFinished});
 
@@ -776,6 +686,7 @@ class _ReportsDesktopMapCanvas extends ConsumerStatefulWidget {
     required this.selectedId,
     required this.onSelect,
     this.onOpenFullscreen,
+    this.onOpenReport,
   });
 
   final List<DamageReport> reports;
@@ -783,6 +694,9 @@ class _ReportsDesktopMapCanvas extends ConsumerStatefulWidget {
   final String? selectedId;
   final ValueChanged<DamageReport> onSelect;
   final VoidCallback? onOpenFullscreen;
+
+  /// What a popup's Open report does; by default, goes to the report.
+  final ValueChanged<DamageReport>? onOpenReport;
 
   @override
   ConsumerState<_ReportsDesktopMapCanvas> createState() =>
@@ -793,8 +707,9 @@ class _ReportsDesktopMapCanvasState
     extends ConsumerState<_ReportsDesktopMapCanvas> {
   final _controller = MapController();
 
-  static const _minZoom = 3.0;
-  static const _maxZoom = 19.0;
+  /// The report whose popup is open; null when none is.
+  String? _popupId;
+
   static const _closeZoom = 17.0;
 
   List<LatLng> get _points => [
@@ -805,15 +720,24 @@ class _ReportsDesktopMapCanvasState
         LatLng(point.latitude, point.longitude),
   ];
 
-  CameraFit? get _fitAll {
-    final points = _points;
-    if (points.toSet().length < 2) return null;
-    return CameraFit.coordinates(
-      coordinates: points,
-      padding: const EdgeInsets.all(56),
-      maxZoom: _closeZoom,
-    );
-  }
+  /// The whole campus, and every pin the map can be moved to: the camera
+  /// cannot leave the campus (2026-12-08), so a pin far off it is not
+  /// fitted.
+  CameraFit get _fitAll => CameraFit.coordinates(
+    coordinates: [
+      ...dorsuMainCampusBoundary,
+      for (final point in _points)
+        if (campusCameraBounds.contains(point)) point,
+    ],
+    padding: MapKeyCard.fitPadding(
+      _controller.camera.size,
+      keyOpen: MapKeyCard.isOpen(
+        ref.read(mapPinFilterProvider),
+        _controller.camera.size,
+      ),
+    ),
+    maxZoom: _closeZoom,
+  );
 
   @override
   void didUpdateWidget(_ReportsDesktopMapCanvas oldWidget) {
@@ -836,16 +760,27 @@ class _ReportsDesktopMapCanvasState
     final camera = _controller.camera;
     _controller.move(
       camera.center,
-      (camera.zoom + step).clamp(_minZoom, _maxZoom),
+      (camera.zoom + step).clamp(campusMinZoom, campusMaxZoom),
     );
   }
 
-  void _showAll() {
-    final fit = _fitAll;
-    if (fit != null) {
-      _controller.fitCamera(fit);
-    } else if (_points.isNotEmpty) {
-      _controller.move(_points.first, _closeZoom);
+  void _showAll() => _controller.fitCamera(_fitAll);
+
+  void _pressed(DamageReport report) {
+    widget.onSelect(report);
+    setState(() => _popupId = report.id);
+  }
+
+  void _closePopup() {
+    if (_popupId != null) setState(() => _popupId = null);
+  }
+
+  void _openReport(DamageReport report) {
+    final open = widget.onOpenReport;
+    if (open != null) {
+      open(report);
+    } else {
+      context.go(RoutePaths.adminReportDetailFor(report.id));
     }
   }
 
@@ -857,82 +792,124 @@ class _ReportsDesktopMapCanvasState
 
   @override
   Widget build(BuildContext context) {
-    final points = _points;
-    final fit = _fitAll;
+    final filter = ref.watch(mapPinFilterProvider);
     final selectedId = widget.selectedId;
+    final shown = [
+      for (final report in widget.reports)
+        if (filter.shows(report)) report,
+    ];
     final orderedReports = [
-      for (final report in widget.reports)
+      for (final report in shown)
         if (report.id != selectedId) report,
-      for (final report in widget.reports)
+      for (final report in shown)
         if (report.id == selectedId) report,
     ];
+    final popup = shown.where((report) => report.id == _popupId).firstOrNull;
+    final outsideCampus = widget.reports
+        .where(
+          (report) => !isInsideDorsuCampus(
+            LatLng(report.coordinates!.latitude, report.coordinates!.longitude),
+          ),
+        )
+        .length;
 
     return Semantics(
       container: true,
       label:
           'Interactive campus map with ${widget.reports.length} '
           'geo-tagged reports and ${widget.buildings.length} pinned buildings',
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          FlutterMap(
-            mapController: _controller,
-            options: MapOptions(
-              initialCenter: points.first,
-              initialZoom: _closeZoom,
-              initialCameraFit: fit,
-              minZoom: _minZoom,
-              maxZoom: _maxZoom,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
+          fit: StackFit.expand,
+          children: [
+            FlutterMap(
+              mapController: _controller,
+              options: MapOptions(
+                initialCenter: dorsuCampusCenter,
+                initialZoom: _closeZoom,
+                // On the campus outline, and kept on it (2026-12-08).
+                initialCameraFit: campusCameraFit(
+                  padding: MapKeyCard.fitPadding(
+                    constraints.biggest,
+                    keyOpen: MapKeyCard.isOpen(filter, constraints.biggest),
+                  ),
+                ),
+                minZoom: campusMinZoom,
+                maxZoom: campusMaxZoom,
+                cameraConstraint: campusCameraConstraint,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
+                onTap: (_, _) => _closePopup(),
               ),
-            ),
-            children: [
-              ref.watch(mapTileLayerProvider),
-              MarkerLayer(
-                markers: [
-                  for (final building in widget.buildings)
-                    if (building.coordinates case final point?)
+              children: [
+                ref.watch(mapTileLayerProvider),
+                const CampusBoundaryLayer(),
+                MarkerLayer(
+                  markers: [
+                    if (filter.buildings)
+                      for (final building in widget.buildings)
+                        if (building.coordinates case final point?)
+                          Marker(
+                            point: LatLng(point.latitude, point.longitude),
+                            width: _DesktopBuildingMarker.size,
+                            height: _DesktopBuildingMarker.size,
+                            child: _DesktopBuildingMarker(building: building),
+                          ),
+                    for (final report in orderedReports)
                       Marker(
-                        point: LatLng(point.latitude, point.longitude),
-                        width: _DesktopBuildingMarker.size,
-                        height: _DesktopBuildingMarker.size,
-                        child: _DesktopBuildingMarker(building: building),
+                        point: LatLng(
+                          report.coordinates!.latitude,
+                          report.coordinates!.longitude,
+                        ),
+                        width: ReportMapPin.width,
+                        height: ReportMapPin.height,
+                        // The whole marker above its point, so the pin's
+                        // tip marks the spot (bottomCenter put it below).
+                        alignment: Alignment.topCenter,
+                        child: ReportMapPin(
+                          report: report,
+                          selected: report.id == selectedId,
+                          onTap: () => _pressed(report),
+                        ),
                       ),
-                  for (final report in orderedReports)
-                    Marker(
-                      point: LatLng(
-                        report.coordinates!.latitude,
-                        report.coordinates!.longitude,
-                      ),
-                      width: _DesktopReportMarker.width,
-                      height: _DesktopReportMarker.height,
-                      alignment: Alignment.bottomCenter,
-                      child: _DesktopReportMarker(
-                        report: report,
-                        selected: report.id == selectedId,
-                        onTap: () => widget.onSelect(report),
-                      ),
-                    ),
-                ],
-              ),
-              const Align(
-                alignment: Alignment.bottomRight,
-                child: _DesktopMapAttribution(),
-              ),
-            ],
-          ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: _DesktopMapControls(
-              onZoomIn: () => _zoomBy(1),
-              onZoomOut: () => _zoomBy(-1),
-              onShowAll: _showAll,
-              onOpenFullscreen: widget.onOpenFullscreen,
+                  ],
+                ),
+                if (popup != null)
+                  ReportPinPopupLayer(
+                    report: popup,
+                    pinHeight: ReportMapPin.height,
+                    onClose: _closePopup,
+                    onOpen: () => _openReport(popup),
+                  ),
+                const Align(
+                  alignment: Alignment.bottomRight,
+                  child: _DesktopMapAttribution(),
+                ),
+              ],
             ),
-          ),
-        ],
+            // Top-left since 2026-12-08: the key has the top-right corner.
+            Positioned(
+              top: 12,
+              left: 12,
+              child: _DesktopMapControls(
+                onZoomIn: () => _zoomBy(1),
+                onZoomOut: () => _zoomBy(-1),
+                onShowAll: _showAll,
+                onOpenFullscreen: widget.onOpenFullscreen,
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: MapKeyCard(
+                buildingMarker: const _DesktopBuildingGlyph(),
+                outsideCampus: outsideCampus,
+                openByDefault: MapKeyCard.opensOn(constraints.biggest),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1028,90 +1005,6 @@ class _DesktopMapAttribution extends StatelessWidget {
   );
 }
 
-class _DesktopReportMarker extends StatelessWidget {
-  const _DesktopReportMarker({
-    required this.report,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DamageReport report;
-  final bool selected;
-  final VoidCallback onTap;
-
-  static const double width = 44;
-  static const double height = 50;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = BrandColors.navy800;
-    final label = '${report.title}, ${placeOf(report)}';
-    return Tooltip(
-      message: label,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: 'Report on the map: $label',
-        child: InkWell(
-          onTap: onTap,
-          mouseCursor: SystemMouseCursors.click,
-          borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                Positioned(
-                  bottom: 3,
-                  child: Transform.rotate(
-                    angle: math.pi / 4,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: color,
-                        border: Border.all(color: BrandColors.white, width: 2),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 1,
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected
-                            ? BrandColors.gold500
-                            : BrandColors.white,
-                        width: selected ? 3 : 2,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: BrandColors.white,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _DesktopBuildingMarker extends StatelessWidget {
   const _DesktopBuildingMarker({required this.building});
 
@@ -1125,23 +1018,31 @@ class _DesktopBuildingMarker extends StatelessWidget {
     child: Semantics(
       label: 'Pinned building: ${building.name}',
       image: true,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: BrandColors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: BrandColors.navy800, width: 2),
-        ),
-        alignment: Alignment.center,
-        child: Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: BrandColors.navy800,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
+      child: const _DesktopBuildingGlyph(),
+    ),
+  );
+}
+
+/// How a building's pin is drawn; the map's key shows it too.
+class _DesktopBuildingGlyph extends StatelessWidget {
+  const _DesktopBuildingGlyph();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: _DesktopBuildingMarker.size,
+    height: _DesktopBuildingMarker.size,
+    decoration: BoxDecoration(
+      color: BrandColors.white,
+      shape: BoxShape.circle,
+      border: Border.all(color: BrandColors.navy800, width: 2),
+    ),
+    alignment: Alignment.center,
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: BrandColors.navy800,
+        borderRadius: BorderRadius.circular(2),
       ),
     ),
   );
@@ -1204,11 +1105,15 @@ class _FullscreenMapDialog extends ConsumerWidget {
                   buildings: buildings,
                   selectedId: ref.watch(selectedMapReportProvider),
                   onSelect: onSelect,
+                  // Out of the dialog first, then to the report.
+                  onOpenReport: (report) {
+                    final router = GoRouter.of(context);
+                    Navigator.of(context).pop();
+                    router.go(RoutePaths.adminReportDetailFor(report.id));
+                  },
                 ),
               ),
             ),
-            const SizedBox(height: DashMetrics.bodyGap),
-            const _MapLegend(),
           ],
         ),
       ),

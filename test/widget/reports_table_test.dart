@@ -206,8 +206,13 @@ void main() {
       ]);
 
       expect(find.text('Campus map'), findsOneWidget);
-      expect(find.text('Report pin'), findsOneWidget);
-      expect(find.text('Pinned building'), findsOneWidget);
+      // The legend is the map's key, inside the map (2026-12-08): each
+      // priority's pins and the buildings, with a checkbox each.
+      expect(find.text('Map key'), findsOneWidget);
+      for (final name in ['Critical', 'High', 'Medium', 'Low', 'Building']) {
+        expect(find.text(name), findsWidgets, reason: name);
+      }
+      expect(find.byType(Checkbox), findsWidgets);
       expect(find.byTooltip('Zoom in'), findsOneWidget);
       expect(find.byTooltip('Zoom out'), findsOneWidget);
       expect(

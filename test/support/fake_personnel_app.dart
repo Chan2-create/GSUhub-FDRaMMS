@@ -115,12 +115,14 @@ class PersonnelHarness {
       (await read(TableNames.workOrders, id))['status'] as String?;
 
   /// Boots the app at [start], phone-sized unless [size] says otherwise.
-  /// [overrides] go on top of the harness's own.
+  /// [overrides] go on top of the harness's own. [mapTiles] stands in for
+  /// the map's tiles: none, unless a screenshot run brings some.
   Future<void> pump(
     WidgetTester tester, {
     String start = RoutePaths.personnelDashboard,
     Size size = const Size(390, 844),
     List<Override> overrides = const [],
+    Widget mapTiles = const SizedBox.shrink(),
   }) async {
     tester.view
       ..physicalSize = size
@@ -172,7 +174,7 @@ class PersonnelHarness {
           storageServiceProvider.overrideWithValue(storage),
           connectivityServiceProvider.overrideWithValue(connectivity),
           notificationServiceProvider.overrideWithValue(push),
-          mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
+          mapTileLayerProvider.overrideWithValue(mapTiles),
           qrScanLauncherProvider.overrideWithValue((_) async => null),
           personnelScanLauncherProvider.overrideWithValue((_) async {
             scans++;
