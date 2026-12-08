@@ -123,6 +123,39 @@ void main() {
       expect(state().errorFor(ReportField.room), 'Choose the room.');
     });
 
+    test('a step marks only its own missing fields (2026-12-08)', () {
+      expect(form().checkStep(ReportFormState.detailFields), isFalse);
+
+      expect(state().errorFor(ReportField.title), isNotNull);
+      expect(state().errorFor(ReportField.urgency), isNotNull);
+      expect(state().errorFor(ReportField.description), isNotNull);
+      // The next step's fields wait until that step is tried.
+      expect(state().errorFor(ReportField.building), isNull);
+      expect(state().errorFor(ReportField.photos), isNull);
+      expect(state().showErrors, isFalse);
+    });
+
+    test('a step with its fields filled passes', () {
+      form()
+        ..setTitle('Cracked window pane')
+        ..setUrgency(PriorityLevel.high)
+        ..setDescription('Cracked across.');
+
+      expect(form().checkStep(ReportFormState.detailFields), isTrue);
+      expect(form().checkStep(ReportFormState.placeFields), isFalse);
+      expect(state().errorFor(ReportField.building), 'Choose the building.');
+    });
+
+    test('the steps cover every field, once each', () {
+      final all = [
+        ...ReportFormState.photoFields,
+        ...ReportFormState.detailFields,
+        ...ReportFormState.placeFields,
+      ];
+      expect(all.toSet(), ReportField.values.toSet());
+      expect(all, hasLength(ReportField.values.length));
+    });
+
     test('whitespace is not a title or a description', () async {
       form()
         ..setTitle('   ')
@@ -182,6 +215,28 @@ void main() {
 
       expect(message, 'Camera access is blocked.');
       expect(state().photos, isEmpty);
+    });
+
+    test("taken with the report's camera are added the same way "
+        '(2026-12-08)', () {
+      expect(form().addPicked([fakePhoto()]), isNull);
+      expect(state().photos, hasLength(1));
+      expect(form().photosLeft, 4);
+
+      expect(
+        form().addPicked([fakePhoto(bytes: 11 * 1024 * 1024)]),
+        'That photo is over 10 MB, so it was left out.',
+      );
+      expect(state().photos, hasLength(1));
+
+      for (var i = 0; i < 4; i++) {
+        form().addPicked([fakePhoto()]);
+      }
+      expect(
+        form().addPicked([fakePhoto()]),
+        'A report can have up to 5 photos.',
+      );
+      expect(state().photos, hasLength(5));
     });
 
     test('can be removed', () async {

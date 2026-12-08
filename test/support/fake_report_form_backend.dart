@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:gsuhub/core/errors/failures.dart';
+import 'package:gsuhub/core/services/camera_service.dart';
 import 'package:gsuhub/core/services/location_service.dart';
 import 'package:gsuhub/core/services/photo_picker_service.dart';
 import 'package:gsuhub/core/services/storage_service.dart';
@@ -46,6 +48,65 @@ class FakePhotoPicker implements PhotoPickerService {
     requests.add((source: source, limit: limit));
     if (failure case final failure?) return Result.failure(failure);
     return Result.success(photos.take(limit).toList());
+  }
+}
+
+/// The report's camera (2026-12-08): a grey still for the picture, and
+/// a photo per press of the shutter.
+class FakeCameraService implements CameraService {
+  FakeCameraService({this.failure});
+
+  /// When set, opening fails with this instead.
+  Failure? failure;
+
+  int opens = 0;
+  int closes = 0;
+  int shots = 0;
+  int settingsOpened = 0;
+  bool? light;
+
+  /// Sessions open now: opened and not yet closed.
+  int openSessions = 0;
+
+  @override
+  Future<Result<CameraSession>> open() async {
+    opens++;
+    if (failure case final failure?) return Result.failure(failure);
+    openSessions++;
+    return Result.success(_FakeCameraSession(this));
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+}
+
+class _FakeCameraSession implements CameraSession {
+  _FakeCameraSession(this._camera);
+
+  final FakeCameraService _camera;
+
+  static const Key previewKey = ValueKey('fake-camera-preview');
+
+  @override
+  Widget buildPreview() =>
+      const ColoredBox(key: previewKey, color: Color(0xFF445566));
+
+  @override
+  bool get hasLight => true;
+
+  @override
+  Future<void> setLight({required bool on}) async => _camera.light = on;
+
+  @override
+  Future<Result<PickedPhoto>> takePicture() async {
+    _camera.shots++;
+    return Result.success(fakePhoto(name: 'shot_${_camera.shots}.jpg'));
+  }
+
+  @override
+  Future<void> close() async {
+    _camera.closes++;
+    _camera.openSessions--;
   }
 }
 

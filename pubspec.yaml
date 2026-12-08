@@ -56,6 +56,10 @@ dependencies:
   image_picker: ^1.2.3
   geolocator: ^14.1.1
   mobile_scanner: ^7.4.2
+  # The report's first step (2026-12-08): a live camera view inside the
+  # app, with its own shutter, gallery and Next buttons, which the system
+  # camera image_picker opens cannot carry.
+  camera: ^0.12.2
   # The geo-tag's map, on OpenStreetMap tiles: no API key, no billing.
   flutter_map: ^8.3.2
   latlong2: ^0.10.1

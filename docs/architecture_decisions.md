@@ -3836,3 +3836,52 @@ Tests: `requestor_app_test.dart` (bar order, Settings rows, Terms,
 History, Feed/History split), `alerts_test.dart` (the bell),
 `profile_test.dart` (the avatar), `nav_reselect_test.dart`,
 `responsive_phone_test.dart`, `unit/presentation/my_reports_test.dart`.
+
+## 54. The report in three steps, starting at the camera (2026-12-08)
+
+At Chris's request, after GCash's QR reader. The + now opens the camera,
+not the long form. The report is one page at the same address
+(`/staff/submit`), in three steps:
+
+1. **Photo.** The live camera fills the screen. The white shutter is in
+   the middle, **Upload** (the gallery) on the left, and a gold check
+   (**Next**) pops in on the right with the first photo. Several photos
+   can be taken in a row, up to the report's five; each shows above the
+   buttons with a badge to remove it. A light button switches the
+   phone's flash on as a torch, for dark rooms.
+2. **Details.** The title, damage type, urgency, description and date
+   needed, as before, under a small strip of the photos with **Change**
+   (back to the camera). **Next** checks only these fields.
+3. **Location.** Building and room, the QR scan button (moved here, as
+   it fills them in), the geo-tag switch and its map pin, and **Submit
+   Report**.
+
+A step bar ("Step 2 of 3 · Details") sits under the title. The arrow and
+the phone's Back step back a step, keeping everything entered; on the
+camera, ✕ leaves, asking first when there is a photo. A step marks only
+its own missing fields (`checkStep`, `checkedFields`). Submit still
+checks everything, and goes back to the first step with something
+missing.
+
+**The camera** is the `camera` package (CameraX on Android), the one new
+dependency, behind `CameraService` so tests use a still. Photos are 1080p
+JPEGs, a few hundred kilobytes. The camera is closed when the step is
+left and while the app is in the background (the gallery sends it
+there), and opened again on return. When it cannot open (refused, no
+camera, a browser without one) the step says so and offers **Allow
+camera** and **Open settings** when refused, or **Try again** otherwise;
+the gallery still works. Listing the cameras gives up after 10 seconds,
+so a camera that never answers cannot leave the step spinning.
+
+**Not done as first recommended.** The geo-tag does not start on the
+first step. It is optional and off until switched on (§2.2), so starting
+it would switch it on without asking; it stays a switch on the Location
+step.
+
+The old photo box (`photo_evidence_card.dart`) is gone; the camera step
+replaces it. No database change.
+
+Tests: `submit_report_screen_test.dart` (the camera step, the steps,
+Back, the whole flow), `report_form_controller_test.dart` (`checkStep`,
+`addPicked`), and `reportToPlace` in `fake_requestor_app.dart` for the
+tests that need the last step.

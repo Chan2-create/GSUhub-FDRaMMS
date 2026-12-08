@@ -10,8 +10,10 @@ import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/services/auth_service.dart';
 import 'package:gsuhub/core/services/location_service.dart';
+import 'package:gsuhub/core/services/photo_picker_service.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/submit_report_screen.dart';
+import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 
@@ -21,7 +23,8 @@ import '../support/fake_holidays.dart';
 import '../support/fake_report_form_backend.dart';
 
 /// The Report Damage screen (Figma `165:137`, Objective 3.C), end to end
-/// against scripted camera, GPS, Storage and Firestore.
+/// against scripted camera, GPS, Storage and Firestore. Three steps since
+/// 2026-12-08: the camera, the details, then the place and Submit.
 void main() {
   const requestor = AuthUser(
     uid: 'faculty-1',
@@ -30,6 +33,7 @@ void main() {
   );
 
   late FakePhotoPicker picker;
+  late FakeCameraService camera;
   late FakeLocationService location;
   late FakeStorageService storage;
   late FakeSubmittingReportRepository reports;
@@ -39,6 +43,7 @@ void main() {
 
   setUp(() {
     picker = FakePhotoPicker();
+    camera = FakeCameraService();
     location = FakeLocationService();
     storage = FakeStorageService();
     reports = FakeSubmittingReportRepository();
@@ -67,6 +72,7 @@ void main() {
             ),
           ),
           photoPickerServiceProvider.overrideWithValue(picker),
+          cameraServiceProvider.overrideWithValue(camera),
           locationServiceProvider.overrideWithValue(location),
           storageServiceProvider.overrideWithValue(storage),
           damageReportRepositoryProvider.overrideWithValue(reports),
@@ -105,7 +111,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> fillIn(WidgetTester tester) async {
+  final shutter = find.byKey(CameraStep.shutterKey);
+  final gallery = find.byKey(CameraStep.galleryKey);
+  final check = find.byKey(CameraStep.nextKey);
+  final next = find.widgetWithText(FilledButton, 'Next');
+
+  Future<void> takePhoto(WidgetTester tester) async {
+    await tester.tap(shutter);
+    await tester.pumpAndSettle();
+  }
+
+  /// A photo, then the check: on to the details.
+  Future<void> toDetails(WidgetTester tester) async {
+    await takePhoto(tester);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fillDetails(WidgetTester tester) async {
     await tester.enterText(
       find.widgetWithText(TextField, 'e.g., Broken Ceiling Fan'),
       'Cracked window pane',
@@ -119,27 +142,196 @@ void main() {
       ),
       'The pane beside the door is cracked across.',
     );
-    await tapVisible(
-      tester,
-      find.text('Tap to take photo or upload from gallery'),
-    );
-    await tester.tap(find.text('Take photo'));
-    await tester.pumpAndSettle();
+  }
+
+  /// Through the photo and the details to the place.
+  Future<void> toPlace(WidgetTester tester) async {
+    await toDetails(tester);
+    await fillDetails(tester);
+    await tapVisible(tester, next);
+  }
+
+  Future<void> fillIn(WidgetTester tester) async {
+    await toPlace(tester);
     await choose(tester, 'Select Building', 'Engineering Building');
     await choose(tester, 'Select Room', 'Room 203');
   }
 
-  testWidgets("shows the design's sections and labels", (tester) async {
+  group('the camera step', () {
+    testWidgets('opens first: the shutter, the gallery, and no check until '
+        'there is a photo', (tester) async {
+      await pumpScreen(tester);
+
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      expect(shutter, findsOneWidget);
+      expect(gallery, findsOneWidget);
+      expect(check, findsNothing);
+      expect(camera.openSessions, 1);
+    });
+
+    testWidgets('a photo taken shows above the buttons, and the check '
+        'appears', (tester) async {
+      await pumpScreen(tester);
+
+      await takePhoto(tester);
+
+      expect(camera.shots, 1);
+      expect(find.byTooltip('Remove photo 1'), findsOneWidget);
+      expect(check, findsOneWidget);
+      expect(find.textContaining('1 of 5 photos'), findsOneWidget);
+    });
+
+    testWidgets('the gallery adds photos too', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+
+      expect(picker.requests.single.source, PhotoSource.gallery);
+      expect(picker.requests.single.limit, 5);
+      expect(check, findsOneWidget);
+    });
+
+    testWidgets('a photo can be removed', (tester) async {
+      await pumpScreen(tester);
+      await takePhoto(tester);
+
+      await tester.tap(find.byTooltip('Remove photo 1'));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Remove photo 1'), findsNothing);
+      expect(check, findsNothing);
+    });
+
+    testWidgets('five is the most: then the shutter takes no more', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      for (var i = 0; i < 5; i++) {
+        await takePhoto(tester);
+      }
+      expect(find.textContaining('5 of 5 photos'), findsOneWidget);
+
+      await tester.tap(shutter, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(camera.shots, 5);
+    });
+
+    testWidgets('the light switches on and off', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.byTooltip('Turn the light on'));
+      await tester.pumpAndSettle();
+      expect(camera.light, isTrue);
+
+      await tester.tap(find.byTooltip('Turn the light off'));
+      await tester.pumpAndSettle();
+      expect(camera.light, isFalse);
+    });
+
+    testWidgets('with the camera refused, it says how to allow it, and the '
+        'gallery still works', (tester) async {
+      camera.failure = const PermissionFailure('Camera access is blocked.');
+      await pumpScreen(tester);
+
+      expect(find.text('Camera access is blocked.'), findsOneWidget);
+      expect(find.text('Allow camera'), findsOneWidget);
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+      expect(camera.settingsOpened, 1);
+
+      // Allowed now: asked again, it opens.
+      camera.failure = null;
+      await tester.tap(find.text('Allow camera'));
+      await tester.pumpAndSettle();
+      expect(camera.openSessions, 1);
+      expect(find.text('Allow camera'), findsNothing);
+    });
+
+    testWidgets('with no camera at all, the gallery carries the report on', (
+      tester,
+    ) async {
+      camera.failure = const ValidationFailure('No camera is available.');
+      await pumpScreen(tester);
+
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Open settings'), findsNothing);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+    });
+
+    testWidgets('the camera closes when the step is left and opens again on '
+        'return', (tester) async {
+      await pumpScreen(tester);
+      await toDetails(tester);
+      expect(camera.openSessions, 0);
+
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      expect(camera.openSessions, 1);
+      // The photo is still there.
+      expect(find.byTooltip('Remove photo 1'), findsOneWidget);
+    });
+
+    testWidgets('and while the app is in the background', (tester) async {
+      await pumpScreen(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      // The spinner shows until it is back, so a frame, not a settle.
+      await tester.pump();
+      expect(camera.openSessions, 0);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(camera.openSessions, 1);
+    });
+  });
+
+  testWidgets('Back steps back, keeping what was entered', (tester) async {
     await pumpScreen(tester);
+    await toPlace(tester);
+    expect(find.text('Step 3 of 3 · Location'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+    expect(find.text('Cracked window pane'), findsOneWidget);
+
+    // The phone's own Back too.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(shutter, findsOneWidget);
+    expect(find.byTooltip('Remove photo 1'), findsOneWidget);
+  });
+
+  testWidgets("shows the design's sections and labels, a step at a time", (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await toDetails(tester);
 
     for (final text in [
       'Report Damage',
+      'Step 2 of 3 · Details',
+      'PHOTOS (1)',
       'FACILITY / ISSUE TITLE',
       'DAMAGE TYPE',
       'URGENCY LEVEL',
       'DAMAGE DESCRIPTION',
-      'PHOTO EVIDENCE',
-      'Tap to take photo or upload from gallery',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text('Select Type'), findsOneWidget);
+    expect(find.text('BUILDING'), findsNothing);
+    expect(find.byTooltip('Scan a facility QR code'), findsNothing);
+
+    await fillDetails(tester);
+    await tapVisible(tester, next);
+    for (final text in [
+      'Step 3 of 3 · Location',
       'BUILDING',
       'ROOM',
       'GPS LOCATION',
@@ -148,25 +340,39 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.text('Select Type'), findsOneWidget);
+    expect(find.byTooltip('Scan a facility QR code'), findsOneWidget);
+    expect(find.text('DAMAGE DESCRIPTION'), findsNothing);
   });
 
-  testWidgets('an empty submission marks what is missing and sends nothing', (
+  testWidgets('Next on empty details marks what is missing and stays', (
     tester,
   ) async {
     await pumpScreen(tester);
+    await toDetails(tester);
 
-    await tapVisible(tester, find.text('Submit Report'));
+    await tapVisible(tester, next);
 
     for (final message in [
       'Give the damage a short title.',
       'Choose how urgent this is.',
       'Describe the damage.',
-      'Add at least one photo.',
-      'Choose the building.',
     ]) {
       expect(find.text(message), findsOneWidget, reason: message);
     }
+    expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+  });
+
+  testWidgets('Submit with no place marks it, and sends nothing', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await toPlace(tester);
+    // Not marked before it was tried.
+    expect(find.text('Choose the building.'), findsNothing);
+
+    await tapVisible(tester, find.text('Submit Report'));
+
+    expect(find.text('Choose the building.'), findsOneWidget);
     expect(storage.uploadedPaths, isEmpty);
     expect(reports.submissions, isEmpty);
   });
@@ -176,7 +382,6 @@ void main() {
   ) async {
     await pumpScreen(tester);
     await fillIn(tester);
-    expect(find.byType(Image), findsWidgets, reason: 'photo thumbnail shown');
 
     await tapVisible(tester, find.text('Submit Report'));
 
@@ -194,15 +399,19 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
+    // A fresh report, from the camera.
+    expect(shutter, findsOneWidget);
+    expect(check, findsNothing);
+    await toDetails(tester);
     expect(find.text('Cracked window pane'), findsNothing);
-    expect(find.text('Select Building'), findsOneWidget);
   });
 
   testWidgets('the date needed, when chosen, goes with the report', (
     tester,
   ) async {
     await pumpScreen(tester);
-    await fillIn(tester);
+    await toDetails(tester);
+    await fillDetails(tester);
 
     expect(find.text('DATE NEEDED (OPTIONAL)'), findsOneWidget);
     await tapVisible(tester, find.text('Choose a date'));
@@ -212,6 +421,9 @@ void main() {
     expect(find.text('Choose a date'), findsNothing);
     expect(find.byTooltip('Clear the date needed'), findsOneWidget);
 
+    await tapVisible(tester, next);
+    await choose(tester, 'Select Building', 'Engineering Building');
+    await choose(tester, 'Select Room', 'Room 203');
     await tapVisible(tester, find.text('Submit Report'));
 
     final needed = reports.submissions.single.submission.dateNeeded;
@@ -227,6 +439,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester);
+    await toPlace(tester);
     await choose(tester, 'Select Building', 'Engineering Building');
 
     await tapVisible(tester, find.text('AUTO-CAPTURE'));
@@ -240,6 +453,7 @@ void main() {
   testWidgets('the pin picker moves the geo-tag', (tester) async {
     pinnedPoint = const GeoCoordinates(latitude: 7.2051, longitude: 126.5360);
     await pumpScreen(tester);
+    await toPlace(tester);
     await tapVisible(tester, find.text('AUTO-CAPTURE'));
 
     await tapVisible(tester, find.text('Tap to adjust location on map'));
@@ -285,6 +499,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester);
+    await toPlace(tester);
     await tapVisible(tester, find.text('AUTO-CAPTURE'));
 
     Finder pinOf() => find.descendant(
@@ -299,11 +514,15 @@ void main() {
       return '${pin.bytesLoader} ${pin.colorFilter} ${pin.width}x${pin.height}';
     }
 
-    final looks = <String>{};
-    var current = 'Select Level';
+    // The urgency is on the details step, a step back.
+    final looks = <String>{drawn()};
+    var current = 'High';
     for (final level in PriorityLevel.values) {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await choose(tester, current, level.title);
       current = level.title;
+      await tapVisible(tester, next);
       looks.add(drawn());
     }
     expect(looks, hasLength(1));
@@ -317,6 +536,7 @@ void main() {
       PermissionFailure('Location access was not allowed.'),
     );
     await pumpScreen(tester);
+    await toPlace(tester);
 
     await tapVisible(tester, find.text('AUTO-CAPTURE'));
 
@@ -330,6 +550,7 @@ void main() {
   ) async {
     scannedCode = 'FAC-FAC-ENG-203';
     await pumpScreen(tester);
+    await toPlace(tester);
 
     await tester.tap(find.byTooltip('Scan a facility QR code'));
     await tester.pumpAndSettle();
@@ -344,6 +565,7 @@ void main() {
   ) async {
     scannedCode = 'SOMETHING-ELSE';
     await pumpScreen(tester);
+    await toPlace(tester);
 
     await tester.tap(find.byTooltip('Scan a facility QR code'));
     await tester.pumpAndSettle();
@@ -359,6 +581,7 @@ void main() {
       failure: const NetworkFailure('The request timed out.'),
     );
     await pumpScreen(tester);
+    await toPlace(tester);
 
     expect(find.text('The request timed out.'), findsOneWidget);
     expect(find.text('Unavailable'), findsOneWidget);
@@ -374,6 +597,7 @@ void main() {
         'explains itself', (tester) async {
       facilities = FakeFacilityRepository(facilities: const []);
       await pumpScreen(tester);
+      await toPlace(tester);
 
       const none =
           'No buildings or rooms are registered yet, so a report cannot be '
@@ -392,6 +616,7 @@ void main() {
     testWidgets('Room asks for the building first, then lists that '
         "building's rooms only", (tester) async {
       await pumpScreen(tester);
+      await toPlace(tester);
 
       await tapVisible(tester, find.text('Select Room'));
       expect(
@@ -435,20 +660,5 @@ void main() {
 
     expect(find.text('Report submitted'), findsOneWidget);
     expect(storage.uploadedPaths, hasLength(1), reason: 'not sent twice');
-  });
-
-  testWidgets('a photo can be removed', (tester) async {
-    await pumpScreen(tester);
-    await tapVisible(
-      tester,
-      find.text('Tap to take photo or upload from gallery'),
-    );
-    await tester.tap(find.text('Choose from gallery'));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel(RegExp('Remove photo')), findsOneWidget);
-
-    await tapVisible(tester, find.bySemanticsLabel(RegExp('Remove photo')));
-
-    expect(find.bySemanticsLabel(RegExp('Remove photo')), findsNothing);
   });
 }

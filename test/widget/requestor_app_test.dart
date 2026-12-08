@@ -748,11 +748,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(currentPath(tester), RoutePaths.staffSubmitReport);
-      expect(find.text('Report Damage'), findsOneWidget);
-      // The form's frame has no bottom bar.
-      expect(find.text('Alerts'), findsNothing);
+      // On the camera first (2026-12-08), with no bottom bar.
+      expect(find.text('Take a photo of the damage'), findsOneWidget);
+      expect(find.byType(FloatingNavBar), findsNothing);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
     });
@@ -781,22 +781,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'e.g., Broken Ceiling Fan'),
-      'Cracked window pane',
-    );
-    await choose('Select Level', 'High');
-    await choose('Select Type', 'Carpentry');
-    await tester.enterText(
-      find.widgetWithText(
-        TextField,
-        'Describe the facility damage in detail...',
-      ),
-      'The pane beside the door is cracked across.',
-    );
-    await tapVisible(find.text('Tap to take photo or upload from gallery'));
-    await tester.tap(find.text('Take photo'));
-    await tester.pumpAndSettle();
+    await reportToPlace(tester);
     await choose('Select Building', 'Engineering Building');
     await choose('Select Room', 'Room 203');
     await tapVisible(find.text('Submit Report'));

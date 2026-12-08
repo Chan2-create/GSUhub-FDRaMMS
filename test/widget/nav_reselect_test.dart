@@ -442,35 +442,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffSubmitReport);
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'e.g., Broken Ceiling Fan'),
-        'Leaking pipe',
-      );
-      await tester.pump();
+      // Begun with a photo (2026-12-08: the form opens on the camera).
+      // From the details, Back steps back to the camera without asking.
+      await reportPhotoThenNext(tester);
       await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsNothing);
+      expect(find.byTooltip('Remove photo 1'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Leave without saving?'), findsOneWidget);
 
       await tester.tap(find.text('Stay on this page'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffSubmitReport);
-      expect(find.text('Leaking pipe'), findsOneWidget);
+      expect(find.byTooltip('Remove photo 1'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Leave and discard'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
     });
 
-    testWidgets('Back on an empty report form goes without asking', (
+    testWidgets('Close on an empty report form goes without asking', (
       tester,
     ) async {
       await RequestorHarness().pump(tester);
       await tester.tap(find.byTooltip('Report damage'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Leave without saving?'), findsNothing);
       expect(currentPath(tester), RoutePaths.staffHome);
