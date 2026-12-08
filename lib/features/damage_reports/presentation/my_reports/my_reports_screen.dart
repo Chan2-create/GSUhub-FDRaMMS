@@ -6,11 +6,13 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/photo_thumbnail.dart';
 import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -22,9 +24,10 @@ import 'my_reports_providers.dart';
 import 'widgets/report_pills.dart';
 
 /// Feed — the signed-in requestor's reports still under way, searchable
-/// and filtered by stage (Figma `169:1251`, Objective 3.A; renamed from My
-/// Reports 2026-12-08). Finished reports — closed, merged, rejected,
-/// archived — are on History instead ([isFinishedReport]).
+/// and filtered by status and damage type (Figma `169:1251`, Objective
+/// 3.A; renamed from My Reports 2026-12-08). Finished reports — closed,
+/// merged, rejected, archived — are on History instead
+/// ([isFinishedReport]).
 ///
 /// Only their own: the query asks for the requestor's reports, and the
 /// security rules refuse anything else. Live (3.B): a status change moves a
@@ -59,11 +62,9 @@ class MyReportsScreen extends ConsumerWidget {
                 onChanged: ref.read(myReportsViewProvider.notifier).setSearch,
               ),
               const SizedBox(height: 16),
-              _Filters(
-                selected: view.progress,
-                onSelected: ref
-                    .read(myReportsViewProvider.notifier)
-                    .setProgress,
+              _FilterBar(
+                view: view,
+                controller: ref.read(myReportsViewProvider.notifier),
               ),
               const SizedBox(height: 24),
               AsyncValueView<List<DamageReport>>(
@@ -78,17 +79,29 @@ class MyReportsScreen extends ConsumerWidget {
                 data: (list) {
                   final shown = list.where(view.matches).toList();
                   if (shown.isEmpty) {
-                    final filtering =
-                        view.progress != null || view.search.trim().isNotEmpty;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Text(
-                        filtering
-                            ? 'No reports match your search or filter.'
-                            : 'No reports under way. Your finished reports '
-                                  'are in History.',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.placeholderBody,
+                      child: Column(
+                        children: [
+                          Text(
+                            view.isNarrowed
+                                ? 'No reports match your search or filter.'
+                                : 'No reports under way. Your finished '
+                                      'reports are in History.',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.placeholderBody,
+                          ),
+                          if (view.progress != null || view.category != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: TextButton(
+                                onPressed: ref
+                                    .read(myReportsViewProvider.notifier)
+                                    .clearFilters,
+                                child: const Text('Clear filters'),
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   }
@@ -146,90 +159,169 @@ class _SearchBoxState extends State<_SearchBox> {
   );
 }
 
-/// All · Pending · In Progress · Completed (`169:847`), scrolling sideways
-/// as drawn.
-///
-/// The selected filter is filled — gold for All, as drawn, and the stage's
-/// own colour otherwise. The others are outlined in neutral grey: the
-/// home screen's yellow, which these stages now share, cannot carry text
-/// on this background.
-class _Filters extends StatelessWidget {
-  const _Filters({required this.selected, required this.onSelected});
+/// Status and Damage type, side by side (2026-12-08, after SmartMati's
+/// feed; chips before). Each opens a menu of its choices, All first.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.view, required this.controller});
 
-  final ReportProgress? selected;
-  final ValueChanged<ReportProgress?> onSelected;
+  final MyReportsView view;
+  final MyReportsViewController controller;
+
+  static const Key statusKey = ValueKey('feed-status-filter');
+  static const Key typeKey = ValueKey('feed-type-filter');
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
+  Widget build(BuildContext context) {
+    final statuses = <ReportProgress?>[null, ...MyReportsView.filters];
+    final types = <DamageCategory?>[null, ...DamageCategory.values];
+
+    return Row(
       children: [
-        _FilterChip(
-          label: 'All',
-          color: AppColors.accentGold,
-          selected: selected == null,
-          onTap: () => onSelected(null),
-        ),
-        for (final progress in MyReportsView.filters) ...[
-          const SizedBox(width: 8),
-          _FilterChip(
-            label: progress.label,
-            // The stage's colour on every chip and pill (2026-12-01).
-            color: StatusLook.ofProgress(
-              progress == ReportProgress.closedOut
-                  ? ReportProgress.completed
-                  : progress,
-            ).ink,
-            selected: selected == progress,
-            onTap: () => onSelected(progress),
+        Expanded(
+          child: _FilterDropdown(
+            key: statusKey,
+            caption: 'Status',
+            selected: statuses.indexOf(view.progress),
+            options: [
+              for (final progress in statuses)
+                _FilterOption(
+                  label: progress?.label ?? 'All',
+                  icon: progress == null
+                      ? Icons.all_inclusive_rounded
+                      : StatusLook.ofProgress(progress).icon,
+                  color: progress == null
+                      ? AppColors.accentGold
+                      : StatusLook.ofProgress(progress).ink,
+                ),
+            ],
+            onSelected: (index) => controller.setProgress(statuses[index]),
           ),
-        ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _FilterDropdown(
+            key: typeKey,
+            caption: 'Damage type',
+            selected: types.indexOf(view.category),
+            options: [
+              for (final category in types)
+                _FilterOption(
+                  label: category == null
+                      ? 'All'
+                      : requestorCategoryLabel(category),
+                  icon: category == null
+                      ? Icons.all_inclusive_rounded
+                      : CategoryChip.iconOf(category),
+                  color: category == null
+                      ? AppColors.accentGold
+                      : CategoryChip.colorsOf(category).foreground,
+                ),
+            ],
+            onSelected: (index) => controller.setCategory(types[index]),
+          ),
+        ),
       ],
-    ),
-  );
+    );
+  }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
+@immutable
+class _FilterOption {
+  const _FilterOption({
     required this.label,
+    required this.icon,
     required this.color,
-    required this.selected,
-    required this.onTap,
   });
 
   final String label;
+  final IconData icon;
   final Color color;
-  final bool selected;
-  final VoidCallback onTap;
+}
+
+/// One filter: its caption over the current choice, with a caret, on an
+/// outlined box 56 tall. Gold-outlined while it narrows the list. The menu
+/// is indexed: a null choice ("All") would read as a dismissed menu.
+class _FilterDropdown extends StatelessWidget {
+  const _FilterDropdown({
+    required this.caption,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final String caption;
+  final List<_FilterOption> options;
+  final int selected;
+  final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: Material(
-      color: selected ? color : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? color : AppColors.warmMuted,
-          width: 1.5,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
-          child: Text(
-            label,
-            style: AppTextStyles.myReportsFilter.copyWith(
-              color: selected ? Colors.white : AppColors.warmText,
+  Widget build(BuildContext context) {
+    final current = options[selected];
+    final narrowing = selected != 0;
+
+    return PopupMenuButton<int>(
+      tooltip: '$caption: ${current.label}',
+      initialValue: selected,
+      onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
+      itemBuilder: (context) => [
+        for (final (index, option) in options.indexed)
+          PopupMenuItem<int>(
+            value: index,
+            child: Row(
+              children: [
+                Icon(option.icon, size: 18, color: option.color),
+                const SizedBox(width: 10),
+                Expanded(child: Text(option.label)),
+                if (index == selected)
+                  Icon(Icons.check_rounded, size: 18, color: AppColors.primary),
+              ],
             ),
           ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadius.large,
+          border: Border.all(
+            color: narrowing ? AppColors.accentGold : AppColors.warmMuted,
+            width: narrowing ? 2 : 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    caption,
+                    style: AppTextStyles.myReportsSubmitted,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    current.label,
+                    style: AppTextStyles.myReportsFilter.copyWith(
+                      color: AppColors.warmHeading,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.expand_more_rounded, color: AppColors.warmText),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// One report on the Feed, after SmartMati's feed (2026-12-08): its

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/di/service_providers.dart';
 import '../../../../core/enums/report_status.dart';
@@ -8,6 +9,7 @@ import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../data/models/damage_report.dart';
 import '../../data/models/status_change.dart';
+import 'widgets/report_pills.dart';
 
 /// The signed-in requestor's reports, newest first, live (Objective 3.B).
 ///
@@ -107,14 +109,22 @@ const Set<ReportStatus> finishedReportStatuses = {
 bool isFinishedReport(DamageReport report) =>
     finishedReportStatuses.contains(report.status);
 
-/// My Reports' search and filter (Figma `169:1251`).
+/// The Feed's search and its two filters, Status and Damage type
+/// (Figma `169:1251`; dropdowns after SmartMati since 2026-12-08).
 @immutable
 class MyReportsView {
-  const MyReportsView({this.progress, this.search = ''});
+  const MyReportsView({this.progress, this.category, this.search = ''});
 
   /// Null is "All".
   final ReportProgress? progress;
+
+  /// The damage type the card shows ([shownCategoryOf]); null is "All".
+  final DamageCategory? category;
   final String search;
+
+  /// Whether a filter or the search is narrowing the list.
+  bool get isNarrowed =>
+      progress != null || category != null || search.trim().isNotEmpty;
 
   /// The filters the design draws, in order after "All". A report that
   /// ended without the work being done appears under "All" only.
@@ -131,6 +141,7 @@ class MyReportsView {
   bool matches(DamageReport report) {
     if (isFinishedReport(report)) return false;
     if (progress != null && report.status.progress != progress) return false;
+    if (category != null && shownCategoryOf(report) != category) return false;
 
     final query = search.trim().toLowerCase();
     if (query.isEmpty) return true;
@@ -149,11 +160,26 @@ class MyReportsViewController extends Notifier<MyReportsView> {
   @override
   MyReportsView build() => const MyReportsView();
 
-  void setProgress(ReportProgress? progress) =>
-      state = MyReportsView(progress: progress, search: state.search);
+  void setProgress(ReportProgress? progress) => state = MyReportsView(
+    progress: progress,
+    category: state.category,
+    search: state.search,
+  );
 
-  void setSearch(String search) =>
-      state = MyReportsView(progress: state.progress, search: search);
+  void setCategory(DamageCategory? category) => state = MyReportsView(
+    progress: state.progress,
+    category: category,
+    search: state.search,
+  );
+
+  void setSearch(String search) => state = MyReportsView(
+    progress: state.progress,
+    category: state.category,
+    search: search,
+  );
+
+  /// Both filters back to All; the search is kept, being on screen.
+  void clearFilters() => state = MyReportsView(search: state.search);
 }
 
 final myReportsViewProvider =
