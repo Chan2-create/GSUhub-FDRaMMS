@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
-import '../../../core/widgets/motion.dart';
+import '../shell/keyboard_mode.dart';
 import '../shell/shell_icon.dart';
 
 /// One row of a dashboard list or table (2026-12-04): the whole row is
 /// the button. Under the pointer it takes a quiet fill, from the keyboard
-/// a ring, and either way a chevron appears at its end. Rows sit edge to
+/// a ring, and either way a chevron appears at its end; both change at
+/// once, so only one row is ever lit (2026-12-09). Rows sit edge to
 /// edge in their surface, a hairline between them ([DashboardRows]).
 class DashboardRow extends StatefulWidget {
   const DashboardRow({
@@ -36,10 +37,19 @@ class _DashboardRowState extends State<DashboardRow> {
   bool _focused = false;
 
   @override
-  Widget build(BuildContext context) {
-    final ring = _focused && keyboardFocus;
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: KeyboardMode.active,
+    builder: (context, keys, _) => _build(context, keyboard: keys),
+  );
+
+  // The fill and the chevron change at once, with no fade: a fade left
+  // the row just left half lit while the next lit up, and two rows read
+  // as chosen (2026-12-09). The ring shows only while the keyboard is in
+  // use ([KeyboardMode]), so a row reached with Tab does not stay ringed
+  // while the mouse lights another.
+  Widget _build(BuildContext context, {required bool keyboard}) {
+    final ring = _focused && keyboard && keyboardFocus;
     final active = _hovered || ring;
-    final duration = motionDuration(context, DashMetrics.stateDuration);
     return Semantics(
       button: true,
       label: widget.semanticLabel,
@@ -56,9 +66,7 @@ class _DashboardRowState extends State<DashboardRow> {
           focusColor: Colors.transparent,
           splashFactory: NoSplash.splashFactory,
           highlightColor: DashColors.hoverFill,
-          child: AnimatedContainer(
-            duration: duration,
-            curve: DashMetrics.stateCurve,
+          child: Container(
             height: widget.height,
             padding: const EdgeInsetsDirectional.only(
               start: DashMetrics.cardPadding,
@@ -78,9 +86,7 @@ class _DashboardRowState extends State<DashboardRow> {
                 Expanded(child: widget.child),
                 SizedBox(
                   width: DashMetrics.chevronRoom,
-                  child: AnimatedOpacity(
-                    duration: duration,
-                    curve: DashMetrics.stateCurve,
+                  child: Opacity(
                     opacity: active ? 1 : 0,
                     child: Center(
                       child: ShellIcon(

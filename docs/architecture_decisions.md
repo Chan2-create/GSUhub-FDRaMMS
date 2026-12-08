@@ -3976,3 +3976,29 @@ page: the report on GSU's paper **Work Order Form, FM-DOrSU-GENSRVC-04**
 No database change. Files: `lib/features/work_orders/presentation/work_order_form/`.
 Tests: `work_order_form_data_test.dart`, `work_order_form_export_test.dart`,
 `facilities_screen_test.dart`, `console_delete_test.dart`.
+
+## 57. One lit row on the dashboard (2026-12-09)
+
+Hovering a row in **Needs attention** seemed to light two. Three causes,
+all fixed in the rows themselves:
+
+- **Rows that looked the same.** Two work orders titled "Test only" in
+  the IT Building sat one under the other. Every row's second line now
+  starts with the report's number (`#DR-F1QKCF · IT Building · due Nov
+  28`).
+- **A fade between rows.** The fill and the chevron faded over 160 ms, so
+  the row just left stayed half lit while the next lit up. Both now change
+  at once (`DashboardRow`, also used by Recently filed).
+- **A ring left from the keyboard.** Flutter's focus highlight mode stays
+  "keyboard" while a mouse is used on a computer, so a row reached with
+  Tab kept its ring and chevron while the mouse lit another. The ring now
+  also needs `KeyboardMode.active` (`lib/shells/admin/shell/keyboard_mode.dart`):
+  true after a key press, false after a click or a mouse move, like a
+  browser's focus-visible. Only `DashboardRow` reads it; the console's
+  other rings are unchanged.
+
+Open (not changed, rules to decide): a For Review work order still counts
+as overdue; an Approved report with no work order is never flagged.
+
+No database change. Tests: `dashboard_row_test.dart`,
+`attention_lists_test.dart`.

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/dashboard_tokens.dart';
+import '../../../core/utils/display_id.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../features/damage_reports/data/models/damage_report.dart';
@@ -61,7 +62,9 @@ class AttentionItem {
 
   final String title;
 
-  /// "Main Library · due Dec 1".
+  /// "#DR-F1QKCF · Main Library · due Dec 1": the record's number first,
+  /// so two reports with the same title and building can be told apart
+  /// (2026-12-09).
   final String detail;
 
   /// The chip at the row's end.
@@ -110,6 +113,9 @@ class AttentionLists {
             reportKey: reportId ?? 'work-order:${workOrder.id}',
             title: workOrder.title,
             detail: [
+              reportId == null
+                  ? DisplayId.workOrder(workOrder.id)
+                  : DisplayId.report(reportId),
               ?workOrder.facilityName,
               if (workOrder.scheduledFor != null)
                 'due ${day.format(workOrder.scheduledFor!.toLocal())}',
@@ -144,7 +150,11 @@ class AttentionLists {
             id: report.id,
             reportKey: report.id,
             title: report.title,
-            detail: [?_place(report), _stuckWhy(why.reason)].join(' · '),
+            detail: [
+              DisplayId.report(report.id),
+              ?_place(report),
+              _stuckWhy(why.reason),
+            ].join(' · '),
             signal: ToneChip(label: text, tone: DashTone.waiting),
             signalText: text,
             route: RoutePaths.adminReportDetailFor(report.id),
@@ -164,6 +174,7 @@ class AttentionLists {
           reportKey: report.id,
           title: report.title,
           detail: [
+            DisplayId.report(report.id),
             ?_place(report),
             _filed(report.submittedAt, now),
           ].join(' · '),
