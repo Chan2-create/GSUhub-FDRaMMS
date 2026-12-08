@@ -77,7 +77,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(currentPath(tester), RoutePaths.staffHome);
-      expect(find.text('Hello, Maria Santos'), findsOneWidget);
+      expect(find.textContaining('Madayaw, Maria!'), findsOneWidget);
     });
 
     testWidgets('an account awaiting approval is told so, and stays out', (
@@ -117,7 +117,7 @@ void main() {
         field('e.g. juan.dc@dorsu.edu.ph'),
         'faculty@dorsu.edu.ph',
       );
-      await tester.enterText(field('••••••••'), 'wrong');
+      await tester.enterText(field('••••••••'), 'wrongpass');
       await tester.tap(find.text('LOGIN TO DASHBOARD'));
       await tester.pumpAndSettle();
 

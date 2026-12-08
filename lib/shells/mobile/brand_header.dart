@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/theme/mobile_tokens.dart';
 
 /// The brand curved header for mobile apps (Objective 7, Phase 2): navy
@@ -17,6 +18,7 @@ class BrandHeader extends ConsumerWidget {
     required this.appType,
     this.unreadCount = 0,
     this.onHelp,
+    this.onNotifications,
     this.onProfileTap,
     this.userInitials,
     super.key,
@@ -35,6 +37,7 @@ class BrandHeader extends ConsumerWidget {
        appType = '',
        unreadCount = 0,
        onHelp = null,
+       onNotifications = null,
        onProfileTap = null,
        userInitials = null;
 
@@ -46,6 +49,10 @@ class BrandHeader extends ConsumerWidget {
 
   /// Callback when Help button is tapped (full mode, Faculty app).
   final VoidCallback? onHelp;
+
+  /// Opens the notifications from the bell (full mode, Utility app,
+  /// whose notifications are not a tab). No bell when null (2026-12-07).
+  final VoidCallback? onNotifications;
 
   /// Callback when profile avatar is tapped (full mode, Utility app).
   final VoidCallback? onProfileTap;
@@ -63,8 +70,14 @@ class BrandHeader extends ConsumerWidget {
   /// Back button callback in compact mode.
   final VoidCallback? _onBack;
 
-  /// The header's height in full mode: logo area plus safe area.
-  static const double fullHeight = 76 + 12;
+  /// The header's height in full mode, above the safe area: 12 above,
+  /// the logo on its plate (42), 6, the app type (16), and 20 below
+  /// (2026-12-08: the larger logo).
+  static const double fullHeight = 12 + 42 + 6 + 16 + 20;
+
+  /// The Help button (the faculty app), for tests and the tour: the
+  /// same key the header before this one gave it.
+  static const Key helpKey = ValueKey('mobile-header-help');
 
   /// The header's height in compact mode.
   static const double compactHeight = 56 + 12;
@@ -80,9 +93,7 @@ class BrandHeader extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: ClipPath(
-          clipper: _CurvedHeaderClipper(
-            radius: MobileTokens.headerCurveRadius,
-          ),
+          clipper: _CurvedHeaderClipper(radius: MobileTokens.headerCurveRadius),
           child: Container(
             color: AppColors.indigo800,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -94,34 +105,29 @@ class BrandHeader extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
-                        width: 100,
-                        height: 36,
-                        child: Image.asset(
-                          'assets/images/gsuhub_logo.png',
-                          fit: BoxFit.contain,
-                          semanticLabel: 'GSUhub',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      const _LogoMark(),
+                      const SizedBox(height: 6),
                       Text(
                         appType,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
-                        ) ?? const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ) ??
+                            const TextStyle(color: Colors.white, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
-                // Right-side actions: Help or Profile
+                // Right-side actions: the bell (Utility), then Help or
+                // Profile.
+                if (onNotifications != null)
+                  _Bell(count: unreadCount, onPressed: onNotifications!),
                 if (onHelp != null)
                   Tooltip(
                     message: 'Help',
                     child: IconButton(
+                      key: helpKey,
                       onPressed: onHelp,
                       icon: const Icon(
                         Icons.help_outline_rounded,
@@ -146,14 +152,16 @@ class BrandHeader extends ConsumerWidget {
                         alignment: Alignment.center,
                         child: Text(
                           userInitials ?? '•',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: AppColors.indigo800,
-                            fontWeight: FontWeight.bold,
-                          ) ?? TextStyle(
-                            color: AppColors.indigo800,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: AppColors.indigo800,
+                                fontWeight: FontWeight.bold,
+                              ) ??
+                              TextStyle(
+                                color: AppColors.indigo800,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -169,11 +177,94 @@ class BrandHeader extends ConsumerWidget {
 }
 
 /// Compact header for inner pages: back button, title, no curve.
+/// The Utility app's bell, with the unread count (2026-12-07). The
+/// redesign had dropped it, leaving the notifications reachable only from
+/// a push notification. As the header before it: "Notifications", or
+/// "Notifications, 3 unread", and it opens the Notifications page.
+class _Bell extends StatelessWidget {
+  const _Bell({required this.count, required this.onPressed});
+
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: IconButton(
+      tooltip: count > 0 ? 'Notifications, $count unread' : 'Notifications',
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text(count > 99 ? '99+' : '$count'),
+        backgroundColor: AppColors.notificationBadge,
+        textColor: Colors.white,
+        child: Icon(
+          count > 0
+              ? Icons.notifications_rounded
+              : Icons.notifications_none_rounded,
+          color: Colors.white,
+          size: 26,
+        ),
+      ),
+    ),
+  );
+}
+
+/// The GSUhub mark at a readable size, on a light plate (2026-12-07).
+///
+/// The PNG is a 500-pixel square whose mark fills only 423 × 141 of it
+/// (from x 42, y 172), so fitting the whole file into the header left the
+/// mark about 30 × 10. It is cropped to the mark here instead. The plate
+/// keeps the navy "GSU" readable on the navy header, as the console's
+/// header and the report form's do.
+class _LogoMark extends StatelessWidget {
+  const _LogoMark();
+
+  static const double _file = 500;
+  static const double _left = 42;
+  static const double _top = 172;
+  static const double _width = 423;
+  static const double _height = 141;
+
+  /// The mark's drawn height; its width follows (96).
+  static const double height = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    const scale = height / _height;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: const BoxDecoration(
+        color: AppColors.neutral50,
+        borderRadius: AppRadius.medium,
+      ),
+      child: ClipRect(
+        child: Align(
+          // Where the mark sits in the file, as Align counts it: −1 is
+          // flush left (top), 1 flush right (bottom).
+          alignment: const Alignment(
+            2 * _left / (_file - _width) - 1,
+            2 * _top / (_file - _height) - 1,
+          ),
+          widthFactor: _width / _file,
+          heightFactor: _height / _file,
+          child: Image.asset(
+            'assets/images/gsuhub_logo.png',
+            width: _file * scale,
+            height: _file * scale,
+            fit: BoxFit.fill,
+            // Decoded at about the size drawn, not 500 pixels.
+            cacheWidth: (_file * scale * 3).round(),
+            semanticLabel: 'GSUhub',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactHeader extends StatelessWidget {
-  const _CompactHeader({
-    required this.title,
-    required this.onBack,
-  });
+  const _CompactHeader({required this.title, required this.onBack});
 
   final String title;
   final VoidCallback onBack;
@@ -197,14 +288,16 @@ class _CompactHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ) ?? const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style:
+                    Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ) ??
+                    const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -229,7 +322,12 @@ class _CurvedHeaderClipper extends CustomClipper<Path> {
       ..lineTo(0, size.height - radius)
       ..quadraticBezierTo(0, size.height, radius, size.height)
       ..lineTo(size.width - radius, size.height)
-      ..quadraticBezierTo(size.width, size.height, size.width, size.height - radius)
+      ..quadraticBezierTo(
+        size.width,
+        size.height,
+        size.width,
+        size.height - radius,
+      )
       ..lineTo(size.width, 0)
       ..close();
     return path;

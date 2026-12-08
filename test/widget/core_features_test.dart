@@ -15,7 +15,6 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/classification/data/models/stuck_report_limits.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
-import 'package:gsuhub/features/damage_reports/presentation/widgets/stuck_badge.dart';
 import 'package:gsuhub/features/facilities/presentation/maintenance_history.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
@@ -98,19 +97,16 @@ void main() {
         router.routerDelegate.currentConfiguration.uri.queryParameters['stuck'],
         '1',
       );
+      // The desktop table marks the row with an icon whose tooltip says
+      // why, "Report is stuck" to a screen reader (the console redesign,
+      // 2026-12-06; the "Stuck" badge stays on narrow screens).
       expect(
-        find.descendant(
-          of: find.byType(StuckBadge),
-          matching: find.text('Stuck'),
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Report is stuck',
         ),
         findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(StuckBadge),
-          matching: find.byType(DecoratedBox),
-        ),
-        findsNothing,
       );
       expect(find.text(DisplayId.report('old')), findsOneWidget);
       expect(find.text(DisplayId.report('new')), findsNothing);

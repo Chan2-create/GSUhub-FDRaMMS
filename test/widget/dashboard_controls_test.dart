@@ -138,11 +138,9 @@ void main() {
     expect(where().path, RoutePaths.adminReports);
     expect(where().queryParameters['status'], 'submitted,underReview');
     expect(where().queryParameters['from'], isNotNull);
-    expect(find.text('Status · 2 selected'), findsOneWidget);
-    expect(
-      find.byTooltip('Selected statuses: Pending, Under Review'),
-      findsOneWidget,
-    );
+    // The desktop toolbar's filter chip (the console redesign, 2026-12-06).
+    expect(find.text('Status: 2 selected'), findsOneWidget);
+    expect(find.byTooltip('Pending, Under Review'), findsOneWidget);
     expect(find.text(DisplayId.report('a')), findsOneWidget);
     expect(find.text(DisplayId.report('b')), findsOneWidget);
     expect(find.text(DisplayId.report('c')), findsNothing);

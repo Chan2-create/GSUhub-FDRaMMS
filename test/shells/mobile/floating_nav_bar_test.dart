@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:gsuhub/core/constants/app_colors.dart';
-import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 
 void main() {
   group('FloatingNavBar', () {
@@ -206,11 +204,8 @@ void main() {
         MaterialApp(
           home: Scaffold(
             appBar: PreferredSize(
-              preferredSize: const Size.fromHeight(88),
-              child: BrandHeader(
-                appType: 'Faculty',
-                onHelp: () {},
-              ),
+              preferredSize: const Size.fromHeight(BrandHeader.fullHeight),
+              child: BrandHeader(appType: 'Faculty', onHelp: () {}),
             ),
             body: const Center(child: Text('Content')),
           ),
@@ -226,7 +221,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             appBar: PreferredSize(
-              preferredSize: const Size.fromHeight(88),
+              preferredSize: const Size.fromHeight(BrandHeader.fullHeight),
               child: BrandHeader(
                 appType: 'Utility',
                 userInitials: 'JD',
@@ -274,7 +269,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             appBar: PreferredSize(
-              preferredSize: const Size.fromHeight(88),
+              preferredSize: const Size.fromHeight(BrandHeader.fullHeight),
               child: BrandHeader(
                 appType: 'Faculty',
                 onHelp: () => helpTapped = true,
@@ -296,7 +291,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             appBar: PreferredSize(
-              preferredSize: const Size.fromHeight(88),
+              preferredSize: const Size.fromHeight(BrandHeader.fullHeight),
               child: BrandHeader(
                 appType: 'Utility',
                 userInitials: 'AB',

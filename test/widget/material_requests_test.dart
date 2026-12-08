@@ -74,6 +74,9 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).first,
       );
+      // The card is built as it scrolls into view, and only then reads
+      // the list (the page is taller since the redesign, 2026-12-07).
+      await tester.pumpAndSettle();
       expect(find.text('LED Bulbs'), findsWidgets);
       expect(find.text('3 units'), findsOneWidget);
     });

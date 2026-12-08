@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_typography.dart';
-import '../../../../core/theme/mobile_tokens.dart';
 import '../../../../core/utils/result.dart';
 import '../../../user_management/presentation/profile_providers.dart';
 
@@ -26,8 +24,7 @@ class GreetingCard extends ConsumerWidget {
     };
 
     final now = DateTime.now();
-    final dateStr =
-        '${_monthName(now.month)} ${now.day}, ${now.year}';
+    final dateStr = '${_monthName(now.month)} ${now.day}, ${now.year}';
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -53,14 +50,16 @@ class GreetingCard extends ConsumerWidget {
               fullName != null
                   ? 'Madayaw, ${fullName.split(' ').first}! 👋'
                   : 'Madayaw, Faculty! 👋',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ) ?? TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-              ),
+              style:
+                  Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ) ??
+                  TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
             ),
             const SizedBox(height: 8),
             // Department and date
@@ -71,12 +70,10 @@ class GreetingCard extends ConsumerWidget {
                     department?.isNotEmpty == true
                         ? 'Faculty • $department'
                         : 'Faculty & Staff',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ) ?? TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style:
+                        Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.textSecondary) ??
+                        TextStyle(fontSize: 13, color: AppColors.textSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -85,13 +82,10 @@ class GreetingCard extends ConsumerWidget {
             ),
             Text(
               dateStr,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textMuted,
-                fontSize: 12,
-              ) ?? TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
+              style:
+                  Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.textMuted, fontSize: 12) ??
+                  TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
             const SizedBox(height: 12),
             // Helper text
@@ -103,22 +97,15 @@ class GreetingCard extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.info_rounded,
-                    size: 16,
-                    color: AppColors.info,
-                  ),
+                  Icon(Icons.info_rounded, size: 16, color: AppColors.info),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'See something broken on campus? Tap + Report below.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.info,
-                        fontSize: 12,
-                      ) ?? TextStyle(
-                        fontSize: 12,
-                        color: AppColors.info,
-                      ),
+                      style:
+                          Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.info, fontSize: 12) ??
+                          TextStyle(fontSize: 12, color: AppColors.info),
                     ),
                   ),
                 ],
@@ -131,7 +118,17 @@ class GreetingCard extends ConsumerWidget {
   }
 
   static String _monthName(int month) => [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ][month - 1];
 }

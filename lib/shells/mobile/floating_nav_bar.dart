@@ -38,12 +38,10 @@ class FloatingNavBar extends StatelessWidget {
     required this.location,
     required this.selected,
     required this.centerLabel,
+    this.centerTooltip,
     required this.onCenterAction,
     super.key,
-  }) : assert(
-         tabs.length == 4,
-         'Must have exactly 4 tabs (2 per side)',
-       );
+  }) : assert(tabs.length == 4, 'Must have exactly 4 tabs (2 per side)');
 
   /// The app's current location path.
   final String location;
@@ -56,6 +54,11 @@ class FloatingNavBar extends StatelessWidget {
 
   /// Label for the center action button.
   final String centerLabel;
+
+  /// What the center button does, in full: its tooltip and what a screen
+  /// reader says ("Report damage" for the short "Report"). The label when
+  /// null.
+  final String? centerTooltip;
 
   /// Callback when center button is pressed.
   final VoidCallback onCenterAction;
@@ -112,6 +115,7 @@ class FloatingNavBar extends StatelessWidget {
               top: 0,
               child: _CenterActionButton(
                 label: centerLabel,
+                tooltip: centerTooltip ?? centerLabel,
                 onPressed: onCenterAction,
               ),
             ),
@@ -174,9 +178,7 @@ class _TabItem extends StatelessWidget {
       container: true,
       button: true,
       selected: isSelected,
-      label: tab.badge > 0
-          ? '${tab.label}, ${tab.badge} unread'
-          : tab.label,
+      label: tab.badge > 0 ? '${tab.label}, ${tab.badge} unread' : tab.label,
       excludeSemantics: true,
       child: InkResponse(
         key: ValueKey('nav-tab-${tab.path}'),
@@ -239,17 +241,19 @@ class _TabItem extends StatelessWidget {
 class _CenterActionButton extends StatelessWidget {
   const _CenterActionButton({
     required this.label,
+    required this.tooltip,
     required this.onPressed,
   });
 
   final String label;
+  final String tooltip;
   final VoidCallback onPressed;
 
   static const double _size = 55;
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: label,
+    message: tooltip,
     child: PressScale(
       scale: 0.94,
       child: DecoratedBox(
@@ -308,5 +312,4 @@ class _CenterActionButton extends StatelessWidget {
 
 /// The bottom padding a page needs to clear the floating bar.
 double floatingNavBarBottomInset(BuildContext context) =>
-    MobileTokens.bottomBarHeight +
-    MediaQuery.paddingOf(context).bottom;
+    MobileTokens.bottomBarHeight + MediaQuery.paddingOf(context).bottom;

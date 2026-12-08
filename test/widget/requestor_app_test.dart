@@ -5,7 +5,8 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/connectivity_service.dart';
-import 'package:gsuhub/shells/mobile/mobile_header.dart';
+import 'package:gsuhub/features/dashboard/presentation/widgets/recent_reports.dart';
+import 'package:gsuhub/shells/mobile/brand_header.dart';
 
 import '../support/fake_requestor_app.dart';
 
@@ -47,6 +48,28 @@ void main() {
 
   RequestorHarness withHistory() => RequestorHarness(reports: history().cast());
 
+  /// Inside Home's Recent reports, not the count tiles above (whose
+  /// labels, "Pending" and "In Progress", are stage names too).
+  Finder recent(Finder finder) =>
+      find.descendant(of: find.byType(RecentReportsSection), matching: finder);
+
+  /// Home's four count tiles, as a screen reader hears them.
+  void expectCounts({
+    required int pending,
+    required int inProgress,
+    required int forConfirmation,
+    required int done,
+  }) {
+    for (final label in [
+      '$pending Pending',
+      '$inProgress In Progress',
+      '$forConfirmation For Confirmation',
+      '$done Completed',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+  }
+
   testWidgets('the header reaches screen readers, not only the page', (
     tester,
   ) async {
@@ -65,34 +88,20 @@ void main() {
     ) async {
       await withHistory().pump(tester);
 
-      expect(find.text('Hello, Maria Santos'), findsOneWidget);
-      expect(find.text('College of Engineering'), findsOneWidget);
+      // The redesign's greeting (2026-12-07): first name, then the role
+      // and department.
+      expect(find.textContaining('Madayaw, Maria!'), findsOneWidget);
+      expect(find.text('Faculty • College of Engineering'), findsOneWidget);
     });
 
     testWidgets('has no Submit Damage Report or My Reports tiles and no '
-        'View All, and no gap where they were (2026-11-26)', (tester) async {
+        'View All (2026-11-26)', (tester) async {
       await withHistory().pump(tester);
 
       expect(find.textContaining('Submit Damage'), findsNothing);
       expect(find.text('My Reports'), findsNothing);
       expect(find.text('View All'), findsNothing);
-      // The overview is part of the greeting card (2026-12-05), and the
-      // recent reports follow that card: one section gap (24), nothing
-      // left where the tiles were.
-      final card = find
-          .ancestor(
-            of: find.text('Reports Overview'),
-            matching: find.byType(Container),
-          )
-          .last;
-      expect(
-        find.descendant(of: card, matching: find.text('Hello, Maria Santos')),
-        findsOneWidget,
-      );
-      expect(
-        tester.getTopLeft(find.text('Recent reports')).dy,
-        tester.getBottomLeft(card).dy + 24,
-      );
+      expect(find.text('See all'), findsNothing);
     });
 
     testWidgets('without a department the role line is generic', (
@@ -108,19 +117,9 @@ void main() {
       final app = withHistory();
       await app.pump(tester);
 
-      expect(find.text('Reports Overview'), findsOneWidget);
-      // Three tiles; a screen reader hears them as one sentence.
-      final counts = find.bySemanticsLabel(
-        '1 Active • 1 In-Progress • 2 Completed',
-      );
-      expect(counts, findsOneWidget);
-      for (final tile in ['Active', 'In progress', 'Completed']) {
-        expect(
-          find.descendant(of: counts, matching: find.text(tile)),
-          findsOneWidget,
-          reason: tile,
-        );
-      }
+      // Four tiles, each one button to a screen reader. Closed counts as
+      // completed.
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
       // Only their own were asked for.
       expect(app.reports.reporterQueries.toSet(), {fakeRequestor.uid});
     });
@@ -141,11 +140,12 @@ void main() {
         tester.getTopLeft(find.text(rows[0])).dy,
         lessThan(tester.getTopLeft(find.text(rows[1])).dy),
       );
-      expect(find.text('20M AGO'), findsOneWidget);
-      expect(find.text('YESTERDAY'), findsOneWidget);
-      expect(find.text('Pending'), findsOneWidget);
-      expect(find.text('In Progress'), findsOneWidget);
-      expect(find.text('Plumbing'), findsOneWidget);
+      expect(recent(find.text('20M AGO')), findsOneWidget);
+      expect(recent(find.text('YESTERDAY')), findsOneWidget);
+      // The stage in the faculty app's words, and the damage type.
+      expect(recent(find.text('Pending')), findsOneWidget);
+      expect(recent(find.text('In Progress')), findsOneWidget);
+      expect(recent(find.text('Plumbing')), findsOneWidget);
     });
 
     testWidgets('a requestor with no reports is told how to file one', (
@@ -154,10 +154,7 @@ void main() {
       await RequestorHarness().pump(tester);
 
       expect(find.textContaining('No reports yet'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('0 Active • 0 In-Progress • 0 Completed'),
-        findsOneWidget,
-      );
+      expectCounts(pending: 0, inProgress: 0, forConfirmation: 0, done: 0);
     });
 
     testWidgets('a failed read says so and can be retried', (tester) async {
@@ -168,6 +165,8 @@ void main() {
       expect(find.textContaining('Cannot reach the server.'), findsOneWidget);
 
       app.reports.failure = null;
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 
@@ -177,6 +176,9 @@ void main() {
     testWidgets('a recent report opens its details', (tester) async {
       await withHistory().pump(tester);
 
+      // Below the counts: scrolled to first, as a thumb would.
+      await tester.ensureVisible(find.text('AB Bldg, Room 101'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('AB Bldg, Room 101'));
       await tester.pumpAndSettle();
 
@@ -307,20 +309,14 @@ void main() {
     ) async {
       final app = withHistory();
       await app.pump(tester);
-      expect(
-        find.bySemanticsLabel('1 Active • 1 In-Progress • 2 Completed'),
-        findsOneWidget,
-      );
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
 
       move(app, ReportStatus.inProgress);
       await tester.pumpAndSettle();
 
-      expect(
-        find.bySemanticsLabel('0 Active • 2 In-Progress • 2 Completed'),
-        findsOneWidget,
-      );
-      expect(find.text('Pending'), findsNothing);
-      expect(find.text('In Progress'), findsNWidgets(2));
+      expectCounts(pending: 0, inProgress: 2, forConfirmation: 0, done: 2);
+      expect(recent(find.text('Pending')), findsNothing);
+      expect(recent(find.text('In Progress')), findsNWidgets(2));
     });
 
     testWidgets('My Reports keeps its filter while a report moves out of it', (
@@ -350,8 +346,9 @@ void main() {
       app.connectivity.set(BackendReachability.offline);
       await tester.pumpAndSettle();
       expect(find.textContaining("You're offline"), findsOneWidget);
-      // What was last loaded stays on screen.
-      expect(find.text('AB Bldg, Room 101'), findsOneWidget);
+      // What was last loaded stays on screen: the counts, at the top (the
+      // recent reports are further down the page since the redesign).
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
 
       app.connectivity.set(BackendReachability.online);
       await tester.pumpAndSettle();
@@ -383,9 +380,9 @@ void main() {
     testWidgets("the header's question mark opens Help, over the page it "
         'was opened from', (tester) async {
       await withHistory().pump(tester);
-      expect(find.byKey(MobileHeader.helpKey), findsOneWidget);
+      expect(find.byKey(BrandHeader.helpKey), findsOneWidget);
 
-      await tester.tap(find.byKey(MobileHeader.helpKey));
+      await tester.tap(find.byKey(BrandHeader.helpKey));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHelp);
       expect(find.text('Help'), findsOneWidget);
@@ -588,9 +585,6 @@ void main() {
 
     expect(currentPath(tester), RoutePaths.staffHome);
     expect(find.text('Engineering Building, Room 203'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('1 Active • 0 In-Progress • 0 Completed'),
-      findsOneWidget,
-    );
+    expectCounts(pending: 1, inProgress: 0, forConfirmation: 0, done: 0);
   });
 }

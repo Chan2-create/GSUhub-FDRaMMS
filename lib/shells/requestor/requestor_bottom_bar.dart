@@ -110,6 +110,7 @@ class RequestorBottomBar extends StatelessWidget {
       location: location,
       selected: current == null ? null : tabs[current.index],
       centerLabel: 'Report',
+      centerTooltip: 'Report damage',
       onCenterAction: () => context.push(RoutePaths.staffSubmitReport),
     );
   }
