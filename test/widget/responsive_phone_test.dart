@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
-import 'package:gsuhub/shells/mobile/mobile_bottom_bar.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_notifications.dart';
@@ -104,7 +104,7 @@ void main() {
   /// for want of room, neither half scaled down to fit, none touching
   /// another, two each side of the + and the + in the middle.
   void barFits(WidgetTester tester, Size screen, List<String> labels) {
-    final bar = find.byType(MobileBottomBar);
+    final bar = find.byType(FloatingNavBar);
     for (final fitted in tester.renderObjectList<RenderFittedBox>(
       find.descendant(of: bar, matching: find.byType(FittedBox)),
     )) {

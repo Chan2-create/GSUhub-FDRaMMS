@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/enums/report_status.dart';
-import '../../../core/utils/result.dart';
 import '../data/models/damage_report.dart';
 
 /// Mobile-specific grouping of report statuses for the faculty home screen's

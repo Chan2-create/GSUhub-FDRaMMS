@@ -5,7 +5,7 @@ import 'package:gsuhub/core/enums/notification_type.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/notification_service.dart';
-import 'package:gsuhub/shells/mobile/mobile_header.dart';
+import 'package:gsuhub/shells/mobile/brand_header.dart';
 import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
 
 import '../support/fake_notifications.dart';
@@ -189,7 +189,7 @@ void main() {
   ) async {
     await withNotices().pump(tester);
 
-    expect(find.byKey(MobileHeader.helpKey), findsOneWidget);
+    expect(find.byKey(BrandHeader.helpKey), findsOneWidget);
     expect(find.byTooltip('Help'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Notifications, ')), findsOneWidget);
     expect(find.byTooltip(RegExp('^Notifications')), findsNothing);

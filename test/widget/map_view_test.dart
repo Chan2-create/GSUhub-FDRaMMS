@@ -222,7 +222,9 @@ void main() {
     );
     await open(app, tester);
 
-    expect(find.byType(ReportMap), findsOneWidget);
+    // The desktop page draws its own map (the console redesign, 2026-12-06),
+    // not the empty state: the building is on it with its name.
+    expect(find.text('No open reports have a geo-tag to show.'), findsNothing);
     expect(
       find.byTooltip('Science Building', skipOffstage: false),
       findsOneWidget,

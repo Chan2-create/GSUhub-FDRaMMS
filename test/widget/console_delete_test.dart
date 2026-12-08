@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +39,23 @@ void main() {
   Future<void> confirm(WidgetTester tester, String label) async {
     await tester.tap(find.widgetWithText(FilledButton, label));
     await tester.pumpAndSettle();
+  }
+
+  /// Opens a report's menu on the Damage Reports table. Since the console
+  /// redesign (2026-12-06) the menu button shows on the row a mouse is
+  /// over, and may be scrolled out of sight to the right.
+  Future<void> openActions(WidgetTester tester, String id) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    final row = tester.getCenter(find.text(id));
+    await mouse.addPointer(location: row);
+    await mouse.moveTo(row);
+    await tester.pumpAndSettle();
+    final menu = find.byTooltip('Actions for $id');
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await mouse.removePointer();
   }
 
   group('tools', () {
@@ -278,7 +296,7 @@ void main() {
     await open(app, tester, RoutePaths.adminReports);
 
     // An open report's menu says it cannot be archived, and why.
-    await tester.tap(find.byTooltip('Actions for #REP-2'));
+    await openActions(tester, '#REP-2');
     await tester.pumpAndSettle();
     expect(
       find.text('Only a closed, merged or rejected report can be archived.'),
@@ -287,7 +305,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Actions for #REP-1'));
+    await openActions(tester, '#REP-1');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
@@ -311,7 +329,7 @@ void main() {
     expect(find.text('#REP-1'), findsOneWidget);
     expect(find.text('#REP-2'), findsNothing);
 
-    await tester.tap(find.byTooltip('Actions for #REP-1'));
+    await openActions(tester, '#REP-1');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unarchive'));
     await tester.pumpAndSettle();

@@ -128,7 +128,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(SessionPolicy.roleChangedMessage), findsNothing);
-      expect(find.text('Hello, Maria Santos'), findsOneWidget);
+      expect(find.textContaining('Madayaw, Maria!'), findsOneWidget);
       expect(monitor.isWatching, isTrue);
     });
   });

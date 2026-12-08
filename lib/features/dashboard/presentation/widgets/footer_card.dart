@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_typography.dart';
 
 /// Footer card: "A service of the General Services Unit" (Objective 7, Phase 3).
 /// Shows the GSU unit seal if available.
@@ -42,23 +41,23 @@ class FooterCard extends StatelessWidget {
               children: [
                 Text(
                   'A service of the',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ) ?? TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style:
+                      Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.textSecondary) ??
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 Text(
                   'General Services Unit',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ) ?? TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+                  style:
+                      Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ) ??
+                      TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                 ),
               ],
             ),

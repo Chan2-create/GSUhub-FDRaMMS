@@ -159,11 +159,11 @@ void main() {
 
   testWidgets('typing in a field never fires a shortcut', (tester) async {
     await pump(tester);
-    // The page's own search.
+    // The desktop page's search (the console redesign, 2026-12-06).
     await tester.tap(
       find.widgetWithText(
         TextField,
-        'Search ID, description, location, reporter',
+        'Search reports, issues, locations or reporters',
       ),
     );
     await tester.pump();

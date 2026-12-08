@@ -13,7 +13,7 @@ import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
-import 'package:gsuhub/shells/mobile/mobile_bottom_bar.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 import 'package:gsuhub/shells/page_refresh.dart';
 
 import '../support/fake_admin_backend.dart';
@@ -269,9 +269,21 @@ void main() {
 
   group('the faculty and staff app', () {
     Finder tab(String label) => find.descendant(
-      of: find.byType(MobileBottomBar),
+      of: find.byType(FloatingNavBar),
       matching: find.text(label),
     );
+
+    /// Opens rep-1 from Home's recent reports. The row shows where, not
+    /// the title; it is below the counts, so it is scrolled to first
+    /// (2026-12-08), and the report is checked to be open.
+    Future<void> openRecentReport(WidgetTester tester) async {
+      final row = find.text('Science Building, Laboratory 1');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffReportDetailFor('rep-1'));
+    }
 
     testWidgets('Reports pressed on Reports reads it again', (tester) async {
       await RequestorHarness(reports: [fakeMyReport('rep-1')])
@@ -326,7 +338,7 @@ void main() {
       expect(currentPath(tester), RoutePaths.staffHome);
 
       // The recent row shows where, not the title.
-      await tester.tap(find.text('Science Building, Laboratory 1'));
+      await openRecentReport(tester);
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffReportDetailFor('rep-1'));
       expect(find.text('Report Details'), findsOneWidget);
@@ -343,7 +355,7 @@ void main() {
         tester,
       ) async {
         await RequestorHarness(reports: [fakeMyReport('rep-1')]).pump(tester);
-        await tester.tap(find.text('Science Building, Laboratory 1'));
+        await openRecentReport(tester);
         await tester.pumpAndSettle();
 
         await tester.tap(tab(label));
@@ -374,7 +386,7 @@ void main() {
           .selected!;
       expect(selected('Home'), isTrue);
 
-      await tester.tap(find.text('Science Building, Laboratory 1'));
+      await openRecentReport(tester);
       await tester.pumpAndSettle();
       expect(selected('Reports'), isTrue);
       expect(selected('Home'), isFalse);
@@ -466,7 +478,7 @@ void main() {
 
   group('the personnel app', () {
     Finder tab(String label) => find.descendant(
-      of: find.byType(MobileBottomBar),
+      of: find.byType(FloatingNavBar),
       matching: find.text(label),
     );
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/routing/route_paths.dart';
 import '../mobile/floating_nav_bar.dart';
 import 'personnel_shell.dart';
 
@@ -63,6 +62,7 @@ class PersonnelBottomBar extends StatelessWidget {
       location: location,
       selected: current == null ? null : tabs[current.index],
       centerLabel: 'Scan',
+      centerTooltip: 'Scan a code',
       onCenterAction: onScan,
     );
   }
