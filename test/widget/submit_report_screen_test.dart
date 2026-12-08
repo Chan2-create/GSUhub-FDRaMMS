@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/di/repository_providers.dart';
@@ -244,6 +245,69 @@ void main() {
     await tapVisible(tester, find.text('Tap to adjust location on map'));
 
     expect(find.text('Lat: 7.2051, Long: 126.5360'), findsOneWidget);
+  });
+
+  testWidgets('the urgency and the geo-tag are saved exactly as chosen '
+      '(2026-12-08, with the campus outline on the map)', (tester) async {
+    // A pin placed on the campus, at six decimals.
+    pinnedPoint = const GeoCoordinates(
+      latitude: 6.932123,
+      longitude: 126.255291,
+    );
+    await pumpScreen(tester);
+    await fillIn(tester);
+    await tapVisible(tester, find.text('AUTO-CAPTURE'));
+    await tapVisible(tester, find.text('Tap to adjust location on map'));
+
+    await tapVisible(tester, find.text('Submit Report'));
+
+    final filed = reports.submissions.single.submission;
+    expect(filed.requestorPriority, PriorityLevel.high);
+    expect(filed.coordinates, isNotNull);
+    expect(filed.coordinates!.latitude, 6.932123);
+    expect(filed.coordinates!.longitude, 126.255291);
+  });
+
+  testWidgets('a geo-tag off the campus is not refused', (tester) async {
+    // FakeLocationService answers with a point well off the DOrSU campus.
+    await pumpScreen(tester);
+    await fillIn(tester);
+    await tapVisible(tester, find.text('AUTO-CAPTURE'));
+
+    await tapVisible(tester, find.text('Submit Report'));
+
+    final filed = reports.submissions.single.submission;
+    expect(filed.coordinates!.latitude, 7.2048);
+    expect(filed.coordinates!.longitude, 126.5354);
+  });
+
+  testWidgets('the geo-tag pin looks the same for every urgency level', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await tapVisible(tester, find.text('AUTO-CAPTURE'));
+
+    Finder pinOf() => find.descendant(
+      of: find.byType(GeoTagMapPreview),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is SvgPicture,
+        description: 'the geo-tag pin',
+      ),
+    );
+    String drawn() {
+      final pin = tester.widget<SvgPicture>(pinOf());
+      return '${pin.bytesLoader} ${pin.colorFilter} ${pin.width}x${pin.height}';
+    }
+
+    final looks = <String>{};
+    var current = 'Select Level';
+    for (final level in PriorityLevel.values) {
+      await choose(tester, current, level.title);
+      current = level.title;
+      looks.add(drawn());
+    }
+    expect(looks, hasLength(1));
+    expect(tester.widget<SvgPicture>(pinOf()).colorFilter, isNull);
   });
 
   testWidgets('a refused location explains itself and offers a retry', (

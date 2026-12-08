@@ -6,7 +6,9 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/geo/dorsu_campus.dart';
 import '../../../../core/services/location_service.dart';
+import 'campus_boundary_layer.dart';
 
 /// The map tiles behind the geo-tag preview and the pin picker.
 ///
@@ -123,7 +125,12 @@ class GeoTagMapPreview extends ConsumerWidget {
               ),
               onTap: onTap == null ? null : (_, _) => onTap!(),
             ),
-            children: [ref.watch(mapTileLayerProvider), const OsmAttribution()],
+            children: [
+              ref.watch(mapTileLayerProvider),
+              // Where the campus is, around the geo-tag (2026-12-08).
+              const CampusBoundaryLayer(),
+              const OsmAttribution(),
+            ],
           ),
           IgnorePointer(child: ColoredBox(color: AppColors.mapWash)),
           const _CenterPin(),
@@ -165,17 +172,46 @@ class GeoTagLocating extends StatelessWidget {
 /// adjust location on map" (`169:778`). The design has no frame for this
 /// screen, so it is plain Material, and flagged as such: the pin stays in
 /// the middle and the map moves under it.
+///
+/// The campus outline is drawn, and the map stays on the campus
+/// (2026-12-08): its centre cannot leave the campus bounds plus a margin,
+/// and it zooms out no further than [campusMinZoom]. It opens on [start]
+/// when that point is on the campus; with no point, or one off the campus
+/// (a phone's fix can be far off indoors), it opens on the whole campus.
+/// That never stops a report: a geo-tag from off the campus is kept unless
+/// the requestor moves the pin here. The pin is the same for every urgency
+/// level.
 class MapPinPickerScreen extends ConsumerStatefulWidget {
   const MapPinPickerScreen({required this.start, super.key});
 
-  final GeoCoordinates start;
+  /// The geo-tag so far, or null when there is none yet.
+  final GeoCoordinates? start;
 
   @override
   ConsumerState<MapPinPickerScreen> createState() => _MapPinPickerScreenState();
 }
 
 class _MapPinPickerScreenState extends ConsumerState<MapPinPickerScreen> {
-  late LatLng _center = _latLngOf(widget.start);
+  final _controller = MapController();
+
+  /// [MapPinPickerScreen.start], when it is on the campus.
+  late final LatLng? _onCampusStart = switch (widget.start) {
+    final start? when isInsideDorsuCampus(_latLngOf(start)) => _latLngOf(start),
+    _ => null,
+  };
+
+  /// Whether there was a geo-tag, but off the campus.
+  bool get _startedOffCampus => widget.start != null && _onCampusStart == null;
+
+  /// The point under the pin: what "Use this location" sends back. Read
+  /// from the map once it is laid out, so it is always what the pin shows.
+  late LatLng _center = _onCampusStart ?? dorsuCampusCenter;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -183,13 +219,24 @@ class _MapPinPickerScreenState extends ConsumerState<MapPinPickerScreen> {
     body: Stack(
       children: [
         FlutterMap(
+          mapController: _controller,
           options: MapOptions(
             initialCenter: _center,
             initialZoom: 18,
-            maxZoom: 19,
+            initialCameraFit: _onCampusStart == null
+                ? campusCameraFit(padding: const EdgeInsets.all(32))
+                : null,
+            minZoom: campusMinZoom,
+            maxZoom: campusMaxZoom,
+            cameraConstraint: campusCameraConstraint,
+            onMapReady: () => _center = _controller.camera.center,
             onPositionChanged: (camera, _) => _center = camera.center,
           ),
-          children: [ref.watch(mapTileLayerProvider), const OsmAttribution()],
+          children: [
+            ref.watch(mapTileLayerProvider),
+            const CampusBoundaryLayer(),
+            const OsmAttribution(),
+          ],
         ),
         const _CenterPin(),
       ],
@@ -201,8 +248,11 @@ class _MapPinPickerScreenState extends ConsumerState<MapPinPickerScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Move the map until the pin sits on the damage.',
+            Text(
+              _startedOffCampus
+                  ? 'Your phone placed you outside the campus. Move the map '
+                        'until the pin sits on the damage.'
+                  : 'Move the map until the pin sits on the damage.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
