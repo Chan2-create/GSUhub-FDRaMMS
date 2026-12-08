@@ -764,33 +764,10 @@ abstract final class AppTextStyles {
     letterSpacing: 0.6,
     height: 17 / 13,
   );
-  static TextStyle get formTitleInput =>
-      WebLook.on ? _webFormTitleInput : _phoneFormTitleInput;
-
-  /// Typed text in the title box. White: the box is gold-tinted over navy.
-  static TextStyle get _phoneFormTitleInput =>
-      AppType.bodyLarge.copyWith(color: AppColors.textOnDark);
-  static TextStyle get _webFormTitleInput => const TextStyle(
-    fontFamily: _webUi,
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textOnDark,
-  );
-  static TextStyle get formTitlePlaceholder =>
-      WebLook.on ? _webFormTitlePlaceholder : _phoneFormTitlePlaceholder;
-
-  static TextStyle get _phoneFormTitlePlaceholder =>
-      AppType.bodyLarge.copyWith(color: AppColors.formPlaceholder);
-  static TextStyle get _webFormTitlePlaceholder => TextStyle(
-    fontFamily: _webUi,
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
-    color: AppColors.formPlaceholder,
-  );
   static TextStyle get formTextArea =>
       WebLook.on ? _webFormTextArea : _phoneFormTextArea;
 
-  /// The description box, and its placeholder in [formPlaceholder].
+  /// Typed text in the report form's title and description boxes.
   static TextStyle get _phoneFormTextArea =>
       AppType.body.copyWith(color: AppColors.textPrimary);
   static TextStyle get _webFormTextArea => TextStyle(

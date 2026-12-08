@@ -165,6 +165,68 @@ void main() {
     );
   });
 
+  test('every date column in the migrations is read as a day (2026-12-08)', () {
+    // As above; plpgsql variables (`picked date := ...`) and return types
+    // are not columns.
+    final column = RegExp(
+      r'(?:^[ \t]+|add column[ \t]+)([a-z][a-z_]*)[ \t]+date\b(?![ \t]*:=)',
+      caseSensitive: false,
+      multiLine: true,
+    );
+    final columns = {
+      for (final file in Directory('supabase/migrations').listSync())
+        if (file is File && file.path.endsWith('.sql'))
+          for (final match in column.allMatches(file.readAsStringSync()))
+            if (match.group(1)!.toLowerCase() != 'returns') match.group(1)!,
+    };
+    expect(columns, containsAll(['date_needed', 'day']));
+    expect(
+      columns.where((name) => !RowRecord.isDateColumn(name)),
+      isEmpty,
+      reason: 'add these to RowRecord.isDateColumn',
+    );
+  });
+
+  test('a date needed is read as that calendar day (2026-12-08)', () {
+    final fields = RowRecord.fields({
+      'id': 'r',
+      'date_needed': '2026-12-14',
+      'day': '2026-12-25',
+    });
+    expect(fields['dateNeeded'], DateTime.utc(2026, 12, 14));
+    expect(fields['day'], DateTime.utc(2026, 12, 25));
+    expect(
+      RowRecord.fields({'id': 'r', 'date_needed': null})['dateNeeded'],
+      isNull,
+    );
+  });
+
+  test('a report with a date needed reads (2026-12-08: as text it failed '
+      'every list the report was in)', () {
+    final report = DamageReport.fromRecord(
+      RowRecord.fromRow({
+        'id': 'r-3',
+        'reporter_id': 'u-1',
+        'reporter_name': 'Maria Santos',
+        'title': 'Flickering lights',
+        'description': 'Room 101.',
+        'requestor_category': 'electrical',
+        'facility_id': 'f-1',
+        'latitude': 6.932216,
+        'longitude': 126.253297,
+        'photo_urls': ['https://photos.test/1.jpg'],
+        'requestor_priority': 'medium',
+        'status': 'submitted',
+        'dismissed_duplicate_ids': <String>[],
+        'submitted_at': stamp,
+        'updated_at': stamp,
+        'date_needed': '2026-12-14',
+      }),
+    );
+    // The day as filed, whatever the device's time zone.
+    expect(report.dateNeeded, DateTime.utc(2026, 12, 14));
+  });
+
   test('a report with no geo-tag has no coordinates', () {
     final fields = RowRecord.fields({
       'id': 'r',

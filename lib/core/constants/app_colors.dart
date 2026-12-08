@@ -635,13 +635,6 @@ abstract final class AppColors {
   static Color get mobilePageBackground =>
       _dark ? const Color(0xFF0D0C1C) : const Color(0xFFF1F1F7);
 
-  /// The title and description boxes: gold at 27% (`rgba(200,150,12,.27)`).
-  static const Color formFieldTint = Color(0x45C8960C);
-
-  /// Placeholder text in those boxes (`rgba(117,118,131,.5)`).
-  static Color get formPlaceholder =>
-      _dark ? const Color(0x80AEACC8) : const Color(0x80757683);
-
   /// The screen title, back arrow, DAMAGE DESCRIPTION label and the photo
   /// prompt — black at 72%.
   static Color get textStrong =>

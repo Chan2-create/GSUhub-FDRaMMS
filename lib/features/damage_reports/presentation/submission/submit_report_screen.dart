@@ -493,7 +493,9 @@ class _NextButton extends StatelessWidget {
   );
 }
 
-/// The first navy panel (`169:796`): title, damage type, urgency.
+/// Title, damage type and urgency. Plain fields on the page since
+/// 2026-12-08 (the navy panel and tinted boxes gone, at Chris's ask), in the
+/// app's default input look.
 class _DetailsCard extends StatelessWidget {
   const _DetailsCard({
     required this.form,
@@ -512,54 +514,34 @@ class _DetailsCard extends StatelessWidget {
   final ValueChanged<PriorityLevel> onUrgency;
 
   @override
-  Widget build(BuildContext context) => FormCard(
-    color: AppColors.brandPanel,
-    shadow: true,
-    padding: const EdgeInsets.fromLTRB(8, 9, 8, 9),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(17, 0, 18, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 6),
-          child: FormLabel(
-            'Facility / issue title',
-            color: AppColors.textOnDark,
-          ),
-        ),
+        FormLabel('Facility / issue title', color: AppColors.textStrong),
         const SizedBox(height: 5),
-        TintedTextBox(
-          child: TextField(
-            controller: title,
-            enabled: enabled,
-            onChanged: onTitle,
-            maxLength: 120,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            style: AppTextStyles.formTitleInput,
-            cursorColor: AppColors.textOnDark,
-            decoration: InputDecoration(
-              hintText: 'e.g., Broken Ceiling Fan',
-              hintStyle: AppTextStyles.formTitlePlaceholder,
-              border: InputBorder.none,
-              counterText: '',
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 18.5,
-              ),
-            ),
+        TextField(
+          controller: title,
+          enabled: enabled,
+          onChanged: onTitle,
+          maxLength: 120,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          style: AppTextStyles.formTextArea,
+          decoration: const InputDecoration(
+            hintText: 'e.g., Broken Ceiling Fan',
+            filled: true,
+            counterText: '',
           ),
         ),
-        FieldError(
-          form.errorFor(ReportField.title),
-          color: AppColors.errorOnNavy,
-        ),
+        FieldError(form.errorFor(ReportField.title), color: AppColors.error),
         const SizedBox(height: 19),
         FieldPair(
           left: LabelledField(
             label: 'Damage type',
-            labelColor: AppColors.textOnDark,
-            errorColor: AppColors.errorOnNavy,
+            labelColor: AppColors.textStrong,
+            errorColor: AppColors.error,
             field: FilterSelect<DamageCategory>(
               style: FilterSelectStyle.form,
               placeholder: 'Select Type',
@@ -576,8 +558,8 @@ class _DetailsCard extends StatelessWidget {
           ),
           right: LabelledField(
             label: 'Urgency level',
-            labelColor: AppColors.textOnDark,
-            errorColor: AppColors.errorOnNavy,
+            labelColor: AppColors.textStrong,
+            errorColor: AppColors.error,
             error: form.errorFor(ReportField.urgency),
             field: FilterSelect<PriorityLevel>(
               style: FilterSelectStyle.form,
@@ -610,7 +592,7 @@ class _DetailsCard extends StatelessWidget {
   );
 }
 
-/// DAMAGE DESCRIPTION (`169:705`, `169:707`), on the page between panels.
+/// DAMAGE DESCRIPTION (`169:705`), in the default input look like the title.
 class _DescriptionField extends StatelessWidget {
   const _DescriptionField({
     required this.controller,
@@ -632,28 +614,20 @@ class _DescriptionField extends StatelessWidget {
       children: [
         FormLabel('Damage description', color: AppColors.textStrong),
         const SizedBox(height: 5),
-        TintedTextBox(
-          padding: const EdgeInsets.all(17),
-          child: TextField(
-            controller: controller,
-            enabled: enabled,
-            onChanged: onChanged,
-            minLines: 4,
-            maxLines: 10,
-            maxLength: 2000,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            style: AppTextStyles.formTextArea,
-            decoration: InputDecoration(
-              hintText: 'Describe the facility damage in detail...',
-              hintStyle: AppTextStyles.formTextArea.copyWith(
-                color: AppColors.formPlaceholder,
-              ),
-              border: InputBorder.none,
-              counterText: '',
-              isDense: true,
-              contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            ),
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          onChanged: onChanged,
+          minLines: 4,
+          maxLines: 10,
+          maxLength: 2000,
+          keyboardType: TextInputType.multiline,
+          textCapitalization: TextCapitalization.sentences,
+          style: AppTextStyles.formTextArea,
+          decoration: const InputDecoration(
+            hintText: 'Describe the facility damage in detail...',
+            filled: true,
+            counterText: '',
           ),
         ),
         FieldError(error, color: AppColors.error),

@@ -3885,3 +3885,29 @@ Tests: `submit_report_screen_test.dart` (the camera step, the steps,
 Back, the whole flow), `report_form_controller_test.dart` (`checkStep`,
 `addPicked`), and `reportToPlace` in `fake_requestor_app.dart` for the
 tests that need the last step.
+
+## 55. Date columns read as days; the Details step in plain fields (2026-12-08)
+
+**The error.** "Something went wrong" on the console's Damage Reports
+table, and on the faculty app's lists, from the first live report with a
+date needed. Postgres sends a `date` column as text (`"2026-12-14"`),
+not a timestamp. `RowRecord` converted only timestamp columns, so the
+report's `dateNeeded` arrived as a String. The model's converter refused
+it, and one bad row fails the whole list it is in. It had been so since
+the date needed came in (2026-12-05); nothing filed before had one.
+
+**The fix.** `RowRecord.isDateColumn` names the `date` columns
+(`date_needed`, `day`) and reads them as the calendar day at UTC
+midnight. UTC because the converters call `toUtc()`: a local midnight
+would turn into the day before in the Philippines. A test reads the
+migrations and fails when a `date` column is added without being listed.
+No database change; the live row was left as it is.
+
+**The Details step** has plain fields, at Chris's ask: the navy panel,
+the gold-tinted title and description boxes and their white text are
+gone. The title and description use the app's default input look
+(white, grey outline, primary-colour focus ring), like the selects and
+the date button. Labels are dark and errors red. `TintedTextBox`,
+`AppColors.formFieldTint`, `AppColors.formPlaceholder` and the
+`formTitleInput` / `formTitlePlaceholder` text styles went with them. The
+Location step keeps its gold panel.
