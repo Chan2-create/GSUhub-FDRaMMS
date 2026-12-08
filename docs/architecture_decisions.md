@@ -3805,7 +3805,20 @@ Logout. The Utility app's Profile tab keeps both, unchanged.
 Notifications' Back pops to the page beneath when there is one (both
 phone apps), and goes home when opened directly.
 
-The Feed's card was kept as it was. A campus-wide feed, of other
+**Feed cards** (the same day, after SmartMati's feed). Each card shows:
+- the report number and filing date, with the status on the right
+- the title, the place (with a pin icon) and the damage type
+- the first photo, full width; it opens full size, and the rest of the
+  card opens the report
+- a note from GSU when there is one: the new date and reason for
+  rescheduled work; "The work is done" while GSU waits for the
+  requestor's answer; "Rate the repair" once they confirmed it fixed
+
+The Feed's filter chips and search are unchanged. The theme picker lost
+its palette tile, on Settings and the Utility Profile alike: beside it the
+three choices did not fit a 390 phone, and "System" wrapped.
+
+A campus-wide feed, of other
 people's reports, was not built: the rules let a requestor read only
 their own reports, so it would need a database change and the
 adviser's agreement. No database change here.

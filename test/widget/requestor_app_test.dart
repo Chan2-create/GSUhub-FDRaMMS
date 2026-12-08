@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/connectivity_service.dart';
 import 'package:gsuhub/core/theme/mobile_theme_choice.dart';
+import 'package:gsuhub/core/widgets/photo_thumbnail.dart';
 import 'package:gsuhub/features/auth/presentation/widgets/terms_notice.dart';
+import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/widgets/recent_reports.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
 import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
@@ -453,6 +456,81 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
+    });
+  });
+
+  group('Feed cards (2026-12-08)', () {
+    Future<void> feedOf(WidgetTester tester, DamageReport report) =>
+        RequestorHarness(reports: [report])
+            .pump(tester, start: RoutePaths.staffMyReports);
+
+    testWidgets('show the number and date, status, title, place, type and '
+        'the first photo', (tester) async {
+      await feedOf(
+        tester,
+        fakeMyReport('rep-7', submittedAt: DateTime(2026, 12, 3, 9)).copyWith(
+          photoUrls: [
+            'https://example.test/a.jpg',
+            'https://example.test/b.jpg',
+          ],
+        ),
+      );
+
+      expect(find.text('#REP-7 · Dec 3, 2026'), findsOneWidget);
+      expect(find.text('Broken ceiling fan'), findsOneWidget);
+      expect(find.text('Science Building, Laboratory 1'), findsOneWidget);
+      expect(find.text('Electrical'), findsOneWidget);
+      // One photo on the card, however many were sent.
+      expect(find.byType(PhotoThumbnail), findsOneWidget);
+      expect(
+        tester
+            .widget<PhotoThumbnail>(find.byType(PhotoThumbnail))
+            .semanticLabel,
+        'Photo 1 of 2',
+      );
+      // Nothing for GSU to say yet.
+      expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
+    });
+
+    testWidgets('with no photo, no photo space', (tester) async {
+      await feedOf(tester, fakeMyReport('rep-1'));
+      expect(find.byType(PhotoThumbnail), findsNothing);
+    });
+
+    testWidgets('a rescheduled report says the new date and why', (
+      tester,
+    ) async {
+      await feedOf(
+        tester,
+        fakeMyReport('rep-1', status: ReportStatus.approved).copyWith(
+          rescheduledTo: DateTime(2026, 12, 14, 8),
+          rescheduleReason: 'No electrician is free this week.',
+        ),
+      );
+      expect(find.text('GSU moved the work to Mon, Dec 14'), findsOneWidget);
+      expect(find.text('No electrician is free this week.'), findsOneWidget);
+    });
+
+    testWidgets('a finished repair asks for the answer, then the rating', (
+      tester,
+    ) async {
+      await feedOf(
+        tester,
+        fakeMyReport('rep-1', status: ReportStatus.completed),
+      );
+      expect(find.text('The work is done'), findsOneWidget);
+    });
+
+    testWidgets('confirmed fixed, it asks for the rating', (tester) async {
+      await feedOf(
+        tester,
+        fakeMyReport('rep-1', status: ReportStatus.completed).copyWith(
+          requestorConfirmation: RepairConfirmation.fixed,
+          confirmedAt: DateTime(2026, 12, 5),
+        ),
+      );
+      expect(find.text('Rate the repair'), findsOneWidget);
+      expect(find.text('The work is done'), findsNothing);
     });
   });
 

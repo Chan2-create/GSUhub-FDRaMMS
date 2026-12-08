@@ -441,22 +441,10 @@ class PhoneThemeCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
+              // No palette tile before the choices (2026-12-08): beside it
+              // the three did not fit a 390 phone, and System wrapped.
               child: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceSunken,
-                      borderRadius: AppRadius.large,
-                    ),
-                    child: Icon(
-                      Icons.palette_rounded,
-                      size: 20,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
