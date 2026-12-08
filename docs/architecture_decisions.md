@@ -3700,3 +3700,80 @@ refuses anyone but the service role or the database itself.
 
 **Not built: preventive maintenance schedules**, which the manuscript
 lists as future work; waiting for the adviser's approval.
+
+## 52. The campus outline on every map, and report pins by priority (2026-12-08)
+
+**One outline, defined once.** `lib/core/geo/dorsu_campus.dart` holds the
+DOrSU main campus perimeter, its bounds and centre, and a point-in-polygon
+check. The faculty app's geo-tag preview and pin picker and the console's
+campus map (both its desktop and narrow layouts) draw it with one layer,
+`CampusBoundaryLayer`: a navy edge and an 8% navy wash, from
+`BrandColors`.
+
+**Traced, not guessed.** The corners are OpenStreetMap way 169926966,
+"Davao Oriental State University", as it stood on 2026-12-08. Every
+campus building named on OpenStreetMap falls inside it. OSM draws the
+campus with five corners, so the outline is coarse; each corner in the
+file says what it is beside and which OSM node it came from, so it can be
+moved, or a point added between two corners, without re-tracing.
+
+**Maps stay on the campus.** flutter_map 8 has no bounds constraint, so
+`CameraConstraint.containCenter` keeps the centre inside the campus bounds
+plus about 220 m, and zoom stops at 16 going out. A map opens fitted to
+the campus. The pin picker opens on its point when that point is on the
+campus, and on the whole campus otherwise. It sends back what the pin
+shows, not the far-off fix. A geo-tag from off the campus is still kept
+and still filed: `isInsideDorsuCampus` is for display only, never for
+deciding whether a report may be filed.
+
+**Report pins by priority, never by colour alone.** On the console's
+campus map each report's pin takes `effectivePriority`'s colour:
+
+- Critical: red `#DC2626`
+- High: orange `#EA580C`
+- Medium: amber `#EAB308`
+- Low: green `#16A34A`
+
+These are the `AppColors.priorityPin*` tokens, a step lighter in the dark.
+Each pin also carries its letter (C, H, M, L), in white or dark ink,
+whichever stands out more. A priority the administrator has not
+confirmed is drawn hollow: white inside a ring of the colour. The
+selected pin is larger, with a gold edge. The faculty app's pin is the
+same for every urgency level: the requestor's urgency is only a
+suggestion.
+
+The desktop pin was drawn with `Alignment.bottomCenter`, which in
+flutter_map 8 places the marker below its point. Its tip was about 50 px
+south of the report; the shared pin uses `Alignment.topCenter`.
+
+**The key is the legend.** The old legend under the map ("Report pin",
+"Pinned building") is gone. A key floats in the map's top-right corner:
+- a row per priority, plus Building, each with a checkbox that shows or
+  hides those pins at once
+- what a hollow pin means
+- how many reports are outside the campus map, which the camera cannot
+  reach; they stay in the list beside the map
+
+The checkboxes filter the map's pins only, not the Damage Reports filters
+or the list. The choice lasts until the console is reloaded
+(`mapPinFilterProvider`). The key is opaque to the pointer, so a click,
+drag or wheel turn on it never reaches the map. It starts closed on a map
+shorter than 400 px, and the camera fits the campus clear of it. The zoom
+controls moved to the top-left.
+
+**A pin's popup.** Pressing a pin still selects its report (the list and
+details panel, as before) and also opens a small card above the pin. It
+flips below the pin, or shifts sideways, where the map's edge would cut
+it off. The card shows the report's number and title, the priority (with
+"(unconfirmed)"), the coordinates to six decimals, and **Open report**.
+It closes with ✕, Esc, or a tap on the map; closing it keeps the
+selection. It is built from the map's own marker layers, not a new
+package. It fades in over 120 ms, or not at all under reduced motion.
+
+No database change. Tests: `test/unit/core/dorsu_campus_test.dart`,
+`test/widget/map_pin_picker_test.dart`,
+`test/widget/campus_map_priority_test.dart`, and additions to
+`submit_report_screen_test.dart` (the urgency and coordinates saved
+exactly as chosen; the pin the same for every urgency).
+Screenshots: `tool/screenshots/campus_map_shots_test.dart`, which draws
+the maps with OpenStreetMap tiles from a folder on disk.

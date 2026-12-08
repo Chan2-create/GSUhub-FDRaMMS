@@ -3,15 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/widgets/themed_svg.dart';
+import '../../../core/geo/dorsu_campus.dart';
+import '../../../core/routing/route_paths.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../facilities/data/models/building.dart';
+import 'report_map_providers.dart';
+import 'widgets/campus_boundary_layer.dart';
 import 'widgets/geo_tag_map.dart';
+import 'widgets/map_key_card.dart';
+import 'widgets/priority_pin.dart';
+import 'widgets/report_pin_popup.dart';
 
 /// Where a report says it is: its facility, then the requestor's own
 /// words for the spot. The geo-tag is read together with these
@@ -36,8 +42,12 @@ String placeOf(DamageReport report) {
 /// [buildings] are the campus buildings the administrator pinned on the
 /// Facilities page (2026-11-26), drawn under the reports' pins so a report
 /// is read against the building it is in. Those without a pin are left
-/// out. Between them, [reports] and [buildings] must give the map at least
-/// one point.
+/// out.
+///
+/// Since 2026-12-08 the map opens on the DOrSU campus outline and stays on
+/// it; each report's pin is coloured by its priority, with its letter,
+/// hollow while the priority is unconfirmed; the key in the top-right
+/// corner shows or hides pins by priority; and a pin opens a popup.
 class ReportMap extends ConsumerStatefulWidget {
   const ReportMap({
     required this.reports,
@@ -71,6 +81,9 @@ class ReportMap extends ConsumerStatefulWidget {
 class _ReportMapState extends ConsumerState<ReportMap> {
   final _controller = MapController();
 
+  /// The report whose popup is open; null when none is.
+  String? _popupId;
+
   static LatLng _pointOf(DamageReport report) =>
       LatLng(report.coordinates!.latitude, report.coordinates!.longitude);
 
@@ -81,23 +94,29 @@ class _ReportMapState extends ConsumerState<ReportMap> {
         (building, LatLng(point.latitude, point.longitude)),
   ];
 
-  /// Everything on the map, reports first: what "every pin" fits.
+  /// Everything on the map, reports first.
   List<LatLng> get _points => [
     for (final report in widget.reports) _pointOf(report),
     for (final (_, point) in _pinnedBuildings) point,
   ];
 
-  /// Every pin in view. Null when they all share one point: there is no
-  /// area to fit, so the map opens on that point instead.
-  CameraFit? get _fitAll {
-    final points = _points;
-    if (points.toSet().length < 2) return null;
-    return CameraFit.coordinates(
-      coordinates: points,
-      padding: const EdgeInsets.all(56),
-      maxZoom: ReportMap._closeZoom,
-    );
-  }
+  /// The whole campus, and every pin the map can be moved to: the camera
+  /// cannot leave the campus, so a pin far off it is not fitted.
+  CameraFit get _fitAll => CameraFit.coordinates(
+    coordinates: [
+      ...dorsuMainCampusBoundary,
+      for (final point in _points)
+        if (campusCameraBounds.contains(point)) point,
+    ],
+    padding: MapKeyCard.fitPadding(
+      _controller.camera.size,
+      keyOpen: MapKeyCard.isOpen(
+        ref.read(mapPinFilterProvider),
+        _controller.camera.size,
+      ),
+    ),
+    maxZoom: ReportMap._closeZoom,
+  );
 
   @override
   void didUpdateWidget(ReportMap old) {
@@ -120,161 +139,136 @@ class _ReportMapState extends ConsumerState<ReportMap> {
     super.dispose();
   }
 
-  void _showAll() {
-    final fit = _fitAll;
-    if (fit != null) {
-      _controller.fitCamera(fit);
-    } else if (_points.isNotEmpty) {
-      _controller.move(_points.first, ReportMap._closeZoom);
-    }
-  }
+  void _showAll() => _controller.fitCamera(_fitAll);
 
   void _zoomBy(double steps) => _controller.move(
     _controller.camera.center,
-    (_controller.camera.zoom + steps).clamp(_minZoom, _maxZoom),
+    (_controller.camera.zoom + steps).clamp(campusMinZoom, campusMaxZoom),
   );
 
-  static const double _minZoom = 3;
-  static const double _maxZoom = 19;
+  void _pressed(DamageReport report) {
+    widget.onSelect?.call(report);
+    setState(() => _popupId = report.id);
+  }
+
+  void _closePopup() {
+    if (_popupId != null) setState(() => _popupId = null);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final fit = _fitAll;
+    final filter = ref.watch(mapPinFilterProvider);
     final selectedId = widget.selectedId;
+    final shown = [
+      for (final report in widget.reports)
+        if (filter.shows(report)) report,
+    ];
     // The selected pin is drawn last, over any pin it shares a spot with.
     final ordered = [
-      for (final report in widget.reports)
+      for (final report in shown)
         if (report.id != selectedId) report,
-      for (final report in widget.reports)
+      for (final report in shown)
         if (report.id == selectedId) report,
     ];
+    final popup = widget.onSelect == null
+        ? null
+        : shown.where((report) => report.id == _popupId).firstOrNull;
+    final outsideCampus = widget.reports
+        .where((report) => !isInsideDorsuCampus(_pointOf(report)))
+        .length;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        FlutterMap(
-          // A still preview cannot be panned to a new pin, so it is
-          // rebuilt around them whenever they change.
-          key: widget.interactive ? null : ValueKey(_points.join('|')),
-          mapController: _controller,
-          options: MapOptions(
-            initialCenter: _points.first,
-            initialZoom: ReportMap._closeZoom,
-            initialCameraFit: fit,
-            minZoom: _minZoom,
-            maxZoom: _maxZoom,
-            interactionOptions: InteractionOptions(
-              flags: widget.interactive
-                  ? InteractiveFlag.all & ~InteractiveFlag.rotate
-                  : InteractiveFlag.none,
-            ),
-          ),
-          children: [
-            ref.watch(mapTileLayerProvider),
-            MarkerLayer(
-              markers: [
-                // Under the reports' pins.
-                for (final (building, point) in _pinnedBuildings)
-                  Marker(
-                    point: point,
-                    width: _BuildingPin.size,
-                    height: _BuildingPin.size,
-                    child: _BuildingPin(building: building),
-                  ),
-                for (final report in ordered)
-                  Marker(
-                    point: _pointOf(report),
-                    width: _Pin.width,
-                    height: _Pin.height,
-                    // The whole marker sits above its point, so the
-                    // pin's tip, not its middle, marks the spot.
-                    alignment: Alignment.topCenter,
-                    child: _Pin(
-                      report: report,
-                      selected: report.id == selectedId,
-                      onTap: widget.onSelect == null
-                          ? null
-                          : () => widget.onSelect!(report),
-                    ),
-                  ),
-              ],
-            ),
-            const OsmAttribution(),
-          ],
-        ),
-        if (widget.interactive)
-          Positioned(
-            top: 12,
-            right: 12,
-            child: _MapControls(
-              onZoomIn: () => _zoomBy(1),
-              onZoomOut: () => _zoomBy(-1),
-              onShowAll: _showAll,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// One report's pin: the design's map pin (`169:770`) in the console's
-/// navy, gold and larger when selected, with a white edge so it reads
-/// against the map either way.
-class _Pin extends StatelessWidget {
-  const _Pin({required this.report, required this.selected, this.onTap});
-
-  final DamageReport report;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  static const double width = 44;
-  static const double height = 50;
-
-  @override
-  Widget build(BuildContext context) {
-    final pinHeight = selected ? 44.0 : 34.0;
-    final pinWidth = pinHeight * 24 / 30;
-    Widget pin(Color color, double grow) => SvgPicture.asset(
-      colorMapper: themedSvgColors,
-      'assets/icons/map_pin.svg',
-      width: pinWidth + grow,
-      height: pinHeight + grow,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-    );
-
-    final drawn = Align(
-      alignment: Alignment.bottomCenter,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        fit: StackFit.expand,
         children: [
-          pin(AppColors.surface, 5),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 2.5),
-            child: pin(selected ? AppColors.accentGold : AppColors.primary, 0),
+          FlutterMap(
+            // A still preview cannot be panned to a new pin, so it is
+            // rebuilt around them whenever they change.
+            key: widget.interactive ? null : ValueKey(_points.join('|')),
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: dorsuCampusCenter,
+              initialZoom: ReportMap._closeZoom,
+              initialCameraFit: campusCameraFit(
+                padding: MapKeyCard.fitPadding(
+                  constraints.biggest,
+                  keyOpen: MapKeyCard.isOpen(filter, constraints.biggest),
+                ),
+              ),
+              minZoom: campusMinZoom,
+              maxZoom: campusMaxZoom,
+              cameraConstraint: campusCameraConstraint,
+              interactionOptions: InteractionOptions(
+                flags: widget.interactive
+                    ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                    : InteractiveFlag.none,
+              ),
+              onTap: (_, _) => _closePopup(),
+            ),
+            children: [
+              ref.watch(mapTileLayerProvider),
+              const CampusBoundaryLayer(),
+              MarkerLayer(
+                markers: [
+                  // Under the reports' pins.
+                  if (filter.buildings)
+                    for (final (building, point) in _pinnedBuildings)
+                      Marker(
+                        point: point,
+                        width: _BuildingPin.size,
+                        height: _BuildingPin.size,
+                        child: _BuildingPin(building: building),
+                      ),
+                  for (final report in ordered)
+                    Marker(
+                      point: _pointOf(report),
+                      width: ReportMapPin.width,
+                      height: ReportMapPin.height,
+                      // The whole marker sits above its point, so the
+                      // pin's tip, not its middle, marks the spot.
+                      alignment: Alignment.topCenter,
+                      child: ReportMapPin(
+                        report: report,
+                        selected: report.id == selectedId,
+                        onTap: widget.onSelect == null
+                            ? null
+                            : () => _pressed(report),
+                      ),
+                    ),
+                ],
+              ),
+              if (popup != null)
+                ReportPinPopupLayer(
+                  report: popup,
+                  pinHeight: ReportMapPin.height,
+                  onClose: _closePopup,
+                  onOpen: () =>
+                      context.go(RoutePaths.adminReportDetailFor(popup.id)),
+                ),
+              const OsmAttribution(),
+            ],
           ),
+          if (widget.interactive) ...[
+            Positioned(
+              top: 12,
+              left: 12,
+              child: _MapControls(
+                onZoomIn: () => _zoomBy(1),
+                onZoomOut: () => _zoomBy(-1),
+                onShowAll: _showAll,
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: MapKeyCard(
+                buildingMarker: const _BuildingGlyph(),
+                outsideCampus: outsideCampus,
+                openByDefault: MapKeyCard.opensOn(constraints.biggest),
+              ),
+            ),
+          ],
         ],
-      ),
-    );
-
-    final label = '${report.title}, ${placeOf(report)}';
-    if (onTap == null) {
-      return Semantics(label: label, image: true, child: drawn);
-    }
-    return Tooltip(
-      message: label,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: 'Report on the map: $label',
-        excludeSemantics: true,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: drawn,
-          ),
-        ),
       ),
     );
   }
@@ -295,25 +289,31 @@ class _BuildingPin extends StatelessWidget {
     child: Semantics(
       label: 'Building: ${building.name}',
       image: true,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.primary, width: 1.5),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          Icons.apartment_rounded,
-          size: 16,
-          color: AppColors.primary,
-        ),
-      ),
+      child: const _BuildingGlyph(),
     ),
   );
 }
 
-/// Zoom in, zoom out, and back to every pin: the map answers the mouse
+/// How a building's pin is drawn; the map's key shows it too.
+class _BuildingGlyph extends StatelessWidget {
+  const _BuildingGlyph();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: _BuildingPin.size,
+    height: _BuildingPin.size,
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      shape: BoxShape.circle,
+      border: Border.all(color: AppColors.primary, width: 1.5),
+      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
+    ),
+    alignment: Alignment.center,
+    child: Icon(Icons.apartment_rounded, size: 16, color: AppColors.primary),
+  );
+}
+
+/// Zoom in, zoom out, and back to the whole campus: the map answers the mouse
 /// wheel and a drag too, but not everyone has either.
 class _MapControls extends StatelessWidget {
   const _MapControls({

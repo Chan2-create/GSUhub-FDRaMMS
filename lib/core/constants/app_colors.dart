@@ -520,6 +520,19 @@ abstract final class AppColors {
   static const Color priorityCriticalBackground = Color(0xFF93000A);
   static const Color priorityCriticalForeground = Color(0xFFFFFFFF);
 
+  // Report pins on the campus map, by priority (2026-12-08). Never the only
+  // sign: each pin carries its letter (C, H, M, L) and the map's key names
+  // each colour. In the dark a step lighter, so a pin still stands out
+  // against the darkened console around the map.
+  static Color get priorityPinCritical =>
+      _dark ? const Color(0xFFEF4444) : const Color(0xFFDC2626);
+  static Color get priorityPinHigh =>
+      _dark ? const Color(0xFFF97316) : const Color(0xFFEA580C);
+  static Color get priorityPinMedium =>
+      _dark ? const Color(0xFFFACC15) : const Color(0xFFEAB308);
+  static Color get priorityPinLow =>
+      _dark ? const Color(0xFF22C55E) : const Color(0xFF16A34A);
+
   // --- Objective 2.C: personnel, analytics, user accounts ---
 
   /// Personnel availability (node 200:4316): the metric card accents and

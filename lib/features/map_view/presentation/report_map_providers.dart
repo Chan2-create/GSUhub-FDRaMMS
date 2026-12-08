@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/enums/priority_level.dart';
 import '../../../core/utils/result.dart';
 import '../../damage_reports/data/models/damage_report.dart';
 import '../../damage_reports/presentation/report_providers.dart';
@@ -85,3 +87,69 @@ final reportMapProvider = Provider<AsyncValue<Result<ReportMapData>>>((ref) {
         ),
       );
 });
+
+/// Which pins the campus map's key shows (2026-12-08), and whether the key
+/// is open. The key's checkboxes filter the map's pins only: never the
+/// Damage Reports filters or the list beside the map.
+@immutable
+class MapPinFilter {
+  const MapPinFilter({
+    this.priorities = const {
+      PriorityLevel.critical,
+      PriorityLevel.high,
+      PriorityLevel.medium,
+      PriorityLevel.low,
+    },
+    this.buildings = true,
+    this.keyOpen,
+  });
+
+  /// The priorities whose report pins are drawn, by
+  /// [DamageReport.effectivePriority]. All four to begin with.
+  final Set<PriorityLevel> priorities;
+
+  /// Whether the building pins are drawn.
+  final bool buildings;
+
+  /// Whether the key is open; null until the administrator opens or
+  /// closes it, when the map decides by its size.
+  final bool? keyOpen;
+
+  /// Whether [report]'s pin is drawn.
+  bool shows(DamageReport report) =>
+      priorities.contains(report.effectivePriority);
+
+  MapPinFilter _copy({
+    Set<PriorityLevel>? priorities,
+    bool? buildings,
+    bool? keyOpen,
+  }) => MapPinFilter(
+    priorities: priorities ?? this.priorities,
+    buildings: buildings ?? this.buildings,
+    keyOpen: keyOpen ?? this.keyOpen,
+  );
+}
+
+/// [MapPinFilter] for the session: not auto-disposed, so the choice is
+/// still there when the administrator comes back to Damage Reports, until
+/// the console is reloaded.
+class MapPinFilterController extends Notifier<MapPinFilter> {
+  @override
+  MapPinFilter build() => const MapPinFilter();
+
+  void togglePriority(PriorityLevel level) {
+    final priorities = {...state.priorities};
+    if (!priorities.remove(level)) priorities.add(level);
+    state = state._copy(priorities: priorities);
+  }
+
+  void toggleBuildings() => state = state._copy(buildings: !state.buildings);
+
+  // ignore: avoid_positional_boolean_parameters, a toggle's new value
+  void setKeyOpen(bool open) => state = state._copy(keyOpen: open);
+}
+
+final mapPinFilterProvider =
+    NotifierProvider<MapPinFilterController, MapPinFilter>(
+      MapPinFilterController.new,
+    );
