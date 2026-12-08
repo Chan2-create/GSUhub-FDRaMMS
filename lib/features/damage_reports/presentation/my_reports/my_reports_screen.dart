@@ -6,9 +6,12 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
 import '../../../../core/routing/route_paths.dart';
+import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/async_value_view.dart';
+import '../../../../core/widgets/photo_thumbnail.dart';
 import '../../../../core/widgets/search_field.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/status_chip.dart';
@@ -71,7 +74,7 @@ class MyReportsScreen extends ConsumerWidget {
                     'You have not filed any reports yet. Tap + to report '
                     'facility damage.',
                 onRetry: () => ref.invalidate(myReportsProvider),
-                loading: Skeleton.cards(height: 116),
+                loading: Skeleton.cards(height: 180),
                 data: (list) {
                   final shown = list.where(view.matches).toList();
                   if (shown.isEmpty) {
@@ -229,8 +232,12 @@ class _FilterChip extends StatelessWidget {
   );
 }
 
-/// One report (`169:857`): where it is, its damage type and stage, when it
-/// was filed, and a gold rule down its left edge. Opens the report.
+/// One report on the Feed, after SmartMati's feed (2026-12-08): its
+/// number and filing date with its status, then the title, the place and
+/// the damage type, the first photo, and a note from GSU when there is
+/// something to say — the new date of rescheduled work, or that a finished
+/// repair waits for the requestor. The whole card opens the report; the
+/// photo opens full size.
 class _ReportCard extends StatelessWidget {
   const _ReportCard({required this.report});
 
@@ -241,6 +248,9 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = shownCategoryOf(report);
+    final place = reportPlaceOf(report);
+    final title = report.title.trim();
+    final note = _FeedNote.of(report);
 
     return Material(
       color: AppColors.surface,
@@ -257,48 +267,85 @@ class _ReportCard extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Row(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        reportPlaceOf(report),
-                        style: AppTextStyles.myReportsLocation,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${DisplayId.report(report.id)} · '
+                        '${_date.format(report.submittedAt.toLocal())}',
+                        style: AppTextStyles.myReportsSubmitted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusChip.requestor(
+                      report.status,
+                      rescheduled: report.isRescheduled,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (title.isNotEmpty && title != place) ...[
+                  Text(
+                    title,
+                    style: AppTextStyles.myReportsLocation.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          Icons.place_outlined,
+                          size: 16,
+                          color: AppColors.accentGold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        place,
+                        style: AppTextStyles.myReportsSubmitted,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          if (category != null)
-                            MyReportsCategoryPill(category: category),
-                          StatusChip.requestor(
-                            report.status,
-                            large: true,
-                            rescheduled: report.isRescheduled,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Submitted: '
-                        '${_date.format(report.submittedAt.toLocal())}',
-                        style: AppTextStyles.myReportsSubmitted,
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                if (category != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: MyReportsCategoryPill(category: category),
                   ),
-                ),
-                const SizedBox(width: 12),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.accentGold,
-                  size: 24,
-                ),
+                ],
+                if (report.photoUrls.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) => PhotoThumbnail(
+                      url: report.photoUrls.first,
+                      width: constraints.maxWidth,
+                      height: 160,
+                      semanticLabel: report.photoUrls.length > 1
+                          ? 'Photo 1 of ${report.photoUrls.length}'
+                          : 'Photo',
+                    ),
+                  ),
+                ],
+                if (note != null) ...[const SizedBox(height: 12), note],
               ],
             ),
           ),
@@ -306,4 +353,84 @@ class _ReportCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A note from GSU on a Feed card: what the requestor should know, or do,
+/// without opening the report.
+class _FeedNote extends StatelessWidget {
+  const _FeedNote({required this.heading, required this.body});
+
+  final String heading;
+  final String body;
+
+  static final DateFormat _day = DateFormat('EEE, MMM d');
+
+  /// The note [report] calls for, or null when there is nothing to say.
+  static _FeedNote? of(DamageReport report) {
+    if (report.isRescheduled) {
+      return _FeedNote(
+        heading:
+            'GSU moved the work to '
+            '${_day.format(report.rescheduledTo!.toLocal())}',
+        body: report.rescheduleReason ?? 'GSU did not give a reason.',
+      );
+    }
+    if (report.awaitsConfirmation) {
+      return const _FeedNote(
+        heading: 'The work is done',
+        body: 'Open the report and tell GSU whether it is fixed.',
+      );
+    }
+    if (report.status == ReportStatus.completed &&
+        report.requestorConfirmation == RepairConfirmation.fixed) {
+      return const _FeedNote(
+        heading: 'Rate the repair',
+        body: 'Your rating closes the report and moves it to History.',
+      );
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.infoFill,
+      borderRadius: AppRadius.medium,
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppColors.info,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                heading,
+                style: AppTextStyles.myReportsSubmitted.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.warmHeading,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                body,
+                style: AppTextStyles.myReportsSubmitted.copyWith(
+                  color: AppColors.warmHeading,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
