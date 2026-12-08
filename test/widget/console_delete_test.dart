@@ -126,8 +126,10 @@ void main() {
     });
   });
 
-  testWidgets('a room with equipment is kept; the equipment, then the room, '
-      'are deleted', (tester) async {
+  testWidgets('a room is deleted with the equipment still recorded in it '
+      '(2026-12-09: equipment is no longer kept on the console)', (
+    tester,
+  ) async {
     final app = await console();
     final room = await app.data.facilities.createFacility(
       draft: const FacilityDraft(
@@ -138,7 +140,7 @@ void main() {
       actor: FirestoreHarness.admin,
     );
     final roomId = room.fold((id) => id, (_) => '');
-    await app.data.facilities.createAsset(
+    final asset = await app.data.facilities.createAsset(
       draft: AssetDraft(
         name: 'Fume Hood',
         facilityId: roomId,
@@ -152,30 +154,14 @@ void main() {
     await tester.pumpAndSettle();
     await confirm(tester, 'Delete');
     expect(
-      find.text(
-        'Science Building, Laboratory 1 still has 1 piece of equipment. '
-        'Delete it or move it to another room first.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
-    await tester.pumpAndSettle();
-
-    // The equipment sits below the rooms (2026-12-05): scrolled to.
-    await tester.ensureVisible(find.byTooltip('Delete Fume Hood'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Delete Fume Hood'));
-    await tester.pumpAndSettle();
-    expect(find.text('Delete Fume Hood?'), findsOneWidget);
-    await confirm(tester, 'Delete');
-    expect(find.text('Deleted Fume Hood.'), findsOneWidget);
-    expect(find.text('Fume Hood'), findsNothing);
-
-    await tester.tap(find.byTooltip('Delete Science Building, Laboratory 1'));
-    await tester.pumpAndSettle();
-    await confirm(tester, 'Delete');
-    expect(
       (await app.read(TableNames.facilities, roomId))['deletedAt'],
+      isNotNull,
+    );
+    expect(
+      (await app.read(
+        TableNames.assets,
+        asset.fold((id) => id, (_) => ''),
+      ))['deletedAt'],
       isNotNull,
     );
     expect(find.text('Laboratory 1'), findsNothing);

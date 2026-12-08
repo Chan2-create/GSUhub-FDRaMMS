@@ -94,8 +94,8 @@ List<PaletteCommand> palettePages() => [
 
 /// The actions the palette runs: only what an administrator can do from
 /// the console. Filing a report is not here: reports come from the
-/// faculty app. Exporting is here for every page; the button is on
-/// Analytics (2026-12-05).
+/// faculty app. The Analytics export is here for every page; its button
+/// is on the Analytics page (2026-12-09).
 List<PaletteCommand> paletteActions({
   VoidCallback? showShortcuts,
   List<PaletteCommand> extra = const [],

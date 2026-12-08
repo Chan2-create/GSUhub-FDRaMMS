@@ -745,10 +745,10 @@ class _FeatureBento extends StatelessWidget {
   static const _facilities = _BentoTile(
     emphasis: _TileEmphasis.large,
     icon: Icons.apartment_outlined,
-    title: 'Facilities & equipment',
+    title: 'Facilities',
     body:
-        'Keep campus buildings, rooms and equipment organized, so every '
-        'report points to a real place.',
+        'Keep the campus buildings and rooms organized, so every report '
+        'points to a real place.',
     footer: _LocationTrail(),
   );
 

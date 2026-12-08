@@ -14,7 +14,6 @@ import '../../../audit/presentation/current_actor_provider.dart';
 import '../../../classification/presentation/classification_providers.dart';
 import '../../../facilities/data/models/facility.dart';
 import '../../../facilities/presentation/facility_directory.dart';
-import '../../../qr_codes/domain/qr_lookup.dart';
 import '../../data/models/report_submission.dart';
 import 'report_form_state.dart';
 
@@ -55,21 +54,14 @@ class ReportFormController extends Notifier<ReportFormState> {
       _edit(state.copyWith(damageType: type, clearDamageType: type == null));
 
   /// Choosing another building clears the room, which belonged to the old
-  /// one — and any scanned asset with it.
+  /// one.
   void selectBuilding(String building) {
     if (building == state.building) return;
-    _edit(
-      state.copyWith(building: building, clearFacility: true, clearAsset: true),
-    );
+    _edit(state.copyWith(building: building, clearFacility: true));
   }
 
   void selectRoom(Facility facility) => _edit(
-    state.copyWith(
-      building: facility.buildingName,
-      facility: facility,
-      // A scanned asset stays only while its own room is the one chosen.
-      clearAsset: state.asset?.facilityId != facility.id,
-    ),
+    state.copyWith(building: facility.buildingName, facility: facility),
   );
 
   /// Room for this many more photos.
@@ -190,24 +182,6 @@ class ReportFormController extends Notifier<ReportFormState> {
     );
   }
 
-  /// Fills in the building and room from a scanned QR code, and the asset
-  /// when the code was on one. The result is returned for the screen to
-  /// confirm, or to say why the code was not recognised.
-  Future<Result<QrMatch>> applyQrCode(String code) async {
-    final result = await ref.read(qrLookupProvider).resolve(code);
-    if (!ref.mounted || state.isLocked) return result;
-
-    if (result case Success(value: final match)) {
-      state = state.copyWith(
-        building: match.facility.buildingName,
-        facility: match.facility,
-        asset: match.asset,
-        clearAsset: match.asset == null,
-      );
-    }
-    return result;
-  }
-
   /// Sends the report: each photo not yet uploaded, then the report.
   ///
   /// The report id is reserved once and kept, so after a failure the next
@@ -320,7 +294,6 @@ class ReportFormController extends Notifier<ReportFormState> {
             facility.locationDescription ??
             '${facility.buildingName}, '
                 '${FacilityDirectory.roomLabelOf(facility)}',
-        assetId: state.asset?.id,
         coordinates: state.geoTagStatus == GeoTagStatus.attached
             ? state.coordinates
             : null,

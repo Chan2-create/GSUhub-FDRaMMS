@@ -467,8 +467,8 @@ void main() {
       expect(currentPath(tester), RoutePaths.staffSettings);
     });
 
-    testWidgets('covers sending a report, the statuses, the QR code and '
-        'GSU', (tester) async {
+    testWidgets('covers sending a report in its three steps, the statuses '
+        'and GSU, and no QR code (2026-12-09)', (tester) async {
       await RequestorHarness().pump(tester, start: RoutePaths.staffHelp);
 
       final page = find.byType(Scrollable).first;
@@ -479,6 +479,8 @@ void main() {
 
       await sees(find.text('Sending a damage report'));
       await sees(find.textContaining('Tap the gold +'));
+      await sees(find.textContaining('Take a photo of the damage'));
+      await sees(find.textContaining('Choose the building and the room.'));
       await sees(find.text('What each status means'));
       for (final status in const [
         'Pending',
@@ -494,10 +496,9 @@ void main() {
           find.textContaining(RegExp('^$status\\. '), findRichText: true),
         );
       }
-      await sees(find.text('Scanning a QR code'));
-      await sees(find.textContaining('QR button at the top right'));
       await sees(find.text('Contacting GSU'));
       await sees(find.textContaining("GSU Administrator's Office"));
+      expect(find.text('Scanning a QR code'), findsNothing);
     });
 
     testWidgets('opened directly, Back goes Home', (tester) async {

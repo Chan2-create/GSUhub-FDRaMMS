@@ -13,12 +13,9 @@ import '../../../../core/enums/priority_level.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
-import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../../../shells/requestor/requestor_header.dart';
-import '../../../facilities/presentation/facility_directory.dart';
-import '../../../qr_codes/presentation/qr_scanner_screen.dart';
 import '../../../settings/presentation/holiday_providers.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
@@ -35,15 +32,15 @@ import 'widgets/location_card.dart';
 ///    photo.
 /// 2. **Details** — the title, damage type, urgency, description and date
 ///    needed, as the design draws them.
-/// 3. **Place** — building and room, the QR scan that fills them, the
-///    optional geo-tag and its map pin, and Submit.
+/// 3. **Place** — building and room, the optional geo-tag and its map
+///    pin, and Submit. (Its QR scan went on 2026-12-09, with the rooms'
+///    stickers.)
 ///
 /// One page at one address: the steps share one form, Back steps back,
 /// and a report begun still asks before it is left. Where the design is
 /// silent the additions are plain Material and flagged in the 3.C report:
-/// the QR scan button, the camera step, the step bar, the scanner and pin
-/// picker screens, validation messages, upload progress and the
-/// confirmation.
+/// the camera step, the step bar, the pin picker screen, validation
+/// messages, upload progress and the confirmation.
 class SubmitReportScreen extends ConsumerStatefulWidget {
   const SubmitReportScreen({super.key});
 
@@ -150,21 +147,6 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     }
   }
 
-  Future<void> _scanQr() async {
-    final code = await ref.read(qrScanLauncherProvider)(context);
-    if (!mounted || code == null) return;
-
-    final result = await _form.applyQrCode(code);
-    if (!mounted) return;
-    _say(switch (result) {
-      Success(value: final match) =>
-        'Found ${match.asset == null ? '' : '${match.asset!.name} in '}'
-            '${match.facility.buildingName}, '
-            '${FacilityDirectory.roomLabelOf(match.facility)}.',
-      Error(:final failure) => failure.message,
-    });
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     await _form.submit();
@@ -253,18 +235,13 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
   }
 
   Widget _formStep(ReportFormState form, bool enabled) {
-    final onPlace = _step == ReportStep.place;
     return Scaffold(
       backgroundColor: AppColors.mobilePageBackground,
       body: Column(
         children: [
           const RequestorHeader(),
           const SizedBox(height: 10),
-          _TitleRow(
-            step: _step,
-            onBack: form.phase.isBusy ? null : _back,
-            onScan: onPlace && enabled ? _scanQr : null,
-          ),
+          _TitleRow(onBack: form.phase.isBusy ? null : _back),
           const SizedBox(height: 4),
           _StepBar(step: _step),
           Expanded(
@@ -274,7 +251,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
               padding: const EdgeInsets.only(top: 12, bottom: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: onPlace
+                children: _step == ReportStep.place
                     ? [
                         LocationCard(form: form),
                         if (form.phase case SubmissionFailed(:final message))
@@ -331,19 +308,11 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
   }
 }
 
-/// "← Report Damage", with the QR scan button at the right end on the
-/// Location step — an addition: the design has no scan button. The
-/// arrow steps back a step.
+/// "← Report Damage". The arrow steps back a step.
 class _TitleRow extends StatelessWidget {
-  const _TitleRow({
-    required this.step,
-    required this.onBack,
-    required this.onScan,
-  });
+  const _TitleRow({required this.onBack});
 
-  final ReportStep step;
   final VoidCallback? onBack;
-  final VoidCallback? onScan;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -365,16 +334,6 @@ class _TitleRow extends StatelessWidget {
         Expanded(
           child: Text('Report Damage', style: AppTextStyles.mobileScreenTitle),
         ),
-        if (step == ReportStep.place)
-          IconButton(
-            tooltip: 'Scan a facility QR code',
-            onPressed: onScan,
-            icon: Icon(
-              Icons.qr_code_scanner_rounded,
-              size: 22,
-              color: AppColors.textStrong,
-            ),
-          ),
       ],
     ),
   );

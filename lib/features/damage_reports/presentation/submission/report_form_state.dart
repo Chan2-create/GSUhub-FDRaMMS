@@ -4,7 +4,6 @@ import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/photo_picker_service.dart';
-import '../../../facilities/data/models/asset.dart';
 import '../../../facilities/data/models/facility.dart';
 
 /// The fields of the report form that can be wrong, for pinning a message
@@ -101,7 +100,6 @@ class ReportFormState {
     this.dateNeeded,
     this.building,
     this.facility,
-    this.asset,
     this.photos = const [],
     this.geoTagStatus = GeoTagStatus.off,
     this.coordinates,
@@ -130,9 +128,6 @@ class ReportFormState {
 
   /// The room — a facility in [building].
   final Facility? facility;
-
-  /// Set only by scanning an asset's QR code.
-  final Asset? asset;
 
   final List<DraftPhoto> photos;
 
@@ -204,7 +199,6 @@ class ReportFormState {
     DateTime? dateNeeded,
     String? building,
     Facility? facility,
-    Asset? asset,
     List<DraftPhoto>? photos,
     GeoTagStatus? geoTagStatus,
     GeoCoordinates? coordinates,
@@ -216,7 +210,6 @@ class ReportFormState {
     bool clearDamageType = false,
     bool clearDateNeeded = false,
     bool clearFacility = false,
-    bool clearAsset = false,
     bool clearCoordinates = false,
     bool clearGeoTagMessage = false,
   }) => ReportFormState(
@@ -227,7 +220,6 @@ class ReportFormState {
     dateNeeded: clearDateNeeded ? null : dateNeeded ?? this.dateNeeded,
     building: building ?? this.building,
     facility: clearFacility ? null : facility ?? this.facility,
-    asset: clearAsset ? null : asset ?? this.asset,
     photos: photos ?? this.photos,
     geoTagStatus: geoTagStatus ?? this.geoTagStatus,
     coordinates: clearCoordinates ? null : coordinates ?? this.coordinates,

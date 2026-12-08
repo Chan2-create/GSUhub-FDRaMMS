@@ -6,7 +6,6 @@ import '../onboarding_tour.dart';
 import '../shell/bar_breadcrumb.dart';
 import '../shell/bar_controls.dart';
 import '../shell/bar_date_chip.dart';
-import '../shell/bar_export_menu.dart';
 import '../shell/bar_help_menu.dart';
 import 'admin_bell_menu.dart';
 import 'admin_global_search.dart';
@@ -19,18 +18,20 @@ import 'admin_profile_menu.dart';
 /// At the left, where the page is: the sidebar's group, then the page's
 /// name ([PageBreadcrumb]), and the page's own controls ([pageControls]:
 /// Analytics' period and year). At the right: the search field with its
-/// "/" key cap, today's date with a calendar, Export data, the bell and
-/// Help, a thin rule, and the account button.
+/// "/" key cap, today's date with a calendar, the bell and Help, a thin
+/// rule, and the account button.
 ///
 /// Short of room, the controls give way in turn rather than shrink: the
 /// account keeps its avatar, then the date its icon and the search
-/// narrows, then the search and Export keep only their icons. The
+/// narrows, then the search keeps only its icon. The
 /// narrowest console, with the sidebar in a drawer, opens it from a menu
 /// button at the bar's start. The phone apps have their own bars and
 /// never show this one.
 ///
-/// Export Data downloads the Analytics reports from any page (2.C). The
-/// design's Report New Damage button was removed (Chris, 2026-11-25):
+/// Export data left the bar on 2026-12-09 (Chris): the Analytics period's
+/// export is on the Analytics page, and each report exports as GSU's Work
+/// Order Form from Damage Reports. The design's Report New Damage button
+/// was removed (Chris, 2026-11-25):
 /// filing a report is a faculty and staff function (manuscript §1.5),
 /// done from the mobile app.
 class AdminTopBar extends StatelessWidget {
@@ -135,8 +136,6 @@ class AdminTopBar extends StatelessWidget {
             const SizedBox(width: BarMetrics.gap),
             BarDateChip(iconOnly: tier.index >= _BarTier.narrow.index),
           ],
-          const SizedBox(width: BarMetrics.gap),
-          BarExportMenu(iconOnly: tier.index >= _BarTier.compact.index),
           const SizedBox(width: BarMetrics.gap),
           AdminBellMenu(unreadCount: unreadNotifications),
           if (tier != _BarTier.drawer) ...[

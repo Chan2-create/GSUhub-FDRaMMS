@@ -25,6 +25,7 @@ import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
 import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
+import '../../work_orders/presentation/work_order_form/work_order_form_export.dart';
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
@@ -259,16 +260,24 @@ class _Hero extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(
-              spacing: 10,
-              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 10,
               children: [
-                _IdPill(DisplayId.report(report.id)),
-                StatusChip.report(report.status),
-                PriorityChip(
-                  level: report.effectivePriority,
-                  confirmed: report.isPriorityConfirmed,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _IdPill(DisplayId.report(report.id)),
+                    StatusChip.report(report.status),
+                    PriorityChip(
+                      level: report.effectivePriority,
+                      confirmed: report.isPriorityConfirmed,
+                    ),
+                  ],
                 ),
+                _ExportWorkOrder(report: report),
               ],
             ),
             const SizedBox(height: 14),
@@ -341,6 +350,44 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Export work order (2026-12-09): the report on GSU's Work Order Form,
+/// on every status; one not yet completed asks first.
+class _ExportWorkOrder extends ConsumerStatefulWidget {
+  const _ExportWorkOrder({required this.report});
+
+  final DamageReport report;
+
+  @override
+  ConsumerState<_ExportWorkOrder> createState() => _ExportWorkOrderState();
+}
+
+class _ExportWorkOrderState extends ConsumerState<_ExportWorkOrder> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+    await exportWorkOrderForm(context, ref, widget.report);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: "This report on GSU's Work Order Form, as a PDF",
+    waitDuration: const Duration(milliseconds: 500),
+    child: OutlinedButton.icon(
+      key: const ValueKey('export-work-order'),
+      onPressed: _busy ? null : _export,
+      icon: _busy
+          ? const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+      label: const Text('Export work order'),
+    ),
+  );
 }
 
 /// The report's id, in a quiet pill: #DR-K3MPQ9.

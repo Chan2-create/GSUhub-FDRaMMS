@@ -25,6 +25,7 @@ import '../../../core/widgets/table_pagination.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/classification_providers.dart';
 import '../../map_view/presentation/report_map_panel.dart';
+import '../../work_orders/presentation/work_order_form/work_order_form_export.dart';
 import '../data/models/damage_report.dart';
 import 'desktop/reports_desktop_header.dart';
 import 'desktop/reports_desktop_map.dart';
@@ -1060,9 +1061,9 @@ class _RowActions extends StatelessWidget {
       _RowMenu(report, desktop: desktop, onFocusChange: onFocusChange);
 }
 
-enum _RowAction { assign, archive }
+enum _RowAction { assign, export, archive }
 
-class _RowMenu extends StatelessWidget {
+class _RowMenu extends ConsumerWidget {
   const _RowMenu(this.report, {this.desktop = false, this.onFocusChange});
 
   final DamageReport report;
@@ -1070,12 +1071,13 @@ class _RowMenu extends StatelessWidget {
   final ValueChanged<bool>? onFocusChange;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (desktop) {
       return ReportsDesktopRowMenu(
         report: report,
         onAssign: () =>
             context.go(RoutePaths.adminReportAssignmentFor(report.id)),
+        onExport: () => exportWorkOrderForm(context, ref, report),
         onArchive: () {
           confirmReportArchive(context, report);
         },
@@ -1090,6 +1092,7 @@ class _RowMenu extends StatelessWidget {
         _RowAction.assign => context.go(
           RoutePaths.adminReportAssignmentFor(report.id),
         ),
+        _RowAction.export => exportWorkOrderForm(context, ref, report),
         _RowAction.archive => confirmReportArchive(context, report),
       },
       items: [
@@ -1100,6 +1103,11 @@ class _RowMenu extends StatelessWidget {
             value: _RowAction.assign,
             child: RowMenuEntry('Assign or schedule'),
           ),
+        // GSU's paper Work Order Form, filled (2026-12-09).
+        const PopupMenuItem(
+          value: _RowAction.export,
+          child: RowMenuEntry('Export work order'),
+        ),
         PopupMenuItem(
           value: _RowAction.archive,
           enabled: archivable,

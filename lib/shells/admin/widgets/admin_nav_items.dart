@@ -49,7 +49,7 @@ class AdminNavGroup {
 /// Items resolve to a real screen as their objective landed: Dashboard in
 /// 2.A; Damage Reports, Task Assignment and Work Order Management in 2.B;
 /// Personnel, Analytics and User Accounts in 2.C; Inventory Management and
-/// Facilities & Equipment in 6. Notifications (7.A) and Map View
+/// Facilities (named Facilities & Equipment until 2026-12-09) in 6. Notifications (7.A) and Map View
 /// (2026-11-12) left the sidebar on 2026-11-26: the header's bell opens
 /// the notifications, and the map is on Damage Reports. An item that is not built stays disabled with a tooltip
 /// saying why: a tile that goes nowhere reads as broken; a tile that says
@@ -121,10 +121,11 @@ const List<AdminNavGroup> adminNavGroups = [
         path: RoutePaths.adminUsers,
         isEnabled: true,
       ),
-      // Objective 6.C, no design: the rooms and equipment the QR codes
-      // name. Beside User Accounts, the other registry the system keeps.
+      // Objective 6.C, no design: the buildings and rooms reports are filed
+      // against. Beside User Accounts, the other registry the system keeps.
+      // Its equipment and room QR codes went on 2026-12-09.
       AdminNavItem(
-        label: 'Facilities & Equipment',
+        label: 'Facilities',
         iconAsset: ShellIcons.facilities,
         path: RoutePaths.adminFacilities,
         isEnabled: true,

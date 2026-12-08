@@ -44,7 +44,7 @@ Future<void> scanInventoryLabel(BuildContext context, WidgetRef ref) async {
           content: Text(
             'That is the label of ${place.facility.buildingName}'
             '${place.facility.roomIdentifier == null ? '' : ', ${place.facility.roomIdentifier}'}'
-            '. Rooms are on the Facilities & Equipment page.',
+            '. Rooms are on the Facilities page.',
           ),
         ),
       );

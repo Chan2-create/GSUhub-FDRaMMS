@@ -132,7 +132,7 @@ void main() {
         ('Work Order Management', RoutePaths.adminWorkOrders),
         ('Analytics', RoutePaths.adminAnalytics),
         ('User Accounts', RoutePaths.adminUsers),
-        ('Facilities & Equipment', RoutePaths.adminFacilities),
+        ('Facilities', RoutePaths.adminFacilities),
         // Notifications left the sidebar on 2026-11-26 (the header's bell).
         ('Settings', RoutePaths.adminSettings),
       ]) {

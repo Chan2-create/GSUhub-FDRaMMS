@@ -1311,6 +1311,7 @@ class ReportsDesktopRowMenu extends StatelessWidget {
   const ReportsDesktopRowMenu({
     required this.report,
     required this.onAssign,
+    required this.onExport,
     required this.onArchive,
     required this.onFocusChange,
     super.key,
@@ -1318,6 +1319,9 @@ class ReportsDesktopRowMenu extends StatelessWidget {
 
   final DamageReport report;
   final VoidCallback onAssign;
+
+  /// Export work order: GSU's Work Order Form, filled (2026-12-09).
+  final VoidCallback onExport;
   final VoidCallback onArchive;
   final ValueChanged<bool> onFocusChange;
 
@@ -1343,6 +1347,16 @@ class ReportsDesktopRowMenu extends StatelessWidget {
               child: Text('Assign or schedule'),
             ),
           ),
+        MenuItemButton(
+          style: reportsDeskMenuItemStyle(),
+          leadingIcon: Icon(
+            Icons.picture_as_pdf_outlined,
+            size: 16,
+            color: DashColors.toneInk(DashTone.ended),
+          ),
+          onPressed: onExport,
+          child: const SizedBox(width: 220, child: Text('Export work order')),
+        ),
         MenuItemButton(
           style: reportsDeskMenuItemStyle(),
           leadingIcon: ShellIcon(

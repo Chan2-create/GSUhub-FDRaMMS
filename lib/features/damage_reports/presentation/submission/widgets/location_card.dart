@@ -264,14 +264,6 @@ class _FacilitySelects extends StatelessWidget {
             child: _Link(label: 'Try again', onTap: onRetry),
           ),
         ],
-        if (form.asset case final asset?)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, left: 6),
-            child: Text(
-              'Equipment: ${asset.name}',
-              style: AppTextStyles.coordinates.copyWith(color: Colors.black),
-            ),
-          ),
       ],
     );
   }

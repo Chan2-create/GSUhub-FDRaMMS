@@ -73,8 +73,12 @@ void main() {
       );
       for (final group in adminNavGroups) {
         expect(
-          // Sentence case since 2026-12-04.
-          find.text(group.label),
+          // Sentence case since 2026-12-04. In the sidebar: the top bar's
+          // breadcrumb names the open page's group too.
+          find.descendant(
+            of: find.byType(AdminSidebar),
+            matching: find.text(group.label),
+          ),
           findsOneWidget,
           reason: 'group ${group.label} missing',
         );
@@ -111,7 +115,7 @@ void main() {
         'Work Order Management', // 2.B
         'Analytics', // 2.C
         'User Accounts', // 2.C
-        'Facilities & Equipment', // 6.C
+        'Facilities', // 6.C; "& Equipment" until 2026-12-09
         'Audit Log', // 2026-12-01
         'Settings', // 4.A
       ]);
@@ -339,20 +343,14 @@ void main() {
     });
 
     testWidgets(
-      'offers Export Data, and no Report New Damage: reports come from the '
-      'phone app',
+      'offers no Export data and no Report New Damage: reports come from '
+      'the phone app, and export from Damage Reports and Analytics',
       (tester) async {
         await pumpShell(tester);
 
-        expect(find.text('Export data'), findsOneWidget);
+        // Off the bar since 2026-12-09.
+        expect(find.text('Export data'), findsNothing);
         expect(find.text('Report New Damage'), findsNothing);
-        // 2.C: the export works from every page.
-        expect(
-          tester
-              .widget<BarButton>(find.widgetWithText(BarButton, 'Export data'))
-              .onPressed,
-          isNotNull,
-        );
       },
     );
   });

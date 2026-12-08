@@ -9,8 +9,9 @@ import '../../../shells/requestor/requestor_shell.dart';
 import 'widgets/help_parts.dart';
 
 /// Help for faculty and staff (2026-11-26), opened from the question mark
-/// in the header: how to send a report, what each status means, how to
-/// scan a facility's QR code, and who to ask at GSU.
+/// in the header: how to send a report, what each status means, and who
+/// to ask at GSU. (How to scan a room's QR code went on 2026-12-09, with
+/// the scan.)
 ///
 /// Plain text, kept here rather than in the database: it changes with the
 /// app, not with the day's data. The wording follows what the app shows
@@ -43,14 +44,15 @@ class RequestorHelpScreen extends StatelessWidget {
                 HelpStep(
                   number: 1,
                   text:
-                      'Tap the gold + in the middle of the bar at the bottom.',
+                      'Tap the gold + in the middle of the bar at the bottom. '
+                      'The camera opens.',
                 ),
                 HelpStep(
                   number: 2,
                   text:
-                      'Choose the building and the room, or scan the QR code '
-                      'on the room or the equipment (see below) to fill them '
-                      'in.',
+                      'Take a photo of the damage with the round button, or '
+                      'pick one from the gallery with the button on the left. '
+                      'Add up to 5, then tap the check on the right.',
                 ),
                 HelpStep(
                   number: 3,
@@ -62,20 +64,21 @@ class RequestorHelpScreen extends StatelessWidget {
                 HelpStep(
                   number: 4,
                   text:
-                      'Choose how urgent it is, then describe the damage: '
-                      'what is broken, where exactly, and since when.',
+                      'Choose how urgent it is, describe the damage (what is '
+                      'broken, where exactly, and since when), and add the '
+                      'date you need it fixed by if there is one. Tap Next.',
                 ),
                 HelpStep(
                   number: 5,
                   text:
-                      'Add at least one photo (up to 5), from the camera or '
-                      'the gallery. The GPS location is captured for you '
-                      'when it is on.',
+                      'Choose the building and the room. Switch on the '
+                      'location if you want your GPS position sent with the '
+                      'report.',
                 ),
                 HelpStep(
                   number: 6,
                   text:
-                      'Tap Submit Report. You can follow it under Reports, '
+                      'Tap Submit Report. You can follow it under History, '
                       'and you will get a notification at every step.',
                 ),
               ],
@@ -146,38 +149,6 @@ class RequestorHelpScreen extends StatelessWidget {
                   'as In Progress. Open a report to see each step on its '
                   'timeline.',
                   style: AppTextStyles.signUpLabel,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const HelpSection(
-              icon: Icons.qr_code_scanner_rounded,
-              title: 'Scanning a QR code',
-              children: [
-                HelpStep(
-                  number: 1,
-                  text:
-                      'Rooms and equipment carry a GSUhub QR sticker. Open the '
-                      'report form with the gold +.',
-                ),
-                HelpStep(
-                  number: 2,
-                  text:
-                      'Tap the QR button at the top right of the form, and '
-                      'allow the camera if asked.',
-                ),
-                HelpStep(
-                  number: 3,
-                  text:
-                      'Point the camera at the sticker. Use the torch button '
-                      'if it is dark.',
-                ),
-                HelpStep(
-                  number: 4,
-                  text:
-                      'The building and the room (and the equipment, if the '
-                      'sticker is on it) are filled in for you. Check them, '
-                      'then finish the report.',
                 ),
               ],
             ),
