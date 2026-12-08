@@ -73,10 +73,10 @@ void main() {
     expect(AppColors.brightness, Brightness.light);
   });
 
-  // The theme picked in Profile wins over the phone's setting (2026-12-07):
+  // The theme picked in Settings (in Profile before 2026-12-08) wins over the phone's setting (2026-12-07):
   // before, the colours followed the phone only, so Light did nothing on a
   // phone in dark mode.
-  group('the theme picked in Profile', () {
+  group('the theme picked in Settings', () {
     Override saved(MobileThemeChoice choice) =>
         browserStorageProvider.overrideWithValue(
           MemoryBrowserStorage({
@@ -119,14 +119,14 @@ void main() {
       expect(AppColors.brightness, Brightness.dark);
     });
 
-    testWidgets('picking Light in Profile applies at once and is saved', (
+    testWidgets('picking Light in Settings applies at once and is saved', (
       tester,
     ) async {
       phoneSetTo(tester, Brightness.dark);
       final storage = MemoryBrowserStorage();
       await RequestorHarness().pump(
         tester,
-        start: RoutePaths.staffProfile,
+        start: RoutePaths.staffSettings,
         overrides: [browserStorageProvider.overrideWithValue(storage)],
       );
       expect(AppColors.brightness, Brightness.dark);

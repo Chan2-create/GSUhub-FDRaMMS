@@ -4,31 +4,34 @@ import 'package:go_router/go_router.dart';
 import '../../core/routing/route_paths.dart';
 import '../mobile/floating_nav_bar.dart';
 
-/// The four tabs of the faculty and staff app (Figma `170:2050`, "Group
-/// 6"): Home and Reports, the gold +, Notifications and Profile.
+/// The four tabs of the faculty and staff app around the gold +
+/// (2026-12-08): Home and Feed, then History and Settings.
 ///
-/// Notifications left the bar for the header's bell on 2026-11-26, which
-/// left three tabs around the +, lopsided; it is back, and the header has
-/// Help in the bell's place. It carries the unread count.
+/// Arranged after SmartMati, the city's own reporting app: Feed is the
+/// requestor's reports still under way, as cards; History the finished
+/// ones. Notifications and Profile moved to the header (the bell and the
+/// avatar) and Help into Settings, so every tab is a place, not an
+/// action. Feed keeps the address My Reports had, so a notification's
+/// link to a report still lands under it.
 enum RequestorTab {
   home('Home', RoutePaths.staffHome, Icons.home_outlined, Icons.home_rounded),
-  reports(
-    'Reports',
+  feed(
+    'Feed',
     RoutePaths.staffMyReports,
-    Icons.assignment_outlined,
-    Icons.assignment_rounded,
+    Icons.feed_outlined,
+    Icons.feed_rounded,
   ),
-  alerts(
-    'Notifications',
-    RoutePaths.staffAlerts,
-    Icons.notifications_none_rounded,
-    Icons.notifications_rounded,
+  history(
+    'History',
+    RoutePaths.staffHistory,
+    Icons.history_rounded,
+    Icons.history_rounded,
   ),
-  profile(
-    'Profile',
-    RoutePaths.staffProfile,
-    Icons.person_outline_rounded,
-    Icons.person_rounded,
+  settings(
+    'Settings',
+    RoutePaths.staffSettings,
+    Icons.settings_outlined,
+    Icons.settings_rounded,
   );
 
   const RequestorTab(this.label, this.path, this.icon, this.selectedIcon);
@@ -68,41 +71,21 @@ class RequestorBottomBar extends StatelessWidget {
   /// a page under it (a report's detail) returns to the tab's own page.
   final String location;
 
-  /// Unread notices by tab path, each shown as a number on its tab
-  /// (2026-11-26).
+  /// A number to show on a tab, by its path. None since 2026-12-08: the
+  /// unread notifications are counted on the header's bell.
   final Map<String, int> badges;
 
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      FloatingNavTab(
-        label: RequestorTab.home.label,
-        path: RequestorTab.home.path,
-        icon: RequestorTab.home.icon,
-        selectedIcon: RequestorTab.home.selectedIcon,
-        badge: badges[RequestorTab.home.path] ?? 0,
-      ),
-      FloatingNavTab(
-        label: RequestorTab.reports.label,
-        path: RequestorTab.reports.path,
-        icon: RequestorTab.reports.icon,
-        selectedIcon: RequestorTab.reports.selectedIcon,
-        badge: badges[RequestorTab.reports.path] ?? 0,
-      ),
-      FloatingNavTab(
-        label: RequestorTab.alerts.label,
-        path: RequestorTab.alerts.path,
-        icon: RequestorTab.alerts.icon,
-        selectedIcon: RequestorTab.alerts.selectedIcon,
-        badge: badges[RequestorTab.alerts.path] ?? 0,
-      ),
-      FloatingNavTab(
-        label: RequestorTab.profile.label,
-        path: RequestorTab.profile.path,
-        icon: RequestorTab.profile.icon,
-        selectedIcon: RequestorTab.profile.selectedIcon,
-        badge: badges[RequestorTab.profile.path] ?? 0,
-      ),
+      for (final tab in RequestorTab.values)
+        FloatingNavTab(
+          label: tab.label,
+          path: tab.path,
+          icon: tab.icon,
+          selectedIcon: tab.selectedIcon,
+          badge: badges[tab.path] ?? 0,
+        ),
     ];
     final current = RequestorTab.of(location);
     return FloatingNavBar(

@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/routing/route_paths.dart';
 import '../../core/theme/mobile_theme.dart';
+import '../../core/utils/initials.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../features/notifications/presentation/notification_providers.dart';
+import '../../features/user_management/presentation/profile_providers.dart';
 import '../mobile/brand_header.dart';
 import '../mobile/mobile_bottom_bar.dart' show mobileBottomInset;
 import '../page_refresh.dart';
@@ -38,9 +40,10 @@ class RequestorShell extends ConsumerWidget {
       Success(:final value) => value,
       _ => 0,
     };
-    // Every unread notice, on the Notifications tab (2026-11-26): what
-    // the header's bell counted until it made way for Help.
-    final badges = {if (unread > 0) RoutePaths.staffAlerts: unread};
+    final initials = switch (ref.watch(signedInProfileProvider).value) {
+      Success(value: final user) => initialsOf(user.fullName),
+      _ => null,
+    };
 
     // The brightness the app drew in (lib/app.dart: the theme chosen in
     // Profile), so this theme and the colour tokens agree (2026-12-07).
@@ -51,10 +54,15 @@ class RequestorShell extends ConsumerWidget {
       extendBody: true,
       body: Column(
         children: [
+          // The bell, with the unread count, and the avatar (2026-12-08,
+          // after SmartMati): Notifications and Profile open over the tab,
+          // so Back returns to it. Help is in Settings.
           BrandHeader(
             appType: 'Faculty',
             unreadCount: unread,
-            onHelp: () => context.push(RoutePaths.staffHelp),
+            onNotifications: () => context.push(RoutePaths.staffAlerts),
+            userInitials: initials,
+            onProfileTap: () => context.push(RoutePaths.staffProfile),
           ),
           const OfflineBanner(),
           Expanded(
@@ -67,10 +75,7 @@ class RequestorShell extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: RequestorBottomBar(
-        location: location,
-        badges: badges,
-      ),
+      bottomNavigationBar: RequestorBottomBar(location: location),
     );
 
     // Tabs are switched with `go`, which leaves nothing beneath them to go
@@ -89,10 +94,7 @@ class RequestorShell extends ConsumerWidget {
             child: page,
           );
 
-    return Theme(
-      data: buildMobileTheme(mobileBrightness),
-      child: scaffold,
-    );
+    return Theme(data: buildMobileTheme(mobileBrightness), child: scaffold);
   }
 }
 

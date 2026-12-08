@@ -92,6 +92,21 @@ class ReportOverview {
       '$active Active • $inProgress In-Progress • $completed Completed';
 }
 
+/// The statuses a requestor's report ends in (2026-12-08): rated and
+/// closed, merged into another report, not accepted, or archived. These
+/// are on History; every other report — a completed one still waiting for
+/// its rating included — is on the Feed, so a report is on exactly one.
+const Set<ReportStatus> finishedReportStatuses = {
+  ReportStatus.closed,
+  ReportStatus.merged,
+  ReportStatus.rejected,
+  ReportStatus.archived,
+};
+
+/// Whether [report] belongs on History rather than the Feed.
+bool isFinishedReport(DamageReport report) =>
+    finishedReportStatuses.contains(report.status);
+
 /// My Reports' search and filter (Figma `169:1251`).
 @immutable
 class MyReportsView {
@@ -109,10 +124,12 @@ class MyReportsView {
     ReportProgress.completed,
   ];
 
-  /// Whether [report] survives the filter and the search. The search
+  /// Whether [report] survives the filter and the search — never a
+  /// finished one, which is on History. The search
   /// matches the location the card shows, the title the requestor gave,
   /// the damage type, and the report number.
   bool matches(DamageReport report) {
+    if (isFinishedReport(report)) return false;
     if (progress != null && report.status.progress != progress) return false;
 
     final query = search.trim().toLowerCase();

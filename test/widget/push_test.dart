@@ -17,7 +17,7 @@ void main() {
     notices: [for (final id in unread) fakeNotice(id)],
   );
 
-  Future<void> signOut(WidgetTester tester) => logOutFromProfile(tester);
+  Future<void> signOut(WidgetTester tester) => logOutFromSettings(tester);
 
   group('token', () {
     testWidgets('signing in saves the device token on the account', (

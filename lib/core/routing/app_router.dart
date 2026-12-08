@@ -9,6 +9,7 @@ import '../../features/auth/presentation/mobile_login_screen.dart';
 import '../../features/auth/presentation/requestor_sign_up_screen.dart';
 import '../../features/damage_reports/presentation/my_reports/my_report_detail_screen.dart';
 import '../../features/damage_reports/presentation/my_reports/my_reports_screen.dart';
+import '../../features/damage_reports/presentation/my_reports/report_history_screen.dart';
 import '../../features/damage_reports/presentation/report_detail_screen.dart';
 import '../../features/damage_reports/presentation/reports_screen.dart';
 import '../../features/damage_reports/presentation/submission/submit_report_screen.dart';
@@ -24,6 +25,7 @@ import '../../features/inventory/presentation/personnel/material_request_screen.
 import '../../features/notifications/presentation/admin_notifications_screen.dart';
 import '../../features/notifications/presentation/mobile_alerts_screen.dart';
 import '../../features/qr_codes/presentation/scan_result_screen.dart';
+import '../../features/settings/presentation/requestor_settings_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/tasks/presentation/personnel_tasks_screen.dart';
 import '../../features/user_management/presentation/admin_profile_screen.dart';
@@ -222,6 +224,17 @@ GoRouter buildAppRouter({
           ],
         ),
         GoRoute(
+          path: RoutePaths.staffHistory,
+          builder: (context, state) => const ReportHistoryScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.staffSettings,
+          builder: (context, state) => const RequestorSettingsScreen(),
+        ),
+        // Notifications and Profile from the header's bell and avatar, and
+        // Help from Settings (2026-12-08): each opened with `push`, so
+        // Back returns.
+        GoRoute(
           path: RoutePaths.staffAlerts,
           builder: (context, state) => const MobileAlertsScreen(),
         ),
@@ -229,7 +242,6 @@ GoRouter buildAppRouter({
           path: RoutePaths.staffProfile,
           builder: (context, state) => const MobileProfileScreen(),
         ),
-        // Opened with `push` from the header, so Back returns.
         GoRoute(
           path: RoutePaths.staffHelp,
           builder: (context, state) => const RequestorHelpScreen(),

@@ -93,8 +93,26 @@ void main() {
       for (final report in reports.where(view.matches)) report.id,
     ];
 
-    test('All shows everything, including reports that ended unworked', () {
-      expect(shown(const MyReportsView()), ['a', 'b', 'c', 'd']);
+    // The Feed (2026-12-08): a finished report is on History instead.
+    test('All shows every report still under way, not the finished ones', () {
+      expect(shown(const MyReportsView()), ['a', 'b', 'c']);
+    });
+
+    test('a report is finished once closed, merged, rejected or archived', () {
+      for (final status in ReportStatus.values) {
+        expect(
+          isFinishedReport(report('x', status)),
+          finishedReportStatuses.contains(status),
+        );
+      }
+      expect(finishedReportStatuses, {
+        ReportStatus.closed,
+        ReportStatus.merged,
+        ReportStatus.rejected,
+        ReportStatus.archived,
+      });
+      // Completed waits for the requestor's rating, so it stays on the Feed.
+      expect(isFinishedReport(report('y', ReportStatus.completed)), isFalse);
     });
 
     test('a stage filter shows that stage only', () {

@@ -86,47 +86,52 @@ abstract final class TermsNotice {
 
 /// Shows [TermsNotice] over the page. Completes with true when the person
 /// taps I Agree, false or null otherwise.
-Future<bool?> showTermsNotice(BuildContext context) => showDialog<bool>(
-  context: context,
-  builder: (context) => AlertDialog(
-    backgroundColor: Colors.white,
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-    title: Text(
-      TermsNotice.title,
-      style: AppTextStyles.signUpTitle.copyWith(fontSize: 20),
-    ),
-    content: SizedBox(
-      width: double.maxFinite,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              TermsNotice.updated,
-              style: AppTextStyles.formError.copyWith(
-                color: AppColors.warmText,
-              ),
-            ),
-            for (final (heading, body) in TermsNotice.sections) ...[
-              const SizedBox(height: 14),
-              Text(heading, style: AppTextStyles.signUpLabel),
-              const SizedBox(height: 4),
-              Text(body, style: AppTextStyles.signUpText),
-            ],
-          ],
+///
+/// With [agreeable] off — read again from Settings (2026-12-08), long
+/// after agreeing — there is only Close.
+Future<bool?> showTermsNotice(BuildContext context, {bool agreeable = true}) =>
+    showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        title: Text(
+          TermsNotice.title,
+          style: AppTextStyles.signUpTitle.copyWith(fontSize: 20),
         ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  TermsNotice.updated,
+                  style: AppTextStyles.formError.copyWith(
+                    color: AppColors.warmText,
+                  ),
+                ),
+                for (final (heading, body) in TermsNotice.sections) ...[
+                  const SizedBox(height: 14),
+                  Text(heading, style: AppTextStyles.signUpLabel),
+                  const SizedBox(height: 4),
+                  Text(body, style: AppTextStyles.signUpText),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Close'),
+          ),
+          if (agreeable)
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('I Agree'),
+            ),
+        ],
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(false),
-        child: const Text('Close'),
-      ),
-      FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-        onPressed: () => Navigator.of(context).pop(true),
-        child: const Text('I Agree'),
-      ),
-    ],
-  ),
-);
+    );

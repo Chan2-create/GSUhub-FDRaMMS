@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/theme/mobile_theme_choice.dart';
+import 'package:gsuhub/shells/mobile/brand_header.dart';
+import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
 
 import '../support/fake_personnel_app.dart';
 import '../support/fake_requestor_app.dart';
@@ -28,7 +31,8 @@ void main() {
     await app.pump(tester, start: RoutePaths.staffProfile);
 
     // The header: initials, name, email, role and that the account works.
-    expect(find.text('MS'), findsOneWidget);
+    // Twice: the page's own header and the app header's avatar.
+    expect(find.text('MS'), findsNWidgets(2));
     expect(find.text('Maria Santos'), findsOneWidget);
     expect(find.text('Active account'), findsOneWidget);
     expect(find.text('Faculty'), findsWidgets);
@@ -45,9 +49,26 @@ void main() {
 
     // No Edit button: accounts are changed by the GSU office, and the
     // page says so.
-    await reveal(tester, find.widgetWithText(OutlinedButton, 'Logout'));
+    await reveal(tester, find.textContaining('ask the GSU office'));
     expect(find.textContaining('ask the GSU office'), findsOneWidget);
     expect(find.textContaining('Edit'), findsNothing);
+
+    // Opened from the header's avatar since 2026-12-08, it is the account
+    // only: the theme and Logout are in Settings.
+    expect(find.widgetWithText(OutlinedButton, 'Logout'), findsNothing);
+    expect(find.text(MobileThemeChoice.light.label), findsNothing);
+  });
+
+  testWidgets('the header avatar opens the profile over the page, and '
+      'Back returns to it (2026-12-08)', (tester) async {
+    await RequestorHarness().pump(tester, start: RoutePaths.staffHistory);
+    await tester.tap(find.byKey(BrandHeader.profileKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria Santos'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MobileTitleRow, 'History'), findsOneWidget);
   });
 
   testWidgets('maintenance personnel also see their trade and their load', (

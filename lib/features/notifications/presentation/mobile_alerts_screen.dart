@@ -90,7 +90,10 @@ class _MobileAlertsScreenState extends ConsumerState<MobileAlertsScreen> {
       children: [
         MobileTitleRow(
           title: 'Notifications',
-          onBack: () => context.go(widget.homePath),
+          // Opened from the header's bell over a page (2026-12-08), Back
+          // returns to that page; opened directly, it goes home.
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go(widget.homePath),
           trailing: hasUnread ?? false
               ? TextButton(
                   onPressed: _markAllRead,
