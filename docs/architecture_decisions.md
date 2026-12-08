@@ -3777,3 +3777,40 @@ No database change. Tests: `test/unit/core/dorsu_campus_test.dart`,
 exactly as chosen; the pin the same for every urgency).
 Screenshots: `tool/screenshots/campus_map_shots_test.dart`, which draws
 the maps with OpenStreetMap tiles from a folder on disk.
+
+## 53. The faculty app's header and tabs: bell and avatar; Home · Feed · + · History · Settings (2026-12-08)
+
+Arranged after SmartMati, the city's reporting app, at Chris's request.
+
+**Header.** The bell (unread count on it) opens Notifications; the avatar
+(the person's initials, a 48 px button named "Profile") opens the
+profile. Both are pushed over the current tab, so Back returns to it.
+The question mark is gone from the header; Help is in Settings.
+
+**Bar.** Home · Feed · (+ Report) · History · Settings.
+- **Feed** is the old My Reports at the same address, `/staff/reports`,
+  so a notification's link to a report still lands under it. It shows
+  every report still under way, including a completed one waiting for
+  its rating.
+- **History** (`/staff/history`) is the finished ones: closed (rated),
+  merged, rejected, archived (`finishedReportStatuses`). A report is on
+  exactly one of the two. Newest finish first, grouped by month.
+- **Settings** (`/staff/settings`): Help & FAQ; Appearance (the theme,
+  moved from Profile); About (the Terms, read-only with Close and no
+  I Agree, and the app version); Logout at the foot, asking first.
+
+**Profile** in the faculty app is the account only now: no theme, no
+Logout. The Utility app's Profile tab keeps both, unchanged.
+
+Notifications' Back pops to the page beneath when there is one (both
+phone apps), and goes home when opened directly.
+
+The Feed's card was kept as it was. A campus-wide feed, of other
+people's reports, was not built: the rules let a requestor read only
+their own reports, so it would need a database change and the
+adviser's agreement. No database change here.
+
+Tests: `requestor_app_test.dart` (bar order, Settings rows, Terms,
+History, Feed/History split), `alerts_test.dart` (the bell),
+`profile_test.dart` (the avatar), `nav_reselect_test.dart`,
+`responsive_phone_test.dart`, `unit/presentation/my_reports_test.dart`.

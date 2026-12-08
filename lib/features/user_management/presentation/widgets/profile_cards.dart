@@ -258,7 +258,7 @@ class ProfileSections extends ConsumerWidget {
       ),
       if (showThemeChoice) ...[
         const SizedBox(height: 12),
-        _SettingsSection(ref: ref),
+        const PhoneThemeCard(),
       ],
       const SizedBox(height: 12),
       // Nobody edits their own account here. An administrator is the one
@@ -415,11 +415,13 @@ class _Card extends StatelessWidget {
   );
 }
 
-/// Settings for the mobile apps (Objective 7, Phase 1): theme choice.
-class _SettingsSection extends ConsumerWidget {
-  const _SettingsSection({required this.ref});
+/// The phone apps' theme: Light, Dark or System (Objective 7, Phase 1).
+/// On the Utility app's Profile, and the faculty app's Settings
+/// (2026-12-08), titled [title].
+class PhoneThemeCard extends ConsumerWidget {
+  const PhoneThemeCard({super.key, this.title = 'Settings'});
 
-  final WidgetRef ref;
+  final String title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -434,7 +436,7 @@ class _SettingsSection extends ConsumerWidget {
           children: [
             Semantics(
               header: true,
-              child: Text('Settings', style: AppType.subtitle),
+              child: Text(title, style: AppType.subtitle),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -465,7 +467,10 @@ class _SettingsSection extends ConsumerWidget {
                           segments: [
                             ButtonSegment(
                               value: MobileThemeChoice.light,
-                              icon: Icon(MobileThemeChoice.light.icon, size: 16),
+                              icon: Icon(
+                                MobileThemeChoice.light.icon,
+                                size: 16,
+                              ),
                               label: Text(MobileThemeChoice.light.label),
                             ),
                             ButtonSegment(
@@ -475,7 +480,10 @@ class _SettingsSection extends ConsumerWidget {
                             ),
                             ButtonSegment(
                               value: MobileThemeChoice.system,
-                              icon: Icon(MobileThemeChoice.system.icon, size: 16),
+                              icon: Icon(
+                                MobileThemeChoice.system.icon,
+                                size: 16,
+                              ),
                               label: Text(MobileThemeChoice.system.label),
                             ),
                           ],
@@ -500,4 +508,3 @@ class _SettingsSection extends ConsumerWidget {
     );
   }
 }
-

@@ -146,7 +146,7 @@ void main() {
 
   group('the bottom bar fits its labels (2026-11-26)', () {
     for (final MapEntry(key: label, value: screen) in screens.entries) {
-      testWidgets('faculty: Home, Reports, +, Notifications, Profile at '
+      testWidgets('faculty: Home, Feed, +, History, Settings at '
           '$label', (tester) async {
         notches(tester);
         await RequestorHarness(notices: [fakeNotice('n-1'), fakeNotice('n-2')])
@@ -154,12 +154,7 @@ void main() {
         tester.view.physicalSize = screen;
         await tester.pumpAndSettle();
 
-        barFits(tester, screen, const [
-          'Home',
-          'Reports',
-          'Notifications',
-          'Profile',
-        ]);
+        barFits(tester, screen, const ['Home', 'Feed', 'History', 'Settings']);
       });
 
       testWidgets('personnel: Home, Tasks, +, Materials, Profile at $label', (

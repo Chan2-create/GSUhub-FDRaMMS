@@ -31,6 +31,7 @@ import 'package:gsuhub/features/notifications/data/models/app_notification.dart'
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/user_management/data/repositories/user_repository.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 
 import 'fake_config_repository.dart';
 import 'fake_departments.dart';
@@ -533,13 +534,19 @@ class RequestorHarness {
   }
 }
 
-/// Opens the Profile tab and logs out, as a person would: Logout is at
-/// the foot of the profile, and asks before it ends the session.
-Future<void> logOutFromProfile(
+/// Opens the Settings tab and logs out, as a person would: Logout is at
+/// the foot of Settings (on the profile before 2026-12-08), and asks
+/// before it ends the session.
+Future<void> logOutFromSettings(
   WidgetTester tester, {
   bool confirm = true,
 }) async {
-  await tester.tap(find.text('Profile'));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(FloatingNavBar),
+      matching: find.text('Settings'),
+    ),
+  );
   await tester.pumpAndSettle();
   final logout = find.widgetWithText(OutlinedButton, 'Logout');
   await tester.dragUntilVisible(

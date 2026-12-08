@@ -6,6 +6,7 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/notification_service.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
 
 import '../support/fake_notifications.dart';
@@ -96,16 +97,21 @@ void main() {
     );
   });
 
-  testWidgets('the Notifications tab counts the unread notices, live, as a '
-      'number; opening it leaves them unread (2026-11-26)', (tester) async {
+  testWidgets('the header bell counts the unread notices, live, as a '
+      'number; opening it leaves them unread (2026-12-08)', (tester) async {
     final app = withNotices();
     await app.pump(tester);
-    // On the tab, and only there: the header has no bell.
-    expect(find.text('Notifications'), findsOneWidget);
+    // On the bell, and only there: the bar has no Notifications tab.
+    expect(
+      find.descendant(
+        of: find.byType(FloatingNavBar),
+        matching: find.text('Notifications'),
+      ),
+      findsNothing,
+    );
     expect(find.byType(Badge), findsOneWidget);
     expect(badgeText(tester), '2');
-    expect(find.byTooltip('Notifications, 2 unread'), findsNothing);
-    expect(find.bySemanticsLabel('Notifications, 2 unread'), findsOneWidget);
+    expect(find.byTooltip('Notifications, 2 unread'), findsOneWidget);
 
     app.notifications.deliver(
       fakeNotice('n-started', body: 'Work has started on your report.'),
@@ -113,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(badgeText(tester), '3');
 
-    await tester.tap(find.text('Notifications'));
+    await tester.tap(find.byTooltip('Notifications, 3 unread'));
     await tester.pumpAndSettle();
 
     // Read one by one, or all at once: opening the list hides nothing.
@@ -129,20 +135,22 @@ void main() {
     );
   });
 
-  testWidgets('Mark all as read reads them, and clears the tab', (
+  testWidgets('Mark all as read reads them, and clears the bell', (
     tester,
   ) async {
     final app = withNotices();
     await app.pump(tester);
 
-    await tester.tap(find.text('Notifications'));
+    await tester.tap(find.byTooltip('Notifications, 2 unread'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mark all as read'));
     await tester.pumpAndSettle();
 
     expect(find.text('Mark all as read'), findsNothing);
     expect(app.notifications.markAllCalls, 1);
-    expect(badgeText(tester), isNull);
+    // The bell keeps its badge hidden at none, and says so.
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    expect(find.byTooltip('Notifications'), findsOneWidget);
   });
 
   testWidgets('tapping one marks it read and opens its report', (tester) async {
@@ -184,15 +192,14 @@ void main() {
     expect(find.textContaining('was approved'), findsOneWidget);
   });
 
-  testWidgets('the header has Help in place of the bell (2026-11-26)', (
-    tester,
-  ) async {
+  testWidgets('the header has the bell and the avatar; Help is in '
+      'Settings (2026-12-08)', (tester) async {
     await withNotices().pump(tester);
 
-    expect(find.byKey(BrandHeader.helpKey), findsOneWidget);
-    expect(find.byTooltip('Help'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^Notifications, ')), findsOneWidget);
-    expect(find.byTooltip(RegExp('^Notifications')), findsNothing);
+    expect(find.byKey(BrandHeader.helpKey), findsNothing);
+    expect(find.byTooltip('Help'), findsNothing);
+    expect(find.byTooltip(RegExp('^Notifications')), findsOneWidget);
+    expect(find.byKey(BrandHeader.profileKey), findsOneWidget);
   });
 
   group('permission', () {

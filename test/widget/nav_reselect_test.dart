@@ -285,11 +285,11 @@ void main() {
       expect(currentPath(tester), RoutePaths.staffReportDetailFor('rep-1'));
     }
 
-    testWidgets('Reports pressed on Reports reads it again', (tester) async {
+    testWidgets('Feed pressed on Feed reads it again', (tester) async {
       await RequestorHarness(reports: [fakeMyReport('rep-1')])
           .pump(tester, start: RoutePaths.staffMyReports);
 
-      await tester.tap(tab('Reports'));
+      await tester.tap(tab('Feed'));
       await tester.pump();
       expect(bar, findsOneWidget);
       expect(currentPath(tester), RoutePaths.staffMyReports);
@@ -297,12 +297,12 @@ void main() {
       expect(bar, findsNothing);
     });
 
-    testWidgets("from a report's details, Reports returns to the list and "
+    testWidgets("from a report's details, Feed returns to the list and "
         'reads it again', (tester) async {
       await RequestorHarness(reports: [fakeMyReport('rep-1')])
           .pump(tester, start: RoutePaths.staffReportDetailFor('rep-1'));
 
-      await tester.tap(tab('Reports'));
+      await tester.tap(tab('Feed'));
       await tester.pump();
       expect(currentPath(tester), RoutePaths.staffMyReports);
       expect(bar, findsOneWidget);
@@ -311,10 +311,10 @@ void main() {
 
     const facultyTabs = [
       ('Home', RoutePaths.staffHome),
-      ('Reports', RoutePaths.staffMyReports),
-      // Back in the bar since 2026-11-26.
-      ('Notifications', RoutePaths.staffAlerts),
-      ('Profile', RoutePaths.staffProfile),
+      // Since 2026-12-08: Notifications and Profile are in the header.
+      ('Feed', RoutePaths.staffMyReports),
+      ('History', RoutePaths.staffHistory),
+      ('Settings', RoutePaths.staffSettings),
     ];
 
     for (final (label, path) in facultyTabs) {
@@ -365,7 +365,7 @@ void main() {
       });
     }
 
-    testWidgets('a report opened on Home lights Reports, where it belongs', (
+    testWidgets('a report opened on Home lights Feed, where it belongs', (
       tester,
     ) async {
       await RequestorHarness(reports: [fakeMyReport('rep-1')]).pump(tester);
@@ -388,13 +388,14 @@ void main() {
 
       await openRecentReport(tester);
       await tester.pumpAndSettle();
-      expect(selected('Reports'), isTrue);
+      expect(selected('Feed'), isTrue);
       expect(selected('Home'), isFalse);
     });
 
     testWidgets('from Help, Home goes Home', (tester) async {
-      await RequestorHarness().pump(tester, start: RoutePaths.staffProfile);
-      await tester.tap(find.byTooltip('Help'));
+      // Help is opened from Settings since 2026-12-08.
+      await RequestorHarness().pump(tester, start: RoutePaths.staffSettings);
+      await tester.tap(find.byKey(const ValueKey('settings-help')));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHelp);
 

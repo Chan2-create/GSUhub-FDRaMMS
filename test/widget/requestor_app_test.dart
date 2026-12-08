@@ -5,16 +5,26 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/services/connectivity_service.dart';
+import 'package:gsuhub/core/theme/mobile_theme_choice.dart';
+import 'package:gsuhub/features/auth/presentation/widgets/terms_notice.dart';
 import 'package:gsuhub/features/dashboard/presentation/widgets/recent_reports.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
+import 'package:gsuhub/shells/mobile/mobile_title_row.dart';
 
 import '../support/fake_requestor_app.dart';
 
 /// The faculty and staff app's home, My Reports and bottom bar (Figma
 /// `170:2050`, `169:1251`, Objective 3.A), inside the real app and router.
 void main() {
-  /// The Notifications tab (back in the bar since 2026-11-26).
-  Finder notificationsTab() => find.text('Notifications');
+  /// The header's bell (a tab from 2026-11-26 until 2026-12-08).
+  Finder bell() => find.byTooltip(RegExp('^Notifications'));
+
+  /// A tab of the bottom bar, by its label.
+  Finder tab(String label) => find.descendant(
+    of: find.byType(FloatingNavBar),
+    matching: find.text(label),
+  );
 
   final now = DateTime.now();
 
@@ -188,7 +198,7 @@ void main() {
     });
   });
 
-  group('My Reports', () {
+  group('Feed (My Reports until 2026-12-08)', () {
     Future<RequestorHarness> open(WidgetTester tester) async {
       final app = withHistory();
       await app.pump(tester, start: RoutePaths.staffMyReports);
@@ -197,10 +207,11 @@ void main() {
 
     Finder card(String location) => find.text(location);
 
-    testWidgets("lists every one of the requestor's reports", (tester) async {
+    testWidgets("lists the requestor's reports under way; the finished one "
+        'is on History', (tester) async {
       await open(tester);
 
-      expect(find.text('Reports'), findsWidgets);
+      expect(find.widgetWithText(MobileTitleRow, 'Feed'), findsOneWidget);
       expect(find.text('Search your reports...'), findsOneWidget);
       final list = find.descendant(
         of: find.byType(ListView),
@@ -210,7 +221,6 @@ void main() {
         'AB Bldg, Room 101',
         'Science Bldg, Lab 1',
         'IT Bldg, Networking Laboratory 1',
-        'Main Library, Level 2',
       ]) {
         await tester.scrollUntilVisible(
           card(location),
@@ -219,6 +229,16 @@ void main() {
         );
         expect(card(location), findsOneWidget, reason: location);
       }
+      // Closed once rated: on History, not the Feed.
+      expect(card('Main Library, Level 2'), findsNothing);
+
+      await tester.tap(tab('History'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffHistory);
+      expect(find.widgetWithText(MobileTitleRow, 'History'), findsOneWidget);
+      expect(card('Main Library, Level 2'), findsOneWidget);
+      expect(card('AB Bldg, Room 101'), findsNothing);
+      expect(card('IT Bldg, Networking Laboratory 1'), findsNothing);
     });
 
     testWidgets('a stage filter narrows the list', (tester) async {
@@ -231,8 +251,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(card('AB Bldg, Room 101'), findsNothing);
+      // Completed and waiting for its rating; the rated one is on History.
       expect(card('IT Bldg, Networking Laboratory 1'), findsOneWidget);
-      expect(card('Main Library, Level 2'), findsOneWidget);
+      expect(card('Main Library, Level 2'), findsNothing);
 
       await tester.ensureVisible(find.text('All'));
       await tester.pumpAndSettle();
@@ -246,9 +267,9 @@ void main() {
     ) async {
       await open(tester);
 
-      await tester.enterText(find.byType(TextField), 'library');
+      await tester.enterText(find.byType(TextField), 'networking');
       await tester.pumpAndSettle();
-      expect(card('Main Library, Level 2'), findsOneWidget);
+      expect(card('IT Bldg, Networking Laboratory 1'), findsOneWidget);
       expect(card('AB Bldg, Room 101'), findsNothing);
 
       await tester.enterText(find.byType(TextField), 'no such place');
@@ -362,27 +383,27 @@ void main() {
       await app.pump(tester);
       expect(app.reports.openListeners, 1);
 
-      // The notifications: no report on screen.
-      await tester.tap(notificationsTab());
+      // Settings: no report on screen.
+      await tester.tap(tab('Settings'));
       await tester.pumpAndSettle();
       expect(app.reports.openListeners, 0);
 
-      await tester.tap(find.text('Reports'));
+      await tester.tap(tab('Feed'));
       await tester.pumpAndSettle();
       expect(app.reports.openListeners, 1);
 
-      await logOutFromProfile(tester);
+      await logOutFromSettings(tester);
       expect(app.reports.openListeners, 0);
     });
   });
 
   group('help (2026-11-26)', () {
-    testWidgets("the header's question mark opens Help, over the page it "
-        'was opened from', (tester) async {
-      await withHistory().pump(tester);
-      expect(find.byKey(BrandHeader.helpKey), findsOneWidget);
+    testWidgets("Settings' Help & FAQ opens Help, over Settings "
+        '(2026-12-08)', (tester) async {
+      await withHistory().pump(tester, start: RoutePaths.staffSettings);
+      expect(find.byKey(BrandHeader.helpKey), findsNothing);
 
-      await tester.tap(find.byKey(BrandHeader.helpKey));
+      await tester.tap(find.byKey(const ValueKey('settings-help')));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHelp);
       expect(find.text('Help'), findsOneWidget);
@@ -390,7 +411,7 @@ void main() {
       // Back returns to the page beneath.
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(currentPath(tester), RoutePaths.staffHome);
+      expect(currentPath(tester), RoutePaths.staffSettings);
     });
 
     testWidgets('covers sending a report, the statuses, the QR code and '
@@ -435,33 +456,104 @@ void main() {
     });
   });
 
+  group('Settings (2026-12-08)', () {
+    testWidgets('the terms open to read again, with Close and no I Agree', (
+      tester,
+    ) async {
+      await withHistory().pump(tester, start: RoutePaths.staffSettings);
+
+      await tester.tap(find.byKey(const ValueKey('settings-terms')));
+      await tester.pumpAndSettle();
+      expect(find.text(TermsNotice.title), findsWidgets);
+      expect(find.text('I Agree'), findsNothing);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('I Agree'), findsNothing);
+      expect(currentPath(tester), RoutePaths.staffSettings);
+    });
+
+    testWidgets('Back goes Home', (tester) async {
+      await withHistory().pump(tester, start: RoutePaths.staffSettings);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffHome);
+    });
+  });
+
+  group('History (2026-12-08)', () {
+    testWidgets('a finished report shows how it ended and opens its page', (
+      tester,
+    ) async {
+      await withHistory().pump(tester, start: RoutePaths.staffHistory);
+
+      expect(find.text('Main Library, Level 2'), findsOneWidget);
+      expect(find.textContaining('Finished '), findsOneWidget);
+
+      await tester.tap(find.text('Main Library, Level 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Report Details'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffHistory);
+    });
+
+    testWidgets('with nothing finished, it says when reports arrive', (
+      tester,
+    ) async {
+      await RequestorHarness(reports: [fakeMyReport('rep-1')])
+          .pump(tester, start: RoutePaths.staffHistory);
+      expect(find.textContaining('No finished reports yet'), findsOneWidget);
+    });
+  });
+
   group('bottom bar', () {
     testWidgets('switches between the four tabs, two each side of the + '
         '(2026-11-26)', (tester) async {
       await withHistory().pump(tester);
 
-      // Home, Reports, [+], Notifications, Profile.
+      // Home, Feed, [+], History, Settings (2026-12-08).
       final plus = tester.getCenter(find.byTooltip('Report damage')).dx;
       final xs = [
-        for (final label in ['Home', 'Reports', 'Notifications', 'Profile'])
-          tester.getCenter(find.text(label)).dx,
+        for (final label in ['Home', 'Feed', 'History', 'Settings'])
+          tester.getCenter(tab(label)).dx,
       ];
       expect(xs[0], lessThan(xs[1]));
       expect(xs[1], lessThan(plus));
       expect(xs[2], greaterThan(plus));
       expect(xs[3], greaterThan(xs[2]));
 
-      await tester.tap(find.text('Reports'));
+      await tester.tap(tab('Feed'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffMyReports);
 
-      await tester.tap(notificationsTab());
+      await tester.tap(tab('History'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffHistory);
+
+      await tester.tap(tab('Settings'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffSettings);
+      // Help, the theme, the terms, the version, and Logout.
+      expect(find.byKey(const ValueKey('settings-help')), findsOneWidget);
+      expect(find.byKey(const ValueKey('settings-terms')), findsOneWidget);
+      expect(find.text(MobileThemeChoice.dark.label), findsOneWidget);
+      expect(find.text('App version'), findsOneWidget);
+
+      // The header: the bell opens the notifications, the avatar the
+      // profile, each over the tab.
+      await tester.tap(bell());
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffAlerts);
-      // The tab, and the page's title.
-      expect(notificationsTab(), findsNWidgets(2));
+      expect(
+        find.widgetWithText(MobileTitleRow, 'Notifications'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), RoutePaths.staffSettings);
 
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byKey(BrandHeader.profileKey));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffProfile);
       // The profile: who they are, and what their account is.
@@ -469,7 +561,7 @@ void main() {
       expect(find.text('Faculty'), findsWidgets);
       expect(find.text('Active account'), findsOneWidget);
 
-      await tester.tap(find.text('Home'));
+      await tester.tap(tab('Home'));
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffHome);
     });
@@ -478,7 +570,7 @@ void main() {
       tester,
     ) async {
       await withHistory().pump(tester);
-      await tester.tap(find.text('Profile'));
+      await tester.tap(tab('Settings'));
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
@@ -489,7 +581,7 @@ void main() {
 
     testWidgets('Back from the notifications returns Home too', (tester) async {
       await withHistory().pump(tester);
-      await tester.tap(notificationsTab());
+      await tester.tap(bell());
       await tester.pumpAndSettle();
       expect(currentPath(tester), RoutePaths.staffAlerts);
 
@@ -504,16 +596,16 @@ void main() {
     ) async {
       await withHistory().pump(tester);
 
-      await logOutFromProfile(tester, confirm: false);
+      await logOutFromSettings(tester, confirm: false);
 
       expect(find.text('Log out of GSUhub?'), findsNothing);
-      expect(currentPath(tester), RoutePaths.staffProfile);
+      expect(currentPath(tester), RoutePaths.staffSettings);
     });
 
     testWidgets('signing out returns to the staff sign-in', (tester) async {
       await withHistory().pump(tester);
 
-      await logOutFromProfile(tester);
+      await logOutFromSettings(tester);
 
       expect(currentPath(tester), RoutePaths.staffLogin);
       expect(find.text('LOGIN TO DASHBOARD'), findsOneWidget);

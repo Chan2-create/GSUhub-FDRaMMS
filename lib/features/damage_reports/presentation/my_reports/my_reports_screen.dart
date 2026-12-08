@@ -18,8 +18,10 @@ import '../../data/models/damage_report.dart';
 import 'my_reports_providers.dart';
 import 'widgets/report_pills.dart';
 
-/// My Reports — the signed-in requestor's own reports, searchable and
-/// filtered by stage (Figma `169:1251`, Objective 3.A).
+/// Feed — the signed-in requestor's reports still under way, searchable
+/// and filtered by stage (Figma `169:1251`, Objective 3.A; renamed from My
+/// Reports 2026-12-08). Finished reports — closed, merged, rejected,
+/// archived — are on History instead ([isFinishedReport]).
 ///
 /// Only their own: the query asks for the requestor's reports, and the
 /// security rules refuse anything else. Live (3.B): a status change moves a
@@ -36,7 +38,7 @@ class MyReportsScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MobileTitleRow(
-          title: 'Reports',
+          title: 'Feed',
           onBack: () => context.go(RoutePaths.staffHome),
         ),
         Expanded(
@@ -73,10 +75,15 @@ class MyReportsScreen extends ConsumerWidget {
                 data: (list) {
                   final shown = list.where(view.matches).toList();
                   if (shown.isEmpty) {
+                    final filtering =
+                        view.progress != null || view.search.trim().isNotEmpty;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Text(
-                        'No reports match your search or filter.',
+                        filtering
+                            ? 'No reports match your search or filter.'
+                            : 'No reports under way. Your finished reports '
+                                  'are in History.',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.placeholderBody,
                       ),

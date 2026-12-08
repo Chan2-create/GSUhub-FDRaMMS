@@ -47,17 +47,18 @@ class BrandHeader extends ConsumerWidget {
   /// Unread notification count for the bell badge (full mode).
   final int unreadCount;
 
-  /// Callback when Help button is tapped (full mode, Faculty app).
+  /// Callback when Help button is tapped (full mode). Neither app shows
+  /// it since 2026-12-08: the faculty app's Help is in Settings.
   final VoidCallback? onHelp;
 
-  /// Opens the notifications from the bell (full mode, Utility app,
-  /// whose notifications are not a tab). No bell when null (2026-12-07).
+  /// Opens the notifications from the bell (full mode; both phone apps
+  /// since 2026-12-08). No bell when null (2026-12-07).
   final VoidCallback? onNotifications;
 
-  /// Callback when profile avatar is tapped (full mode, Utility app).
+  /// Callback when profile avatar is tapped (full mode, both apps).
   final VoidCallback? onProfileTap;
 
-  /// User's initials for the avatar (full mode, Utility app). If null,
+  /// User's initials for the avatar (full mode). If null,
   /// a skeleton is shown while loading.
   final String? userInitials;
 
@@ -78,6 +79,9 @@ class BrandHeader extends ConsumerWidget {
   /// The Help button (the faculty app), for tests and the tour: the
   /// same key the header before this one gave it.
   static const Key helpKey = ValueKey('mobile-header-help');
+
+  /// The avatar that opens Profile (both phone apps since 2026-12-08).
+  static const Key profileKey = ValueKey('mobile-header-profile');
 
   /// The header's height in compact mode.
   static const double compactHeight = 56 + 12;
@@ -140,29 +144,44 @@ class BrandHeader extends ConsumerWidget {
                 else if (onProfileTap != null)
                   Tooltip(
                     message: 'Profile',
-                    child: GestureDetector(
-                      onTap: onProfileTap,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          userInitials ?? '•',
-                          style:
-                              Theme.of(context).textTheme.labelLarge?.copyWith(
-                                color: AppColors.indigo800,
-                                fontWeight: FontWeight.bold,
-                              ) ??
-                              TextStyle(
-                                color: AppColors.indigo800,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                    // A button of 48 for the thumb and the screen reader,
+                    // around the 40 avatar (2026-12-08).
+                    child: Semantics(
+                      button: true,
+                      label: 'Profile',
+                      excludeSemantics: true,
+                      child: InkResponse(
+                        key: profileKey,
+                        onTap: onProfileTap,
+                        radius: 26,
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Center(
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
                               ),
-                          textAlign: TextAlign.center,
+                              alignment: Alignment.center,
+                              child: Text(
+                                userInitials ?? '•',
+                                style:
+                                    Theme.of(context).textTheme.labelLarge
+                                        ?.copyWith(
+                                          color: AppColors.indigo800,
+                                          fontWeight: FontWeight.bold,
+                                        ) ??
+                                    TextStyle(
+                                      color: AppColors.indigo800,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

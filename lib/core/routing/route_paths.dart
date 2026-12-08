@@ -117,9 +117,19 @@ abstract final class RoutePaths {
   /// Opened over the tabs from the bottom bar's centre button.
   static const String staffSubmitReport = '/staff/submit';
 
-  /// My Reports — the requestor's own reports, searchable and filtered
-  /// (Objective 3.A, Figma `169:1251`), live since 3.B.
+  /// Feed — the requestor's own reports still under way, as cards,
+  /// searchable and filtered (Objective 3.A, Figma `169:1251`; "My
+  /// Reports" until 2026-12-08), live since 3.B. The finished ones are in
+  /// [staffHistory].
   static const String staffMyReports = '/staff/reports';
+
+  /// History — the requestor's finished reports: closed after rating,
+  /// merged, not accepted or archived (2026-12-08).
+  static const String staffHistory = '/staff/history';
+
+  /// Settings — Help, the theme, the terms, the app's version and Log out
+  /// (2026-12-08). A tab of the bar, where Profile was.
+  static const String staffSettings = '/staff/settings';
 
   /// One of the requestor's reports and how it is progressing, with its
   /// status timeline (Objective 3.B, Figma `169:1355`). Notifications
@@ -130,15 +140,17 @@ abstract final class RoutePaths {
   static String staffReportDetailFor(String reportId) =>
       '/staff/reports/$reportId';
 
-  /// Notifications — the Alerts tab (Objective 3.B, Figma `169:1459`).
+  /// Notifications (Objective 3.B, Figma `169:1459`): opened from the
+  /// header's bell since 2026-12-08, when the bar's tab made way for
+  /// History.
   static const String staffAlerts = '/staff/alerts';
 
-  /// The requestor's profile — a marked placeholder in 3.A, holding only
-  /// sign-out.
+  /// The requestor's profile: opened from the avatar in the header since
+  /// 2026-12-08 (a tab before).
   static const String staffProfile = '/staff/profile';
 
-  /// Help for faculty and staff (2026-11-26): opened from the header's
-  /// question mark, in place of the bell.
+  /// Help for faculty and staff (2026-11-26): opened from Settings since
+  /// 2026-12-08 (the header's question mark before).
   static const String staffHelp = '/staff/help';
 
   /// Rating the service on one of the requestor's completed reports
