@@ -109,6 +109,7 @@ class ReportFormState {
     this.reportId,
     this.phase = const SubmissionEditing(),
     this.showErrors = false,
+    this.checkedFields = const {},
   });
 
   final String title;
@@ -152,6 +153,23 @@ class ReportFormState {
   /// submit: a form that opens covered in red has not been given a chance.
   final bool showErrors;
 
+  /// Fields whose messages show before submitting (2026-12-08): those of
+  /// a step the requestor tried to leave with something missing.
+  final Set<ReportField> checkedFields;
+
+  /// What each step of the report asks (2026-12-08): the photos, then
+  /// what is wrong and how urgent, then where.
+  static const Set<ReportField> photoFields = {ReportField.photos};
+  static const Set<ReportField> detailFields = {
+    ReportField.title,
+    ReportField.urgency,
+    ReportField.description,
+  };
+  static const Set<ReportField> placeFields = {
+    ReportField.building,
+    ReportField.room,
+  };
+
   bool get geoTagEnabled => geoTagStatus != GeoTagStatus.off;
 
   /// Nothing on the form changes while a submission is in flight, or after
@@ -175,7 +193,8 @@ class ReportFormState {
   };
 
   /// The message to show under [field], if any.
-  String? errorFor(ReportField field) => showErrors ? errors[field] : null;
+  String? errorFor(ReportField field) =>
+      showErrors || checkedFields.contains(field) ? errors[field] : null;
 
   ReportFormState copyWith({
     String? title,
@@ -193,6 +212,7 @@ class ReportFormState {
     String? reportId,
     SubmissionPhase? phase,
     bool? showErrors,
+    Set<ReportField>? checkedFields,
     bool clearDamageType = false,
     bool clearDateNeeded = false,
     bool clearFacility = false,
@@ -217,5 +237,6 @@ class ReportFormState {
     reportId: reportId ?? this.reportId,
     phase: phase ?? this.phase,
     showErrors: showErrors ?? this.showErrors,
+    checkedFields: checkedFields ?? this.checkedFields,
   );
 }

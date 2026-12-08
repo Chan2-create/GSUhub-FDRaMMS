@@ -12,6 +12,7 @@ import '../services/account_provisioning_service.dart';
 import '../services/auth_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/device/geolocator_location_service.dart';
+import '../services/device/camera_plugin_service.dart';
 import '../services/device/image_picker_photo_service.dart';
 import '../services/file_download_service.dart';
 import '../services/firebase/fcm_notification_service.dart';
@@ -22,6 +23,7 @@ import '../services/firebase/firebase_initializer.dart';
 import '../services/firebase/firebase_sign_in_persistence.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
+import '../services/camera_service.dart';
 import '../services/photo_picker_service.dart';
 import '../services/sign_in_persistence.dart';
 import '../services/storage_service.dart';
@@ -253,6 +255,11 @@ final locationServiceProvider = Provider<LocationService>(
 /// Camera and photo library, for photo evidence (Objective 3.C).
 final photoPickerServiceProvider = Provider<PhotoPickerService>(
   (ref) => ImagePickerPhotoService(),
+);
+
+/// The live camera on the report's first step (2026-12-08).
+final cameraServiceProvider = Provider<CameraService>(
+  (ref) => const CameraPluginService(),
 );
 
 final notificationServiceProvider = Provider<NotificationService>(

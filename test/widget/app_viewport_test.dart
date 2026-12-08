@@ -105,6 +105,8 @@ void main() {
     await app.pump(tester, start: RoutePaths.staffSubmitReport);
     tester.view.physicalSize = phone;
     await tester.pumpAndSettle();
+    // The building and room are on the form's last step (2026-12-08).
+    await reportToPlace(tester);
 
     Future<void> choose(String current, String choice) async {
       await tester.ensureVisible(find.text(current));

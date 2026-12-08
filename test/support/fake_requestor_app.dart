@@ -26,6 +26,7 @@ import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_submission.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
+import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
@@ -464,6 +465,7 @@ class RequestorHarness {
     },
   );
   final picker = FakePhotoPicker();
+  final camera = FakeCameraService();
   final storage = FakeStorageService();
   final facilities = FakeFacilityRepository();
   final connectivity = FakeConnectivityService();
@@ -511,6 +513,7 @@ class RequestorHarness {
           userRepositoryProvider.overrideWithValue(users),
           facilityRepositoryProvider.overrideWithValue(facilities),
           photoPickerServiceProvider.overrideWithValue(picker),
+          cameraServiceProvider.overrideWithValue(camera),
           locationServiceProvider.overrideWithValue(location),
           storageServiceProvider.overrideWithValue(storage),
           connectivityServiceProvider.overrideWithValue(connectivity),
@@ -563,6 +566,46 @@ Future<void> logOutFromSettings(
         : find.widgetWithText(TextButton, 'Cancel'),
   );
   await tester.pumpAndSettle();
+}
+
+/// Takes a photo on the report form's camera step and goes on to the
+/// details (2026-12-08).
+Future<void> reportPhotoThenNext(WidgetTester tester) async {
+  await tester.tap(find.byKey(CameraStep.shutterKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(CameraStep.nextKey));
+  await tester.pumpAndSettle();
+}
+
+/// Through the report form's photo and details steps to its location step
+/// (2026-12-08): a photo, then [title], High, Carpentry and a description.
+Future<void> reportToPlace(
+  WidgetTester tester, {
+  String title = 'Cracked window pane',
+}) async {
+  Future<void> tapVisible(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  await reportPhotoThenNext(tester);
+  await tester.enterText(
+    find.widgetWithText(TextField, 'e.g., Broken Ceiling Fan'),
+    title,
+  );
+  await tapVisible(find.text('Select Level'));
+  await tester.tap(find.text('High').last);
+  await tester.pumpAndSettle();
+  await tapVisible(find.text('Select Type'));
+  await tester.tap(find.text('Carpentry').last);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextField, 'Describe the facility damage in detail...'),
+    'The pane beside the door is cracked across.',
+  );
+  await tapVisible(find.widgetWithText(FilledButton, 'Next'));
 }
 
 /// Where the app currently is — the page on top, pushed pages included.

@@ -72,11 +72,14 @@ class ReportFormController extends Notifier<ReportFormState> {
     ),
   );
 
+  /// Room for this many more photos.
+  int get photosLeft => maxPhotos - state.photos.length;
+
   /// Adds photos from [source]. Returns a message for the screen to show
   /// when some or all could not be added, else null.
   Future<String?> addPhotos(PhotoSource source) async {
     if (state.isLocked) return null;
-    final room = maxPhotos - state.photos.length;
+    final room = photosLeft;
     if (room <= 0) return 'A report can have up to $maxPhotos photos.';
 
     final result = await ref
@@ -88,32 +91,47 @@ class ReportFormController extends Notifier<ReportFormState> {
       case Error(:final failure):
         return failure.message;
       case Success(value: final picked):
-        final fitting = [
-          for (final photo in picked)
-            if (photo.sizeInBytes < maxPhotoBytes) photo,
-        ];
-        // Space is counted again: the picker was open long enough for the
-        // requestor to have added photos another way.
-        final space = maxPhotos - state.photos.length;
-        state = state.copyWith(
-          photos: [
-            ...state.photos,
-            for (final photo in fitting.take(space))
-              DraftPhoto(id: _nextPhotoId++, photo: photo),
-          ],
-        );
-        final tooLarge = picked.length - fitting.length;
-        if (tooLarge > 0) {
-          return tooLarge == 1
-              ? 'That photo is over 10 MB, so it was left out.'
-              : '$tooLarge photos are over 10 MB, so they were left out.';
-        }
-        if (fitting.length > space) {
-          return 'A report can have up to $maxPhotos photos, so '
-              '${fitting.length - space} were left out.';
-        }
-        return null;
+        return addPicked(picked);
     }
+  }
+
+  /// Adds photos already in hand — one taken with the report's own camera
+  /// (2026-12-08). Returns a message when some could not be added.
+  String? addPicked(List<PickedPhoto> picked) {
+    if (state.isLocked) return null;
+    if (photosLeft <= 0) return 'A report can have up to $maxPhotos photos.';
+    final fitting = [
+      for (final photo in picked)
+        if (photo.sizeInBytes < maxPhotoBytes) photo,
+    ];
+    // Space is counted again: the picker was open long enough for the
+    // requestor to have added photos another way.
+    final space = maxPhotos - state.photos.length;
+    state = state.copyWith(
+      photos: [
+        ...state.photos,
+        for (final photo in fitting.take(space))
+          DraftPhoto(id: _nextPhotoId++, photo: photo),
+      ],
+    );
+    final tooLarge = picked.length - fitting.length;
+    if (tooLarge > 0) {
+      return tooLarge == 1
+          ? 'That photo is over 10 MB, so it was left out.'
+          : '$tooLarge photos are over 10 MB, so they were left out.';
+    }
+    if (fitting.length > space) {
+      return 'A report can have up to $maxPhotos photos, so '
+          '${fitting.length - space} were left out.';
+    }
+    return null;
+  }
+
+  /// Shows what is missing among [fields] and says whether the step
+  /// holding them is complete (2026-12-08).
+  bool checkStep(Set<ReportField> fields) {
+    state = state.copyWith(checkedFields: {...state.checkedFields, ...fields});
+    return !fields.any(state.errors.containsKey);
   }
 
   void removePhoto(int id) => _edit(

@@ -22,18 +22,28 @@ import '../../../qr_codes/presentation/qr_scanner_screen.dart';
 import '../../../settings/presentation/holiday_providers.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
+import 'widgets/camera_step.dart';
 import 'widgets/form_parts.dart';
 import 'widgets/location_card.dart';
-import 'widgets/photo_evidence_card.dart';
 
 /// Report Damage — the faculty and staff app's damage report form
-/// (Figma `165:137`, Objective 3.C; manuscript §1.5, §3.4).
+/// (Figma `165:137`, Objective 3.C; manuscript §1.5, §3.4), in three
+/// steps since 2026-12-08, after GCash's QR reader:
 ///
-/// Layout, labels and colours are the design's. Where the design is
-/// silent the additions are plain Material and flagged in the 3.C
-/// report: the QR scan button (the design has none; its header button is
-/// the bell), the camera-or-gallery sheet, the scanner and pin picker
-/// screens, validation messages, upload progress and the confirmation.
+/// 1. **Photo** — the live camera ([CameraStep]): shutter in the middle,
+///    the gallery on the left, and a check on the right once there is a
+///    photo.
+/// 2. **Details** — the title, damage type, urgency, description and date
+///    needed, as the design draws them.
+/// 3. **Place** — building and room, the QR scan that fills them, the
+///    optional geo-tag and its map pin, and Submit.
+///
+/// One page at one address: the steps share one form, Back steps back,
+/// and a report begun still asks before it is left. Where the design is
+/// silent the additions are plain Material and flagged in the 3.C report:
+/// the QR scan button, the camera step, the step bar, the scanner and pin
+/// picker screens, validation messages, upload progress and the
+/// confirmation.
 class SubmitReportScreen extends ConsumerStatefulWidget {
   const SubmitReportScreen({super.key});
 
@@ -41,8 +51,23 @@ class SubmitReportScreen extends ConsumerStatefulWidget {
   ConsumerState<SubmitReportScreen> createState() => _SubmitReportScreenState();
 }
 
+/// The report's three steps, in order (2026-12-08).
+enum ReportStep {
+  photo('Photo'),
+  details('Details'),
+  place('Location');
+
+  const ReportStep(this.label);
+
+  final String label;
+
+  /// "Step 2 of 3".
+  String get count => 'Step ${index + 1} of ${values.length}';
+}
+
 class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     with GuardsUnsavedWork {
+  ReportStep _step = ReportStep.photo;
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _scroll = ScrollController();
@@ -90,6 +115,41 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     if (mounted && message != null) _say(message);
   }
 
+  void _addTaken(PickedPhoto photo) {
+    final message = _form.addPicked([photo]);
+    if (message != null) _say(message);
+  }
+
+  void _goTo(ReportStep step) {
+    FocusScope.of(context).unfocus();
+    setState(() => _step = step);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// Next: on to the following step when this one is complete, else its
+  /// missing fields are marked.
+  void _next() {
+    final (fields, following) = switch (_step) {
+      ReportStep.photo => (ReportFormState.photoFields, ReportStep.details),
+      ReportStep.details => (ReportFormState.detailFields, ReportStep.place),
+      ReportStep.place => (ReportFormState.placeFields, ReportStep.place),
+    };
+    if (_form.checkStep(fields)) {
+      _goTo(following);
+    } else {
+      _say('Some details are missing. Check the highlighted fields.');
+    }
+  }
+
+  /// Back a step; from the first, leaves (asking first when begun).
+  void _back() {
+    if (_step == ReportStep.photo) {
+      unawaited(_leave());
+    } else {
+      _goTo(ReportStep.values[_step.index - 1]);
+    }
+  }
+
   Future<void> _scanQr() async {
     final code = await ref.read(qrScanLauncherProvider)(context);
     if (!mounted || code == null) return;
@@ -114,6 +174,14 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     if (state.phase case SubmissionDone(:final reportId)) {
       await _confirm(reportId);
     } else if (state.showErrors && state.errors.isNotEmpty) {
+      // Back to the first step with something missing, where it is marked.
+      final missing = state.errors.keys.toSet();
+      final step = missing.any(ReportFormState.photoFields.contains)
+          ? ReportStep.photo
+          : missing.any(ReportFormState.detailFields.contains)
+          ? ReportStep.details
+          : ReportStep.place;
+      if (step != _step) _goTo(step);
       _say('Some details are missing. Check the highlighted fields.');
     }
   }
@@ -148,7 +216,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     _title.clear();
     _description.clear();
     ref.invalidate(reportFormControllerProvider);
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _goTo(ReportStep.photo);
   }
 
   @override
@@ -157,123 +225,147 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     final enabled = !form.isLocked;
 
     return PopScope(
-      // Leaving mid-upload would abandon photos already sent; leaving a
-      // report begun asks first. Opened with nothing beneath, Back leaves
-      // the app as before.
+      // Leaving mid-upload would abandon photos already sent; Back on a
+      // later step steps back; leaving a report begun asks first. Opened
+      // with nothing beneath, Back on the first step leaves the app as
+      // before.
       canPop:
           !form.phase.isBusy &&
+          _step == ReportStep.photo &&
           (!_begun(form) || !Navigator.of(context).canPop()),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || form.phase.isBusy) return;
-        unawaited(_leave());
+        _back();
       },
-      child: Scaffold(
-        backgroundColor: AppColors.mobilePageBackground,
-        body: Column(
-          children: [
-            const RequestorHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 10),
-                    _TitleRow(onScan: enabled ? _scanQr : null),
-                    const SizedBox(height: 9),
-                    _DetailsCard(
-                      form: form,
-                      title: _title,
-                      enabled: enabled,
-                      onTitle: _form.setTitle,
-                      onType: _form.setDamageType,
-                      onUrgency: _form.setUrgency,
-                    ),
-                    const SizedBox(height: 10),
-                    _DescriptionField(
-                      controller: _description,
-                      enabled: enabled,
-                      error: form.errorFor(ReportField.description),
-                      onChanged: _form.setDescription,
-                    ),
-                    const SizedBox(height: 10),
-                    _DateNeededField(
-                      day: form.dateNeeded,
-                      enabled: enabled,
-                      onChanged: _form.setDateNeeded,
-                    ),
-                    const SizedBox(height: 10),
-                    PhotoEvidenceCard(
-                      photos: form.photos,
-                      enabled: enabled,
-                      error: form.errorFor(ReportField.photos),
-                      onAdd: _addPhotos,
-                      onRemove: _form.removePhoto,
-                    ),
-                    const SizedBox(height: 9),
-                    LocationCard(form: form),
-                    if (form.phase case SubmissionFailed(:final message))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                        child: Text(
-                          message,
-                          style: AppTextStyles.coordinates.copyWith(
-                            color: AppColors.error,
+      child: switch (_step) {
+        ReportStep.photo => CameraStep(
+          photos: form.photos,
+          enabled: enabled,
+          onTaken: _addTaken,
+          onGallery: () => _addPhotos(PhotoSource.gallery),
+          onRemove: _form.removePhoto,
+          onNext: _next,
+          onClose: _back,
+        ),
+        ReportStep.details || ReportStep.place => _formStep(form, enabled),
+      },
+    );
+  }
+
+  Widget _formStep(ReportFormState form, bool enabled) {
+    final onPlace = _step == ReportStep.place;
+    return Scaffold(
+      backgroundColor: AppColors.mobilePageBackground,
+      body: Column(
+        children: [
+          const RequestorHeader(),
+          const SizedBox(height: 10),
+          _TitleRow(
+            step: _step,
+            onBack: form.phase.isBusy ? null : _back,
+            onScan: onPlace && enabled ? _scanQr : null,
+          ),
+          const SizedBox(height: 4),
+          _StepBar(step: _step),
+          Expanded(
+            child: SingleChildScrollView(
+              key: ValueKey(_step),
+              controller: _scroll,
+              padding: const EdgeInsets.only(top: 12, bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: onPlace
+                    ? [
+                        LocationCard(form: form),
+                        if (form.phase case SubmissionFailed(:final message))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                            child: Text(
+                              message,
+                              style: AppTextStyles.coordinates.copyWith(
+                                color: AppColors.error,
+                              ),
+                            ),
                           ),
+                        const SizedBox(height: 25),
+                        _SubmitButton(phase: form.phase, onPressed: _submit),
+                      ]
+                    : [
+                        _PhotoSummary(
+                          photos: form.photos,
+                          onChange: enabled
+                              ? () => _goTo(ReportStep.photo)
+                              : null,
                         ),
-                      ),
-                    const SizedBox(height: 25),
-                    _SubmitButton(phase: form.phase, onPressed: _submit),
-                  ],
-                ),
+                        const SizedBox(height: 10),
+                        _DetailsCard(
+                          form: form,
+                          title: _title,
+                          enabled: enabled,
+                          onTitle: _form.setTitle,
+                          onType: _form.setDamageType,
+                          onUrgency: _form.setUrgency,
+                        ),
+                        const SizedBox(height: 10),
+                        _DescriptionField(
+                          controller: _description,
+                          enabled: enabled,
+                          error: form.errorFor(ReportField.description),
+                          onChanged: _form.setDescription,
+                        ),
+                        const SizedBox(height: 10),
+                        _DateNeededField(
+                          day: form.dateNeeded,
+                          enabled: enabled,
+                          onChanged: _form.setDateNeeded,
+                        ),
+                        const SizedBox(height: 25),
+                        _NextButton(onPressed: enabled ? _next : null),
+                      ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// "← Report Damage", with the QR scan button at the right end — an
-/// addition: the design has no scan button, and its header button is the
-/// bell.
+/// "← Report Damage", with the QR scan button at the right end on the
+/// Location step — an addition: the design has no scan button. The
+/// arrow steps back a step.
 class _TitleRow extends StatelessWidget {
-  const _TitleRow({required this.onScan});
+  const _TitleRow({
+    required this.step,
+    required this.onBack,
+    required this.onScan,
+  });
 
+  final ReportStep step;
+  final VoidCallback? onBack;
   final VoidCallback? onScan;
 
   @override
-  Widget build(BuildContext context) {
-    final canGoBack = Navigator.of(context).canPop();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(5, 0, 11, 0),
-      child: Row(
-        children: [
-          // Opened from the home screen or the bottom bar, the arrow goes
-          // back. Reached any other way there is nothing to go back to; the
-          // arrow stays, as drawn, but idle.
-          IconButton(
-            tooltip: canGoBack ? 'Back' : null,
-            onPressed: canGoBack
-                ? () => Navigator.of(context).maybePop()
-                : null,
-            padding: const EdgeInsets.all(8),
-            constraints: const BoxConstraints(),
-            icon: SvgPicture.asset(
-              'assets/icons/mobile_back.svg',
-              width: 16,
-              height: 16,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(5, 0, 11, 0),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Back',
+          onPressed: onBack,
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: SvgPicture.asset(
+            'assets/icons/mobile_back.svg',
+            width: 16,
+            height: 16,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Report Damage',
-              style: AppTextStyles.mobileScreenTitle,
-            ),
-          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text('Report Damage', style: AppTextStyles.mobileScreenTitle),
+        ),
+        if (step == ReportStep.place)
           IconButton(
             tooltip: 'Scan a facility QR code',
             onPressed: onScan,
@@ -283,10 +375,122 @@ class _TitleRow extends StatelessWidget {
               color: AppColors.textStrong,
             ),
           ),
-        ],
+      ],
+    ),
+  );
+}
+
+/// "Step 2 of 3 · Details" over three bars, gold up to this step.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.step});
+
+  final ReportStep step;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${step.count} · ${step.label}',
+          style: AppTextStyles.coordinates.copyWith(
+            color: AppColors.textStrong,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (final each in ReportStep.values) ...[
+              if (each != ReportStep.photo) const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: each.index <= step.index
+                        ? AppColors.accentGold
+                        : AppColors.surfaceMuted,
+                    borderRadius: AppRadius.pill,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// The photos from the first step, small, with Change to go back to the
+/// camera.
+class _PhotoSummary extends StatelessWidget {
+  const _PhotoSummary({required this.photos, required this.onChange});
+
+  final List<DraftPhoto> photos;
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(17, 0, 10, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: FormLabel(
+                'Photos (${photos.length})',
+                color: AppColors.textStrong,
+              ),
+            ),
+            TextButton(onPressed: onChange, child: const Text('Change')),
+          ],
+        ),
+        SizedBox(
+          height: 56,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: photos.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) => DraftPhotoThumb(
+              photo: photos[index],
+              size: 56,
+              label: 'Photo ${index + 1}',
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Next, on the Details step: the Submit button's look, with an arrow.
+class _NextButton extends StatelessWidget {
+  const _NextButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(11, 0, 15, 0),
+    child: PressScale(
+      child: SizedBox(
+        height: 56,
+        child: FilledButton.icon(
+          onPressed: onPressed,
+          iconAlignment: IconAlignment.end,
+          icon: const Icon(Icons.arrow_forward_rounded),
+          label: Text('Next', style: AppTextStyles.submitLabel),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryFill,
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.xLarge),
+          ),
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The first navy panel (`169:796`): title, damage type, urgency.
