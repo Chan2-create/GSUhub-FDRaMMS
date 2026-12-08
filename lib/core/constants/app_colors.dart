@@ -846,10 +846,6 @@ abstract final class AppColors {
   static Color get personnelBody =>
       _dark ? const Color(0xFFAEACC8) : const Color(0xFF64748B);
 
-  /// The dashboard's work-order cards.
-  static Color get personnelWorkOrderCard =>
-      _dark ? const Color(0xFF211C5E) : const Color(0xFF031632);
-
   /// Damage-type chips: light, as on the to-do cards.
   static Color get personnelChip =>
       _dark ? const Color(0xFF26245A) : const Color(0xFFDEE8FF);

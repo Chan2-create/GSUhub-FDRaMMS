@@ -339,6 +339,24 @@ void main() {
 
   // ------------------------------------------------------------ utility
 
+  // Home: the header's bell and the My Work Orders cards (2026-12-08).
+  for (final dark in [false, true]) {
+    final name = 'utility_home_phone_${dark ? 'dark' : 'light'}';
+    testWidgets(name, (tester) async {
+      if (dark) {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      }
+      final harness = PersonnelHarness();
+      await tester.runAsync(
+        () => harness.seedJob(status: WorkOrderStatus.inProgress),
+      );
+      // Home at a phone size: the harness's defaults.
+      await harness.pump(tester);
+      await _shoot(tester, name);
+    });
+  }
+
   for (final dark in [false, true]) {
     for (final (label, size) in [
       ('phone', const Size(390, 844)),

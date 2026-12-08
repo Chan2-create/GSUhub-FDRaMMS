@@ -177,9 +177,11 @@ class _Body extends StatelessWidget {
           )
         else
           SizedBox(
-            height: 148,
+            // 148 for the card, 4 above and below for its shadow.
+            height: 156,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: open.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) =>
@@ -252,70 +254,62 @@ class _StatTile extends StatelessWidget {
   );
 }
 
-/// A navy card in the My Work Orders row (Group 47).
+/// A card in the My Work Orders row (Group 47). It sits on the page's
+/// own card surface like the to-do tiles above it, so it is light in the
+/// light theme and dark in the dark one (2026-12-08; it was always navy).
 class _WorkOrderCard extends StatelessWidget {
   const _WorkOrderCard({required this.workOrder});
 
   final WorkOrder workOrder;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 236,
-    child: Material(
-      color: AppColors.personnelWorkOrderCard,
-      borderRadius: AppRadius.large,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+  Widget build(BuildContext context) {
+    final statusInk = workStatusColor(workOrder.status);
+    return SizedBox(
+      width: 236,
+      child: PersonnelCard(
         onTap: () =>
             context.push(RoutePaths.personnelWorkOrderFor(workOrder.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                DisplayId.workOrder(workOrder.id),
-                style: AppTextStyles.personnelWorkOrderId.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                [?workOrder.facilityName, workOrder.title].join(' - '),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.personnelCardTitle.copyWith(
-                  color: Colors.white,
-                  fontSize: 15,
-                ),
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: workStatusColor(workOrder.status),
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DisplayId.workOrder(workOrder.id),
+              style: AppTextStyles.personnelWorkOrderId,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              [?workOrder.facilityName, workOrder.title].join(' - '),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.personnelCardTitle.copyWith(fontSize: 15),
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: statusInk,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    workStatusLabel(workOrder.status),
-                    style: AppTextStyles.personnelCardBody.copyWith(
-                      color: AppColors.personnelHighlight,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  workStatusLabel(workOrder.status),
+                  style: AppTextStyles.personnelCardBody.copyWith(
+                    color: statusInk,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Empty extends StatelessWidget {
