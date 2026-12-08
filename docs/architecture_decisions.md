@@ -3814,7 +3814,16 @@ phone apps), and goes home when opened directly.
   rescheduled work; "The work is done" while GSU waits for the
   requestor's answer; "Rate the repair" once they confirmed it fixed
 
-The Feed's filter chips and search are unchanged. The theme picker lost
+**Feed filters** (the same day). The four chips became two dropdowns side
+by side, as in SmartMati: **Status** (All, Pending, In Progress,
+Completed) and **Damage type** (All and the seven types, each with its
+icon). The damage type matched is the one the card shows: GSU's once it
+has decided, the requestor's suggestion before. The two apply together,
+and with the search. A dropdown that narrows the list is outlined in
+gold. When nothing matches, **Clear filters** puts both back to All. The
+menus are indexed, because a null "All" would read as a dismissed menu.
+
+The theme picker lost
 its palette tile, on Settings and the Utility Profile alike: beside it the
 three choices did not fit a 390 phone, and "System" wrapped.
 

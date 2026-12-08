@@ -23,6 +23,14 @@ void main() {
   /// The header's bell (a tab from 2026-11-26 until 2026-12-08).
   Finder bell() => find.byTooltip(RegExp('^Notifications'));
 
+  /// Picks [choice] from the Feed's [caption] dropdown (2026-12-08).
+  Future<void> pick(WidgetTester tester, String caption, String choice) async {
+    await tester.tap(find.byTooltip(RegExp('^$caption: ')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PopupMenuItem<int>, choice));
+    await tester.pumpAndSettle();
+  }
+
   /// A tab of the bottom bar, by its label.
   Finder tab(String label) => find.descendant(
     of: find.byType(FloatingNavBar),
@@ -244,25 +252,68 @@ void main() {
       expect(card('IT Bldg, Networking Laboratory 1'), findsNothing);
     });
 
-    testWidgets('a stage filter narrows the list', (tester) async {
+    testWidgets('the Status dropdown narrows the list', (tester) async {
       await open(tester);
+      expect(find.byTooltip('Status: All'), findsOneWidget);
 
-      // The filters scroll sideways; Completed starts past the edge.
-      await tester.ensureVisible(find.text('Completed').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Completed').first);
-      await tester.pumpAndSettle();
+      await pick(tester, 'Status', 'Completed');
+      expect(find.byTooltip('Status: Completed'), findsOneWidget);
 
       expect(card('AB Bldg, Room 101'), findsNothing);
       // Completed and waiting for its rating; the rated one is on History.
       expect(card('IT Bldg, Networking Laboratory 1'), findsOneWidget);
       expect(card('Main Library, Level 2'), findsNothing);
 
-      await tester.ensureVisible(find.text('All'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('All'));
-      await tester.pumpAndSettle();
+      await pick(tester, 'Status', 'All');
       expect(card('AB Bldg, Room 101'), findsOneWidget);
+    });
+
+    testWidgets('the Damage type dropdown narrows the list, with Status', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await pick(tester, 'Damage type', 'Plumbing');
+      expect(find.byTooltip('Damage type: Plumbing'), findsOneWidget);
+      expect(card('Science Bldg, Lab 1'), findsOneWidget);
+      expect(card('AB Bldg, Room 101'), findsNothing);
+      expect(card('IT Bldg, Networking Laboratory 1'), findsNothing);
+
+      // Both at once: plumbing still pending matches nothing.
+      await pick(tester, 'Status', 'Pending');
+      expect(find.textContaining('No reports match'), findsOneWidget);
+
+      // Clear filters puts both back to All.
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Status: All'), findsOneWidget);
+      expect(find.byTooltip('Damage type: All'), findsOneWidget);
+      expect(card('AB Bldg, Room 101'), findsOneWidget);
+    });
+
+    testWidgets('the menus list All first, then every choice', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byTooltip('Damage type: All'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(PopupMenuItem<int>),
+        findsNWidgets(DamageCategory.values.length + 1),
+      );
+      // Closed by choosing All again: nothing changes.
+      await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'All'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PopupMenuItem<int>), findsNothing);
+
+      await tester.tap(find.byTooltip('Status: All'));
+      await tester.pumpAndSettle();
+      for (final label in ['All', 'Pending', 'In Progress', 'Completed']) {
+        expect(
+          find.widgetWithText(PopupMenuItem<int>, label),
+          findsOneWidget,
+          reason: label,
+        );
+      }
     });
 
     testWidgets('the search narrows the list, and says when nothing matches', (
@@ -348,8 +399,7 @@ void main() {
     ) async {
       final app = withHistory();
       await app.pump(tester, start: RoutePaths.staffMyReports);
-      await tester.tap(find.text('Pending').first);
-      await tester.pumpAndSettle();
+      await pick(tester, 'Status', 'Pending');
       expect(find.text('AB Bldg, Room 101'), findsOneWidget);
 
       move(app, ReportStatus.completed);

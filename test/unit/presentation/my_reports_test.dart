@@ -124,6 +124,29 @@ void main() {
       ]);
     });
 
+    test('a damage type filter shows that type only, as the card shows it', () {
+      expect(shown(const MyReportsView(category: DamageCategory.plumbing)), [
+        'b',
+      ]);
+      expect(
+        shown(const MyReportsView(category: DamageCategory.structural)),
+        isEmpty,
+      );
+    });
+
+    test('isNarrowed: a filter or a search, not spaces', () {
+      expect(const MyReportsView().isNarrowed, isFalse);
+      expect(const MyReportsView(search: '  ').isNarrowed, isFalse);
+      expect(
+        const MyReportsView(category: DamageCategory.plumbing).isNarrowed,
+        isTrue,
+      );
+      expect(
+        const MyReportsView(progress: ReportProgress.pending).isNarrowed,
+        isTrue,
+      );
+    });
+
     test('the search matches location, title and damage type', () {
       expect(shown(const MyReportsView(search: 'library')), ['a']);
       expect(shown(const MyReportsView(search: 'LEAK')), ['b']);
