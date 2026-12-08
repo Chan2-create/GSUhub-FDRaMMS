@@ -9,6 +9,7 @@ import '../../../core/services/photo_picker_service.dart';
 import '../../../core/utils/result.dart';
 import '../../audit/data/models/audit_actor.dart';
 import '../../audit/presentation/current_actor_provider.dart';
+import '../../facilities/data/models/asset.dart';
 import '../../facilities/data/models/building.dart';
 import '../../facilities/data/models/facility_draft.dart';
 import '../../tools/data/models/tool_draft.dart';
@@ -320,39 +321,29 @@ class InventoryController {
       );
 
   /// Deletes a room; the reports about it still name it.
-  Future<Result<void>> deleteFacility(String id) => _act(
-    (actor) => _ref
-        .read(facilityRepositoryProvider)
-        .deleteFacility(facilityId: id, actor: actor),
-  );
-
-  Future<Result<void>> createAsset(AssetDraft draft) => _act(
-    (actor) async => _done(
-      await _ref
-          .read(facilityRepositoryProvider)
-          .createAsset(draft: draft, actor: actor),
-    ),
-  );
-
-  Future<Result<void>> updateAsset(String id, AssetDraft draft) => _act(
-    (actor) => _ref
-        .read(facilityRepositoryProvider)
-        .updateAsset(assetId: id, draft: draft, actor: actor),
-  );
-
-  Future<Result<void>> setAssetActive(String id, {required bool active}) =>
-      _act(
-        (actor) => _ref
-            .read(facilityRepositoryProvider)
-            .setAssetActive(assetId: id, active: active, actor: actor),
+  ///
+  /// Equipment is not kept on the console since 2026-12-09, so a room takes
+  /// any equipment still recorded in it along: otherwise the database's
+  /// "still has equipment" refusal would keep the room for good.
+  Future<Result<void>> deleteFacility(String id) => _act((actor) async {
+    final facilities = _ref.read(facilityRepositoryProvider);
+    final equipment = await facilities.getAssetsForFacility(
+      id,
+      activeOnly: false,
+    );
+    if (equipment case Error(:final failure)) return Result.failure(failure);
+    for (final asset in equipment.fold(
+      (list) => list,
+      (_) => const <Asset>[],
+    )) {
+      final gone = await facilities.deleteAsset(
+        assetId: asset.id,
+        actor: actor,
       );
-
-  /// Deletes a piece of equipment; the reports about it still name it.
-  Future<Result<void>> deleteAsset(String id) => _act(
-    (actor) => _ref
-        .read(facilityRepositoryProvider)
-        .deleteAsset(assetId: id, actor: actor),
-  );
+      if (gone case Error(:final failure)) return Result.failure(failure);
+    }
+    return facilities.deleteFacility(facilityId: id, actor: actor);
+  });
 
   static Result<void> _done(Result<Object?> result) => switch (result) {
     Success() => const Result.success(null),

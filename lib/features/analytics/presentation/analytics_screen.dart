@@ -11,6 +11,7 @@ import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../shells/admin/dashboard/dashboard_card.dart';
 import '../../../shells/admin/dashboard/insights_panel.dart';
+import '../../../shells/admin/shell/bar_export_menu.dart';
 import '../../damage_reports/presentation/desktop/reports_desktop_reveal.dart';
 import '../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
 import '../../damage_reports/presentation/report_providers.dart';
@@ -119,7 +120,13 @@ class _Header extends StatelessWidget {
         spacing: ReportsDeskMetrics.toolbarGap,
         runSpacing: ReportsDeskMetrics.toolbarGap,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: [AnalyticsRangeSelect(), AnalyticsYearSelect()],
+        // Export data, for the period chosen beside it (2026-12-09: from
+        // the console's top bar).
+        children: [
+          AnalyticsRangeSelect(),
+          AnalyticsYearSelect(),
+          BarExportMenu(),
+        ],
       ),
     ],
   );

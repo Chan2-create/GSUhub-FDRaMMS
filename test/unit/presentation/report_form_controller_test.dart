@@ -283,40 +283,8 @@ void main() {
     });
   });
 
-  group('QR lookup', () {
-    test("a facility's code fills in the building and room", () async {
-      final result = await form().applyQrCode(' FAC-FAC-ENG-203 ');
-
-      expect(result.isSuccess, isTrue);
-      expect(state().building, 'Engineering Building');
-      expect(state().facility?.id, 'fac-eng-203');
-      expect(state().asset, isNull);
-    });
-
-    test("an asset's code fills in its room and names the asset", () async {
-      await form().applyQrCode('AST-AIRCON');
-
-      expect(state().facility?.id, 'fac-eng-203');
-      expect(state().asset?.id, 'asset-aircon-01');
-    });
-
-    test('an unknown code changes nothing', () async {
-      form().selectRoom(facilities.facilities.last);
-
-      final result = await form().applyQrCode('NOT-A-CODE');
-
-      expect(result, isA<Error<Object>>());
-      expect(state().facility?.id, 'fac-library');
-    });
-
-    test('choosing another room drops a scanned asset', () async {
-      await form().applyQrCode('AST-AIRCON');
-
-      form().selectRoom(facilities.facilities.first);
-
-      expect(state().asset, isNull);
-    });
-
+  // The QR scan left the report form on 2026-12-09.
+  group('Building and room', () {
     test('choosing another building clears the room', () async {
       form().selectRoom(facilities.facilities.first);
 

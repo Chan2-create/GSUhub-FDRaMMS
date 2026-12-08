@@ -10,10 +10,10 @@ import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
 import '../support/fake_firestore_repositories.dart';
 import '../support/fake_personnel_app.dart';
 
-/// Facilities & Equipment (Objective 6.C): the rooms and equipment the QR
-/// codes name, kept from the console, and their stickers printed; since
-/// 2026-11-26 the buildings too, each with its map pin, a room going into
-/// one on a floor.
+/// Facilities (Objective 6.C): the rooms reports are filed against, kept
+/// from the console; since 2026-11-26 the buildings too, each with its map
+/// pin, a room going into one on a floor. The equipment and the rooms' QR
+/// stickers left the page on 2026-12-09.
 void main() {
   Future<PersonnelHarness> console(WidgetTester tester) async {
     final app = PersonnelHarness(signedIn: fakeAdministrator);
@@ -37,14 +37,15 @@ void main() {
   testWidgets('lists the rooms, and the sidebar leads here', (tester) async {
     await console(tester);
 
-    expect(find.text('Facilities & Equipment'), findsWidgets);
+    // The page and its sidebar item (2026-12-09: no longer "& Equipment").
+    expect(find.text('Facilities'), findsWidgets);
+    expect(find.text('Facilities & Equipment'), findsNothing);
     // In the buildings, and as the room's building.
     expect(find.text('Science Building'), findsNWidgets(2));
     // The card, beside the key number of the same name (2026-12-05).
     expect(find.widgetWithText(DashboardCard, 'Buildings'), findsOneWidget);
     expect(find.text('No pin'), findsOneWidget);
     expect(find.text('Laboratory 1'), findsOneWidget);
-    expect(find.text('FAC-SCI-LAB1'), findsOneWidget);
     expect(find.widgetWithText(ToneChip, 'Active'), findsOneWidget);
   });
 
@@ -148,22 +149,41 @@ void main() {
     expect(active, isEmpty);
   });
 
-  testWidgets('Print all labels saves one sheet for every active room', (
+  testWidgets('no equipment and no QR stickers (2026-12-09)', (tester) async {
+    await console(tester);
+
+    expect(find.widgetWithText(DashboardCard, 'Equipment'), findsNothing);
+    expect(find.text('Add equipment'), findsNothing);
+    expect(find.text('Needs attention'), findsNothing);
+    expect(find.text('Print all labels'), findsNothing);
+    expect(find.text('Sticker code'), findsNothing);
+    expect(find.text('FAC-SCI-LAB1'), findsNothing);
+    expect(
+      find.byTooltip('QR label for Science Building, Laboratory 1'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('an edited room keeps its code, which is not asked for', (
     tester,
   ) async {
     final app = await console(tester);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Print all labels'));
-      for (var i = 0; i < 50 && app.downloads.savedBytes.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-    });
+    await tester.tap(find.byTooltip('Edit Science Building, Laboratory 1'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Code on its sticker'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Floor (optional)'),
+      'Ground floor',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
-    final sheet = app.downloads.savedBytes.single;
-    expect(sheet.fileName, 'gsuhub-room-and-equipment-labels.pdf');
-    expect(String.fromCharCodes(sheet.bytes.take(5)), '%PDF-');
-    expect(find.textContaining('1 label saved'), findsOneWidget);
+    final rooms = (await app.data.facilities.getFacilities()).fold(
+      (rooms) => rooms,
+      (f) => fail(f.message),
+    );
+    expect(rooms.single.floor, 'Ground floor');
+    expect(rooms.single.qrCode, 'FAC-SCI-LAB1');
   });
 }

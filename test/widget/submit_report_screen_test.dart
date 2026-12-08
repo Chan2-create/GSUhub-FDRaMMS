@@ -15,7 +15,6 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/submit_report_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
-import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';
@@ -38,7 +37,6 @@ void main() {
   late FakeStorageService storage;
   late FakeSubmittingReportRepository reports;
   late FakeFacilityRepository facilities;
-  String? scannedCode;
   GeoCoordinates? pinnedPoint;
 
   setUp(() {
@@ -48,7 +46,6 @@ void main() {
     storage = FakeStorageService();
     reports = FakeSubmittingReportRepository();
     facilities = FakeFacilityRepository();
-    scannedCode = null;
     pinnedPoint = null;
   });
 
@@ -82,7 +79,6 @@ void main() {
           // No network in tests: an empty tile layer, and a scanner and
           // pin picker that answer at once.
           mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
-          qrScanLauncherProvider.overrideWithValue((_) async => scannedCode),
           mapPinLauncherProvider.overrideWithValue(
             (_, start) async => pinnedPoint,
           ),
@@ -340,7 +336,8 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.byTooltip('Scan a facility QR code'), findsOneWidget);
+    // No QR scan since 2026-12-09: the rooms' stickers went.
+    expect(find.byTooltip('Scan a facility QR code'), findsNothing);
     expect(find.text('DAMAGE DESCRIPTION'), findsNothing);
   });
 
@@ -543,35 +540,6 @@ void main() {
     expect(find.text('Location access was not allowed.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(GeoTagMapPreview), findsNothing);
-  });
-
-  testWidgets('a scanned QR code fills in the building and room', (
-    tester,
-  ) async {
-    scannedCode = 'FAC-FAC-ENG-203';
-    await pumpScreen(tester);
-    await toPlace(tester);
-
-    await tester.tap(find.byTooltip('Scan a facility QR code'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Found Engineering Building, Room 203.'), findsOneWidget);
-    expect(find.text('Engineering Building'), findsOneWidget);
-    expect(find.text('Room 203'), findsOneWidget);
-  });
-
-  testWidgets('an unregistered QR code says so and changes nothing', (
-    tester,
-  ) async {
-    scannedCode = 'SOMETHING-ELSE';
-    await pumpScreen(tester);
-    await toPlace(tester);
-
-    await tester.tap(find.byTooltip('Scan a facility QR code'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining("isn't registered"), findsOneWidget);
-    expect(find.text('Select Building'), findsOneWidget);
   });
 
   testWidgets('buildings that fail to load say so, with a retry', (

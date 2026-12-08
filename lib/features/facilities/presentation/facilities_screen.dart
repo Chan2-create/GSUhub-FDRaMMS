@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -9,7 +9,6 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/data/geo_coordinates.dart';
 import '../../../core/di/repository_providers.dart';
-import '../../../core/enums/item_condition.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
@@ -26,9 +25,6 @@ import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../inventory/presentation/inventory_controller.dart';
 import '../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../map_view/presentation/widgets/geo_tag_map.dart';
-import '../../qr_codes/presentation/qr_label.dart';
-import '../../qr_codes/presentation/qr_label_actions.dart';
-import '../data/models/asset.dart';
 import '../data/models/building.dart';
 import '../data/models/facility.dart';
 import '../data/models/facility_draft.dart';
@@ -42,14 +38,13 @@ final facilitiesProvider = StreamProvider.autoDispose<Result<List<Facility>>>(
   (ref) => ref.watch(facilityRepositoryProvider).watchFacilities(),
 );
 
-/// Every piece of equipment, inactive included.
-final assetsProvider = StreamProvider.autoDispose<Result<List<Asset>>>(
-  (ref) => ref.watch(facilityRepositoryProvider).watchAssets(),
-);
-
-/// Facilities & Equipment (Objective 6.C, Chris's decision 2026-10-13):
-/// the rooms reports are filed against and the equipment in them, each
-/// with the code on its sticker, and those stickers printed.
+/// Facilities (Objective 6.C, Chris's decision 2026-10-13): the rooms
+/// reports are filed against.
+///
+/// **2026-12-09, at Chris's ask:** the equipment and the rooms' QR stickers
+/// are gone from here (no use found for them), and the page is called
+/// Facilities. The equipment records stay in the database, so the reports
+/// that name one still read.
 ///
 /// **2026-11-26:** the buildings are kept here too, each with its pin on
 /// the map; a room is added to one, on a floor, with a pin of its own if
@@ -58,18 +53,15 @@ final assetsProvider = StreamProvider.autoDispose<Result<List<Asset>>>(
 /// administrator: the campus's buildings and rooms are theirs to add.
 ///
 /// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
-/// the header with Print all labels, four key numbers as a strip, then
-/// the buildings, the rooms and the equipment, each a Dashboard card with
-/// the console's table; the rooms and the equipment can be searched,
-/// narrowed and paged. The dialogs, the stickers and every action are
-/// unchanged.
+/// the header, the key numbers as a strip, then the buildings and the
+/// rooms, each a Dashboard card with the console's table; the rooms can be
+/// searched, narrowed and paged.
 class FacilitiesScreen extends ConsumerWidget {
   const FacilitiesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facilities = ref.watch(facilitiesProvider);
-    final assets = ref.watch(assetsProvider);
     final buildingsValue = ref.watch(buildingsProvider);
     final buildings = switch (buildingsValue) {
       AsyncData(value: Success(:final value)) => value,
@@ -84,10 +76,6 @@ class FacilitiesScreen extends ConsumerWidget {
     final rooms = switch (facilities) {
       AsyncData(value: Success(:final value)) => value,
       _ => const <Facility>[],
-    };
-    final equipment = switch (assets) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => const <Asset>[],
     };
 
     return SingleChildScrollView(
@@ -108,16 +96,9 @@ class FacilitiesScreen extends ConsumerWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                reveal(0, _Header(rooms: rooms, equipment: equipment)),
+                reveal(0, const _Header()),
                 gap,
-                reveal(
-                  1,
-                  _Kpis(
-                    buildings: buildingsValue,
-                    rooms: facilities,
-                    equipment: assets,
-                  ),
-                ),
+                reveal(1, _Kpis(buildings: buildingsValue, rooms: facilities)),
                 const SizedBox(height: DashMetrics.gutter + 8 * _px),
                 reveal(
                   2,
@@ -128,16 +109,7 @@ class FacilitiesScreen extends ConsumerWidget {
                   ),
                 ),
                 gap,
-                reveal(
-                  3,
-                  _RoomsCard(
-                    value: facilities,
-                    buildings: buildings,
-                    equipment: equipment,
-                  ),
-                ),
-                gap,
-                reveal(4, _EquipmentCard(value: assets, rooms: rooms)),
+                reveal(3, _RoomsCard(value: facilities, buildings: buildings)),
               ],
             );
           },
@@ -149,86 +121,35 @@ class FacilitiesScreen extends ConsumerWidget {
 
 // --- header and key numbers -----------------------------------------------
 
-class _Header extends ConsumerWidget {
-  const _Header({required this.rooms, required this.equipment});
-
-  final List<Facility> rooms;
-  final List<Asset> equipment;
+class _Header extends StatelessWidget {
+  const _Header();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final roomsById = {for (final room in rooms) room.id: room};
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: ReportsDeskMetrics.sectionGap,
-      runSpacing: ReportsDeskMetrics.toolbarGap * 2,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 680),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Facilities & Equipment',
-                  style: DashText.pageTitle,
-                ),
-              ),
-              const SizedBox(height: DashMetrics.headerGap),
-              Text(
-                'The buildings and rooms reports are filed against, the '
-                'equipment in them, and the codes on their stickers.',
-                style: DashText.body,
-              ),
-            ],
-          ),
+        Semantics(
+          header: true,
+          child: Text('Facilities', style: DashText.pageTitle),
         ),
-        Tooltip(
-          message:
-              'One sheet with the sticker of every active room and '
-              'piece of equipment',
-          waitDuration: const Duration(milliseconds: 500),
-          child: OutlinedButton.icon(
-            onPressed: () => downloadQrLabels(
-              context,
-              ref,
-              labels: [
-                for (final room in rooms)
-                  if (room.isActive) QrLabel.facility(room),
-                for (final asset in equipment)
-                  if (asset.isActive)
-                    QrLabel.asset(asset, room: roomsById[asset.facilityId]),
-              ],
-              fileName: 'gsuhub-room-and-equipment-labels.pdf',
-            ),
-            style: reportsDeskToolbarButtonStyle(),
-            icon: Icon(
-              Icons.print_outlined,
-              size: 18,
-              color: AppColors.textPrimary,
-            ),
-            label: const Text('Print all labels'),
-          ),
+        const SizedBox(height: DashMetrics.headerGap),
+        Text(
+          'The campus buildings and the rooms reports are filed against.',
+          style: DashText.body,
         ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-/// How many buildings, rooms and pieces of equipment, and how much of the
-/// equipment is worn.
+/// How many buildings and rooms.
 class _Kpis extends StatelessWidget {
-  const _Kpis({
-    required this.buildings,
-    required this.rooms,
-    required this.equipment,
-  });
+  const _Kpis({required this.buildings, required this.rooms});
 
   final AsyncValue<Result<List<Building>>> buildings;
   final AsyncValue<Result<List<Facility>>> rooms;
-  final AsyncValue<Result<List<Asset>>> equipment;
 
   static List<T>? _listOf<T>(AsyncValue<Result<List<T>>> value) =>
       value.value?.fold((list) => list, (_) => null);
@@ -243,18 +164,9 @@ class _Kpis extends StatelessWidget {
   Widget build(BuildContext context) {
     final buildingList = _listOf(buildings);
     final roomList = _listOf(rooms);
-    final equipmentList = _listOf(equipment);
 
     final pinned = buildingList?.where((b) => b.coordinates != null).length;
     final activeRooms = roomList?.where((r) => r.isActive).length;
-    final activeEquipment = equipmentList?.where((a) => a.isActive).toList();
-    final fair = activeEquipment
-        ?.where((a) => a.condition == ItemCondition.fair)
-        .length;
-    final poor = activeEquipment
-        ?.where((a) => a.condition == ItemCondition.poor)
-        .length;
-    final worn = fair == null || poor == null ? null : fair + poor;
 
     final tiles = [
       KpiTile(
@@ -287,35 +199,6 @@ class _Kpis extends StatelessWidget {
         isLoading: _loading(rooms),
         hasError: _failed(rooms),
       ),
-      KpiTile(
-        label: 'Equipment',
-        value: equipmentList?.length,
-        definition:
-            'Installed equipment a report can name by its sticker: aircon '
-            'units, projectors, fans.',
-        footer: equipmentList == null
-            ? null
-            : KpiNote('${activeEquipment?.length} active'),
-        isLoading: _loading(equipment),
-        hasError: _failed(equipment),
-      ),
-      KpiTile(
-        label: 'Needs attention',
-        value: worn,
-        definition:
-            'Active equipment recorded in fair or poor condition: worth a '
-            'look before it is reported.',
-        alert: (poor ?? 0) > 0 ? '$poor in poor condition' : null,
-        footer: worn == null
-            ? null
-            : worn == 0
-            ? const KpiNote('All in good condition')
-            : (poor ?? 0) == 0
-            ? KpiNote('$fair in fair condition')
-            : null,
-        isLoading: _loading(equipment),
-        hasError: _failed(equipment),
-      ),
     ];
 
     return LayoutBuilder(
@@ -337,7 +220,7 @@ class _Kpis extends StatelessWidget {
 
 // --- shared pieces ---------------------------------------------------------
 
-/// The rows shown on one page of the rooms and equipment tables.
+/// The rows shown on one page of the rooms table.
 const int _pageSize = 10;
 
 /// A failure as the page says it: a lost connection named as such.
@@ -382,12 +265,6 @@ Widget? _feedState<T>(
 String _roomName(Facility room) =>
     [room.buildingName, ?room.roomIdentifier].join(', ');
 
-DashTone _conditionTone(ItemCondition condition) => switch (condition) {
-  ItemCondition.excellent || ItemCondition.good => DashTone.done,
-  ItemCondition.fair => DashTone.waiting,
-  ItemCondition.poor => DashTone.danger,
-};
-
 /// Room for "Inactive" in its chip, never cut short.
 const double _statusWidth = 112 * _px;
 
@@ -395,43 +272,6 @@ Widget _statusChip(bool active) => ToneChip(
   label: active ? 'Active' : 'Inactive',
   tone: active ? DashTone.done : DashTone.ended,
 );
-
-/// The code on a sticker, in the typewriter face: the whole code in its
-/// tooltip when the column cuts it short, copied with a click.
-class _StickerCode extends StatelessWidget {
-  const _StickerCode(this.code);
-
-  final String code;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: '$code · Click to copy',
-    waitDuration: const Duration(milliseconds: 400),
-    child: Material(
-      color: DashColors.track,
-      borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-        onTap: () async {
-          await Clipboard.setData(ClipboardData(text: code));
-          if (!context.mounted) return;
-          ScaffoldMessenger.maybeOf(context)
-            ?..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('Copied $code.')));
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: Text(
-            code,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.monoIdentifier,
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
 /// A figure in a table, in even-width digits.
 Widget _figure(int value) => Text(
@@ -520,21 +360,20 @@ Widget _searchBox(
   );
 }
 
-/// The maintenance history, edit, the sticker, deactivate or reactivate,
-/// and delete, each named for the row it acts on.
+/// The maintenance history, edit, deactivate or reactivate, and delete,
+/// each named for the row it acts on.
 class _RowActions extends StatelessWidget {
   const _RowActions({
     required this.name,
     required this.active,
     required this.onHistory,
     required this.onEdit,
-    required this.onLabel,
     required this.onActive,
     required this.onDelete,
   });
 
-  /// The width of the column the five buttons sit in.
-  static const double width = 224 * _px;
+  /// The width of the column the four buttons sit in.
+  static const double width = 184 * _px;
 
   final String name;
   final bool active;
@@ -542,7 +381,6 @@ class _RowActions extends StatelessWidget {
   /// Its maintenance history (2026-12-01).
   final VoidCallback onHistory;
   final VoidCallback onEdit;
-  final VoidCallback onLabel;
   final Future<Result<void>> Function(bool active) onActive;
   final VoidCallback onDelete;
 
@@ -560,11 +398,6 @@ class _RowActions extends StatelessWidget {
         tooltip: 'Edit $name',
         icon: Icons.edit_outlined,
         onPressed: onEdit,
-      ),
-      InventoryRowIconButton(
-        tooltip: 'QR label for $name',
-        icon: Icons.qr_code_2_outlined,
-        onPressed: onLabel,
       ),
       InventoryRowIconButton(
         tooltip: active ? 'Deactivate $name' : 'Reactivate $name',
@@ -592,21 +425,20 @@ class _RowActions extends StatelessWidget {
   );
 }
 
-/// Asks before deleting a room or piece of equipment named [name], and
-/// deletes it with [delete]. Refusals (open reports, equipment still in
-/// the room) show in the dialog.
+/// Asks before deleting the room named [name], and deletes it with
+/// [delete]. Refusals (open reports, equipment still in the room) show in
+/// the dialog.
 Future<bool> _confirmDelete(
   BuildContext context, {
   required String name,
-  required String kind,
   required Future<Result<void>> Function() delete,
   String? warning,
 }) => showConfirmDeleteDialog(
   context: context,
   title: 'Delete $name?',
   message:
-      'It leaves the $kind list, the report form and the scanner. Reports '
-      'about it keep its name, and its code can go on another $kind.'
+      'It leaves the room list and the report form. Reports about it keep '
+      'its name.'
       '${warning == null ? '' : '\n\n$warning'}',
   doneMessage: 'Deleted $name.',
   onConfirm: delete,
@@ -867,15 +699,10 @@ class _DatabaseUpdateNotice extends StatelessWidget {
 // --- rooms -----------------------------------------------------------------
 
 class _RoomsCard extends ConsumerStatefulWidget {
-  const _RoomsCard({
-    required this.value,
-    required this.buildings,
-    required this.equipment,
-  });
+  const _RoomsCard({required this.value, required this.buildings});
 
   final AsyncValue<Result<List<Facility>>> value;
   final List<Building> buildings;
-  final List<Asset> equipment;
 
   @override
   ConsumerState<_RoomsCard> createState() => _RoomsCardState();
@@ -893,14 +720,8 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
   int _page = 0;
 
   static const List<InventoryColumn> _columns = [
-    InventoryColumn('Room', flex: 30),
-    InventoryColumn('Floor', flex: 12),
-    InventoryColumn(
-      'Equipment',
-      flex: 11,
-      alignment: AlignmentDirectional.centerEnd,
-    ),
-    InventoryColumn('Sticker code', flex: 24),
+    InventoryColumn('Room', flex: 36),
+    InventoryColumn('Floor', flex: 20),
     InventoryColumn('Status', width: _statusWidth),
     InventoryColumn(
       '',
@@ -922,7 +743,6 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
       room.buildingName,
       room.roomIdentifier,
       room.floor,
-      room.qrCode,
       room.locationDescription,
     ].any((field) => field?.toLowerCase().contains(query) ?? false);
   }
@@ -957,11 +777,10 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
     return DashboardCard(
       title: 'Rooms',
       subtitle: rooms == null
-          ? 'Faculty and staff pick these on the report form, or scan '
-                'their stickers.'
+          ? 'Faculty and staff pick these on the report form.'
           : '${rooms.length} room${rooms.length == 1 ? '' : 's'} · '
                 '$active on the report form. Faculty and staff pick these '
-                'by building and room, or scan their stickers.',
+                'by building and room.',
       contentPadding: EdgeInsets.zero,
       // A room goes into a building, so the buildings come first.
       trailing: _addButton(
@@ -1014,7 +833,7 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
             ],
             search: _searchBox(
               _search,
-              'Search rooms, floors or codes',
+              'Search rooms or floors',
               (text) => narrow(() => _query = text),
             ),
           ),
@@ -1037,7 +856,7 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
     final filtered = _query.isNotEmpty || _active != null || _building != null;
     return InventoryTable(
       columns: _columns,
-      minWidth: 1040,
+      minWidth: 820,
       footer: shown == null || shown.isEmpty
           ? null
           : InventoryPager(
@@ -1080,9 +899,6 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
 
   Widget _row(BuildContext context, Facility room, List<Facility> rooms) {
     final name = _roomName(room);
-    final equipmentCount = widget.equipment
-        .where((asset) => asset.facilityId == room.id)
-        .length;
     final muted = DashColors.toneInk(DashTone.ended);
     void edit() => showFacilityFormDialog(
       context,
@@ -1117,8 +933,6 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
                 ? DashText.body.copyWith(color: muted)
                 : DashText.body,
           ),
-          _figure(equipmentCount),
-          _StickerCode(room.qrCode),
           _statusChip(room.isActive),
           _RowActions(
             name: name,
@@ -1130,14 +944,12 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
               name: name,
             ),
             onEdit: edit,
-            onLabel: () => showQrLabelDialog(context, QrLabel.facility(room)),
             onActive: (active) => ref
                 .read(inventoryControllerProvider)
                 .setFacilityActive(room.id, active: active),
             onDelete: () => _confirmDelete(
               context,
               name: name,
-              kind: 'room',
               // A report needs a registered room: with the last one gone
               // the report form has nothing to choose, and no report can
               // be filed (it happened on the live system, 2026-11-13).
@@ -1149,265 +961,6 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
                   : null,
               delete: () =>
                   ref.read(inventoryControllerProvider).deleteFacility(room.id),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// --- equipment -------------------------------------------------------------
-
-class _EquipmentCard extends ConsumerStatefulWidget {
-  const _EquipmentCard({required this.value, required this.rooms});
-
-  final AsyncValue<Result<List<Asset>>> value;
-  final List<Facility> rooms;
-
-  @override
-  ConsumerState<_EquipmentCard> createState() => _EquipmentCardState();
-}
-
-class _EquipmentCardState extends ConsumerState<_EquipmentCard> {
-  final TextEditingController _search = TextEditingController();
-  String _query = '';
-
-  /// The condition the list is narrowed to; null for any.
-  ItemCondition? _condition;
-  int _page = 0;
-
-  static const List<InventoryColumn> _columns = [
-    InventoryColumn('Equipment', flex: 26),
-    InventoryColumn('Room', flex: 24),
-    InventoryColumn('Condition', width: 128 * _px),
-    InventoryColumn('Sticker code', flex: 24),
-    InventoryColumn('Status', width: _statusWidth),
-    InventoryColumn(
-      '',
-      width: _RowActions.width,
-      alignment: AlignmentDirectional.centerEnd,
-    ),
-  ];
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final assets = switch (widget.value) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => null,
-    };
-    final rooms = widget.rooms;
-    final roomsById = {for (final room in rooms) room.id: room};
-    String roomName(String id) => switch (roomsById[id]) {
-      final room? => _roomName(room),
-      null => 'Unknown room',
-    };
-    bool matches(Asset asset) {
-      final query = _query.trim().toLowerCase();
-      if (query.isEmpty) return true;
-      return [
-        asset.name,
-        asset.qrCode,
-        asset.category,
-        asset.serialNumber,
-        roomName(asset.facilityId),
-      ].any((field) => field?.toLowerCase().contains(query) ?? false);
-    }
-
-    final pool = assets?.where(matches).toList(growable: false);
-    int? countOf(ItemCondition? condition) => pool
-        ?.where((asset) => condition == null || asset.condition == condition)
-        .length;
-    final shown = pool
-        ?.where((asset) => _condition == null || asset.condition == _condition)
-        .toList(growable: false);
-
-    void narrow(VoidCallback change) => setState(() {
-      change();
-      _page = 0;
-    });
-
-    return DashboardCard(
-      title: 'Equipment',
-      subtitle:
-          'Installed equipment a report can name by its sticker: aircon '
-          'units, projectors, fans.',
-      contentPadding: EdgeInsets.zero,
-      trailing: _addButton(
-        label: 'Add equipment',
-        disabledReason: 'Add a room first.',
-        onPressed: rooms.isEmpty
-            ? null
-            : () => showAssetFormDialog(context, rooms: rooms),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _FilterStrip(
-            key: const ValueKey('equipment-filter-strip'),
-            filters: [
-              InventoryFilterPill(
-                label: 'All equipment',
-                count: countOf(null),
-                selected: _condition == null,
-                onPressed: () => narrow(() => _condition = null),
-              ),
-              for (final condition in ItemCondition.values)
-                InventoryFilterPill(
-                  label: condition.label,
-                  count: countOf(condition),
-                  selected: _condition == condition,
-                  tone: _conditionTone(condition),
-                  onPressed: () => narrow(
-                    () =>
-                        _condition = _condition == condition ? null : condition,
-                  ),
-                ),
-            ],
-            search: _searchBox(
-              _search,
-              'Search equipment, rooms or codes',
-              (text) => narrow(() => _query = text),
-            ),
-          ),
-          _table(context, assets, shown, roomName, roomsById),
-        ],
-      ),
-    );
-  }
-
-  Widget _table(
-    BuildContext context,
-    List<Asset>? assets,
-    List<Asset>? shown,
-    String Function(String id) roomName,
-    Map<String, Facility> roomsById,
-  ) {
-    final state = _feedState(
-      widget.value,
-      onRetry: () => ref.invalidate(assetsProvider),
-    );
-    final (page, current) = _paged(shown ?? const <Asset>[], _page);
-    final filtered = _query.isNotEmpty || _condition != null;
-    return InventoryTable(
-      columns: _columns,
-      minWidth: 1100,
-      footer: shown == null || shown.isEmpty
-          ? null
-          : InventoryPager(
-              page: current,
-              pageSize: _pageSize,
-              total: shown.length,
-              noun: 'item',
-              onPage: (page) => setState(() => _page = page),
-            ),
-      children: [
-        if (state != null)
-          state
-        else if (assets == null || assets.isEmpty)
-          const InventoryTableState(
-            icon: ShellIcons.tool,
-            message: 'No equipment registered yet.',
-          )
-        else if (page.isEmpty)
-          InventoryTableState(
-            message: 'No equipment matches these filters.',
-            action: filtered
-                ? TextButton(
-                    onPressed: () => setState(() {
-                      _search.clear();
-                      _query = '';
-                      _condition = null;
-                      _page = 0;
-                    }),
-                    style: inventoryQuietButtonStyle(),
-                    child: const Text('Clear filters'),
-                  )
-                : null,
-          )
-        else
-          for (final asset in page) _row(context, asset, roomName, roomsById),
-      ],
-    );
-  }
-
-  Widget _row(
-    BuildContext context,
-    Asset asset,
-    String Function(String id) roomName,
-    Map<String, Facility> roomsById,
-  ) {
-    final room = roomName(asset.facilityId);
-    final details = [
-      ?asset.category,
-      if (asset.serialNumber case final serial? when serial.isNotEmpty)
-        'SN $serial',
-    ].join(' · ');
-    void edit() =>
-        showAssetFormDialog(context, rooms: widget.rooms, asset: asset);
-    return Opacity(
-      opacity: asset.isActive ? 1 : 0.72,
-      child: InventoryTableRow(
-        columns: _columns,
-        onTap: edit,
-        highlight: asset.isActive && asset.condition == ItemCondition.poor
-            ? DashColors.toneDot(DashTone.danger)
-            : null,
-        cells: [
-          Row(
-            children: [
-              const _LeadIcon(ShellIcons.tool),
-              const SizedBox(width: 12),
-              Expanded(
-                child: InventoryTwoLine(title: asset.name, subtitle: details),
-              ),
-            ],
-          ),
-          Tooltip(
-            message: room,
-            waitDuration: const Duration(milliseconds: 500),
-            child: Text(
-              room,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: DashText.body,
-            ),
-          ),
-          ToneChip(
-            label: asset.condition.label,
-            tone: _conditionTone(asset.condition),
-          ),
-          _StickerCode(asset.qrCode),
-          _statusChip(asset.isActive),
-          _RowActions(
-            name: asset.name,
-            active: asset.isActive,
-            onHistory: () => showMaintenanceHistory(
-              context,
-              scope: HistoryScope.asset,
-              id: asset.id,
-              name: asset.name,
-            ),
-            onEdit: edit,
-            onLabel: () => showQrLabelDialog(
-              context,
-              QrLabel.asset(asset, room: roomsById[asset.facilityId]),
-            ),
-            onActive: (active) => ref
-                .read(inventoryControllerProvider)
-                .setAssetActive(asset.id, active: active),
-            onDelete: () => _confirmDelete(
-              context,
-              name: asset.name,
-              kind: 'equipment',
-              delete: () =>
-                  ref.read(inventoryControllerProvider).deleteAsset(asset.id),
             ),
           ),
         ],
@@ -1794,7 +1347,6 @@ class _FacilityFormDialogState extends ConsumerState<_FacilityFormDialog> {
   late final _longitude = TextEditingController(
     text: widget.room?.coordinates?.longitude.toString(),
   );
-  late final _code = TextEditingController(text: widget.room?.qrCode);
   String? _error;
   bool _busy = false;
 
@@ -1808,7 +1360,6 @@ class _FacilityFormDialogState extends ConsumerState<_FacilityFormDialog> {
       _description,
       _latitude,
       _longitude,
-      _code,
     ]) {
       controller.dispose();
     }
@@ -1837,7 +1388,9 @@ class _FacilityFormDialogState extends ConsumerState<_FacilityFormDialog> {
       locationDescription: _description.text,
       latitude: pin.latitude,
       longitude: pin.longitude,
-      qrCode: _code.text,
+      // No sticker code is entered since 2026-12-09: a new room's is made
+      // from its record, and an edited room keeps the one it has.
+      qrCode: widget.room?.qrCode,
     );
     if (draft.problem case final problem?) {
       setState(() => _error = problem);
@@ -1974,15 +1527,6 @@ class _FacilityFormDialogState extends ConsumerState<_FacilityFormDialog> {
                   );
                 },
               ),
-              const SizedBox(height: 12),
-              field(
-                _code,
-                _editing
-                    ? 'Code on its sticker'
-                    : 'Code on its sticker (optional)',
-                hint: _editing ? null : 'Made from its record if empty',
-                maxLength: FacilityDraft.qrCodeLimit,
-              ),
               if (_error case final message?) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -2004,225 +1548,6 @@ class _FacilityFormDialogState extends ConsumerState<_FacilityFormDialog> {
         FilledButton(
           onPressed: _busy ? null : _save,
           child: Text(_busy ? 'Saving…' : (_editing ? 'Save' : 'Add room')),
-        ),
-      ],
-    );
-  }
-}
-
-/// Adds equipment to one of [rooms], or edits [asset].
-Future<void> showAssetFormDialog(
-  BuildContext context, {
-  required List<Facility> rooms,
-  Asset? asset,
-}) => showDialog<void>(
-  context: context,
-  builder: (_) => _AssetFormDialog(rooms: rooms, asset: asset),
-);
-
-class _AssetFormDialog extends ConsumerStatefulWidget {
-  const _AssetFormDialog({required this.rooms, this.asset});
-
-  final List<Facility> rooms;
-  final Asset? asset;
-
-  @override
-  ConsumerState<_AssetFormDialog> createState() => _AssetFormDialogState();
-}
-
-class _AssetFormDialogState extends ConsumerState<_AssetFormDialog> {
-  late final _name = TextEditingController(text: widget.asset?.name);
-  late final _category = TextEditingController(text: widget.asset?.category);
-  late final _serial = TextEditingController(text: widget.asset?.serialNumber);
-  late final _code = TextEditingController(text: widget.asset?.qrCode);
-  late String? _roomId = widget.asset?.facilityId;
-  late ItemCondition _condition = widget.asset?.condition ?? ItemCondition.good;
-  String? _error;
-  bool _busy = false;
-
-  bool get _editing => widget.asset != null;
-
-  @override
-  void dispose() {
-    for (final controller in [_name, _category, _serial, _code]) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final draft = AssetDraft(
-      name: _name.text,
-      facilityId: _roomId ?? '',
-      condition: _condition,
-      category: _category.text,
-      serialNumber: _serial.text,
-      qrCode: _code.text,
-    );
-    if (draft.problem case final problem?) {
-      setState(() => _error = problem);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final controller = ref.read(inventoryControllerProvider);
-    final result = _editing
-        ? await controller.updateAsset(widget.asset!.id, draft)
-        : await controller.createAsset(draft);
-    if (!mounted) return;
-    switch (result) {
-      case Success():
-        final messenger = ScaffoldMessenger.of(context);
-        Navigator.of(context).pop();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              '${_editing ? 'Saved' : 'Added'} ${draft.normalized().name}.',
-            ),
-          ),
-        );
-      case Error(:final failure):
-        setState(() {
-          _busy = false;
-          _error = failure.message;
-        });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rooms = [
-      for (final room in widget.rooms)
-        if (room.isActive || room.id == _roomId) room,
-    ];
-    return AlertDialog(
-      title: Text(_editing ? 'Edit equipment' : 'Add equipment'),
-      content: SizedBox(
-        width: 480,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _name,
-                enabled: !_busy,
-                maxLength: AssetDraft.nameLimit,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'e.g. Split-Type Aircon Unit',
-                  counterText: '',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _roomId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Room',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final room in rooms)
-                    DropdownMenuItem(
-                      value: room.id,
-                      child: Text(
-                        [room.buildingName, ?room.roomIdentifier].join(', '),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _busy ? null : (id) => setState(() => _roomId = id),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _category,
-                      enabled: !_busy,
-                      maxLength: AssetDraft.shortLimit,
-                      decoration: const InputDecoration(
-                        labelText: 'Type (optional)',
-                        counterText: '',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _serial,
-                      enabled: !_busy,
-                      maxLength: AssetDraft.shortLimit,
-                      decoration: const InputDecoration(
-                        labelText: 'Serial number (optional)',
-                        counterText: '',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<ItemCondition>(
-                isExpanded: true,
-                initialValue: _condition,
-                decoration: const InputDecoration(
-                  labelText: 'Condition',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final condition in ItemCondition.values)
-                    DropdownMenuItem(
-                      value: condition,
-                      child: Text(condition.label),
-                    ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _condition = value!),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _code,
-                enabled: !_busy,
-                maxLength: FacilityDraft.qrCodeLimit,
-                decoration: InputDecoration(
-                  labelText: _editing
-                      ? 'Code on its sticker'
-                      : 'Code on its sticker (optional)',
-                  hintText: _editing ? null : 'Made from its record if empty',
-                  counterText: '',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              if (_error case final message?) ...[
-                const SizedBox(height: 12),
-                Text(
-                  message,
-                  style: AppTextStyles.inventoryStatNote.copyWith(
-                    color: AppColors.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: Text(
-            _busy ? 'Saving…' : (_editing ? 'Save' : 'Add equipment'),
-          ),
         ),
       ],
     );

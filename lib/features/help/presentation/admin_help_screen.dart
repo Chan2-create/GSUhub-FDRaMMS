@@ -180,19 +180,12 @@ class AdminHelpScreen extends StatelessWidget {
       icon: Icons.apartment_rounded,
       title: 'Adding buildings and rooms',
       children: [
-        HelpStep(number: 1, text: 'Open Facilities & Equipment.'),
+        HelpStep(number: 1, text: 'Open Facilities.'),
         HelpStep(
           number: 2,
           text:
               'Press Add building first, then Add room for each room in it. '
               'Faculty choose from these when they file a report.',
-        ),
-        HelpStep(
-          number: 3,
-          text:
-              'Press Add equipment for an air conditioner, a pump or '
-              'anything else worth tracking. Each room and item has a QR '
-              'label that fills in the report form when scanned.',
         ),
       ],
     ),
@@ -203,13 +196,22 @@ class AdminHelpScreen extends StatelessWidget {
       children: [
         HelpStep(
           number: 1,
-          text: 'Open Analytics and choose the period at the top.',
+          text:
+              'For one report, open the ⋯ menu on its row in Damage Reports, '
+              'or open the report, and press Export work order. It saves '
+              "GSU's Work Order Form as a PDF, filled with what has been done.",
         ),
         HelpStep(
           number: 2,
           text:
-              'Press Export data and pick CSV, Excel or PDF. The file holds '
-              'the figures and the reports of that period.',
+              'A report that is not completed or closed asks first: its form '
+              'has only the steps done so far, and the rest stays blank.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'For a whole period, open Analytics, choose the period, press '
+              'Export data and pick CSV, Excel or PDF.',
         ),
       ],
     ),

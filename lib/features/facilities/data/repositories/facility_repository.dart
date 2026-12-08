@@ -46,7 +46,7 @@ abstract interface class FacilityRepository {
   Future<Result<List<Facility>>> getFacilities({bool activeOnly = true});
 
   /// Every room, inactive ones included, by building then room: the
-  /// console's Facilities & Equipment page (Objective 6.C).
+  /// console's Facilities page (Objective 6.C).
   Stream<Result<List<Facility>>> watchFacilities();
 
   /// Registers a room. Its code, when [FacilityDraft.qrCode] is empty, is

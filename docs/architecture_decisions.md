@@ -3911,3 +3911,68 @@ the date button. Labels are dark and errors red. `TintedTextBox`,
 `AppColors.formFieldTint`, `AppColors.formPlaceholder` and the
 `formTitleInput` / `formTitlePlaceholder` text styles went with them. The
 Location step keeps its gold panel.
+
+## 56. Facilities without equipment or QR stickers; the Work Order Form export (2026-12-09)
+
+At Chris's ask, after a plan he approved.
+
+**Facilities.** The sidebar item is **Facilities** (it was Facilities &
+Equipment): buildings and rooms only. The Equipment card, its two key
+numbers, its dialog, and the rooms' Sticker code and Equipment columns
+are gone. So are the rooms' QR labels and Print all labels, and the room
+dialog no longer asks for a sticker code: a new room's code is still made
+from its record, as the database needs one, and an edited room keeps its
+code. The equipment records stay in the database, so a report that names
+one still reads. Deleting a room now deletes any equipment still recorded
+in it first; otherwise the database's "still has equipment" refusal would
+keep the room for good, with no way left to remove the equipment. (The
+live database had one such row on 2026-12-09, in one room.)
+
+**The faculty app's QR scan** is gone with the stickers: no scan button on
+the report's Location step, no `applyQrCode`, no scanned `asset` on the
+form, and no "Scanning a QR code" in Help (whose report steps now follow
+the three steps of §54). Tool and material QR codes, and the personnel
+scanner, are unchanged.
+
+**Export.** Export data left the console's top bar. The Analytics period
+export (CSV, Excel, PDF) moved onto the Analytics page's header, beside
+the period; the command palette keeps it too. Each report now has
+**Export work order**, on its row's menu on Damage Reports and on its
+page: the report on GSU's paper **Work Order Form, FM-DOrSU-GENSRVC-04**
+(Issue 01, Rev 00, effective 07.22.2022), as a PDF.
+
+- **The form is not changed** (Chris: "that's the admin papers"). The PDF
+  draws it box for box: the heading, the document code block, the title,
+  and the table with GSU's rows, labels and column widths. Printed text
+  is in Times as on the paper; what GSUhub fills in is in Public Sans. The
+  seal's place is left empty until the university's seal is supplied.
+  The motto's quotation marks are straight: the built-in Times has no
+  curly ones.
+- **Every status exports.** One not Completed or Closed asks first ("This
+  report is not completed yet ... Export it anyway?").
+- **Only what is done.** A box stays blank until its step happened:
+
+| Box | From |
+|---|---|
+| Department | the reporter's account |
+| Date Requested | filed |
+| Classroom/Office | the report's place |
+| Date/Time Started | the work order started |
+| Time finished, Date Completed | the approved accomplishment report's filing |
+| Date Needed | the report (a calendar day) |
+| Problem | title and description |
+| Work Description | the technician's diagnosis |
+| Work Details | the accomplishment report, once filed for sign-off |
+| General Remarks | the sign-off note (audit trail), once signed off |
+| Materials and Tools: QTY IN / USED / OUT | issued / used / returned (`material_balances`) |
+| Requested by / Assigned to / Inspected by / Conformed by | the reporter / the crew / who signed it off / the reporter, once they said it is fixed (not the automatic confirmation) |
+| Workmanship Rating | the reporter's Service quality stars: 5 Outstanding ... 1 Poor |
+
+  The rating uses Service quality ("how well the repair itself was done")
+  rather than an average of the three rows, as workmanship is the quality
+  of the repair. QTY IN and OUT are filled after all: the material
+  balances (2026-12-05) hold what was issued and returned.
+
+No database change. Files: `lib/features/work_orders/presentation/work_order_form/`.
+Tests: `work_order_form_data_test.dart`, `work_order_form_export_test.dart`,
+`facilities_screen_test.dart`, `console_delete_test.dart`.

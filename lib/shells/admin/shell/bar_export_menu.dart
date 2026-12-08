@@ -6,8 +6,9 @@ import '../../../features/analytics/presentation/analytics_export.dart';
 import '../../../features/analytics/presentation/analytics_providers.dart';
 import 'bar_controls.dart';
 
-/// Export data (2.C; restyled 2026-12-04): an outline button on every
-/// page, quieter than a page's own main action. Its popover says which
+/// Export data (2.C; restyled 2026-12-04): an outline button, quieter than
+/// a page's own main action. In the console's top bar on every page until
+/// 2026-12-09; on the Analytics page's header since. Its popover says which
 /// period the file covers, the Analytics page's, and offers the three
 /// formats, each with what it is good for. While a file is made the
 /// button shows a spinner and takes no second press.
