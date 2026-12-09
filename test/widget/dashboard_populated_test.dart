@@ -300,6 +300,42 @@ void main() {
     expect(find.text('Maria Santos'), findsWidgets);
   });
 
+  test('too narrow for Report, Priority and Status, each row stacks', () {
+    expect(RecentReportsTable.stacksAt(390), isTrue);
+    expect(RecentReportsTable.stacksAt(1000), isFalse);
+  });
+
+  testWidgets('on a phone each recent report is a short card, nothing cut '
+      'off', (tester) async {
+    await pumpDashboard(tester, width: 390);
+    expect(tester.takeException(), isNull);
+
+    final table = find.byType(RecentReportsTable);
+    await tester.ensureVisible(table);
+    await tester.pumpAndSettle();
+    // No header row; each report keeps its priority and status.
+    expect(
+      find.descendant(of: table, matching: find.text('Priority')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: table, matching: find.byType(PriorityIndicator)),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: table, matching: find.byType(SingleChildScrollView)),
+      findsNothing,
+    );
+    final card = tester.getRect(table);
+    final chips = find.descendant(
+      of: table,
+      matching: find.byType(DashboardStatusChip),
+    );
+    for (var i = 0; i < chips.evaluate().length; i++) {
+      expect(tester.getRect(chips.at(i)).right, lessThanOrEqualTo(card.right));
+    }
+  });
+
   test('narrower, Reporter goes first, then Location, then the date', () {
     List<String> at(double width) => [
       for (final c in RecentReportsTable.columnsFor(width)) c.label,

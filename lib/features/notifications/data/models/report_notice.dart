@@ -8,7 +8,8 @@ import '../../../../core/utils/display_id.dart';
 /// Manuscript §1.5 names the events — "report acknowledgment, work-order
 /// and task assignment, status updates, and maintenance completion" — and
 /// 3.B settled which moves they are: received, approved, assigned, work
-/// started, completed, rejected and merged. Review, sign-off, closing and
+/// started, completed, rejected and merged; and, since 2026-12-10, an
+/// approval undone. Review, sign-off, closing and
 /// archiving appear on the timeline only. The wording is DERIVED; the
 /// sources give none.
 ///
@@ -45,6 +46,9 @@ class ReportNotice {
   }) {
     final report = '"$reportTitle"';
     return switch (to) {
+      // Stepped back to, not filed: they were told it was received
+      // (2026-12-10).
+      ReportStatus.submitted when from != null => null,
       ReportStatus.submitted => ReportNotice(
         type: NotificationType.reportAcknowledged,
         title: 'Report received',
@@ -118,6 +122,15 @@ class ReportNotice {
                   '${DisplayId.report(mergedInto)}, which reported the same '
                   'damage.',
       ),
+      // The approval undone (2026-12-10): they were told it was approved.
+      ReportStatus.underReview when from == ReportStatus.approved =>
+        ReportNotice(
+          type: NotificationType.statusUpdate,
+          title: 'Report being reviewed again',
+          body:
+              'Your report $report is being reviewed again before anyone is '
+              'assigned. You will be told once it is approved.',
+        ),
       ReportStatus.underReview ||
       ReportStatus.forReview ||
       ReportStatus.closed ||

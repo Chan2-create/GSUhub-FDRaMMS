@@ -410,12 +410,29 @@ class FirestoreDamageReportRepository extends FirestoreRepository
 
       final isDecision =
           to == ReportStatus.approved || to == ReportStatus.rejected;
+      // A step back (2026-12-10) clears the decision, and is refused once
+      // a work order exists, as app.transition_report does.
+      final isStepBack =
+          (current == ReportStatus.underReview &&
+              to == ReportStatus.submitted) ||
+          (current == ReportStatus.approved && to == ReportStatus.underReview);
+      if (isStepBack && stored.workOrderId != null) {
+        throw FirebaseException(
+          plugin: 'gsuhub',
+          code: 'failed-precondition',
+          message:
+              'This report has a work order, so its review cannot be '
+              'undone.',
+        );
+      }
 
       transaction.update(reference, {
         'status': to.id,
         'updatedAt': FirestoreRepository.serverNow,
         if (isDecision) 'reviewedBy': actor.id,
         if (isDecision) 'reviewedAt': FirestoreRepository.serverNow,
+        if (isStepBack) 'reviewedBy': null,
+        if (isStepBack) 'reviewedAt': null,
         if (to == ReportStatus.rejected) 'rejectionReason': trimmedReason,
       });
 
@@ -438,9 +455,14 @@ class FirestoreDamageReportRepository extends FirestoreRepository
         action: AuditAction.statusChanged,
         entityType: TableNames.damageReports,
         entityId: reportId,
-        description: to == ReportStatus.rejected
-            ? 'Rejected: $trimmedReason'
-            : 'Status changed from ${current.label} to ${to.label}',
+        description: switch ((current, to)) {
+          (_, ReportStatus.rejected) => 'Rejected: $trimmedReason',
+          (ReportStatus.approved, ReportStatus.underReview) =>
+            'Approval undone: back to ${to.label}',
+          (ReportStatus.underReview, ReportStatus.submitted) =>
+            'Review undone: back to ${to.label}',
+          _ => 'Status changed from ${current.label} to ${to.label}',
+        },
         changes: {
           'from': current.id,
           'to': to.id,
@@ -455,6 +477,7 @@ class FirestoreDamageReportRepository extends FirestoreRepository
   /// method set `assigned` would create an assigned report with no work
   /// order behind it.
   static const Set<ReportStatus> reviewTargets = {
+    ReportStatus.submitted,
     ReportStatus.underReview,
     ReportStatus.approved,
     ReportStatus.rejected,

@@ -56,6 +56,30 @@ void main() {
       );
     });
 
+    test('the review steps back one at a time, and not once assigned', () {
+      // 2026-12-10: an approval undone, a review started by mistake.
+      expect(
+        ReportStatus.approved.canTransitionTo(ReportStatus.underReview),
+        isTrue,
+      );
+      expect(
+        ReportStatus.underReview.canTransitionTo(ReportStatus.submitted),
+        isTrue,
+      );
+      expect(
+        ReportStatus.approved.canTransitionTo(ReportStatus.submitted),
+        isFalse,
+      );
+      expect(
+        ReportStatus.assigned.canTransitionTo(ReportStatus.approved),
+        isFalse,
+      );
+      expect(
+        ReportStatus.assigned.canTransitionTo(ReportStatus.underReview),
+        isFalse,
+      );
+    });
+
     test('cannot skip stages', () {
       expect(
         ReportStatus.submitted.canTransitionTo(ReportStatus.assigned),

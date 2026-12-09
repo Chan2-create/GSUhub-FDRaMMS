@@ -65,8 +65,12 @@ enum ReportStatus {
       ReportStatus.merged,
       ReportStatus.rejected,
       ReportStatus.archived,
+      // Back to Pending: a review started by mistake (2026-12-10).
+      ReportStatus.submitted,
     },
-    ReportStatus.approved: {ReportStatus.assigned},
+    // Back to Under Review: the approval undone, before anyone is
+    // assigned (2026-12-10).
+    ReportStatus.approved: {ReportStatus.assigned, ReportStatus.underReview},
     ReportStatus.assigned: {ReportStatus.inProgress},
     ReportStatus.inProgress: {ReportStatus.forReview, ReportStatus.onHold},
     ReportStatus.onHold: {ReportStatus.inProgress},

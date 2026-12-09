@@ -26,7 +26,9 @@ class DashboardRow extends StatefulWidget {
   /// What a screen reader says for the row, ending in what it opens.
   final String semanticLabel;
 
-  final double height;
+  /// The row's fixed height; null lets a stacked row grow to its
+  /// content, with room above and below.
+  final double? height;
 
   @override
   State<DashboardRow> createState() => _DashboardRowState();
@@ -68,9 +70,11 @@ class _DashboardRowState extends State<DashboardRow> {
           highlightColor: DashColors.hoverFill,
           child: Container(
             height: widget.height,
-            padding: const EdgeInsetsDirectional.only(
+            padding: EdgeInsetsDirectional.only(
               start: DashMetrics.cardPadding,
               end: DashMetrics.cardPadding - DashMetrics.chevronRoom / 2,
+              top: widget.height == null ? DashMetrics.controlPadding : 0,
+              bottom: widget.height == null ? DashMetrics.controlPadding : 0,
             ),
             color: _hovered ? DashColors.hoverFill : Colors.transparent,
             foregroundDecoration: ring

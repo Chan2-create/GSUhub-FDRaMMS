@@ -69,6 +69,58 @@ void main() {
       expect(isTimestamp(report['reviewedAt']), isTrue);
     });
 
+    test('undoing an approval clears the reviewer and is audited as '
+        'such', () async {
+      await h.addReport('r1', status: ReportStatus.underReview);
+      await h.reports.transitionStatus(
+        reportId: 'r1',
+        to: ReportStatus.approved,
+        actor: admin,
+      );
+
+      final result = await h.reports.transitionStatus(
+        reportId: 'r1',
+        to: ReportStatus.underReview,
+        actor: admin,
+      );
+
+      expect(result.isSuccess, isTrue);
+      final report = await h.doc(TableNames.damageReports, 'r1');
+      expect(report['status'], 'underReview');
+      expect(report['reviewedBy'], isNull);
+      expect(report['reviewedAt'], isNull);
+      expect(
+        (await h.auditEntries()).last['description'],
+        'Approval undone: back to UNDER REVIEW',
+      );
+    });
+
+    test('a review goes back to Pending, but not once a work order '
+        'exists', () async {
+      await h.addReport('r1', status: ReportStatus.underReview);
+      final back = await h.reports.transitionStatus(
+        reportId: 'r1',
+        to: ReportStatus.submitted,
+        actor: admin,
+      );
+      expect(back.isSuccess, isTrue);
+      expect(
+        (await h.doc(TableNames.damageReports, 'r1'))['status'],
+        'submitted',
+      );
+
+      await h.addReport('r2', workOrderId: 'wo-1');
+      final refused = await h.reports.transitionStatus(
+        reportId: 'r2',
+        to: ReportStatus.underReview,
+        actor: admin,
+      );
+      expect(
+        failureMessage(refused),
+        contains('has a work order, so its review cannot be undone'),
+      );
+    });
+
     test('rejection without a reason is refused and writes nothing', () async {
       await h.addReport('r1', status: ReportStatus.underReview);
 

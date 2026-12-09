@@ -9,6 +9,7 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/core/widgets/working_day_picker.dart';
+import 'package:gsuhub/features/classification/presentation/report_assessment_panel.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
@@ -18,8 +19,9 @@ import '../support/fake_admin_backend.dart';
 
 /// A report handled from start to finish on its own page (2026-11-26, the
 /// adviser's consultation): Start review shows Under Review at once,
-/// Approve waits for the confirmed type and priority, and an approved
-/// report is assigned, to its trade only, or rescheduled, right there.
+/// Confirm and approve (2026-12-10) waits for the type and the four
+/// ratings, and an approved report is assigned, to its trade only, or
+/// rescheduled, right there.
 void main() {
   final now = DateTime.now();
 
@@ -29,6 +31,7 @@ void main() {
     PriorityLevel? officialPriority,
     String? workOrderId,
     DamageCategory? requestorCategory,
+    bool rated = false,
   }) => DamageReport(
     id: 'rep-1',
     reporterId: 'faculty-1',
@@ -42,6 +45,10 @@ void main() {
     facilityName: 'Science Building',
     requestorPriority: PriorityLevel.medium,
     officialPriority: officialPriority,
+    severityRating: rated ? 3 : null,
+    safetyRiskRating: rated ? 3 : null,
+    frequencyRating: rated ? 3 : null,
+    locationImportanceRating: rated ? 3 : null,
     reviewedBy: officialPriority == null ? null : 'admin-1',
     reviewedAt: officialPriority == null ? null : now,
     status: status,
@@ -202,31 +209,38 @@ void main() {
     );
   });
 
-  testWidgets('Approve waits for the confirmed official priority, not for a '
+  testWidgets('Confirm and approve waits for the four ratings, not for a '
       'type that is already there', (tester) async {
     await open(tester, report(status: ReportStatus.underReview));
-    FilledButton approve() => tester.widget<FilledButton>(
-      find.byKey(const ValueKey('approve-report')),
+    FilledButton confirm() => tester.widget<FilledButton>(
+      find.byKey(ReportAssessmentPanel.confirmKey),
     );
-    expect(approve().onPressed, isNull);
+    expect(confirm().onPressed, isNull);
+    expect(find.text('Rate all four criteria.'), findsOneWidget);
   });
 
-  testWidgets('once confirmed, Approve opens the assignment on the same page', (
-    tester,
-  ) async {
+  testWidgets('with nothing to change, Confirm and approve approves as shown '
+      'and opens the assignment on the same page', (tester) async {
     final backend = await open(
       tester,
       report(
         status: ReportStatus.underReview,
         officialPriority: PriorityLevel.high,
+        rated: true,
       ),
     );
     expect(find.text('Assign personnel'), findsNothing);
+    expect(find.textContaining('Nothing to change? Press it'), findsOneWidget);
 
-    await tapVisible(tester, find.byKey(const ValueKey('approve-report')));
+    await tapVisible(tester, find.byKey(ReportAssessmentPanel.confirmKey));
 
+    // Nothing to save: approved straight away.
+    expect(backend.reports.assessments, isEmpty);
     expect(backend.reports.transitions.single.to, ReportStatus.approved);
     expect(find.text('Assign personnel'), findsOneWidget);
+    // What was approved, shown but not changeable here.
+    expect(find.byKey(const ValueKey('assessment-approved')), findsOneWidget);
+    expect(find.byKey(ReportAssessmentPanel.confirmKey), findsNothing);
   });
 
   testWidgets('an approved report lists its trade only, with availability '

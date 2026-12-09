@@ -4087,3 +4087,49 @@ No database change. Tests: `submit_report_screen_test.dart` (torch),
 `reports_screen_test.dart` (new first), `dashboard_period_test.dart`,
 `dashboard_controls_test.dart` (past periods, Report log),
 `dashboard_extras_test.dart`.
+
+## 60. Dashboard on a phone; the review in three steps that can be undone (2026-12-10)
+
+**Dashboard polish.** On a phone the Report log stacks each entry (time
+and kind on one line, then what was done) and its three numbers share a
+row; on every period longer than a day its entries sit under day
+headings (Today, Yesterday, then the weekday). Recent activity, which
+repeated the log's latest entries, ends with "See all in the Report log",
+which scrolls there. Recently filed, too narrow for even its Report,
+Priority and Status columns, shows each report as a short card instead
+of a cut-off table. The six period buttons, unreadable at phone size,
+are one button that lists them.
+
+**The review in three steps (Chris's request).** The report page's four
+steps were Start review, Confirm type and priority, Approve or reject,
+Assign or reschedule; but Approve waited for the confirmed priority and
+did nothing else, so steps 2 and 3 were one decision pressed twice. They
+are now Start review → Confirm and approve → Assign or schedule.
+
+- Confirm and approve, in the classification panel, saves what changed
+  (if anything) and approves, in one press. It can be pressed with
+  nothing changed: there may be nothing left to change, and it then
+  approves with what is shown (before, Confirm was disabled once saved,
+  and approving was a separate button at the top). Reject stays at step
+  2. At the top, Check type and priority scrolls to the panel.
+- Once approved the panel only shows what was approved; Assign or
+  schedule, at the top, scrolls to the assignment.
+- Back on steps 2 and 3, after a confirmation: Under Review back to
+  Pending (a review started by mistake), and Approved back to Under
+  Review (the approval undone, to change the type or priority). What was
+  saved stays; who decided and when is cleared. Not once a work order
+  exists: Assigned never moves back.
+- The requestor is not told of a step back to Pending (they were told it
+  was received, which still holds); an approval undone tells them "Report
+  being reviewed again", since they were told it was approved.
+
+Migration `20261210120000_review_step_back` adds the two moves to
+`app.report_can_move`, lets `app.transition_report` take Pending as a
+target (refusing a step back on a report with a work order, and
+auditing "Approval undone" / "Review undone"), and adds the two cases to
+`app.report_notice`. It must reach the database before the console that
+offers Back. Tests: `review_step_back.test.sql`,
+`admin_report_detail_test.dart`, `report_flow_test.dart`,
+`report_status_test.dart`, `report_notice_test.dart`,
+`lifecycle_transitions_test.dart`, `report_notices_test.dart`,
+`dashboard_controls_test.dart`, `dashboard_populated_test.dart`.

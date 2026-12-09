@@ -67,9 +67,10 @@ final List<TourStep> tourSteps = [
   ),
   const TourStep(
     'Review, then assign',
-    'Open a report and work down its page: Start review, confirm the '
-        'type and priority, then Approve or Reject. Then assign a Utility '
-        'person, or schedule a working day.',
+    'Open a report and follow its three steps: Start review, Confirm and '
+        'approve (or Reject), then assign a Utility person or schedule a '
+        'working day. Each step has a Back button until someone is '
+        'assigned.',
   ),
   TourStep(
     'Work Order Management',

@@ -40,6 +40,29 @@ void main() {
     });
   });
 
+  test('a step back to Pending says nothing new; an approval undone is '
+      'told (2026-12-10)', () {
+    expect(
+      notice(ReportStatus.submitted, from: ReportStatus.underReview),
+      isNull,
+    );
+    expect(
+      notice(ReportStatus.underReview, from: ReportStatus.submitted),
+      isNull,
+    );
+    final undone = notice(
+      ReportStatus.underReview,
+      from: ReportStatus.approved,
+    )!;
+    expect(undone.type, NotificationType.statusUpdate);
+    expect(undone.title, 'Report being reviewed again');
+    expect(
+      undone.body,
+      'Your report "Leaking pipe" is being reviewed again before anyone is '
+      'assigned. You will be told once it is approved.',
+    );
+  });
+
   test('each event has its notification type', () {
     expect(
       notice(ReportStatus.submitted)!.type,

@@ -102,24 +102,28 @@ class AdminHelpScreen extends StatelessWidget {
         ),
         HelpStep(
           number: 2,
-          text:
-              'Press Start review. The report becomes Under Review, and the '
-              'person who filed it is told.',
+          text: 'Step 1: press Start review. The report becomes Under Review.',
         ),
         HelpStep(
           number: 3,
           text:
-              'Check the damage type and priority GSUhub suggested. Change '
-              'them if needed, then press Confirm type and priority.',
+              'Step 2: check the damage type and priority GSUhub suggested, '
+              'change them if needed, and press Confirm and approve. With '
+              'nothing to change, press it anyway: it approves the report '
+              'as shown. Or press Reject and give a reason. A report that '
+              'repeats an earlier one can be merged into it instead.',
         ),
         HelpStep(
           number: 4,
           text:
-              'Press Approve, or Reject and give a reason. A report that '
-              'repeats an earlier one can be merged into it instead.',
+              'Step 3: assign the work or schedule it (below). Changed your '
+              'mind? Back to step 2 undoes the approval so you can change the '
+              'type or priority; Back to step 1 returns a report to Pending. '
+              'Once someone is assigned, there is no going back.',
         ),
         HelpParagraph(
-          'The steps at the top of the report page show which one is next.',
+          'The three steps at the top of the report page show which one is '
+          'next.',
         ),
       ],
     ),
@@ -131,9 +135,10 @@ class AdminHelpScreen extends StatelessWidget {
         HelpStep(
           number: 1,
           text:
-              'On an approved report, go to the assignment section at the '
-              'bottom. From Damage Reports, the row menu\'s Assign or '
-              'schedule opens it directly.',
+              'On an approved report, press Assign or schedule at the top, '
+              'or go to the assignment section under it. From Damage '
+              'Reports, the row menu\'s Assign or schedule opens it '
+              'directly.',
         ),
         HelpStep(
           number: 2,

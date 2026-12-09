@@ -17,6 +17,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -117,14 +118,43 @@ class _ScrollIntoViewState extends State<_ScrollIntoView> {
   Widget build(BuildContext context) => widget.child;
 }
 
-class _Detail extends ConsumerWidget {
+class _Detail extends StatefulWidget {
   const _Detail({required this.report, this.section});
 
   final DamageReport report;
   final String? section;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_Detail> createState() => _DetailState();
+}
+
+class _DetailState extends State<_Detail> {
+  /// The review panel and the assignment section, which the hero's
+  /// buttons scroll to (2026-12-10).
+  final _reviewAnchor = GlobalKey(debugLabel: 'review');
+  final _assignmentAnchor = GlobalKey(debugLabel: 'assignment');
+
+  DamageReport get report => widget.report;
+  String? get section => widget.section;
+
+  /// Scrolls to [anchor] once it is laid out: right after an approval the
+  /// assignment section is not built yet.
+  void _goTo(GlobalKey anchor) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = anchor.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM d, y · h:mm a');
 
     return Column(
@@ -135,14 +165,23 @@ class _Detail extends ConsumerWidget {
           Crumb(DisplayId.report(report.id)),
         ]),
         const SizedBox(height: 12),
-        _Hero(report: report, dateFormat: dateFormat),
+        _Hero(
+          report: report,
+          dateFormat: dateFormat,
+          onReview: () => _goTo(_reviewAnchor),
+          onAssign: () => _goTo(_assignmentAnchor),
+        ),
         // Approved: the assignment comes next, right here.
         if (report.awaitsAssignment) ...[
           const SizedBox(height: _gap),
-          if (section == 'assignment')
-            _ScrollIntoView(child: ReportAssignmentSection(report: report))
-          else
-            ReportAssignmentSection(report: report),
+          KeyedSubtree(
+            key: _assignmentAnchor,
+            child: section == 'assignment'
+                ? _ScrollIntoView(
+                    child: ReportAssignmentSection(report: report),
+                  )
+                : ReportAssignmentSection(report: report),
+          ),
         ] else if (report.workOrderId case final workOrderId?) ...[
           const SizedBox(height: _gap),
           _AssignedNotice(report: report, workOrderId: workOrderId),
@@ -176,7 +215,11 @@ class _Detail extends ConsumerWidget {
                 if (report.canBeAssessed &&
                     report.status != ReportStatus.submitted) ...[
                   const SizedBox(height: _gap),
-                  ReportAssessmentPanel(report: report),
+                  ReportAssessmentPanel(
+                    key: _reviewAnchor,
+                    report: report,
+                    onApproved: () => _goTo(_assignmentAnchor),
+                  ),
                 ] else if (report.canBeAssessed) ...[
                   const SizedBox(height: _gap),
                   const _StartReviewNote(),
@@ -234,10 +277,19 @@ class _Detail extends ConsumerWidget {
 /// title, where and who, and — under a rule — where the review stands
 /// and the moves it allows from here.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.report, required this.dateFormat});
+  const _Hero({
+    required this.report,
+    required this.dateFormat,
+    required this.onReview,
+    required this.onAssign,
+  });
 
   final DamageReport report;
   final DateFormat dateFormat;
+
+  /// Scrolls to the review panel, and to the assignment section.
+  final VoidCallback onReview;
+  final VoidCallback onAssign;
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +370,11 @@ class _Hero extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final review = _ReviewSteps(report: report);
-                  final moves = _ReviewActions(report: report);
+                  final moves = _ReviewActions(
+                    report: report,
+                    onReview: onReview,
+                    onAssign: onAssign,
+                  );
                   if (steps && actions && constraints.maxWidth >= 1000) {
                     return Row(
                       children: [
@@ -435,15 +491,26 @@ class _Meta extends StatelessWidget {
   );
 }
 
-/// Start review / Approve / Reject.
+/// What can be done at each of the three steps (2026-12-10): Start
+/// review; then Back, Check type and priority (approving is the review
+/// panel's Confirm and approve) and Reject; then Back and Assign or
+/// schedule. Archive at every step.
 ///
 /// Only the moves the lifecycle allows from here are offered, so the
 /// buttons match what the repository would accept. The repository still
 /// checks — this is the convenience, not the guard.
 class _ReviewActions extends ConsumerStatefulWidget {
-  const _ReviewActions({required this.report});
+  const _ReviewActions({
+    required this.report,
+    required this.onReview,
+    required this.onAssign,
+  });
 
   final DamageReport report;
+  final VoidCallback onReview;
+  final VoidCallback onAssign;
+
+  static const Key backKey = ValueKey('review-step-back');
 
   /// Whether any move is offered for [report]. Always, since 2026-12-09:
   /// Archive is offered at every status, and says why when a report is not
@@ -460,12 +527,6 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
   ReportStatus? _moving;
 
   bool get _busy => _moving != null;
-
-  /// Whether the review below has confirmed the official priority, which
-  /// approving waits for. The damage type does not hold it up
-  /// (2026-11-26): it starts as the reporter's choice, so the review only
-  /// confirms or changes it, in the same save.
-  bool get _reviewed => widget.report.isPriorityConfirmed;
 
   /// Makes a move and says how it went: [done] once the database has
   /// confirmed it, or why not, with a way to try again. By then the page
@@ -515,7 +576,19 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
     final status = report.status;
 
     final actions = <Widget>[
-      if (status.canTransitionTo(ReportStatus.underReview))
+      // Step 2 or 3: one step back, if the administrator changed their mind.
+      if (status == ReportStatus.underReview || report.awaitsAssignment)
+        OutlinedButton.icon(
+          key: _ReviewActions.backKey,
+          onPressed: _busy ? null : _stepBack,
+          icon: const Icon(Icons.chevron_left_rounded, size: 20),
+          label: Text(
+            status == ReportStatus.underReview
+                ? 'Back to step 1'
+                : 'Back to step 2',
+          ),
+        ),
+      if (status == ReportStatus.submitted)
         FilledButton(
           onPressed: _busy
               ? null
@@ -523,31 +596,27 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
                   ReportStatus.underReview,
                   () => controller.startReview(report.id),
                   done:
-                      'Review started: the report is Under Review. Confirm '
-                      'its type and priority below.',
+                      'Review started: the report is Under Review. Check '
+                      'its type and priority below, then Confirm and '
+                      'approve.',
                 ),
           child: _label(ReportStatus.underReview, 'Start review'),
         ),
-      // Approved once the type and official priority are confirmed in the
-      // review below (2026-11-26): assigning needs both, and it comes next.
-      if (status.canTransitionTo(ReportStatus.approved))
-        _HintWhen(
-          !_reviewed,
-          'Confirm the official priority in the review below first. The '
-          "damage type is already filled in with the reporter's choice.",
-          FilledButton(
-            key: const ValueKey('approve-report'),
-            onPressed: _busy || !_reviewed
-                ? null
-                : () => _run(
-                    ReportStatus.approved,
-                    () => controller.approve(report.id),
-                    done:
-                        'Report approved. Assign personnel or reschedule it '
-                        'below.',
-                  ),
-            child: _label(ReportStatus.approved, 'Approve'),
-          ),
+      // Approving is the review panel's Confirm and approve, with the type
+      // and priority it shows; this takes the administrator there.
+      if (status == ReportStatus.underReview)
+        FilledButton.icon(
+          key: const ValueKey('go-to-review'),
+          onPressed: widget.onReview,
+          icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+          label: const Text('Check type and priority'),
+        ),
+      if (report.awaitsAssignment)
+        FilledButton.icon(
+          key: const ValueKey('go-to-assignment'),
+          onPressed: widget.onAssign,
+          icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+          label: const Text('Assign or schedule'),
         ),
       if (status.canTransitionTo(ReportStatus.rejected))
         OutlinedButton(
@@ -574,6 +643,33 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
     return Wrap(spacing: 12, runSpacing: 12, children: actions);
   }
 
+  /// Step 2 back to Pending, or step 3 back to Under Review, once asked.
+  Future<void> _stepBack() async {
+    final report = widget.report;
+    final controller = ref.read(reportReviewControllerProvider);
+    final undoApproval = report.status == ReportStatus.approved;
+    await showConfirmDeleteDialog(
+      context: context,
+      destructive: false,
+      title: undoApproval ? 'Undo the approval?' : 'Move back to Pending?',
+      message: undoApproval
+          ? 'The report goes back to Under Review so you can change its type '
+                'or priority, then Confirm and approve again. What you saved '
+                'stays. The reporter is told it is being reviewed again.'
+          : 'The report goes back to Pending, as if the review had not '
+                'started. What you saved in the review stays. The reporter is '
+                'not notified.',
+      confirmLabel: undoApproval ? 'Undo approval' : 'Move back',
+      busyLabel: 'Moving back…',
+      doneMessage: undoApproval
+          ? 'Approval undone: the report is Under Review again.'
+          : 'The report is Pending again.',
+      onConfirm: () => undoApproval
+          ? controller.undoApproval(report.id)
+          : controller.backToPending(report.id),
+    );
+  }
+
   Future<void> _promptReject() async {
     final reason = await showDialog<String>(
       context: context,
@@ -591,8 +687,10 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
 }
 
 /// Where the report is on the way from Pending to Assigned (2026-11-26),
-/// so the next step on this page is plain: four numbered steps joined by
-/// a line, done ones ticked in green, the current one in navy.
+/// so the next step on this page is plain: three numbered steps joined by
+/// a line, done ones ticked in green, the current one in navy. Four until
+/// 2026-12-10, when confirming the type and priority and approving became
+/// one step.
 class _ReviewSteps extends StatelessWidget {
   const _ReviewSteps({required this.report});
 
@@ -600,24 +698,23 @@ class _ReviewSteps extends StatelessWidget {
 
   static const _steps = [
     'Start review',
-    'Confirm type and priority',
-    'Approve or reject',
-    'Assign or reschedule',
+    'Confirm and approve',
+    'Assign or schedule',
   ];
 
-  /// The step to do now, 0–3; 4 once assigned; null for a report that
+  /// The step to do now, 0–2; 3 once assigned; null for a report that
   /// left this way (rejected, merged, archived).
   static int? currentOf(DamageReport report) {
     final status = report.status;
     if (report.workOrderId != null ||
         status.index >= ReportStatus.assigned.index &&
             status.index <= ReportStatus.closed.index) {
-      return 4;
+      return _steps.length;
     }
     return switch (status) {
       ReportStatus.submitted => 0,
-      ReportStatus.underReview => report.isPriorityConfirmed ? 2 : 1,
-      ReportStatus.approved => 3,
+      ReportStatus.underReview => 1,
+      ReportStatus.approved => 2,
       _ => null,
     };
   }
@@ -824,20 +921,6 @@ class _StepName extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// [child], with [message] on hover only while [show]: a Tooltip with an
-/// empty message still opens an empty bubble.
-class _HintWhen extends StatelessWidget {
-  const _HintWhen(this.show, this.message, this.child);
-
-  final bool show;
-  final String message;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      show ? Tooltip(message: message, child: child) : child;
 }
 
 /// In place of the review panel on a report not yet under review.

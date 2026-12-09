@@ -20,6 +20,7 @@ import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:gsuhub/features/dashboard/presentation/widgets/report_log.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/period_segmented.dart';
+import 'package:gsuhub/shells/admin/dashboard/team_rail.dart';
 import 'package:gsuhub/shells/admin/shell/shell_icon.dart';
 
 import '../support/fake_admin_backend.dart';
@@ -47,9 +48,10 @@ void main() {
     WidgetTester tester,
     List<DamageReport> reports, {
     List<AuditLogEntry> activity = const [],
+    Size size = const Size(1440, 2400),
   }) async {
     tester.view
-      ..physicalSize = const Size(1440, 2400)
+      ..physicalSize = size
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     router = buildAppRouter(
@@ -372,10 +374,95 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(inLog('Report filed'), findsNothing);
+      // One heading for the day, over its entries (2026-12-10).
+      expect(inLog('Today'), findsOneWidget);
+      expect(
+        tester.getTopLeft(inLog('Today')).dy,
+        lessThan(tester.getTopLeft(inLog('Repair finished')).dy),
+      );
 
       await tester.tap(inLog('Repair finished'));
       await tester.pumpAndSettle();
       expect(where().path, RoutePaths.adminWorkOrderDetailFor('wo-1'));
+    });
+
+    test('the log heads each day: Today, Yesterday, then the weekday', () {
+      final at = DateTime(2026, 12, 10, 15);
+      expect(dayHeading(DateTime(2026, 12, 10), at), 'Today');
+      expect(dayHeading(DateTime(2026, 12, 9), at), 'Yesterday');
+      expect(dayHeading(DateTime(2026, 12, 8), at), 'Tuesday, Dec 8');
+      expect(dayHeading(DateTime(2025, 12, 29), at), 'Monday, Dec 29, 2025');
+      // Across a month's start, yesterday is still Yesterday.
+      expect(
+        dayHeading(DateTime(2026, 11, 30), DateTime(2026, 12, 1, 9)),
+        'Yesterday',
+      );
+    });
+
+    testWidgets('Recent activity links to the Report log, and the page '
+        'scrolls there', (tester) async {
+      await pump(
+        tester,
+        [filed('a', ReportStatus.underReview)],
+        activity: [
+          AuditLogEntry(
+            id: '1',
+            actorId: 'admin-1',
+            actorName: 'Ana Cruz',
+            action: AuditAction.created,
+            entityType: TableNames.damageReports,
+            entityId: 'a',
+            description: 'Report filed',
+            timestamp: now.toUtc(),
+          ),
+        ],
+        size: const Size(1440, 900),
+      );
+
+      final log = find.byType(ReportLogCard);
+      expect(tester.getTopLeft(log).dy, greaterThan(900));
+      final link = find.byKey(TeamRail.seeLogKey);
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      final top = tester.getTopLeft(log).dy;
+      expect(top, greaterThanOrEqualTo(0));
+      expect(top, lessThan(900));
+    });
+
+    testWidgets('on a phone the period is one button that lists the six', (
+      tester,
+    ) async {
+      await pump(tester, const [], size: const Size(390, 2400));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(DashboardPeriodControl.menuKey), findsOneWidget);
+      expect(find.text('Quarterly'), findsNothing);
+
+      await tester.tap(find.byKey(DashboardPeriodControl.menuKey));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Daily',
+        'Weekly',
+        'Monthly',
+        'Quarterly',
+        'Yearly',
+        'Custom',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('dashboard-period-option-weekly')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('compared with last week'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(DashboardPeriodControl.menuKey),
+          matching: find.text('Weekly'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -113,7 +113,8 @@ abstract interface class DamageReportRepository {
     required DateTime since,
   });
 
-  /// Applies an administrator's review decision: Start review, Approve or
+  /// Applies an administrator's review decision (or a step back to Pending
+  /// or Under Review, 2026-12-10): Start review, Approve or
   /// Reject (Objective 2.B).
   ///
   /// Implementations must, in one transaction:

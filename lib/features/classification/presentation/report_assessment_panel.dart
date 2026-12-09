@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/priority_level.dart';
+import '../../../core/enums/report_status.dart';
 import '../../../core/navigation/unsaved_work.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
@@ -30,10 +31,26 @@ const double _px = 1 / ShellMetrics.consoleScale;
 /// No Figma frame exists for it; it is built from the console's own
 /// components, like the rest of the report page. Shown only while the
 /// report can still be assessed ([DamageReport.canBeAssessed]).
+///
+/// Step 2 of the review (2026-12-10): while Under Review, Confirm and
+/// approve saves what changed, if anything, and approves the report, in
+/// one press. Nothing changed is not a reason to wait: it approves with
+/// what is shown. Once approved, the panel only shows what was approved;
+/// to change it, the administrator steps back to step 2.
 class ReportAssessmentPanel extends ConsumerWidget {
-  const ReportAssessmentPanel({required this.report, super.key});
+  const ReportAssessmentPanel({
+    required this.report,
+    super.key,
+    this.onApproved,
+  });
 
   final DamageReport report;
+
+  /// Called once the report is approved, to bring the assignment into
+  /// view.
+  final VoidCallback? onApproved;
+
+  static const Key confirmKey = ValueKey('confirm-and-approve');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => DetailCard(
@@ -57,6 +74,7 @@ class ReportAssessmentPanel extends ConsumerWidget {
           report: report,
           rules: rules,
           config: config,
+          onApproved: onApproved,
         ),
       ),
     ),
@@ -80,11 +98,13 @@ class _AssessmentForm extends ConsumerStatefulWidget {
     required this.rules,
     required this.config,
     super.key,
+    this.onApproved,
   });
 
   final DamageReport report;
   final ClassificationRulesConfig rules;
   final PrioritizationConfig config;
+  final VoidCallback? onApproved;
 
   @override
   ConsumerState<_AssessmentForm> createState() => _AssessmentFormState();
@@ -140,30 +160,47 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
     _ => null,
   };
 
-  Future<void> _save(ReportAssessment assessment) async {
-    // One save at a time, whatever the button looked like when pressed.
+  /// Saves [assessment] unless it is what is saved already ([saved]), then
+  /// approves the report: step 2 in one press (2026-12-10).
+  Future<void> _confirmAndApprove(
+    ReportAssessment assessment, {
+    required bool saved,
+  }) async {
+    // One press at a time, whatever the button looked like when pressed.
     if (_saving) return;
     // Taken before the wait: by the time the database has answered, the
     // page shows the saved report, and this form has been replaced by a
     // fresh one. The answer is still owed to the administrator.
     final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(reportReviewControllerProvider);
+    final reportId = widget.report.id;
+    final onApproved = widget.onApproved;
     setState(() => _saving = true);
-    final result = await ref
-        .read(reportReviewControllerProvider)
-        .recordAssessment(
-          widget.report.id,
-          // The reason as it stands now, not as when the form was drawn.
-          assessment.withReason(_reason.text),
-          // The version on the page: a review of a report someone has
-          // changed since is refused, not saved over their change.
-          basedOnUpdate: widget.report.updatedAt,
-        );
+    var result = const Result<void>.success(null);
+    if (!saved) {
+      result = await controller.recordAssessment(
+        reportId,
+        // The reason as it stands now, not as when the form was drawn.
+        assessment.withReason(_reason.text),
+        // The version on the page: a review of a report someone has
+        // changed since is refused, not saved over their change.
+        basedOnUpdate: widget.report.updatedAt,
+      );
+    }
+    if (result.isSuccess) result = await controller.approve(reportId);
     if (mounted) setState(() => _saving = false);
 
     result.fold(
-      (_) => messenger.showSnackBar(
-        const SnackBar(content: Text('Classification and priority saved.')),
-      ),
+      (_) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Report approved. Assign personnel or schedule the work.',
+            ),
+          ),
+        );
+        onApproved?.call();
+      },
       (failure) => messenger.showSnackBar(
         SnackBar(
           content: Text(failure.message),
@@ -176,6 +213,10 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
   @override
   Widget build(BuildContext context) {
     final report = widget.report;
+    // Approved: what was approved, unchangeable here; Back to step 2 at
+    // the top of the page changes it (2026-12-10).
+    final locked = report.status == ReportStatus.approved;
+    final editable = !_saving && !locked;
     final category = _draft.category;
     final facilityId = report.facilityId;
 
@@ -227,7 +268,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
               for (final option in DamageCategory.values)
                 DropdownMenuItem(value: option, child: Text(option.label)),
             ],
-            onChanged: _saving
+            onChanged: !editable
                 ? null
                 : (value) {
                     if (value != null) {
@@ -260,7 +301,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
             minRating: widget.config.minRating,
             maxRating: widget.config.maxRating,
             value: ratings[criterion],
-            enabled: !_saving,
+            enabled: editable,
             onChanged: (rating) =>
                 setState(() => _draft = _draft.withRating(criterion, rating)),
             footnote: criterion == PrioritizationCriterion.frequency
@@ -296,7 +337,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
           selected: {?official},
           emptySelectionAllowed: true,
           showSelectedIcon: false,
-          onSelectionChanged: _saving
+          onSelectionChanged: !editable
               ? null
               : (selection) {
                   if (selection.isNotEmpty) {
@@ -313,7 +354,10 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
           'it stays on the report as their choice.',
           style: DetailText.note,
         ),
-        if (official != null && recommended != null && official != recommended)
+        if (!locked &&
+            official != null &&
+            recommended != null &&
+            official != recommended)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
@@ -323,56 +367,72 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
             ),
           ),
         const SizedBox(height: 16),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640 * _px),
-          child: TextField(
-            key: const ValueKey('assessment-reason'),
-            controller: _reason,
-            enabled: !_saving,
-            minLines: 1,
-            maxLines: 3,
-            maxLength: ReportAssessment.reasonLimit,
-            decoration: const InputDecoration(
-              labelText: 'Reason for this decision (optional)',
-              helperText:
-                  "Kept in the report's history with your name and the time.",
+        if (locked)
+          DetailNotice(
+            key: const ValueKey('assessment-approved'),
+            icon: Icons.check_circle_outline,
+            child: Text(
+              'Approved with this type and priority. To change them, press '
+              'Back to step 2 at the top of the page.',
+              style: DetailText.note.copyWith(color: AppColors.textPrimary),
+            ),
+          )
+        else ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640 * _px),
+            child: TextField(
+              key: const ValueKey('assessment-reason'),
+              controller: _reason,
+              enabled: !_saving,
+              minLines: 1,
+              maxLines: 3,
+              maxLength: ReportAssessment.reasonLimit,
+              decoration: const InputDecoration(
+                labelText: 'Reason for this decision (optional)',
+                helperText:
+                    "Kept in the report's history with your name and the time.",
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        // Wraps: on a 320px phone the button alone is as wide as the
-        // card, and its hint goes under it.
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            FilledButton(
-              onPressed: assessment == null || saved || _saving
-                  ? null
-                  : () => _save(assessment),
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.textOnDark,
+          const SizedBox(height: 12),
+          // Wraps: on a 320px phone the button alone is as wide as the
+          // card, and its hint goes under it.
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton(
+                key: ReportAssessmentPanel.confirmKey,
+                // Pressable with nothing changed (2026-12-10): there may be
+                // nothing left to change.
+                onPressed: assessment == null || _saving
+                    ? null
+                    : () => _confirmAndApprove(
+                        assessment,
+                        saved: saved && _reason.text.trim().isEmpty,
                       ),
-                    )
-                  : Text(
-                      report.isPriorityConfirmed
-                          ? 'Save changes'
-                          : 'Confirm classification and priority',
-                    ),
-            ),
-            Text(switch ((assessment, saved)) {
-              (null, _) when category == null => 'Choose the damage type.',
-              (null, _) => 'Rate all four criteria.',
-              (_, true) => 'Saved.',
-              _ => '',
-            }, style: DetailText.note),
-          ],
-        ),
+                child: _saving
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.textOnDark,
+                        ),
+                      )
+                    : const Text('Confirm and approve'),
+              ),
+              Text(switch ((assessment, saved)) {
+                (null, _) when category == null => 'Choose the damage type.',
+                (null, _) => 'Rate all four criteria.',
+                (_, true) =>
+                  'Nothing to change? Press it anyway: it approves the '
+                      'report with the type and priority shown.',
+                _ => 'Saves your changes and approves the report.',
+              }, style: DetailText.note),
+            ],
+          ),
+        ],
       ],
     );
   }
