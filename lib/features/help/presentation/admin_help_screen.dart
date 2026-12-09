@@ -187,6 +187,14 @@ class AdminHelpScreen extends StatelessWidget {
               'Press Add building first, then Add room for each room in it. '
               'Faculty choose from these when they file a report.',
         ),
+        HelpStep(
+          number: 3,
+          text:
+              'Print the rooms\x27 QR stickers: Print QR labels on the Rooms '
+              'card, or the print button on a building\x27s row for its rooms '
+              'only. Stick each one by its room\x27s door. Faculty scan it to '
+              'fill in the building and room of a report.',
+        ),
       ],
     ),
     SizedBox(height: 16),

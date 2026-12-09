@@ -100,6 +100,7 @@ class ReportFormState {
     this.dateNeeded,
     this.building,
     this.facility,
+    this.scannedRoomId,
     this.photos = const [],
     this.geoTagStatus = GeoTagStatus.off,
     this.coordinates,
@@ -128,6 +129,14 @@ class ReportFormState {
 
   /// The room — a facility in [building].
   final Facility? facility;
+
+  /// The room a scan of its QR sticker chose (2026-12-10). The Location
+  /// step marks the room "from QR scan" while it is still the one chosen.
+  final String? scannedRoomId;
+
+  /// Whether the room shown came from scanning its QR code.
+  bool get roomFromScan =>
+      scannedRoomId != null && facility?.id == scannedRoomId;
 
   final List<DraftPhoto> photos;
 
@@ -199,6 +208,7 @@ class ReportFormState {
     DateTime? dateNeeded,
     String? building,
     Facility? facility,
+    String? scannedRoomId,
     List<DraftPhoto>? photos,
     GeoTagStatus? geoTagStatus,
     GeoCoordinates? coordinates,
@@ -220,6 +230,7 @@ class ReportFormState {
     dateNeeded: clearDateNeeded ? null : dateNeeded ?? this.dateNeeded,
     building: building ?? this.building,
     facility: clearFacility ? null : facility ?? this.facility,
+    scannedRoomId: scannedRoomId ?? this.scannedRoomId,
     photos: photos ?? this.photos,
     geoTagStatus: geoTagStatus ?? this.geoTagStatus,
     coordinates: clearCoordinates ? null : coordinates ?? this.coordinates,

@@ -13,9 +13,12 @@ import '../../../../core/enums/priority_level.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
+import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../../../shells/requestor/requestor_header.dart';
+import '../../../facilities/data/models/facility.dart';
+import '../../../facilities/presentation/facility_directory.dart';
 import '../../../settings/presentation/holiday_providers.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
@@ -29,12 +32,13 @@ import 'widgets/location_card.dart';
 ///
 /// 1. **Photo** — the live camera ([CameraStep]): shutter in the middle,
 ///    the gallery on the left, and a check on the right once there is a
-///    photo.
+///    photo. Its Photo | Scan room QR switch (2026-12-10) reads the room's
+///    QR sticker, which fills in step 3.
 /// 2. **Details** — the title, damage type, urgency, description and date
 ///    needed, as the design draws them.
-/// 3. **Place** — building and room, the optional geo-tag and its map
-///    pin, and Submit. (Its QR scan went on 2026-12-09, with the rooms'
-///    stickers.)
+/// 3. **Place** — building and room (marked "from QR scan" when a scan
+///    chose them, with a Scan button for when it was forgotten), the
+///    optional geo-tag and its map pin, and Submit.
 ///
 /// One page at one address: the steps share one form, Back steps back,
 /// and a report begun still asks before it is left. Where the design is
@@ -116,6 +120,14 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
     final message = _form.addPicked([photo]);
     if (message != null) _say(message);
   }
+
+  /// "Room 204 · CAS Building": a scanned room as the camera names it.
+  static String placeOf(Facility room) =>
+      '${FacilityDirectory.roomLabelOf(room)} · ${room.buildingName}';
+
+  /// A code the camera step read: the room it named, or why not.
+  Future<Result<String>> _applyScan(String code) async =>
+      (await _form.applyQrCode(code)).map(placeOf);
 
   void _goTo(ReportStep step) {
     FocusScope.of(context).unfocus();
@@ -228,6 +240,8 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
           onRemove: _form.removePhoto,
           onNext: _next,
           onClose: _back,
+          onScanCode: _applyScan,
+          scannedPlace: form.roomFromScan ? placeOf(form.facility!) : null,
         ),
         ReportStep.details || ReportStep.place => _formStep(form, enabled),
       },

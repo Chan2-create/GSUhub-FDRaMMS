@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
@@ -281,15 +280,23 @@ void main() {
     await app.data.addReport('rep-2', status: ReportStatus.submitted);
     await open(app, tester, RoutePaths.adminReports);
 
-    // An open report's menu says it cannot be archived, and why.
+    // An open report's menu says it cannot be archived; pressing Archive
+    // says why and what to do first, and archives nothing (2026-12-09).
     await openActions(tester, '#REP-2');
     await tester.pumpAndSettle();
     expect(
       find.text('Only a closed, merged or rejected report can be archived.'),
       findsOneWidget,
     );
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.tap(find.text('Archive'));
     await tester.pumpAndSettle();
+    expect(find.text('Report #REP-2 can’t be archived yet'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(
+      (await app.read(TableNames.damageReports, 'rep-2'))['archivedAt'],
+      isNull,
+    );
 
     await openActions(tester, '#REP-1');
     await tester.pumpAndSettle();

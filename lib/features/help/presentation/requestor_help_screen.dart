@@ -9,9 +9,8 @@ import '../../../shells/requestor/requestor_shell.dart';
 import 'widgets/help_parts.dart';
 
 /// Help for faculty and staff (2026-11-26), opened from the question mark
-/// in the header: how to send a report, what each status means, and who
-/// to ask at GSU. (How to scan a room's QR code went on 2026-12-09, with
-/// the scan.)
+/// in the header: how to send a report, what each status means, how to
+/// scan a room's QR code (back 2026-12-10), and who to ask at GSU.
 ///
 /// Plain text, kept here rather than in the database: it changes with the
 /// app, not with the day's data. The wording follows what the app shows
@@ -71,9 +70,9 @@ class RequestorHelpScreen extends StatelessWidget {
                 HelpStep(
                   number: 5,
                   text:
-                      'Choose the building and the room. Switch on the '
-                      'location if you want your GPS position sent with the '
-                      'report.',
+                      'Choose the building and the room, or check the ones '
+                      'the QR code filled in. Switch on the location if you '
+                      'want your GPS position sent with the report.',
                 ),
                 HelpStep(
                   number: 6,
@@ -149,6 +148,38 @@ class RequestorHelpScreen extends StatelessWidget {
                   'as In Progress. Open a report to see each step on its '
                   'timeline.',
                   style: AppTextStyles.signUpLabel,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const HelpSection(
+              icon: Icons.qr_code_scanner_rounded,
+              title: 'Scanning a room\x27s QR code',
+              children: [
+                HelpStep(
+                  number: 1,
+                  text:
+                      'Rooms carry a GSUhub QR sticker by the door. Tap the '
+                      'gold + to open the camera.',
+                ),
+                HelpStep(
+                  number: 2,
+                  text:
+                      'Tap Scan room QR at the top, and point the camera at '
+                      'the sticker.',
+                ),
+                HelpStep(
+                  number: 3,
+                  text:
+                      'When the room shows with a check, the camera goes back '
+                      'to Photo by itself. Take the photos of the damage.',
+                ),
+                HelpStep(
+                  number: 4,
+                  text:
+                      'On the Location step the building and room are filled '
+                      'in, marked From QR scan. Forgot to scan? Tap Scan room '
+                      'QR there.',
                 ),
               ],
             ),

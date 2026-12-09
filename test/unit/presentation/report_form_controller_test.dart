@@ -295,6 +295,47 @@ void main() {
     });
   });
 
+  group('QR scan (2026-12-10)', () {
+    test(
+      "a room's code fills in the building and room, marked as scanned",
+      () async {
+        final result = await form().applyQrCode(' FAC-FAC-ENG-203 ');
+
+        expect(result.isSuccess, isTrue);
+        expect(state().building, 'Engineering Building');
+        expect(state().facility?.id, 'fac-eng-203');
+        expect(state().roomFromScan, isTrue);
+      },
+    );
+
+    test('an unknown code changes nothing', () async {
+      form().selectRoom(facilities.facilities.last);
+
+      final result = await form().applyQrCode('NOT-A-CODE');
+
+      expect(result, isA<Error<Object>>());
+      expect(state().facility?.id, 'fac-library');
+      expect(state().roomFromScan, isFalse);
+    });
+
+    test('choosing another room takes the scanned mark away', () async {
+      await form().applyQrCode('FAC-FAC-ENG-203');
+
+      form().selectRoom(facilities.facilities.first);
+
+      expect(state().roomFromScan, isFalse);
+    });
+
+    test('choosing another building takes it away too', () async {
+      await form().applyQrCode('FAC-FAC-ENG-203');
+
+      form().selectBuilding('Main Library');
+
+      expect(state().facility, isNull);
+      expect(state().roomFromScan, isFalse);
+    });
+  });
+
   group('submitting', () {
     test('uploads each photo under the new report, then files it', () async {
       picker.photos = [fakePhoto(), fakePhoto()];

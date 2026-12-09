@@ -445,16 +445,10 @@ class _ReviewActions extends ConsumerStatefulWidget {
 
   final DamageReport report;
 
-  /// Whether any move is offered for [report]: the same conditions the
-  /// buttons below are shown on, so the card leaves no empty row.
-  static bool anyFor(DamageReport report) {
-    final status = report.status;
-    return status.canTransitionTo(ReportStatus.underReview) ||
-        status.canTransitionTo(ReportStatus.approved) ||
-        status.canTransitionTo(ReportStatus.rejected) ||
-        report.isArchived ||
-        report.canBeArchived;
-  }
+  /// Whether any move is offered for [report]. Always, since 2026-12-09:
+  /// Archive is offered at every status, and says why when a report is not
+  /// finished yet.
+  static bool anyFor(DamageReport report) => true;
 
   @override
   ConsumerState<_ReviewActions> createState() => _ReviewActionsState();
@@ -560,18 +554,19 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
           onPressed: _busy ? null : _promptReject,
           child: _label(ReportStatus.rejected, 'Reject'),
         ),
-      // Reports are archived, never deleted (2026-11-08).
-      if (report.isArchived || report.canBeArchived)
-        OutlinedButton.icon(
-          onPressed: _busy ? null : () => confirmReportArchive(context, report),
-          icon: Icon(
-            report.isArchived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
-            size: 18,
-          ),
-          label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
+      // Reports are archived, never deleted (2026-11-08). Offered at every
+      // status (2026-12-09): one not yet finished says why it can't be
+      // archived yet, and what to do first.
+      OutlinedButton.icon(
+        onPressed: _busy
+            ? null
+            : () => confirmReportArchive(context, report, onReportPage: true),
+        icon: Icon(
+          report.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+          size: 18,
         ),
+        label: Text(report.isArchived ? 'Unarchive' : 'Archive'),
+      ),
     ];
 
     if (actions.isEmpty) return const SizedBox.shrink();

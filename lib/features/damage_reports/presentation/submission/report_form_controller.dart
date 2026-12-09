@@ -7,6 +7,7 @@ import '../../../../core/constants/storage_paths.dart';
 import '../../../../core/di/repository_providers.dart';
 import '../../../../core/di/service_providers.dart';
 import '../../../../core/enums/priority_level.dart';
+import '../../../../core/errors/failures.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/result.dart';
@@ -14,6 +15,7 @@ import '../../../audit/presentation/current_actor_provider.dart';
 import '../../../classification/presentation/classification_providers.dart';
 import '../../../facilities/data/models/facility.dart';
 import '../../../facilities/presentation/facility_directory.dart';
+import '../../../qr_codes/domain/qr_lookup.dart';
 import '../../data/models/report_submission.dart';
 import 'report_form_state.dart';
 
@@ -180,6 +182,30 @@ class ReportFormController extends Notifier<ReportFormState> {
       coordinates: point,
       clearGeoTagMessage: true,
     );
+  }
+
+  /// Fills in the building and room from a scanned room QR code
+  /// (2026-12-10; manuscript §3.4, "Scan QR codes to auto-fill facility or
+  /// asset information during report submission"). The room is returned
+  /// for the screen to confirm, or the reason the code was not taken: not
+  /// a GSUhub code, a room no longer in service, or no connection.
+  Future<Result<Facility>> applyQrCode(String code) async {
+    final result = await ref.read(qrLookupProvider).resolve(code);
+    if (!ref.mounted) return result.map((match) => match.facility);
+    if (state.isLocked) {
+      return const Result.failure(
+        ValidationFailure('The report is being sent, so its room is set.'),
+      );
+    }
+    if (result case Success(value: final match)) {
+      final room = match.facility;
+      state = state.copyWith(
+        building: room.buildingName,
+        facility: room,
+        scannedRoomId: room.id,
+      );
+    }
+    return result.map((match) => match.facility);
   }
 
   /// Sends the report: each photo not yet uploaded, then the report.

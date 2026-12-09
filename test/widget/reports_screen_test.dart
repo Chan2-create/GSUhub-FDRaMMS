@@ -426,9 +426,8 @@ void main() {
       );
     });
 
-    testWidgets('an approved report offers Assign or schedule, not Archive', (
-      tester,
-    ) async {
+    testWidgets('an approved report offers Assign or schedule; Archive says '
+        'why it must wait', (tester) async {
       await pump(tester, [
         report(
           id: 'rep-1',
@@ -441,7 +440,6 @@ void main() {
 
       expect(find.text('Open'), findsNothing);
       expect(enabled(tester, 'Assign or schedule'), isTrue);
-      expect(enabled(tester, 'Archive'), isFalse);
       expect(
         find.text('Only a closed, merged or rejected report can be archived.'),
         findsOneWidget,
@@ -449,6 +447,21 @@ void main() {
       // Rules of 2026-12-01: no Delete, no status shortcut.
       expect(find.textContaining('Delete'), findsNothing);
       expect(find.textContaining('status'), findsNothing);
+
+      // Pressable since 2026-12-09 (greyed out, it looked broken): it
+      // says why, and archives nothing.
+      expect(enabled(tester, 'Archive'), isTrue);
+      await tester.tap(find.text('Archive'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('report-not-archivable')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Its work is still open.'), findsOneWidget);
+      expect(find.text('Open report'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('report-not-archivable')), findsNothing);
     });
 
     testWidgets('Assign or schedule is offered whenever that step comes '
@@ -465,14 +478,15 @@ void main() {
       expect(enabled(tester, 'Assign or schedule'), isTrue);
     });
 
-    testWidgets('a submitted report has no Assign and cannot be archived', (
-      tester,
-    ) async {
+    testWidgets('a submitted report has no Assign, and Archive says to '
+        'review it first', (tester) async {
       await pump(tester, [report(id: 'rep-1', title: 'Flickering Lights')]);
 
       await openMenu(tester, '#REP-1');
       expect(find.text('Assign or schedule'), findsNothing);
-      expect(enabled(tester, 'Archive'), isFalse);
+      await tester.tap(find.text('Archive'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Start its review'), findsOneWidget);
     });
 
     testWidgets('a closed report can be archived', (tester) async {

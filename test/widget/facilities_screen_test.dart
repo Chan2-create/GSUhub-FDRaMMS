@@ -12,8 +12,9 @@ import '../support/fake_personnel_app.dart';
 
 /// Facilities (Objective 6.C): the rooms reports are filed against, kept
 /// from the console; since 2026-11-26 the buildings too, each with its map
-/// pin, a room going into one on a floor. The equipment and the rooms' QR
-/// stickers left the page on 2026-12-09.
+/// pin, a room going into one on a floor. The equipment left the page on
+/// 2026-12-09; the rooms' QR stickers came back on 2026-12-10, for the
+/// faculty app's Scan room QR.
 void main() {
   Future<PersonnelHarness> console(WidgetTester tester) async {
     final app = PersonnelHarness(signedIn: fakeAdministrator);
@@ -149,18 +150,63 @@ void main() {
     expect(active, isEmpty);
   });
 
-  testWidgets('no equipment and no QR stickers (2026-12-09)', (tester) async {
+  testWidgets('no equipment (2026-12-09)', (tester) async {
     await console(tester);
 
     expect(find.widgetWithText(DashboardCard, 'Equipment'), findsNothing);
     expect(find.text('Add equipment'), findsNothing);
     expect(find.text('Needs attention'), findsNothing);
-    expect(find.text('Print all labels'), findsNothing);
-    expect(find.text('Sticker code'), findsNothing);
-    expect(find.text('FAC-SCI-LAB1'), findsNothing);
+  });
+
+  testWidgets("a room's QR code shows, with its label to download "
+      '(2026-12-10)', (tester) async {
+    await console(tester);
+
+    await tester.tap(
+      find.byTooltip('QR code of Science Building, Laboratory 1'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('FAC-SCI-LAB1'), findsOneWidget);
+    expect(find.text('Download label'), findsOneWidget);
+  });
+
+  testWidgets('Print QR labels saves one sheet for the active rooms '
+      '(2026-12-10)', (tester) async {
+    final app = await console(tester);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('print-room-labels')));
+      for (var i = 0; i < 50 && app.downloads.savedBytes.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    });
+    await tester.pumpAndSettle();
+
+    final sheet = app.downloads.savedBytes.single;
+    expect(sheet.fileName, 'gsuhub-room-qr-labels.pdf');
+    expect(String.fromCharCodes(sheet.bytes.take(5)), '%PDF-');
+    expect(find.textContaining('1 label saved'), findsOneWidget);
+  });
+
+  testWidgets("a building's print button saves its rooms' sheet", (
+    tester,
+  ) async {
+    final app = await console(tester);
+
+    await tester.runAsync(() async {
+      await tester.tap(
+        find.byTooltip('Print QR labels for the rooms of Science Building'),
+      );
+      for (var i = 0; i < 50 && app.downloads.savedBytes.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    });
+    await tester.pumpAndSettle();
+
     expect(
-      find.byTooltip('QR label for Science Building, Laboratory 1'),
-      findsNothing,
+      app.downloads.savedBytes.single.fileName,
+      'gsuhub-room-qr-labels-science-building.pdf',
     );
   });
 

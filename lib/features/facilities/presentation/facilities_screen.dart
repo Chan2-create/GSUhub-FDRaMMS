@@ -25,6 +25,8 @@ import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../inventory/presentation/inventory_controller.dart';
 import '../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../map_view/presentation/widgets/geo_tag_map.dart';
+import '../../qr_codes/presentation/qr_label.dart';
+import '../../qr_codes/presentation/qr_label_actions.dart';
 import '../data/models/building.dart';
 import '../data/models/facility.dart';
 import '../data/models/facility_draft.dart';
@@ -41,10 +43,16 @@ final facilitiesProvider = StreamProvider.autoDispose<Result<List<Facility>>>(
 /// Facilities (Objective 6.C, Chris's decision 2026-10-13): the rooms
 /// reports are filed against.
 ///
-/// **2026-12-09, at Chris's ask:** the equipment and the rooms' QR stickers
-/// are gone from here (no use found for them), and the page is called
-/// Facilities. The equipment records stay in the database, so the reports
-/// that name one still read.
+/// **2026-12-10:** the rooms' QR stickers are back, for the faculty app's
+/// Scan room QR (manuscript §3.4: faculty and staff "scan QR codes to
+/// auto-fill facility or asset information during report submission"; the
+/// administrator manages "QR code generation"). Each room row shows its
+/// code; Print QR labels makes a sheet of the rooms listed, and a
+/// building's print button a sheet of its rooms.
+///
+/// **2026-12-09, at Chris's ask:** the equipment is gone from here, and the
+/// page is called Facilities. The equipment records stay in the database,
+/// so the reports that name one still read.
 ///
 /// **2026-11-26:** the buildings are kept here too, each with its pin on
 /// the map; a room is added to one, on a floor, with a pin of its own if
@@ -223,6 +231,26 @@ class _Kpis extends StatelessWidget {
 /// The rows shown on one page of the rooms table.
 const int _pageSize = 10;
 
+/// Saves a sheet of QR stickers for the active rooms among [rooms].
+Future<void> _printRoomLabels(
+  BuildContext context,
+  WidgetRef ref,
+  Iterable<Facility> rooms, {
+  required String fileName,
+}) => downloadQrLabels(
+  context,
+  ref,
+  labels: [
+    for (final room in rooms)
+      if (room.isActive) QrLabel.facility(room),
+  ],
+  fileName: fileName,
+);
+
+/// A name as part of a file name.
+String _fileSafe(String name) =>
+    name.replaceAll(RegExp('[^A-Za-z0-9]+'), '-').toLowerCase();
+
 /// A failure as the page says it: a lost connection named as such.
 String _messageOf(Object failure) => switch (failure) {
   final NetworkFailure network =>
@@ -360,23 +388,27 @@ Widget _searchBox(
   );
 }
 
-/// The maintenance history, edit, deactivate or reactivate, and delete,
-/// each named for the row it acts on.
+/// The QR code, maintenance history, edit, deactivate or reactivate, and
+/// delete, each named for the row it acts on.
 class _RowActions extends StatelessWidget {
   const _RowActions({
     required this.name,
     required this.active,
+    required this.onQr,
     required this.onHistory,
     required this.onEdit,
     required this.onActive,
     required this.onDelete,
   });
 
-  /// The width of the column the four buttons sit in.
-  static const double width = 184 * _px;
+  /// The width of the column the five buttons sit in.
+  static const double width = 228 * _px;
 
   final String name;
   final bool active;
+
+  /// Its QR sticker, to show and print (2026-12-10).
+  final VoidCallback onQr;
 
   /// Its maintenance history (2026-12-01).
   final VoidCallback onHistory;
@@ -389,6 +421,11 @@ class _RowActions extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: 4,
     children: [
+      InventoryRowIconButton(
+        tooltip: 'QR code of $name',
+        icon: Icons.qr_code_2_rounded,
+        onPressed: onQr,
+      ),
       InventoryRowIconButton(
         tooltip: 'Maintenance history of $name',
         icon: Icons.history_rounded,
@@ -464,7 +501,7 @@ class _BuildingsCard extends ConsumerWidget {
     InventoryColumn('Map pin', flex: 24),
     InventoryColumn(
       '',
-      width: 160 * _px,
+      width: 196 * _px,
       alignment: AlignmentDirectional.centerEnd,
     ),
   ];
@@ -523,9 +560,10 @@ class _BuildingsCard extends ConsumerWidget {
     Building building,
     List<Building> buildings,
   ) {
-    final roomCount = rooms
+    final itsRooms = rooms
         .where((room) => room.buildingId == building.id)
-        .length;
+        .toList(growable: false);
+    final roomCount = itsRooms.length;
     final point = building.coordinates;
     final muted = DashColors.toneInk(DashTone.ended);
     void edit() => showBuildingFormDialog(
@@ -575,6 +613,19 @@ class _BuildingsCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
           children: [
+            InventoryRowIconButton(
+              tooltip: 'Print QR labels for the rooms of ${building.name}',
+              icon: Icons.print_outlined,
+              onPressed: itsRooms.any((room) => room.isActive)
+                  ? () => _printRoomLabels(
+                      context,
+                      ref,
+                      itsRooms,
+                      fileName:
+                          'gsuhub-room-qr-labels-${_fileSafe(building.name)}.pdf',
+                    )
+                  : null,
+            ),
             InventoryRowIconButton(
               tooltip: 'Maintenance history of ${building.name}',
               icon: Icons.history_rounded,
@@ -782,14 +833,48 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
                 '$active on the report form. Faculty and staff pick these '
                 'by building and room.',
       contentPadding: EdgeInsets.zero,
-      // A room goes into a building, so the buildings come first.
-      trailing: _addButton(
-        key: const ValueKey('add-room'),
-        label: 'Add room',
-        disabledReason: 'Add a building first.',
-        onPressed: buildings.isEmpty
-            ? null
-            : () => showFacilityFormDialog(context, buildings: buildings),
+      trailing: Wrap(
+        spacing: DashMetrics.controlGap,
+        runSpacing: DashMetrics.controlGap,
+        children: [
+          Tooltip(
+            message:
+                'A sheet of QR stickers for the active rooms listed, for '
+                'faculty and staff to scan when they report. Choose a '
+                'building first for its rooms only.',
+            waitDuration: const Duration(milliseconds: 500),
+            child: OutlinedButton.icon(
+              key: const ValueKey('print-room-labels'),
+              onPressed: shown == null || shown.every((room) => !room.isActive)
+                  ? null
+                  : () => _printRoomLabels(
+                      context,
+                      ref,
+                      shown,
+                      fileName: _building == null
+                          ? 'gsuhub-room-qr-labels.pdf'
+                          : 'gsuhub-room-qr-labels-'
+                                '${_fileSafe(_building!)}.pdf',
+                    ),
+              style: reportsDeskToolbarButtonStyle(),
+              icon: Icon(
+                Icons.print_outlined,
+                size: 18,
+                color: AppColors.textPrimary,
+              ),
+              label: const Text('Print QR labels'),
+            ),
+          ),
+          // A room goes into a building, so the buildings come first.
+          _addButton(
+            key: const ValueKey('add-room'),
+            label: 'Add room',
+            disabledReason: 'Add a building first.',
+            onPressed: buildings.isEmpty
+                ? null
+                : () => showFacilityFormDialog(context, buildings: buildings),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -937,6 +1022,7 @@ class _RoomsCardState extends ConsumerState<_RoomsCard> {
           _RowActions(
             name: name,
             active: room.isActive,
+            onQr: () => showQrLabelDialog(context, QrLabel.facility(room)),
             onHistory: () => showMaintenanceHistory(
               context,
               scope: HistoryScope.room,
