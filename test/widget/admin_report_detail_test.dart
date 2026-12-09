@@ -11,6 +11,7 @@ import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
+import 'package:gsuhub/features/classification/presentation/report_assessment_panel.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
 
@@ -36,6 +37,7 @@ void main() {
     ReportStatus status = ReportStatus.underReview,
     String? workOrderId,
     Duration filedAgo = Duration.zero,
+    bool rated = false,
   }) => DamageReport(
     id: id,
     reporterId: 'faculty-1',
@@ -52,6 +54,10 @@ void main() {
     officialPriority: officialPriority,
     recommendedPriority: recommendedPriority,
     priorityScore: priorityScore,
+    severityRating: rated ? 3 : null,
+    safetyRiskRating: rated ? 3 : null,
+    frequencyRating: rated ? 3 : null,
+    locationImportanceRating: rated ? 3 : null,
     reviewedBy: reviewedBy,
     reviewedAt: reviewedBy == null ? null : now,
     status: status,
@@ -117,8 +123,8 @@ void main() {
     matching: find.text(level),
   );
 
-  Finder confirmButton() =>
-      find.widgetWithText(FilledButton, 'Confirm classification and priority');
+  // Confirm and approve since 2026-12-10: one press saves and approves.
+  Finder confirmButton() => find.byKey(ReportAssessmentPanel.confirmKey);
 
   group('classification and priority', () {
     testWidgets("pre-fills the classifier's type and the Frequency hint", (
@@ -180,14 +186,16 @@ void main() {
       expect(saved.assessment.priorityScore, 3.70);
       expect(saved.assessment.recommendedPriority, PriorityLevel.critical);
       expect(saved.assessment.officialPriority, PriorityLevel.critical);
-      expect(find.text('Classification and priority saved.'), findsOneWidget);
-
-      // The page follows the saved report: confirmed, nothing to save.
-      expect(find.text('Saved.'), findsOneWidget);
-      final again = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Save changes'),
+      // Saved and approved in one press (2026-12-10).
+      expect(repository.transitions.single.to, ReportStatus.approved);
+      expect(
+        find.text('Report approved. Assign personnel or schedule the work.'),
+        findsOneWidget,
       );
-      expect(again.onPressed, isNull);
+
+      // The page follows the approved report: what was approved, locked.
+      expect(find.byKey(const ValueKey('assessment-approved')), findsOneWidget);
+      expect(confirmButton(), findsNothing);
     });
 
     testWidgets('records an official level the administrator changed', (
@@ -427,7 +435,10 @@ void main() {
         DamageCategory.electrical,
       );
       expect(repository.byId('rep-1')!.requestorPriority, PriorityLevel.medium);
-      expect(find.text('Classification and priority saved.'), findsOneWidget);
+      expect(
+        find.text('Report approved. Assign personnel or schedule the work.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets("a review made over someone else's change is refused, and "
@@ -502,32 +513,42 @@ void main() {
   });
 
   group('review moves', () {
-    testWidgets('approving says so once it is saved, and the page shows the '
-        'new status', (tester) async {
-      // Approved once the type and official priority are confirmed
-      // (2026-11-26).
+    testWidgets('three steps, the current one named for screen readers', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, 'rep-1', reports: [report('rep-1')]);
+      expect(
+        find.bySemanticsLabel('Step 2 of 3: Confirm and approve'),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('with nothing to change, Confirm and approve approves as '
+        'shown, saving nothing', (tester) async {
       final repository = await open(
         tester,
         'rep-1',
         reports: [
-          report(
-            'rep-1',
-            officialPriority: PriorityLevel.high,
-            reviewedBy: 'admin-1',
-          ),
+          report('rep-1', officialPriority: PriorityLevel.high, rated: true),
         ],
       );
 
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Approve'));
+      await tapVisible(tester, confirmButton());
 
+      expect(repository.assessments, isEmpty);
       expect(repository.transitions.single.to, ReportStatus.approved);
       expect(
-        find.text('Report approved. Assign personnel or reschedule it below.'),
+        find.text('Report approved. Assign personnel or schedule the work.'),
         findsOneWidget,
       );
       expect(repository.byId('rep-1')!.status, ReportStatus.approved);
-      // No longer on offer: the page follows the report.
-      expect(find.widgetWithText(FilledButton, 'Approve'), findsNothing);
+      // Step 3 now: assign or schedule.
+      expect(
+        find.bySemanticsLabel('Step 3 of 3: Assign or schedule'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a move that fails says why, changes nothing, and can be '
@@ -561,61 +582,133 @@ void main() {
       expect(repository.byId('rep-1')!.status, ReportStatus.underReview);
       expect(
         find.text(
-          'Review started: the report is Under Review. Confirm its type and '
-          'priority below.',
+          'Review started: the report is Under Review. Check its type and '
+          'priority below, then Confirm and approve.',
         ),
         findsOneWidget,
       );
     });
 
-    testWidgets('a move cannot be sent twice while the first is being saved', (
-      tester,
-    ) async {
+    testWidgets('Confirm and approve cannot be sent twice while the first is '
+        'being saved', (tester) async {
+      final repository = await open(
+        tester,
+        'rep-1',
+        reports: [
+          report('rep-1', officialPriority: PriorityLevel.high, rated: true),
+        ],
+      );
+      final confirm = confirmButton();
+      await tester.ensureVisible(confirm);
+      await tester.pumpAndSettle();
+      repository.saving = Completer<void>();
+
+      await tester.tap(confirm);
+      await tester.pump();
+
+      // On its way: the button says so and cannot be pressed.
+      expect(
+        find.descendant(
+          of: confirm,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(find.textContaining('Report approved.'), findsNothing);
+      await tester.tap(confirm, warnIfMissed: false);
+      await tester.pump();
+      expect(repository.transitions, hasLength(1));
+
+      // Answered: only now is it reported as approved.
+      repository.saving!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.transitions, hasLength(1));
+      expect(find.textContaining('Report approved.'), findsOneWidget);
+    });
+
+    testWidgets('Back to step 2 undoes an approval, once asked, and the '
+        'review can be changed again', (tester) async {
       final repository = await open(
         tester,
         'rep-1',
         reports: [
           report(
             'rep-1',
+            status: ReportStatus.approved,
             officialPriority: PriorityLevel.high,
             reviewedBy: 'admin-1',
+            rated: true,
           ),
         ],
       );
-      final approve = find.widgetWithText(FilledButton, 'Approve');
-      await tester.ensureVisible(approve);
-      await tester.pumpAndSettle();
-      repository.saving = Completer<void>();
-
-      await tester.tap(approve);
-      await tester.pump();
-
-      // On its way: the button says so, and neither move can be pressed.
-      final pressed = find.ancestor(
-        of: find.byType(CircularProgressIndicator),
-        matching: find.byType(FilledButton),
-      );
-      expect(pressed, findsOneWidget);
-      expect(tester.widget<FilledButton>(pressed).onPressed, isNull);
+      // Approved: the review shows what was approved, locked.
+      expect(find.byKey(const ValueKey('assessment-approved')), findsOneWidget);
+      expect(confirmButton(), findsNothing);
+      final back = find.byKey(const ValueKey('review-step-back'));
       expect(
-        tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Reject'),
-            )
-            .onPressed,
-        isNull,
+        find.descendant(of: back, matching: find.text('Back to step 2')),
+        findsOneWidget,
       );
-      expect(find.textContaining('Report approved.'), findsNothing);
-      await tester.tap(pressed, warnIfMissed: false);
-      await tester.pump();
-      expect(repository.transitions, hasLength(1));
 
-      // Answered: only now is it reported as saved.
-      repository.saving!.complete();
+      await tapVisible(tester, back);
+      expect(find.text('Undo the approval?'), findsOneWidget);
+      // Changed their mind about changing their mind: nothing happens.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository.transitions, isEmpty);
+
+      await tapVisible(tester, back);
+      await tester.tap(find.text('Undo approval'));
       await tester.pumpAndSettle();
 
-      expect(repository.transitions, hasLength(1));
-      expect(find.textContaining('Report approved.'), findsOneWidget);
+      expect(repository.transitions.single.to, ReportStatus.underReview);
+      expect(repository.byId('rep-1')!.status, ReportStatus.underReview);
+      expect(
+        find.text('Approval undone: the report is Under Review again.'),
+        findsOneWidget,
+      );
+      // Step 2 again: the review is open, with what was saved.
+      expect(tester.widget<FilledButton>(confirmButton()).onPressed, isNotNull);
+      expect(find.text('Back to step 1'), findsOneWidget);
+    });
+
+    testWidgets('Back to step 1 returns a report under review to Pending', (
+      tester,
+    ) async {
+      final repository = await open(
+        tester,
+        'rep-1',
+        reports: [report('rep-1')],
+      );
+
+      await tapVisible(tester, find.byKey(const ValueKey('review-step-back')));
+      expect(find.text('Move back to Pending?'), findsOneWidget);
+      await tester.tap(find.text('Move back'));
+      await tester.pumpAndSettle();
+
+      expect(repository.transitions.single.to, ReportStatus.submitted);
+      expect(repository.byId('rep-1')!.status, ReportStatus.submitted);
+      expect(find.text('The report is Pending again.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Start review'), findsOneWidget);
+      expect(find.byKey(const ValueKey('review-step-back')), findsNothing);
+    });
+
+    testWidgets('once assigned, there is no step back', (tester) async {
+      await open(
+        tester,
+        'rep-1',
+        reports: [
+          report(
+            'rep-1',
+            status: ReportStatus.assigned,
+            officialPriority: PriorityLevel.high,
+            workOrderId: 'wo-1',
+          ),
+        ],
+      );
+      expect(find.byKey(const ValueKey('review-step-back')), findsNothing);
     });
   });
 

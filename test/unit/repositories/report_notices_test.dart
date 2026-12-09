@@ -77,6 +77,27 @@ void main() {
     },
   );
 
+  test('an approval undone is told; a step back to Pending is not '
+      '(2026-12-10)', () async {
+    await h.addReport('r1', status: ReportStatus.underReview);
+    await h.reports.transitionStatus(
+      reportId: 'r1',
+      to: ReportStatus.submitted,
+      actor: admin,
+    );
+    expect(await h.notifications(), isEmpty);
+
+    await h.addReport('r2');
+    await h.reports.transitionStatus(
+      reportId: 'r2',
+      to: ReportStatus.underReview,
+      actor: admin,
+    );
+    final notice = await onlyNotice();
+    expect(notice['title'], 'Report being reviewed again');
+    expect(notice['relatedEntityId'], 'r2');
+  });
+
   test('a rejection gives the reason', () async {
     await h.addReport('r1', status: ReportStatus.underReview);
 

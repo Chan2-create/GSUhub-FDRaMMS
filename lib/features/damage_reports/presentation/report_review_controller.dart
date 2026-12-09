@@ -76,6 +76,16 @@ class ReportReviewController {
   Future<Result<void>> approve(String reportId) =>
       _transition(reportId, ReportStatus.approved);
 
+  /// Step 2 back to step 1 (2026-12-10): Under Review back to Pending, a
+  /// review started by mistake.
+  Future<Result<void>> backToPending(String reportId) =>
+      _transition(reportId, ReportStatus.submitted);
+
+  /// Step 3 back to step 2 (2026-12-10): the approval undone, so the type
+  /// or priority can change before anyone is assigned.
+  Future<Result<void>> undoApproval(String reportId) =>
+      _transition(reportId, ReportStatus.underReview);
+
   Future<Result<void>> reject(String reportId, String reason) =>
       _transition(reportId, ReportStatus.rejected, reason: reason);
 
