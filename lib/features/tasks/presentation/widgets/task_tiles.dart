@@ -209,7 +209,9 @@ class _TaskTileState extends ConsumerState<TaskTile>
                     ),
                   ),
                 ],
-                if (!done && !readOnly) ...[
+                // On a task ticked done too (2026-12-10): its photos are
+                // the report's, and ticking first must not lock them out.
+                if (!readOnly) ...[
                   const SizedBox(height: 10),
                   UploadProofButton(onPressed: busy ? null : uploadProof),
                 ],

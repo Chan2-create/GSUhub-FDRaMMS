@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
+import 'package:gsuhub/core/enums/task_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
@@ -101,32 +102,57 @@ void main() {
       expect(find.text('Start work'), findsNothing);
     });
 
-    testWidgets('Mark Complete asks for notes and a photo first', (
-      tester,
-    ) async {
+    // No Photo Evidence of its own since 2026-12-10: the photos are the
+    // tasks' proof.
+    testWidgets('Mark Complete waits for proof on a task, then asks for '
+        'notes', (tester) async {
       final app = PersonnelHarness();
       await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
-      await reveal(tester, find.text('Mark Complete'));
-      await tester.tap(find.text('Mark Complete'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Describe the work that was done.'), findsOneWidget);
-
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Enter completion notes here...'),
-        'Replaced the ballast.',
-      );
-      await reveal(tester, find.text('Mark Complete'));
-      await tester.tap(find.text('Mark Complete'));
-      await tester.pumpAndSettle();
+      final complete = find.widgetWithText(FilledButton, 'Mark Complete');
+      await reveal(tester, complete);
+      expect(find.text('Photo Evidence'), findsNothing);
+      expect(find.bySemanticsLabel('Add a photo'), findsNothing);
       expect(
-        find.text('Add at least one photo of the finished work.'),
+        find.byKey(const ValueKey('completion-needs-proof')),
         findsOneWidget,
       );
+      expect(tester.widget<FilledButton>(complete).onPressed, isNull);
+
+      await uploadProof(tester);
+      await reveal(tester, complete);
+      expect(
+        find.text('The proof photo from your task goes with this report.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('completion-needs-proof')),
+        findsNothing,
+      );
+
+      await reveal(tester, complete);
+      await tester.tap(complete);
+      await tester.pumpAndSettle();
+      expect(find.text('Describe the work that was done.'), findsOneWidget);
       expect(find.text('Mark complete?'), findsNothing);
       expect(await app.workOrderStatus(), WorkOrderStatus.inProgress.id);
+    });
+
+    testWidgets('a task ticked done can still take its proof', (tester) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
+      await app.data.addTask(
+        'task-1',
+        workOrderId: 'wo-1',
+        status: TaskStatus.completed,
+      );
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      await uploadProof(tester);
+      final task = await app.read(TableNames.tasks, 'task-1');
+      expect(task['status'], TaskStatus.completed.id);
+      expect(task['proofPhotoUrls'], hasLength(1));
     });
 
     testWidgets('submitting the report sends the work for sign-off', (
@@ -136,28 +162,33 @@ void main() {
       await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
+      await uploadProof(tester);
       await reveal(tester, find.text('Mark Complete'));
       await tester.enterText(
         find.widgetWithText(TextField, 'Enter completion notes here...'),
         'Replaced the ballast and tested every tube.',
       );
-      await tester.tap(find.bySemanticsLabel('Add a photo'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose from gallery'));
-      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Mark Complete'));
       await tester.tap(find.text('Mark Complete'));
       await tester.pumpAndSettle();
 
       expect(find.text('Mark complete?'), findsOneWidget);
+      expect(
+        find.text('The proof photo from your task goes with it.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Submit'));
       await tester.pumpAndSettle();
 
       expect(await app.workOrderStatus(), WorkOrderStatus.forReview.id);
       expect(await app.data.count(TableNames.accomplishmentReports), 1);
-      expect(
-        app.storage.uploadedPaths.single,
-        startsWith('accomplishment_reports/'),
-      );
+      // One upload, the task's proof; the report carries that photo.
+      expect(app.storage.uploadedPaths.single, startsWith('tasks/task-1/'));
+      final task = await app.read(TableNames.tasks, 'task-1');
+      final filed = await app.data.firestore
+          .collection(TableNames.accomplishmentReports)
+          .get();
+      expect(filed.docs.single.data()['photoUrls'], task['proofPhotoUrls']);
       expect(
         find.text('Report submitted. GSU will review it and sign it off.'),
         findsOneWidget,
@@ -433,5 +464,26 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
     scrollable: find.byType(Scrollable).first,
   );
   await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
+}
+
+/// Uploads a proof photo on the work order's task, from the gallery: what
+/// goes with the accomplishment report since 2026-12-10.
+Future<void> uploadProof(WidgetTester tester) async {
+  // From the top, where the tasks are.
+  await tester.fling(
+    find.byType(Scrollable).first,
+    const Offset(0, 3000),
+    3000,
+  );
+  await tester.pumpAndSettle();
+  final button = find.text('Upload Proof');
+  await reveal(tester, button);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Choose from gallery'));
+  await tester.pumpAndSettle();
+  // "Proof uploaded." times out, clear of Mark Complete.
+  await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();
 }

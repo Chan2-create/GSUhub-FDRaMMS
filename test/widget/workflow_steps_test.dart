@@ -65,12 +65,29 @@ void main() {
         find.text('Two ballasts are burnt out; the wiring is fine.'),
         findsOneWidget,
       );
-      await reveal(tester, complete);
-      expect(enabled(tester, complete), isTrue);
       expect(
         find.textContaining('Record the diagnosis above before you mark'),
         findsNothing,
       );
+      // And for a proof photo on a task (2026-12-10), once the saved
+      // notice has gone from in front of it.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, 3000),
+        3000,
+      );
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Upload Proof'));
+      await tester.tap(find.text('Upload Proof'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await reveal(tester, complete);
+      expect(enabled(tester, complete), isTrue);
     });
 
     testWidgets('on hold needs the diagnosis first', (tester) async {

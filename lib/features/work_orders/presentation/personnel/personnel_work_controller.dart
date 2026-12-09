@@ -156,8 +156,10 @@ class PersonnelWorkController {
         ),
   );
 
-  /// Files the finished work (5.B): uploads [photos] under [reportId],
-  /// then submits the report with [materialsUsed], which deducts them.
+  /// Files the finished work (5.B) with [photoUrls], the proof photos
+  /// already uploaded on the work order's tasks (2026-12-10: the form no
+  /// longer takes photos of its own), and [materialsUsed], which deducts
+  /// them.
   ///
   /// [reportId] is reserved by the caller once per attempt and reused on
   /// retry, so a submission that reached the server but timed out on the
@@ -166,28 +168,20 @@ class PersonnelWorkController {
     required String reportId,
     required String workOrderId,
     required String completionNotes,
-    required List<PickedPhoto> photos,
+    required List<String> photoUrls,
     required List<MaterialUsage> materialsUsed,
-  }) => _act((actor) async {
-    final uploaded = await _upload(
-      photos,
-      (name) => StoragePaths.accomplishmentPhoto(reportId, name),
-    );
-    return switch (uploaded) {
-      Success(:final value) =>
-        _ref
-            .read(accomplishmentReportRepositoryProvider)
-            .submit(
-              reportId: reportId,
-              workOrderId: workOrderId,
-              completionNotes: completionNotes,
-              photoUrls: value,
-              materialsUsed: materialsUsed,
-              actor: actor,
-            ),
-      Error(:final failure) => Result.failure(failure),
-    };
-  });
+  }) => _act(
+    (actor) => _ref
+        .read(accomplishmentReportRepositoryProvider)
+        .submit(
+          reportId: reportId,
+          workOrderId: workOrderId,
+          completionNotes: completionNotes,
+          photoUrls: photoUrls,
+          materialsUsed: materialsUsed,
+          actor: actor,
+        ),
+  );
 
   /// Uploads [photos] one by one, naming each uniquely per attempt: the
   /// rules refuse overwriting a file, so a retry under the same name
