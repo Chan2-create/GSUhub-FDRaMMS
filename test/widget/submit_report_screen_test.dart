@@ -14,7 +14,9 @@ import 'package:gsuhub/core/services/photo_picker_service.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/submit_report_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
+import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/location_card.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
+import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';
@@ -39,7 +41,12 @@ void main() {
   late FakeFacilityRepository facilities;
   GeoCoordinates? pinnedPoint;
 
+  /// What the QR reader reads, in the camera step and on the Location
+  /// step's full-screen scanner.
+  String? scannedCode;
+
   setUp(() {
+    scannedCode = null;
     picker = FakePhotoPicker();
     camera = FakeCameraService();
     location = FakeLocationService();
@@ -82,6 +89,16 @@ void main() {
           mapPinLauncherProvider.overrideWithValue(
             (_, start) async => pinnedPoint,
           ),
+          qrScanViewProvider.overrideWithValue(
+            (onCode) => Center(
+              child: TextButton(
+                key: const ValueKey('fake-reader'),
+                onPressed: () => onCode(scannedCode!),
+                child: const Text('Read the code'),
+              ),
+            ),
+          ),
+          qrScanLauncherProvider.overrideWithValue((_) async => scannedCode),
         ],
         child: const MaterialApp(home: SubmitReportScreen()),
       ),
@@ -283,6 +300,132 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(camera.openSessions, 1);
+    });
+  });
+
+  group('Scan room QR (2026-12-10)', () {
+    final scanMode = find.byKey(CameraStep.scanModeKey);
+    final reader = find.byKey(const ValueKey('fake-reader'));
+    final status = find.byKey(CameraStep.scanStatusKey);
+
+    Future<void> readCode(WidgetTester tester, String code) async {
+      scannedCode = code;
+      await tester.tap(scanMode);
+      await tester.pumpAndSettle();
+      await tester.tap(reader);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the switch closes the photo camera and opens the reader', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      expect(find.text('Photo'), findsOneWidget);
+      expect(find.text('Scan room QR'), findsOneWidget);
+
+      await tester.tap(scanMode);
+      await tester.pumpAndSettle();
+
+      expect(camera.openSessions, 0);
+      expect(reader, findsOneWidget);
+      expect(shutter, findsNothing);
+      expect(find.text("Scan the room's QR code"), findsOneWidget);
+      expect(find.textContaining('GSUhub QR sticker'), findsOneWidget);
+
+      await tester.tap(find.byKey(CameraStep.photoModeKey));
+      await tester.pumpAndSettle();
+      expect(camera.openSessions, 1);
+      expect(shutter, findsOneWidget);
+    });
+
+    testWidgets("a room's code shows the room with a check, turns back to "
+        'Photo, and fills in the Location step', (tester) async {
+      await pumpScreen(tester);
+      await readCode(tester, 'FAC-FAC-ENG-203');
+
+      expect(
+        find.descendant(
+          of: status,
+          matching: find.text('Room 203 · Engineering Building'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+      await tester.pump(CameraStep.foundPause);
+      await tester.pumpAndSettle();
+      expect(shutter, findsOneWidget);
+      expect(camera.openSessions, 1);
+      expect(
+        find.descendant(
+          of: find.byKey(CameraStep.scannedPlaceKey),
+          matching: find.text('Room 203 · Engineering Building'),
+        ),
+        findsOneWidget,
+      );
+
+      await toPlace(tester);
+      expect(find.text('Engineering Building'), findsWidgets);
+      expect(find.textContaining('Room 203'), findsOneWidget);
+      expect(find.byKey(LocationCard.fromScanKey), findsOneWidget);
+    });
+
+    testWidgets('an unregistered code says so, stays on the reader and fills '
+        'in nothing', (tester) async {
+      await pumpScreen(tester);
+      await readCode(tester, 'SOMETHING-ELSE');
+
+      expect(
+        find.descendant(
+          of: status,
+          matching: find.textContaining("isn't registered"),
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(CameraStep.foundPause);
+      await tester.pumpAndSettle();
+      expect(reader, findsOneWidget);
+
+      await tester.tap(find.byKey(CameraStep.photoModeKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CameraStep.scannedPlaceKey), findsNothing);
+      await toPlace(tester);
+      expect(find.text('Select Building'), findsOneWidget);
+      expect(find.byKey(LocationCard.fromScanKey), findsNothing);
+    });
+
+    testWidgets('choosing another room takes the From QR scan mark away', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      await readCode(tester, 'FAC-FAC-ENG-203');
+      await tester.pump(CameraStep.foundPause);
+      await tester.pumpAndSettle();
+      await toPlace(tester);
+      expect(find.byKey(LocationCard.fromScanKey), findsOneWidget);
+
+      await choose(tester, 'Engineering Building', 'Main Library');
+
+      expect(find.byKey(LocationCard.fromScanKey), findsNothing);
+    });
+
+    testWidgets('Scan room QR on the Location step fills it in too', (
+      tester,
+    ) async {
+      scannedCode = 'FAC-FAC-ENG-203';
+      await pumpScreen(tester);
+      await toPlace(tester);
+      expect(find.byKey(LocationCard.fromScanKey), findsNothing);
+
+      await tapVisible(tester, find.byKey(LocationCard.scanKey));
+
+      expect(
+        find.text(
+          'Filled in from the QR code: Room 203, Engineering Building.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(LocationCard.fromScanKey), findsOneWidget);
     });
   });
 

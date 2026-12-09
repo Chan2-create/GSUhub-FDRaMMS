@@ -4002,3 +4002,42 @@ as overdue; an Approved report with no work order is never flagged.
 
 No database change. Tests: `dashboard_row_test.dart`,
 `attention_lists_test.dart`.
+
+## 58. Scan room QR in the report's camera step; room stickers back (2026-12-10)
+
+The manuscript has faculty and staff scan QR codes when they report
+(§3.4 functional requirements: "Scan QR codes to auto-fill facility or
+asset information during report submission"; also §1.4, §1.5, §1.7), and
+the administrator manages "QR code generation". §56 had removed the room
+stickers and the faculty scan, so the app no longer matched. Chris chose to
+bring the scan back, inside the camera step that starts the report:
+
+- **Photo | Scan room QR**, a switch under the camera step's title. Scan
+  closes the photo camera first (a phone opens one camera at a time) and
+  shows `QrScanView` (`mobile_scanner`, already a dependency, ML Kit on
+  Android) in the same screen. A room's code shows "Room 203 · Engineering
+  Building" with a check, then the step turns back to Photo by itself
+  (`CameraStep.foundPause`, 1.2 s). A code that is not a GSUhub room says
+  why and the reader stays open; the same code is not tried again for 3 s.
+- **The scanned room shows** as a chip above the shutter, and on the
+  Location step as "From QR scan" under the selects. The mark follows
+  `ReportFormState.scannedRoomId`: choosing another room or building takes
+  it away. The building and room can always be changed by hand.
+- **Forgot to scan:** Scan room QR on the Location step opens the
+  full-screen scanner (`qrScanLauncherProvider`).
+- **Scanning is optional.** Rooms without a sticker are chosen as before.
+- **Facilities:** each room row has its QR code (show, download one
+  label); **Print QR labels** on the Rooms card makes an A4 sheet of the
+  active rooms listed (choose a building first for its rooms only); each
+  building row has a print button for its rooms. Labels: the room, its
+  building, and the code (`QrLabel.facility`).
+- Equipment stays gone (§56); `QrLookup` still accepts an equipment code
+  and fills in its room, but none are printed.
+
+No database change: every room already has its `qr_code`. Not tried on a
+real phone yet; the reader is replaced by a fake in tests
+(`qrScanViewProvider`). No torch in scan mode.
+
+Tests: `submit_report_screen_test.dart` (Scan room QR group),
+`report_form_controller_test.dart`, `facilities_screen_test.dart`,
+`requestor_app_test.dart` (Help).

@@ -12,16 +12,49 @@ import '../../../../../core/widgets/motion.dart';
 import '../../../../facilities/data/models/facility.dart';
 import '../../../../facilities/presentation/facility_directory.dart';
 import '../../../../map_view/presentation/widgets/geo_tag_map.dart';
+import '../../../../qr_codes/presentation/qr_scanner_screen.dart';
 import '../report_form_controller.dart';
 import '../report_form_state.dart';
 import 'form_parts.dart';
 
 /// The gold location panel (Figma `169:800`): BUILDING and ROOM, then the
 /// GPS geo-tag with its map.
+///
+/// Under the room (2026-12-10, an addition the design does not draw): "From
+/// QR scan" while the room shown is one a scan chose, and Scan room QR for
+/// a requestor who did not scan on the camera step.
 class LocationCard extends ConsumerWidget {
   const LocationCard({required this.form, super.key});
 
   final ReportFormState form;
+
+  static const Key scanKey = ValueKey('location-scan-room-qr');
+  static const Key fromScanKey = ValueKey('location-from-qr-scan');
+
+  /// Opens the full-screen reader and fills in the room it reads.
+  static Future<void> _scan(
+    BuildContext context,
+    WidgetRef ref,
+    ReportFormController controller,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final code = await ref.read(qrScanLauncherProvider)(context);
+    if (code == null) return;
+    final result = await controller.applyQrCode(code);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(switch (result) {
+            Success(value: final room) =>
+              'Filled in from the QR code: '
+                  '${FacilityDirectory.roomLabelOf(room)}, '
+                  '${room.buildingName}.',
+            Error(:final failure) => failure.message,
+          }),
+        ),
+      );
+  }
 
   /// Appended to the building on the place line — "Engineering Building,
   /// DOrSU" (`169:773`). Every registered facility is on the one campus.
@@ -47,7 +80,12 @@ class LocationCard extends ConsumerWidget {
             onRoom: controller.selectRoom,
             onRetry: () => ref.invalidate(facilityDirectoryProvider),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 6),
+          _ScanRow(
+            fromScan: form.roomFromScan,
+            onScan: enabled ? () => _scan(context, ref, controller) : null,
+          ),
+          const SizedBox(height: 14),
           _GpsRow(
             enabled: form.geoTagEnabled,
             onChanged: enabled
@@ -291,6 +329,57 @@ class _SaysWhyWhenBlocked extends StatelessWidget {
           ..showSnackBar(SnackBar(content: Text(why))),
         child: child,
       ),
+    );
+  }
+}
+
+/// "From QR scan" when a scan chose the room, and Scan room QR.
+class _ScanRow extends StatelessWidget {
+  const _ScanRow({required this.fromScan, required this.onScan});
+
+  final bool fromScan;
+  final VoidCallback? onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    final scan = TextButton.icon(
+      key: LocationCard.scanKey,
+      onPressed: onScan,
+      style: TextButton.styleFrom(foregroundColor: Colors.black),
+      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+      label: const Text('Scan room QR'),
+    );
+    if (!fromScan) return Align(alignment: Alignment.centerRight, child: scan);
+    // The mark and the button side by side, the button below on a narrow
+    // phone or with large text.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Padding(
+          key: LocationCard.fromScanKey,
+          padding: const EdgeInsets.only(left: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.qr_code_2_rounded,
+                size: 16,
+                color: Colors.black,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'From QR scan',
+                style: AppTextStyles.coordinates.copyWith(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        scan,
+      ],
     );
   }
 }

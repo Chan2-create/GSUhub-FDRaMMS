@@ -14,8 +14,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 class QrScannerScreen extends StatefulWidget {
   const QrScannerScreen({
     super.key,
-    this.title = 'Scan facility QR code',
-    this.guidance = 'Point the camera at the QR code on the room or equipment.',
+    this.title = 'Scan the room QR code',
+    this.guidance =
+        "Point the camera at the GSUhub QR sticker on the room's door.",
     this.fallback = 'choose the building and room instead',
     this.formats = const [BarcodeFormat.qrCode],
   });
@@ -126,6 +127,46 @@ class _ScannerError extends StatelessWidget {
   static String _sentence(String phrase) =>
       phrase.isEmpty ? phrase : phrase[0].toUpperCase() + phrase.substring(1);
 }
+
+/// The live QR reader inside the report's camera step (2026-12-10): the
+/// "Scan room QR" side of its Photo | Scan room QR switch. Every code it
+/// reads goes to [onCode]; the step decides what to do with it, and
+/// ignores repeats (the reader sends the same code many times a second).
+///
+/// No controller is passed, so the reader stops and starts itself as the
+/// app leaves and returns. Only one camera is open at a time: the step
+/// closes its photo camera before showing this.
+class QrScanView extends StatelessWidget {
+  const QrScanView({required this.onCode, super.key});
+
+  final ValueChanged<String> onCode;
+
+  @override
+  Widget build(BuildContext context) => MobileScanner(
+    onDetect: (capture) {
+      for (final barcode in capture.barcodes) {
+        final value = barcode.rawValue?.trim();
+        if (value != null && value.isNotEmpty) {
+          onCode(value);
+          return;
+        }
+      }
+    },
+    errorBuilder: (context, error) => _ScannerError(
+      error: error,
+      fallback: 'choose the building and room on the Location step',
+    ),
+  );
+}
+
+/// Builds the camera step's QR reader. A provider so tests can read a
+/// code without a camera.
+typedef QrScanViewBuilder = Widget Function(ValueChanged<String> onCode);
+
+final qrScanViewProvider = Provider<QrScanViewBuilder>(
+  (ref) =>
+      (onCode) => QrScanView(onCode: onCode),
+);
 
 /// Opens [QrScannerScreen] and returns what it read, or null when the
 /// requestor backs out. A provider so tests can answer without a camera.
