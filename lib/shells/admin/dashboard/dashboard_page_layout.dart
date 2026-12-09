@@ -21,7 +21,7 @@ enum DashboardArea {
   /// Who is free, and what just happened.
   team,
 
-  /// The latest reports filed in the period.
+  /// The latest reports filed in the period, and the period's log.
   recent,
 
   /// The period in charts: status, priority, category, building.
@@ -35,7 +35,8 @@ extension DashboardWidgetArea on DashboardWidget {
     DashboardWidget.summary => DashboardArea.metrics,
     DashboardWidget.overdue => DashboardArea.attention,
     DashboardWidget.workload || DashboardWidget.activity => DashboardArea.team,
-    DashboardWidget.recentReports => DashboardArea.recent,
+    DashboardWidget.recentReports ||
+    DashboardWidget.reportLog => DashboardArea.recent,
     DashboardWidget.statusBreakdown ||
     DashboardWidget.priority ||
     DashboardWidget.categories ||

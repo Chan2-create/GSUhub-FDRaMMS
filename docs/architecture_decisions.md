@@ -4041,3 +4041,49 @@ real phone yet; the reader is replaced by a fake in tests
 Tests: `submit_report_screen_test.dart` (Scan room QR group),
 `report_form_controller_test.dart`, `facilities_screen_test.dart`,
 `requestor_app_test.dart` (Help).
+
+## 59. Torch in Scan room QR; new reports first; dashboard periods and the Report log (2026-12-10)
+
+**Torch.** Scan mode in the report's camera step has a torch in the
+top bar, where the photo camera's light sits. `QrScanView` now owns a
+`MobileScannerController` (QR only), so it stops and starts the reader
+itself as the app leaves and returns, follows the step's `torchOn`, and
+reports through `onHasTorch` whether the camera has one: no torch, no
+button. The torch is off each time the reader opens.
+
+**New reports first (the GSU Administrator's request).** In Damage
+Reports' default order a report not yet reviewed (still Pending, before
+anyone pressed Start review) comes before every reviewed one, whatever
+its priority, the newest on top (`newBeforeReviewed`). Once its review
+starts it takes its place by priority, Critical first and the oldest
+first within one (`byPriorityThenOldest`, unchanged). "Reviewed" is the
+status, not "opened by me", so every administrator sees the same order
+and it survives a refresh. A column the administrator sorts by orders
+everything by that column. The layout is unchanged.
+
+**Dashboard periods (the GSU Administrator's request).** The period
+control is Daily, Weekly (Monday to Sunday), Monthly, Quarterly, Yearly
+or Custom (it was Today, 7 days, 30 days, Custom). Each is a calendar
+period: the current one, or any before it with ‹ under the title (› comes
+forward again; nothing past the current one), or the one holding a day
+picked from the calendar. Every number, chart and card counts the chosen
+period, and the trends compare with the one before ("compared with the
+month before"). `DashboardPeriod.anchor` is a day inside the period
+shown; it is not remembered, so the dashboard opens on the current
+period. Old saved choices open as their nearest (Today → Daily, 7 days →
+Weekly, 30 days → Monthly), and the default is this month. Because a
+current period now runs to its end, a report stamped a little ahead of a
+slow computer clock is no longer missed.
+
+**The Report log**, a new dashboard widget beside Recently filed (it can
+be hidden or moved like the others): for the period, how many reports
+were submitted, how many reviews began and how many work orders were
+completed (and for how many reports), then every audit entry on a report
+or a work order, newest first, filterable to Damage reports or Work
+orders, each opening its record. 15 at a time with Show more; up to
+1,000 entries a period, said when there are more.
+
+No database change. Tests: `submit_report_screen_test.dart` (torch),
+`reports_screen_test.dart` (new first), `dashboard_period_test.dart`,
+`dashboard_controls_test.dart` (past periods, Report log),
+`dashboard_extras_test.dart`.

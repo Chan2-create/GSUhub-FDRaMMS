@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/data/live_sync.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
+import 'package:gsuhub/core/enums/audit_action.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
@@ -12,9 +14,12 @@ import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:gsuhub/features/dashboard/presentation/widgets/report_log.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
+import 'package:gsuhub/shells/admin/dashboard/period_segmented.dart';
 import 'package:gsuhub/shells/admin/shell/shell_icon.dart';
 
 import '../support/fake_admin_backend.dart';
@@ -38,7 +43,11 @@ void main() {
     submittedAt: now.subtract(ago).toUtc(),
   );
 
-  Future<void> pump(WidgetTester tester, List<DamageReport> reports) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<DamageReport> reports, {
+    List<AuditLogEntry> activity = const [],
+  }) async {
     tester.view
       ..physicalSize = const Size(1440, 2400)
       ..devicePixelRatio = 1.0;
@@ -51,6 +60,7 @@ void main() {
     await tester.pumpWidget(
       fakeAdminScope(
         reports: Result.success(reports),
+        activity: Result.success(activity),
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -78,13 +88,15 @@ void main() {
   testWidgets('each card says how it moved against the period before, in '
       'words and an arrow', (tester) async {
     final semantics = tester.ensureSemantics();
+    // Two this month, one in the middle of the month before (calendar
+    // months since 2026-12-10).
+    final lastMonth = DateTime(now.year, now.month - 1, 15, 12);
     await pump(tester, [
       filed('a', ReportStatus.approved),
-      filed('b', ReportStatus.approved, ago: const Duration(days: 2)),
-      filed('c', ReportStatus.approved, ago: const Duration(days: 40)),
+      filed('b', ReportStatus.approved),
+      filed('c', ReportStatus.approved, ago: now.difference(lastMonth)),
     ]);
 
-    // Two this month, one the month before.
     expect(find.text('1 vs last month'), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('Up 1 versus last month')),
@@ -102,13 +114,20 @@ void main() {
   testWidgets('the period counts everything on the page together', (
     tester,
   ) async {
-    await pump(tester, [
-      filed('a', ReportStatus.approved),
-      filed('b', ReportStatus.underReview, ago: const Duration(days: 3)),
-    ]);
-    expect(card(tester, 'Total reports').value, 2);
+    // Yesterday when that is in this month, else yesterday falls in the
+    // month before and the Monthly total starts at 1.
+    final b = filed(
+      'b',
+      ReportStatus.underReview,
+      ago: const Duration(days: 1),
+    );
+    await pump(tester, [filed('a', ReportStatus.approved), b]);
+    expect(
+      card(tester, 'Total reports').value,
+      b.submittedAt.toLocal().month == now.month ? 2 : 1,
+    );
 
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('Daily'));
     await tester.pumpAndSettle();
 
     expect(card(tester, 'Total reports').value, 1);
@@ -224,5 +243,139 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('past periods (2026-12-10)', () {
+    final lastMonth = DateTime(now.year, now.month - 1, 15, 12);
+
+    testWidgets('‹ shows the month before, › and Back return; nothing past '
+        'the current one', (tester) async {
+      await pump(tester, [
+        filed('a', ReportStatus.approved),
+        filed('c', ReportStatus.approved, ago: now.difference(lastMonth)),
+        filed(
+          'd',
+          ReportStatus.approved,
+          ago: now.difference(lastMonth.add(const Duration(hours: 1))),
+        ),
+      ]);
+      final next = find.byKey(DashboardPeriodWords.nextKey);
+      expect(card(tester, 'Total reports').value, 1);
+      expect(tester.widget<IconButton>(next).onPressed, isNull);
+      expect(find.text('compared with last month'), findsOneWidget);
+
+      await tester.tap(find.byKey(DashboardPeriodWords.previousKey));
+      await tester.pumpAndSettle();
+
+      expect(card(tester, 'Total reports').value, 2);
+      expect(find.text('compared with the month before'), findsOneWidget);
+      expect(find.byKey(DashboardPeriodWords.currentKey), findsOneWidget);
+      expect(find.text('Back to this month'), findsOneWidget);
+
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(card(tester, 'Total reports').value, 1);
+      expect(find.byKey(DashboardPeriodWords.currentKey), findsNothing);
+    });
+
+    testWidgets('each choice names its period', (tester) async {
+      await pump(tester, const []);
+      for (final (choice, back) in [
+        ('Daily', 'Back to today'),
+        ('Weekly', 'Back to this week'),
+        ('Quarterly', 'Back to this quarter'),
+        ('Yearly', 'Back to this year'),
+      ]) {
+        await tester.tap(find.text(choice));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(DashboardPeriodWords.previousKey));
+        await tester.pumpAndSettle();
+        expect(find.text(back), findsOneWidget, reason: choice);
+      }
+      await tester.tap(find.text('Yearly'));
+      await tester.pumpAndSettle();
+      expect(find.text('${now.year}'), findsWidgets);
+    });
+
+    testWidgets('the Report log lists what was done in the period, newest '
+        'first, and opens the record', (tester) async {
+      AuditLogEntry entry(
+        String id,
+        String description,
+        DateTime at, {
+        String table = TableNames.damageReports,
+        String record = 'a',
+        AuditAction action = AuditAction.statusChanged,
+      }) => AuditLogEntry(
+        id: id,
+        actorId: 'admin-1',
+        actorName: 'Ana Cruz',
+        action: action,
+        entityType: table,
+        entityId: record,
+        description: description,
+        timestamp: at.toUtc(),
+      );
+
+      await pump(
+        tester,
+        [filed('a', ReportStatus.underReview)],
+        activity: [
+          entry('1', 'Report filed', now, action: AuditAction.created),
+          entry(
+            '2',
+            'Status changed from Pending to Under Review',
+            now.add(const Duration(seconds: 1)),
+          ),
+          entry(
+            '3',
+            'Repair finished',
+            now.add(const Duration(seconds: 2)),
+            table: TableNames.workOrders,
+            record: 'wo-1',
+          ),
+          entry('4', 'Old step', lastMonth),
+          entry('5', 'Account made', now, table: TableNames.users),
+        ],
+      );
+
+      final log = find.byType(ReportLogCard);
+      await tester.ensureVisible(log);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: log, matching: find.text('Repair finished')),
+        findsOneWidget,
+      );
+      expect(find.text('Old step'), findsNothing);
+      expect(find.text('Account made'), findsNothing);
+      Finder inLog(String text) =>
+          find.descendant(of: log, matching: find.text(text));
+      // Newest first.
+      expect(
+        tester.getTopLeft(inLog('Repair finished')).dy,
+        lessThan(
+          tester
+              .getTopLeft(inLog('Status changed from Pending to Under Review'))
+              .dy,
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-log-submitted')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('report-log-filter-workOrders')),
+      );
+      await tester.pumpAndSettle();
+      expect(inLog('Report filed'), findsNothing);
+
+      await tester.tap(inLog('Repair finished'));
+      await tester.pumpAndSettle();
+      expect(where().path, RoutePaths.adminWorkOrderDetailFor('wo-1'));
+    });
   });
 }

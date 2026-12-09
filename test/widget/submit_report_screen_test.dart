@@ -45,8 +45,12 @@ void main() {
   /// step's full-screen scanner.
   String? scannedCode;
 
+  /// Whether the fake reader's camera has a torch.
+  bool readerHasTorch = true;
+
   setUp(() {
     scannedCode = null;
+    readerHasTorch = true;
     picker = FakePhotoPicker();
     camera = FakeCameraService();
     location = FakeLocationService();
@@ -90,13 +94,13 @@ void main() {
             (_, start) async => pinnedPoint,
           ),
           qrScanViewProvider.overrideWithValue(
-            (onCode) => Center(
-              child: TextButton(
-                key: const ValueKey('fake-reader'),
-                onPressed: () => onCode(scannedCode!),
-                child: const Text('Read the code'),
-              ),
-            ),
+            ({required onCode, required torchOn, required onHasTorch}) =>
+                _FakeReader(
+                  onCode: () => onCode(scannedCode!),
+                  torchOn: torchOn,
+                  onHasTorch: onHasTorch,
+                  hasTorch: readerHasTorch,
+                ),
           ),
           qrScanLauncherProvider.overrideWithValue((_) async => scannedCode),
         ],
@@ -407,6 +411,39 @@ void main() {
       await choose(tester, 'Engineering Building', 'Main Library');
 
       expect(find.byKey(LocationCard.fromScanKey), findsNothing);
+    });
+
+    testWidgets('the torch switches on and off in scan mode, and is off '
+        'again next time', (tester) async {
+      await pumpScreen(tester);
+      await tester.tap(scanMode);
+      await tester.pumpAndSettle();
+      expect(find.text('torch off'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Turn the light on'));
+      await tester.pumpAndSettle();
+      expect(find.text('torch on'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Turn the light off'));
+      await tester.pumpAndSettle();
+      expect(find.text('torch off'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Turn the light on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CameraStep.photoModeKey));
+      await tester.pumpAndSettle();
+      await tester.tap(scanMode);
+      await tester.pumpAndSettle();
+      expect(find.text('torch off'), findsOneWidget);
+    });
+
+    testWidgets('with no torch on the camera, no torch button', (tester) async {
+      readerHasTorch = false;
+      await pumpScreen(tester);
+      await tester.tap(scanMode);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Turn the light on'), findsNothing);
     });
 
     testWidgets('Scan room QR on the Location step fills it in too', (
@@ -772,4 +809,49 @@ void main() {
     expect(find.text('Report submitted'), findsOneWidget);
     expect(storage.uploadedPaths, hasLength(1), reason: 'not sent twice');
   });
+}
+
+/// Stands in for the camera step's QR reader: a button that reads the
+/// code, and a line saying whether the torch is on.
+class _FakeReader extends StatefulWidget {
+  const _FakeReader({
+    required this.onCode,
+    required this.torchOn,
+    required this.onHasTorch,
+    required this.hasTorch,
+  });
+
+  final VoidCallback onCode;
+  final bool torchOn;
+  final ValueChanged<bool> onHasTorch;
+  final bool hasTorch;
+
+  @override
+  State<_FakeReader> createState() => _FakeReaderState();
+}
+
+class _FakeReaderState extends State<_FakeReader> {
+  @override
+  void initState() {
+    super.initState();
+    // As the real reader does once its camera has started.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.onHasTorch(widget.hasTorch),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton(
+          key: const ValueKey('fake-reader'),
+          onPressed: widget.onCode,
+          child: const Text('Read the code'),
+        ),
+        Text(widget.torchOn ? 'torch on' : 'torch off'),
+      ],
+    ),
+  );
 }

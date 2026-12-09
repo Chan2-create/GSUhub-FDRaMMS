@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/damage_categories.dart';
+import '../../../core/constants/table_names.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/audit_action.dart';
 import '../../../core/enums/priority_level.dart';
@@ -490,6 +491,112 @@ final recentActivityProvider = FutureProvider<Result<List<AuditLogEntry>>>((
   );
 });
 
+/// The Report log (2026-12-10, the GSU Administrator's request): what was
+/// done to reports and work orders in the dashboard's period, newest
+/// first, read from the audit log, so any past day, week, month, quarter
+/// or year can be reviewed. [truncated] when the period held more than
+/// [reportLogLimit] entries and only the newest are here.
+class ReportLog {
+  const ReportLog({required this.entries, this.truncated = false});
+
+  /// The most entries one period reads.
+  static const int reportLogLimit = 1000;
+
+  /// The records the log is about: reports, and the work done on them.
+  static bool covers(AuditLogEntry entry) =>
+      entry.entityType == TableNames.damageReports ||
+      entry.entityType == TableNames.workOrders;
+
+  final List<AuditLogEntry> entries;
+  final bool truncated;
+}
+
+final reportLogEntriesProvider = FutureProvider<Result<ReportLog>>((ref) async {
+  final period = ref.watch(dashboardPeriodProvider);
+  final now = dashboardNow();
+  final result = await ref
+      .watch(auditLogRepositoryProvider)
+      .query(
+        from: period.startOf(now),
+        to: period.endOf(now),
+        limit: ReportLog.reportLogLimit,
+      );
+  return result.map(
+    (entries) => ReportLog(
+      entries: [
+        for (final entry in entries)
+          if (ReportLog.covers(entry) && period.includes(entry.timestamp, now))
+            entry,
+      ]..sort((a, b) => b.timestamp.compareTo(a.timestamp)),
+      truncated: entries.length >= ReportLog.reportLogLimit,
+    ),
+  );
+});
+
+/// The Report log's numbers for the period: reports submitted, reports
+/// whose review began, and work orders completed. Each counts what
+/// happened in the period, whenever the report was filed: a report filed
+/// in March and finished in May counts as completed in May.
+class ReportLogSummary {
+  const ReportLogSummary({
+    required this.submitted,
+    required this.reviewed,
+    required this.workCompleted,
+    required this.reportsCompleted,
+  });
+
+  factory ReportLogSummary.from({
+    required List<DamageReport> reports,
+    required List<WorkOrder> workOrders,
+    required DashboardPeriod period,
+    required DateTime now,
+  }) {
+    bool within(DateTime? moment) =>
+        moment != null && period.includes(moment, now);
+    final finished = [
+      for (final workOrder in workOrders)
+        if (within(workOrder.completedAt)) workOrder,
+    ];
+    return ReportLogSummary(
+      submitted: reports.where((r) => within(r.submittedAt)).length,
+      reviewed: reports.where((r) => within(r.reviewedAt)).length,
+      workCompleted: finished.length,
+      reportsCompleted: {
+        for (final workOrder in finished) ...workOrder.reportIds,
+      }.length,
+    );
+  }
+
+  final int submitted;
+  final int reviewed;
+
+  /// Work orders whose work was completed in the period.
+  final int workCompleted;
+
+  /// The reports those work orders were for.
+  final int reportsCompleted;
+}
+
+final reportLogSummaryProvider = Provider<AsyncValue<Result<ReportLogSummary>>>(
+  (ref) {
+    final period = ref.watch(dashboardPeriodProvider);
+    final reports = ref.watch(reportsStreamProvider);
+    final workOrders = ref.watch(workOrdersStreamProvider);
+    return reports.whenData(
+      (reportResult) => reportResult.map(
+        (list) => ReportLogSummary.from(
+          reports: list,
+          workOrders:
+              workOrders.value?.fold((all) => all, (_) => const []) ??
+              const <WorkOrder>[],
+          period: period,
+          now: dashboardNow(),
+        ),
+      ),
+    );
+  },
+);
+
 /// Unread notification badge count for the signed-in user.
 final unreadNotificationCountProvider =
     StreamProvider.family<Result<int>, String>(
@@ -503,7 +610,8 @@ void refreshDashboard(WidgetRef ref) {
   ref
     ..invalidate(reportsStreamProvider)
     ..invalidate(workOrdersStreamProvider)
-    ..invalidate(recentActivityProvider);
+    ..invalidate(recentActivityProvider)
+    ..invalidate(reportLogEntriesProvider);
 }
 
 /// Category display labels, exposed so the donut legend and the table's

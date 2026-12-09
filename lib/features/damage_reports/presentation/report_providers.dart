@@ -38,7 +38,9 @@ final reportByIdProvider = StreamProvider.family<Result<DamageReport>, String>(
 
 //// The columns the Damage Reports table sorts by (2026-12-01).
 enum ReportSort {
-  /// Critical first, the oldest first within a priority: the default.
+  /// The default: reports not yet reviewed first, the newest on top
+  /// (2026-12-10); then Critical first, the oldest first within a
+  /// priority.
   priority,
   id,
   status,
@@ -191,8 +193,14 @@ class ReportsView {
   }
 
   /// The order the table lists reports in: [sort], then the default
-  /// priority order to break ties.
+  /// priority order to break ties. Sorted by priority (the default), the
+  /// reports not yet reviewed come first ([newBeforeReviewed]); a column
+  /// the administrator sorts by orders everything by that column.
   int compare(DamageReport a, DamageReport b) {
+    if (sort == ReportSort.priority) {
+      final first = newBeforeReviewed(a, b);
+      if (first != 0) return first;
+    }
     final primary = switch (sort) {
       ReportSort.priority => byPriorityThenOldest(a, b),
       ReportSort.id => DisplayId.report(a.id).compareTo(DisplayId.report(b.id)),
@@ -363,8 +371,23 @@ int byPriorityThenOldest(DamageReport a, DamageReport b) =>
       id: (report) => report.id,
     );
 
-/// Reports matching the current filters, by priority then oldest first
-/// ([byPriorityThenOldest]).
+/// New reports first (2026-12-10, the GSU Administrator's request): a
+/// report not yet reviewed — still Pending, before anyone pressed Start
+/// review — comes before every reviewed one, whatever its priority, the
+/// newest on top, so an incoming report is never buried under older
+/// Critical ones. Once its review starts it takes its place by priority
+/// ([byPriorityThenOldest]). Zero when both are reviewed.
+int newBeforeReviewed(DamageReport a, DamageReport b) {
+  final aNew = a.status == ReportStatus.submitted;
+  final bNew = b.status == ReportStatus.submitted;
+  if (aNew != bNew) return aNew ? -1 : 1;
+  if (!aNew) return 0;
+  final newest = b.submittedAt.compareTo(a.submittedAt);
+  return newest != 0 ? newest : a.id.compareTo(b.id);
+}
+
+/// Reports matching the current filters: new ones first, then by priority
+/// and oldest first ([newBeforeReviewed], [byPriorityThenOldest]).
 final filteredReportsProvider =
     Provider<AsyncValue<Result<List<DamageReport>>>>((ref) {
       final view = ref.watch(reportsViewProvider);

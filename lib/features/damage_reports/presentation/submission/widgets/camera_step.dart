@@ -134,6 +134,11 @@ class _CameraStepState extends ConsumerState<CameraStep>
   /// Whether the photo camera has closed, so the QR reader can open.
   bool _readerReady = false;
 
+  /// The reader's torch (2026-12-10): whether the camera has one, and
+  /// whether it is on. Off again each time the reader opens.
+  bool _readerHasTorch = false;
+  bool _readerTorchOn = false;
+
   /// A code just refused, not tried again for a few seconds: the reader
   /// sends it many times a second while it is in view.
   String? _refusedCode;
@@ -214,6 +219,8 @@ class _CameraStepState extends ConsumerState<CameraStep>
       _mode = _Mode.scan;
       _scan = const _Looking();
       _readerReady = false;
+      _readerHasTorch = false;
+      _readerTorchOn = false;
       _refusedCode = null;
     });
     await _close();
@@ -227,6 +234,7 @@ class _CameraStepState extends ConsumerState<CameraStep>
     setState(() {
       _mode = _Mode.photo;
       _readerReady = false;
+      _readerTorchOn = false;
     });
     unawaited(_open());
   }
@@ -312,7 +320,15 @@ class _CameraStepState extends ConsumerState<CameraStep>
           children: [
             if (scanning)
               _readerReady
-                  ? ref.read(qrScanViewProvider)(_onCode)
+                  ? ref.read(qrScanViewProvider)(
+                      onCode: _onCode,
+                      torchOn: _readerTorchOn,
+                      onHasTorch: (has) {
+                        if (mounted && has != _readerHasTorch) {
+                          setState(() => _readerHasTorch = has);
+                        }
+                      },
+                    )
                   : const Center(
                       child: CircularProgressIndicator(color: Colors.white),
                     )
@@ -343,11 +359,14 @@ class _CameraStepState extends ConsumerState<CameraStep>
                     title: scanning
                         ? "Scan the room's QR code"
                         : 'Take a photo of the damage',
-                    light:
-                        !scanning && camera is _Open && camera.session.hasLight
+                    light: scanning
+                        ? (_readerHasTorch ? _readerTorchOn : null)
+                        : camera is _Open && camera.session.hasLight
                         ? _lightOn
                         : null,
-                    onLight: _toggleLight,
+                    onLight: scanning
+                        ? () => setState(() => _readerTorchOn = !_readerTorchOn)
+                        : _toggleLight,
                   ),
                   if (widget.onScanCode != null)
                     _ModeSwitch(

@@ -24,6 +24,7 @@ import 'dashboard_edit_panel.dart';
 import 'dashboard_layout.dart';
 import 'dashboard_period.dart';
 import 'dashboard_providers.dart';
+import 'widgets/report_log.dart';
 
 export '../../../shells/admin/dashboard/dashboard_header.dart' show updatedAgo;
 
@@ -76,6 +77,7 @@ class DashboardScreen extends ConsumerWidget {
           child: const _StatusSummary(),
         ),
         DashboardWidget.recentReports => const _RecentReportsCard(),
+        DashboardWidget.reportLog => const ReportLogCard(),
 
         DashboardWidget.overdue => const AttentionQueue(),
         // The team rail and Insights are built whole by the layout.
@@ -242,9 +244,7 @@ void openReports(
   final view = ReportsView(
     statuses: statuses,
     submittedFrom: period.startOf(now),
-    submittedTo: period.range == DashboardRange.custom
-        ? period.endOf(now)
-        : null,
+    submittedTo: period.endOf(now),
     archived: archived,
     buildingId: buildingId,
   );

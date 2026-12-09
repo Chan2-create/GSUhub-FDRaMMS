@@ -7,6 +7,7 @@ import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/reports_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/widgets/report_filter_bar.dart';
@@ -337,12 +338,14 @@ void main() {
   });
 
   group('pagination', () {
-    // One priority, filed an hour apart: the list runs oldest first.
+    // One priority, filed an hour apart, all under review: the list runs
+    // oldest first.
     List<DamageReport> many(int count) => [
       for (var i = 1; i <= count; i++)
         report(
           id: 'rep-$i',
           title: 'Report number $i',
+          status: ReportStatus.underReview,
           filedAfter: Duration(hours: i),
         ),
     ];
@@ -509,21 +512,27 @@ void main() {
   });
 
   testWidgets('listed by priority, Critical first, the oldest first within '
-      'each; a confirmed priority moves the report (2026-11-26)', (
-    tester,
-  ) async {
+      'each once reviewed; a confirmed priority moves the report '
+      '(2026-11-26)', (tester) async {
     await pump(tester, [
-      report(id: 'low-old', title: 'Low', requestorPriority: PriorityLevel.low),
+      report(
+        id: 'low-old',
+        title: 'Low',
+        requestorPriority: PriorityLevel.low,
+        status: ReportStatus.underReview,
+      ),
       report(
         id: 'high-new',
         title: 'High new',
         requestorPriority: PriorityLevel.high,
+        status: ReportStatus.underReview,
         filedAfter: const Duration(hours: 5),
       ),
       report(
         id: 'high-old',
         title: 'High old',
         requestorPriority: PriorityLevel.high,
+        status: ReportStatus.underReview,
         filedAfter: const Duration(hours: 1),
       ),
       report(
@@ -531,9 +540,10 @@ void main() {
         title: 'Critical',
         requestorPriority: PriorityLevel.low,
         officialPriority: PriorityLevel.critical,
+        status: ReportStatus.approved,
         filedAfter: const Duration(hours: 9),
       ),
-      report(id: 'r-medium', title: 'Medium'),
+      report(id: 'r-medium', title: 'Medium', status: ReportStatus.underReview),
     ]);
 
     double rowOf(String id) =>
@@ -546,5 +556,124 @@ void main() {
         reason: '${order[i - 1]} before ${order[i]}',
       );
     }
+  });
+
+  testWidgets('a new report comes first, above older Critical ones, the '
+      'newest on top; once its review starts it moves to its priority '
+      '(2026-12-10)', (tester) async {
+    final reviewed = [
+      report(
+        id: 'crit-a',
+        title: 'Critical A',
+        officialPriority: PriorityLevel.critical,
+        status: ReportStatus.approved,
+      ),
+      report(
+        id: 'crit-b',
+        title: 'Critical B',
+        officialPriority: PriorityLevel.critical,
+        status: ReportStatus.inProgress,
+        filedAfter: const Duration(hours: 1),
+      ),
+      report(
+        id: 'high-a',
+        title: 'High A',
+        requestorPriority: PriorityLevel.high,
+        status: ReportStatus.underReview,
+      ),
+      report(
+        id: 'med-old',
+        title: 'Medium old',
+        status: ReportStatus.underReview,
+        filedAfter: const Duration(hours: 2),
+      ),
+      report(
+        id: 'low-a',
+        title: 'Low A',
+        requestorPriority: PriorityLevel.low,
+        status: ReportStatus.assigned,
+      ),
+    ];
+    final newMedium = report(
+      id: 'new-med',
+      title: 'New medium',
+      filedAfter: const Duration(hours: 10),
+    );
+    final newerLow = report(
+      id: 'new-low',
+      title: 'Newer low',
+      requestorPriority: PriorityLevel.low,
+      filedAfter: const Duration(hours: 11),
+    );
+    final reports = FakeDamageReportRepository(
+      Result.success([...reviewed, newMedium, newerLow]),
+    );
+    tester.view
+      ..physicalSize = const Size(1600, 2400)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      fakeAdminScope(
+        reportRepository: reports,
+        child: const MaterialApp(home: Scaffold(body: ReportsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double rowOf(String id) =>
+        tester.getTopLeft(find.text('#${id.toUpperCase()}')).dy;
+    void expectOrder(List<String> order) {
+      for (var i = 1; i < order.length; i++) {
+        expect(
+          rowOf(order[i - 1]),
+          lessThan(rowOf(order[i])),
+          reason: '${order[i - 1]} before ${order[i]}',
+        );
+      }
+    }
+
+    expectOrder([
+      'new-low',
+      'new-med',
+      'crit-a',
+      'crit-b',
+      'high-a',
+      'med-old',
+      'low-a',
+    ]);
+
+    // Its review starts: by priority now, after the older Medium.
+    await reports.transitionStatus(
+      reportId: 'new-med',
+      to: ReportStatus.underReview,
+      actor: const AuditActor(id: 'admin-1', name: 'GSU Administrator'),
+    );
+    await tester.pumpAndSettle();
+
+    expectOrder([
+      'new-low',
+      'crit-a',
+      'crit-b',
+      'high-a',
+      'med-old',
+      'new-med',
+      'low-a',
+    ]);
+  });
+
+  testWidgets('a column the administrator sorts by orders new reports '
+      'with the rest', (tester) async {
+    await pump(tester, [
+      report(id: 'a-new', title: 'New', filedAfter: const Duration(hours: 5)),
+      report(id: 'b-old', title: 'Reviewed', status: ReportStatus.underReview),
+    ]);
+
+    await tester.tap(find.text('Date submitted').first);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('#B-OLD')).dy,
+      lessThan(tester.getTopLeft(find.text('#A-NEW')).dy),
+    );
   });
 }

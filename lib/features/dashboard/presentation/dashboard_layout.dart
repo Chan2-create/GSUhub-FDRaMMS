@@ -49,7 +49,12 @@ enum DashboardWidget {
     DashboardZone.full,
     wideSpan: 6,
     mediumSpan: 6,
-  );
+  ),
+
+  /// What happened in the period, entry by entry (2026-12-10, the GSU
+  /// Administrator's request): last, so a saved arrangement gains it
+  /// where the default puts it.
+  reportLog('Report log', DashboardZone.full, wideSpan: 12, mediumSpan: 12);
 
   const DashboardWidget(
     this.label,

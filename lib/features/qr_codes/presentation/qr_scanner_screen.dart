@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -133,21 +135,94 @@ class _ScannerError extends StatelessWidget {
 /// reads goes to [onCode]; the step decides what to do with it, and
 /// ignores repeats (the reader sends the same code many times a second).
 ///
-/// No controller is passed, so the reader stops and starts itself as the
-/// app leaves and returns. Only one camera is open at a time: the step
-/// closes its photo camera before showing this.
-class QrScanView extends StatelessWidget {
-  const QrScanView({required this.onCode, super.key});
+/// The torch (2026-12-10) follows [torchOn], switched from the step's top
+/// bar; [onHasTorch] says whether the camera has one, so the step offers
+/// the button only then. The reader stops while the app is in the
+/// background and starts again on return. Only one camera is open at a
+/// time: the step closes its photo camera before showing this.
+class QrScanView extends StatefulWidget {
+  const QrScanView({
+    required this.onCode,
+    required this.torchOn,
+    required this.onHasTorch,
+    super.key,
+  });
 
   final ValueChanged<String> onCode;
+  final bool torchOn;
+  final ValueChanged<bool> onHasTorch;
+
+  @override
+  State<QrScanView> createState() => _QrScanViewState();
+}
+
+class _QrScanViewState extends State<QrScanView> with WidgetsBindingObserver {
+  final MobileScannerController _controller = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+  );
+  bool? _hasTorch;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller.addListener(_onState);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_onState);
+    unawaited(_controller.dispose());
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(QrScanView old) {
+    super.didUpdateWidget(old);
+    if (old.torchOn != widget.torchOn) unawaited(_applyTorch());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_controller.value.hasCameraPermission) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(_controller.start());
+      case AppLifecycleState.inactive:
+        unawaited(_controller.stop());
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        break;
+    }
+  }
+
+  /// Tells the step whether there is a torch, as the camera finds out.
+  void _onState() {
+    final has = _controller.value.torchState != TorchState.unavailable;
+    if (has == _hasTorch) return;
+    _hasTorch = has;
+    widget.onHasTorch(has);
+    if (has) unawaited(_applyTorch());
+  }
+
+  Future<void> _applyTorch() async {
+    final torch = _controller.value.torchState;
+    if (torch == TorchState.unavailable) return;
+    if ((torch == TorchState.on) != widget.torchOn) {
+      await _controller.toggleTorch();
+    }
+  }
 
   @override
   Widget build(BuildContext context) => MobileScanner(
+    controller: _controller,
     onDetect: (capture) {
       for (final barcode in capture.barcodes) {
         final value = barcode.rawValue?.trim();
         if (value != null && value.isNotEmpty) {
-          onCode(value);
+          widget.onCode(value);
           return;
         }
       }
@@ -161,11 +236,16 @@ class QrScanView extends StatelessWidget {
 
 /// Builds the camera step's QR reader. A provider so tests can read a
 /// code without a camera.
-typedef QrScanViewBuilder = Widget Function(ValueChanged<String> onCode);
+typedef QrScanViewBuilder = Widget Function({
+  required ValueChanged<String> onCode,
+  required bool torchOn,
+  required ValueChanged<bool> onHasTorch,
+});
 
 final qrScanViewProvider = Provider<QrScanViewBuilder>(
   (ref) =>
-      (onCode) => QrScanView(onCode: onCode),
+      ({required onCode, required torchOn, required onHasTorch}) =>
+          QrScanView(onCode: onCode, torchOn: torchOn, onHasTorch: onHasTorch),
 );
 
 /// Opens [QrScannerScreen] and returns what it read, or null when the
