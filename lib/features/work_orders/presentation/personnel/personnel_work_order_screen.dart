@@ -12,7 +12,6 @@ import '../../../../core/enums/task_status.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/routing/route_paths.dart';
-import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -29,6 +28,7 @@ import '../../../accomplishment/presentation/material_sheets.dart';
 import '../../../damage_reports/data/models/damage_report.dart';
 import '../../../damage_reports/presentation/report_providers.dart';
 import '../../../inventory/data/models/allocated_material.dart';
+import '../../../tasks/data/models/maintenance_task.dart';
 import '../../../tasks/presentation/widgets/task_tiles.dart';
 import '../../../tools/data/models/tool_request.dart';
 import '../../../tools/presentation/tool_sheets.dart';
@@ -737,8 +737,14 @@ class _GoldOutlineButton extends StatelessWidget {
   );
 }
 
-/// Photo Evidence, Completion Notes and Mark Complete (Group 42): the
-/// accomplishment report (5.B).
+/// Completion Notes and Mark Complete (Group 42): the accomplishment
+/// report (5.B).
+///
+/// No Photo Evidence of its own since 2026-12-10 (the GSU administrator's
+/// request): the worker took the same pictures twice, once as a task's
+/// Upload Proof and again here. The report now carries the proof photos
+/// uploaded on this work order's tasks, up to the five a report holds,
+/// and waits for at least one, as the database does.
 class _CompletionForm extends ConsumerStatefulWidget {
   const _CompletionForm({required this.workOrder});
 
@@ -751,13 +757,10 @@ class _CompletionForm extends ConsumerStatefulWidget {
 class _CompletionFormState extends ConsumerState<_CompletionForm>
     with GuardsUnsavedWork {
   final _notes = TextEditingController();
-  final _photos = <PickedPhoto>[];
 
-  /// Notes or photos for the completion report, not yet submitted
-  /// (2026-11-25).
+  /// Notes for the completion report, not yet submitted (2026-11-25).
   @override
-  bool get hasUnsavedWork =>
-      _notes.text.trim().isNotEmpty || _photos.isNotEmpty;
+  bool get hasUnsavedWork => _notes.text.trim().isNotEmpty;
 
   /// Reserved on the first attempt and kept for retries, so a submission
   /// that reached the server is not filed twice.
@@ -773,26 +776,18 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
     super.dispose();
   }
 
-  Future<void> _addPhotos() async {
-    final picked = await pickPhotos(
-      context,
-      ref,
-      limit: _maxPhotos - _photos.length,
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _photos.addAll(picked.take(_maxPhotos - _photos.length));
-      _error = null;
-    });
-  }
-
-  Future<void> _submit(List<RecordedMaterial> materials, int openTasks) async {
+  Future<void> _submit(
+    List<RecordedMaterial> materials,
+    int openTasks,
+    List<String> proofs,
+  ) async {
     final notes = _notes.text.trim();
-    if (notes.isEmpty || _photos.isEmpty) {
+    if (notes.isEmpty || proofs.isEmpty) {
       setState(
         () => _error = notes.isEmpty
             ? 'Describe the work that was done.'
-            : 'Add at least one photo of the finished work.',
+            : 'Upload proof on a task first: GSU needs at least one photo '
+                  'of the finished work.',
       );
       return;
     }
@@ -808,6 +803,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               'Your report goes to GSU for sign-off, and the requestor is '
               'told the work is done.',
             ),
+            const SizedBox(height: 12),
+            Text(_proofLine(proofs.length)),
             if (materials.isNotEmpty) ...[
               const SizedBox(height: 12),
               const Text('These come off stock:'),
@@ -856,7 +853,7 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
           reportId: reportId,
           workOrderId: widget.workOrder.id,
           completionNotes: notes,
-          photos: List.of(_photos),
+          photoUrls: proofs,
           materialsUsed: [for (final material in materials) material.usage],
         );
     if (!mounted) return;
@@ -874,6 +871,11 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
     }
   }
 
+  /// What goes with the report, in the confirmation.
+  static String _proofLine(int count) => count == 1
+      ? 'The proof photo from your task goes with it.'
+      : 'The $count proof photos from your tasks go with it.';
+
   @override
   Widget build(BuildContext context) {
     final materials = switch (ref.watch(
@@ -882,40 +884,25 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
       AsyncData(value: Success(:final value)) => value,
       _ => const <RecordedMaterial>[],
     };
-    final openTasks = switch (ref.watch(myTasksProvider)) {
-      AsyncData(value: Success(:final value)) =>
-        value
-            .where(
-              (task) =>
-                  task.workOrderId == widget.workOrder.id &&
-                  task.status != TaskStatus.completed,
-            )
-            .length,
-      _ => 0,
+    final tasks = switch (ref.watch(myTasksProvider)) {
+      AsyncData(value: Success(:final value)) => [
+        for (final task in value)
+          if (task.workOrderId == widget.workOrder.id) task,
+      ],
+      _ => const <MaintenanceTask>[],
     };
+    final openTasks = tasks
+        .where((task) => task.status != TaskStatus.completed)
+        .length;
+    // Every proof photo on this work order's tasks, each once, in the
+    // tasks' order; the report holds five.
+    final allProofs = {for (final task in tasks) ...task.proofPhotoUrls}
+        .toList(growable: false);
+    final proofs = allProofs.take(_maxPhotos).toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Section(
-          title: 'Photo Evidence',
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var index = 0; index < _photos.length; index++)
-                _PickedPhotoTile(
-                  photo: _photos[index],
-                  onRemove: _busy
-                      ? null
-                      : () => setState(() => _photos.removeAt(index)),
-                ),
-              if (_photos.length < _maxPhotos)
-                _UploadTile(onTap: _busy ? null : _addPhotos),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
         _Section(
           title: 'Completion Notes',
           child: TextField(
@@ -949,6 +936,42 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             ),
           ),
         ],
+        const SizedBox(height: 16),
+        // The photos come from the tasks' Upload Proof (2026-12-10).
+        if (proofs.isEmpty)
+          const InlineNotice(
+            key: ValueKey('completion-needs-proof'),
+            tone: NoticeTone.warning,
+            message:
+                'Upload proof on a task above first: GSU needs at least one '
+                'photo of the finished work.',
+          )
+        else
+          Row(
+            key: const ValueKey('completion-proof-line'),
+            children: [
+              const Icon(
+                Icons.photo_library_rounded,
+                size: 20,
+                color: AppColors.accentGold,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  allProofs.length > _maxPhotos
+                      ? '$_maxPhotos of your ${allProofs.length} proof photos '
+                            'go with this report, the most it holds. All of '
+                            'them stay on their tasks.'
+                      : proofs.length == 1
+                      ? 'The proof photo from your task goes with this '
+                            'report.'
+                      : '${proofs.length} proof photos from your tasks go '
+                            'with this report.',
+                  style: AppTextStyles.personnelCardBody,
+                ),
+              ),
+            ],
+          ),
         // The diagnosis first (2026-12-05): the database refuses work
         // filed without one.
         if (!widget.workOrder.isDiagnosed) ...[
@@ -962,9 +985,9 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
         ],
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: _busy || !widget.workOrder.isDiagnosed
+          onPressed: _busy || !widget.workOrder.isDiagnosed || proofs.isEmpty
               ? null
-              : () => _submit(materials, openTasks),
+              : () => _submit(materials, openTasks, proofs),
           icon: _busy
               ? const SizedBox.square(
                   dimension: 18,
@@ -988,122 +1011,6 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
       ],
     );
   }
-}
-
-class _PickedPhotoTile extends StatelessWidget {
-  const _PickedPhotoTile({required this.photo, required this.onRemove});
-
-  final PickedPhoto photo;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      ClipRRect(
-        borderRadius: AppRadius.large,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.accentGold, width: 2),
-            borderRadius: AppRadius.large,
-          ),
-          child: Image.memory(
-            photo.bytes,
-            width: 96,
-            height: 96,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => const SizedBox(
-              width: 96,
-              height: 96,
-              child: Icon(Icons.image_rounded),
-            ),
-          ),
-        ),
-      ),
-      Positioned(
-        top: -8,
-        right: -8,
-        child: IconButton.filled(
-          tooltip: 'Remove photo',
-          onPressed: onRemove,
-          iconSize: 14,
-          constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(backgroundColor: AppColors.error),
-          icon: const Icon(Icons.close_rounded, color: Colors.white),
-        ),
-      ),
-    ],
-  );
-}
-
-/// The dashed gold "Upload" tile (Group 42).
-class _UploadTile extends StatelessWidget {
-  const _UploadTile({required this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    label: 'Add a photo',
-    excludeSemantics: true,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.large,
-      child: CustomPaint(
-        painter: _DashedBorder(),
-        child: SizedBox(
-          width: 96,
-          height: 96,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.add_a_photo_rounded,
-                color: AppColors.accentGold,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Upload',
-                style: AppTextStyles.personnelCardBody.copyWith(
-                  color: AppColors.accentGold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _DashedBorder extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.accentGold
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(AppRadius.lg),
-        ),
-      );
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + 6), paint);
-        distance += 11;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// The latest accomplishment report filed, and where its review stands

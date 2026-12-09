@@ -4133,3 +4133,27 @@ offers Back. Tests: `review_step_back.test.sql`,
 `report_status_test.dart`, `report_notice_test.dart`,
 `lifecycle_transitions_test.dart`, `report_notices_test.dart`,
 `dashboard_controls_test.dart`, `dashboard_populated_test.dart`.
+
+## 61. No Photo Evidence on the Utility completion form (2026-12-10)
+
+The GSU administrator asked for the Photo Evidence section to go from
+the Utility app's work order page: each task already takes proof photos
+(Upload Proof, camera or gallery), so the completion form asked for the
+same pictures twice.
+
+- The completion form keeps Completion Notes, materials and Mark
+  Complete. Photo Evidence and its picker are gone.
+- At Mark Complete, the proof photos on the worker's tasks for that work
+  order go into the accomplishment report, up to its 5. A line under the
+  notes says how many go with it; above 5 it says the first 5 go and all
+  of them stay on their tasks. The confirm dialog repeats it.
+- With no proof on any task, a warning says to upload proof on a task
+  first and Mark Complete stays off. GSU still gets at least one photo of
+  the finished work, as §3.4 asks.
+- Upload Proof now shows on a task already ticked done as well, so proof
+  can be added after the tick. `app.add_proof_photos` already allowed it
+  while the work order is open.
+
+No database change: `app.submit_accomplishment` takes any 1 to 5 photo
+URLs, and the task proof URLs are those. Tests: `personnel_app_test.dart`,
+`workflow_steps_test.dart`.
