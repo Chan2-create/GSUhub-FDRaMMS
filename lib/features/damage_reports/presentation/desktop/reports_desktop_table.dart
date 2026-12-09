@@ -1368,7 +1368,9 @@ class ReportsDesktopRowMenu extends StatelessWidget {
                   )
                 : DashColors.toneInk(DashTone.ended),
           ),
-          onPressed: canArchive ? onArchive : null,
+          // Always pressable (2026-12-09): a report not yet finished says
+          // why it can't be archived, and what to do first.
+          onPressed: onArchive,
           child: SizedBox(
             width: 220,
             child: Column(

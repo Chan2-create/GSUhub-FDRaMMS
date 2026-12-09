@@ -1110,7 +1110,8 @@ class _RowMenu extends ConsumerWidget {
         ),
         PopupMenuItem(
           value: _RowAction.archive,
-          enabled: archivable,
+          // Always pressable (2026-12-09): a report not yet finished says
+          // why it can't be archived, and what to do first.
           child: RowMenuEntry(
             report.isArchived ? 'Unarchive' : 'Archive',
             reason: archivable
