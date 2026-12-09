@@ -141,13 +141,26 @@ class _ReportLogCardState extends ConsumerState<ReportLogCard> {
         ),
       ];
     }
-    final time = period.range == DashboardRange.daily
-        ? DateFormat('h:mm a')
-        : DateFormat('MMM d, y · h:mm a');
+    final time = DateFormat('h:mm a');
+    final spoken = DateFormat('MMM d, y, h:mm a');
+    // A day names its own entries; longer periods get a heading for each
+    // day rather than the date on every line (2026-12-10).
+    final headed = period.range != DashboardRange.daily;
     final left = entries.length - _shown;
+    DateTime? day;
     return [
-      for (final entry in entries.take(_shown))
-        _LogRow(entry: entry, time: time.format(entry.timestamp.toLocal())),
+      for (final entry in entries.take(_shown)) ...[
+        if (headed && day != (day = _dayOf(entry)))
+          _DayHeading(
+            label: dayHeading(day, now),
+            first: entry == entries.first,
+          ),
+        _LogRow(
+          entry: entry,
+          time: time.format(entry.timestamp.toLocal()),
+          spokenTime: spoken.format(entry.timestamp.toLocal()),
+        ),
+      ],
       if (left > 0)
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -171,6 +184,45 @@ class _ReportLogCardState extends ConsumerState<ReportLogCard> {
         ),
     ];
   }
+}
+
+DateTime _dayOf(AuditLogEntry entry) {
+  final at = entry.timestamp.toLocal();
+  return DateTime(at.year, at.month, at.day);
+}
+
+/// "Today", "Yesterday", "Tuesday, Dec 8", "Monday, Dec 29, 2025": the
+/// heading over [day]'s entries, as seen on [now].
+String dayHeading(DateTime day, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  if (day == today) return 'Today';
+  if (day == DateTime(today.year, today.month, today.day - 1)) {
+    return 'Yesterday';
+  }
+  return DateFormat(day.year == today.year ? 'EEEE, MMM d' : 'EEEE, MMM d, y')
+      .format(day);
+}
+
+/// The day over its entries.
+class _DayHeading extends StatelessWidget {
+  const _DayHeading({required this.label, required this.first});
+
+  final String label;
+
+  /// The first heading, which needs no room above it.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(4, first ? 0 : DashMetrics.bodyGap, 4, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: DashText.meta.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }
 
 /// Submitted, Review started, Work completed: the period in three numbers.
@@ -351,10 +403,19 @@ class _Stat extends StatelessWidget {
 /// One entry: when, what was done and by whom, on which record. Opens the
 /// record.
 class _LogRow extends StatelessWidget {
-  const _LogRow({required this.entry, required this.time});
+  const _LogRow({
+    required this.entry,
+    required this.time,
+    required this.spokenTime,
+  });
 
   final AuditLogEntry entry;
+
+  /// The time shown, under its day's heading.
   final String time;
+
+  /// The date and time a screen reader says, which the heading does not.
+  final String spokenTime;
 
   String get _record {
     final id = switch (entry.entityType) {
@@ -410,7 +471,8 @@ class _LogRow extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: '$time. ${entry.description}. ${entry.actorName}. Opens $_record.',
+      label:
+          '$spokenTime. ${entry.description}. ${entry.actorName}. Opens $_record.',
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
@@ -440,7 +502,7 @@ class _LogRow extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 170, child: timeText),
+                    SizedBox(width: 84, child: timeText),
                     Expanded(child: what),
                     const SizedBox(width: 8),
                     chip,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/dashboard_tokens.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../features/dashboard/presentation/dashboard_layout.dart';
 import 'dashboard_motion.dart';
 import 'insights_panel.dart';
@@ -100,6 +101,21 @@ class DashboardPageLayout extends StatelessWidget {
 
   final DashboardPartBuilder builder;
 
+  /// Where the Report log is on the page, for Recent activity's link to
+  /// it.
+  static final GlobalKey reportLogAnchor = GlobalKey(debugLabel: 'report-log');
+
+  /// Scrolls the page to the Report log.
+  static Future<void> showReportLog(BuildContext context) async {
+    final target = reportLogAnchor.currentContext;
+    if (target == null) return;
+    await Scrollable.ensureVisible(
+      target,
+      duration: motionDuration(context, const Duration(milliseconds: 400)),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -118,7 +134,13 @@ class DashboardPageLayout extends StatelessWidget {
         children: [
           for (var i = 0; i < parts.length; i++) ...[
             if (i > 0) SizedBox(height: gutter),
-            builder(parts[i], partWidth),
+            if (parts[i] == DashboardWidget.reportLog)
+              KeyedSubtree(
+                key: reportLogAnchor,
+                child: builder(parts[i], partWidth),
+              )
+            else
+              builder(parts[i], partWidth),
           ],
         ],
       );
@@ -131,9 +153,13 @@ class DashboardPageLayout extends StatelessWidget {
           attention.isNotEmpty &&
           team.isNotEmpty;
       // The rail's halves share a row where it runs across the page.
+      final hasLog = areas[DashboardArea.recent]!.contains(
+        DashboardWidget.reportLog,
+      );
       Widget rail() => TeamRail(
         parts: team,
         sideBySide: !sideBySide && shape != DashboardShape.single,
+        onSeeLog: hasLog ? showReportLog : null,
       );
 
       final rows = <Widget>[

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/breakpoints.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
 import '../../../core/widgets/compact_date_range_picker.dart';
@@ -17,13 +18,25 @@ import '../shell/shell_icon.dart';
 ///
 /// Each segment is a button marked selected for screen readers, in one
 /// mutually exclusive group; Tab reaches each, Enter or Space chooses.
+///
+/// On a phone the six segments shrank to unreadable, untappable words, so
+/// there it is one button naming the period that opens the six as a list
+/// (2026-12-10).
 class DashboardPeriodControl extends ConsumerWidget {
   const DashboardPeriodControl({super.key});
+
+  static const Key menuKey = ValueKey('dashboard-period-menu');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(dashboardPeriodProvider);
     final controller = ref.read(dashboardPeriodProvider.notifier);
+    if (Breakpoints.isCompact(context)) {
+      return _PeriodMenu(
+        selected: period.range,
+        onSelected: (range) => _select(context, range, period, controller),
+      );
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
@@ -65,6 +78,69 @@ class DashboardPeriodControl extends ConsumerWidget {
       return;
     }
     await pickCustomRange(context, period, controller);
+  }
+}
+
+/// The period as one button and a list, on a phone.
+class _PeriodMenu extends StatelessWidget {
+  const _PeriodMenu({required this.selected, required this.onSelected});
+
+  final DashboardRange selected;
+  final ValueChanged<DashboardRange> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColors.textSecondary;
+    // The button says the period chosen; its tooltip, what it does.
+    return PopupMenuButton<DashboardRange>(
+      key: DashboardPeriodControl.menuKey,
+      tooltip: 'Choose the period',
+      initialValue: selected,
+      onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      itemBuilder: (context) => [
+        for (final range in DashboardRange.values)
+          PopupMenuItem<DashboardRange>(
+            key: ValueKey('dashboard-period-option-${range.name}'),
+            value: range,
+            child: Row(
+              children: [
+                Expanded(child: Text(range.label)),
+                if (range == selected)
+                  Icon(Icons.check_rounded, size: 18, color: AppColors.primary),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        height: DashMetrics.control,
+        padding: const EdgeInsets.symmetric(
+          horizontal: DashMetrics.controlPadding,
+        ),
+        decoration: BoxDecoration(
+          color: DashColors.track,
+          borderRadius: BorderRadius.circular(DashMetrics.trackRadius),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShellIcon(
+              ShellIcons.calendar,
+              size: DashMetrics.controlIcon - 2,
+              color: ink,
+            ),
+            const SizedBox(width: 6),
+            Text(selected.label, style: DashText.segmentSelected),
+            const SizedBox(width: 4),
+            ShellIcon(
+              ShellIcons.chevronDown,
+              size: DashMetrics.controlIcon,
+              color: ink,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

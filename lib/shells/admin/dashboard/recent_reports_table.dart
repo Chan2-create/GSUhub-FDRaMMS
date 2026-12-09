@@ -48,8 +48,10 @@ enum ReportColumn {
 /// wraps; no monospace ids.
 ///
 /// Where the surface is narrower than every column needs, Reporter goes
-/// first, then Location, then Filed; what is left scrolls sideways if it
-/// still does not fit.
+/// first, then Location, then Filed. Where even Report, Priority and
+/// Status do not fit side by side, a phone, each report is a short card
+/// instead: its title and date, its id and category, then its priority
+/// and status (2026-12-10), with no header row and nothing cut off.
 class RecentReportsTable extends StatelessWidget {
   const RecentReportsTable({
     required this.reports,
@@ -76,6 +78,15 @@ class RecentReportsTable extends StatelessWidget {
       columns.fold<double>(0, (sum, c) => sum + c.needs) +
       DashMetrics.columnGap * (columns.length - 1);
 
+  /// Whether [width] is too narrow for any table, so each row stacks.
+  static bool stacksAt(double width) =>
+      widthOf(const [
+        ReportColumn.report,
+        ReportColumn.priority,
+        ReportColumn.status,
+      ]) >
+      width;
+
   /// The columns that fit [width], the least important left out first.
   static List<ReportColumn> columnsFor(double width) {
     var columns = ReportColumn.values.toList();
@@ -93,6 +104,20 @@ class RecentReportsTable extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
+      if (stacksAt(width)) {
+        return DashboardRows(
+          rows: [
+            for (final report in reports)
+              DashboardRow(
+                key: ValueKey('recent-${report.id}'),
+                height: null,
+                semanticLabel: _semanticLabel(report),
+                onTap: () => onOpen(report),
+                child: _Stacked(report: report),
+              ),
+          ],
+        );
+      }
       final columns = columnsFor(width);
       final needs = widthOf(columns);
       final table = Column(
@@ -106,10 +131,7 @@ class RecentReportsTable extends StatelessWidget {
               for (final report in reports)
                 DashboardRow(
                   key: ValueKey('recent-${report.id}'),
-                  semanticLabel:
-                      '${report.title}, ${statusName(report.status)}, '
-                      '${report.effectivePriority.title} priority, filed '
-                      '${_date(report.submittedAt)}. Opens the report.',
+                  semanticLabel: _semanticLabel(report),
                   onTap: () => onOpen(report),
                   child: _cells(columns, report),
                 ),
@@ -125,6 +147,11 @@ class RecentReportsTable extends StatelessWidget {
             );
     },
   );
+
+  static String _semanticLabel(DamageReport report) =>
+      '${report.title}, ${statusName(report.status)}, '
+      '${report.effectivePriority.title} priority, filed '
+      '${_date(report.submittedAt)}. Opens the report.';
 
   static Widget _cells(List<ReportColumn> columns, DamageReport report) => Row(
     children: [
@@ -200,6 +227,63 @@ class RecentReportsTable extends StatelessWidget {
         ? DateFormat('MMM d').format(local)
         : DateFormat('MMM d, y').format(local);
   }
+}
+
+/// One report on a phone: title and date, id and category, then priority
+/// and status.
+class _Stacked extends StatelessWidget {
+  const _Stacked({required this.report});
+
+  final DamageReport report;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              report.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DashText.body.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: DashMetrics.controlGap),
+          Text(
+            RecentReportsTable._date(report.submittedAt),
+            maxLines: 1,
+            softWrap: false,
+            style: DashText.caption.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+      Text(
+        '${DisplayId.report(report.id)} · ${categoryLabel(report.category)}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: DashText.caption,
+      ),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: DashMetrics.controlGap * 2,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          PriorityIndicator(
+            level: report.effectivePriority,
+            confirmed: report.isPriorityConfirmed,
+          ),
+          DashboardStatusChip(report.status),
+        ],
+      ),
+    ],
+  );
 }
 
 class _HeaderRow extends StatelessWidget {

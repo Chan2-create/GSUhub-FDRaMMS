@@ -21,9 +21,23 @@ import 'status_chip.dart';
 /// in one surface. Its two halves are Edit dashboard's "Utility personnel
 /// workload" and "Recent activity"; either can be hidden. Beside the queue
 /// the halves stack; across the page they share a row. Nothing here opens
-/// anything but View all, so nothing reacts to the pointer.
+/// anything but View all and, under the activity, the link to the Report
+/// log, so nothing else reacts to the pointer.
+///
+/// Recent activity is the latest few entries of the Report log further
+/// down; it ends with a link there rather than repeating it (2026-12-10).
 class TeamRail extends ConsumerWidget {
-  const TeamRail({required this.parts, required this.sideBySide, super.key});
+  const TeamRail({
+    required this.parts,
+    required this.sideBySide,
+    this.onSeeLog,
+    super.key,
+  });
+
+  static const Key seeLogKey = ValueKey('recent-activity-see-log');
+
+  /// Scrolls to the Report log; null when it is hidden.
+  final Future<void> Function(BuildContext context)? onSeeLog;
 
   /// The halves shown, in the administrator's order.
   final List<DashboardWidget> parts;
@@ -42,7 +56,7 @@ class TeamRail extends ConsumerWidget {
         if (part == DashboardWidget.workload)
           const _Workload()
         else if (part == DashboardWidget.activity)
-          _Activity(titled: workload),
+          _Activity(titled: workload, onSeeLog: onSeeLog),
     ];
 
     final Widget body;
@@ -196,7 +210,9 @@ class _PersonLine extends StatelessWidget {
 
 /// The latest few changes recorded in the audit log, newest first.
 class _Activity extends ConsumerWidget {
-  const _Activity({required this.titled});
+  const _Activity({required this.titled, this.onSeeLog});
+
+  final Future<void> Function(BuildContext context)? onSeeLog;
 
   /// Whether it carries its own heading: under the team, yes; alone, the
   /// surface's title says it.
@@ -235,7 +251,28 @@ class _Activity extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
-            children: [for (final entry in entries) _ActivityLine(entry)],
+            children: [
+              for (final entry in entries) _ActivityLine(entry),
+              if (onSeeLog != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: DashMetrics.cardPadding - 8,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: TeamRail.seeLogKey,
+                      onPressed: () => onSeeLog!(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        textStyle: DashText.button,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text('See all in the Report log'),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
