@@ -34,6 +34,7 @@ class DashboardEditPanel extends ConsumerWidget {
     DashboardWidget.categories => 'Category',
     DashboardWidget.buildings => 'Building',
     DashboardWidget.priority => 'Priority',
+    DashboardWidget.reportLog => 'Report log',
   };
 
   static String _whatOf(DashboardWidget widget) => switch (widget) {
@@ -48,6 +49,9 @@ class DashboardEditPanel extends ConsumerWidget {
     DashboardWidget.categories => 'Reports by category',
     DashboardWidget.buildings => 'Open reports by building',
     DashboardWidget.priority => 'Reports by priority, confirmed or not',
+    DashboardWidget.reportLog =>
+      'What was submitted, reviewed and completed in the period, entry by '
+          'entry',
   };
 
   static String? _groupOf(DashboardArea area) => switch (area) {

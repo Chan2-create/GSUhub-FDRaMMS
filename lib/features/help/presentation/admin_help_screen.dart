@@ -61,14 +61,44 @@ class AdminHelpScreen extends StatelessWidget {
 
   static const List<Widget> _guides = [
     HelpSection(
+      icon: Icons.history_rounded,
+      title: 'Looking back at a day, week, month, quarter or year',
+      children: [
+        HelpStep(
+          number: 1,
+          text:
+              'On the Dashboard, choose Daily, Weekly, Monthly, Quarterly, '
+              'Yearly or Custom at the top right. Every number and chart '
+              'on the page counts that period.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'Press ‹ under the title for the one before, and › to come '
+              'forward again. Press the period\x27s name to pick any day '
+              'and see its day, week, month, quarter or year.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'The Report log, further down, lists what was submitted, '
+              'reviewed and completed in that period, newest first. Press '
+              'an entry to open its report or work order.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
       icon: Icons.fact_check_rounded,
       title: 'Reviewing and approving a report',
       children: [
         HelpStep(
           number: 1,
           text:
-              'Open Damage Reports and press a Pending report, or its View '
-              'button.',
+              'Open Damage Reports. New Pending reports are at the top, the '
+              'newest first, whatever their priority. Press one, or its '
+              'View button. Once its review starts it moves to its place '
+              'by priority.',
         ),
         HelpStep(
           number: 2,

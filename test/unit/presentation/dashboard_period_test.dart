@@ -6,37 +6,98 @@ import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_providers.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_period.dart';
 
-/// The dashboard's period (2026-12-01) and the Damage Reports address a
-/// dashboard card opens.
+/// The dashboard's period (calendar periods since 2026-12-10) and the
+/// Damage Reports address a dashboard card opens.
 void main() {
+  // A Tuesday.
   final now = DateTime(2026, 12, 1, 15, 30);
 
   group('the period', () {
-    test('today runs from midnight and is compared with yesterday', () {
-      const today = DashboardPeriod(DashboardRange.today);
+    test('daily runs from midnight and is compared with yesterday', () {
+      const today = DashboardPeriod(DashboardRange.daily);
       expect(today.startOf(now), DateTime(2026, 12));
+      expect(today.endOf(now), DateTime(2026, 12, 2));
       expect(today.includes(DateTime(2026, 12, 1, 0, 5), now), isTrue);
+      // Later today counts too: a clock behind the server hides nothing.
+      expect(today.includes(DateTime(2026, 12, 1, 23, 50), now), isTrue);
       expect(today.includes(DateTime(2026, 11, 30, 23, 55), now), isFalse);
       expect(
         today.includesPrevious(DateTime(2026, 11, 30, 23, 55), now),
         isTrue,
       );
       expect(today.previousLabel, 'yesterday');
+      expect(today.describe(now), 'Today');
     });
 
-    test('7 and 30 days are the Analytics windows', () {
-      const week = DashboardPeriod(DashboardRange.last7);
-      expect(week.startOf(now), now.subtract(const Duration(days: 7)));
-      expect(week.previousStartOf(now), now.subtract(const Duration(days: 14)));
+    test('weekly runs Monday to Sunday', () {
+      const week = DashboardPeriod(DashboardRange.weekly);
+      expect(week.startOf(now), DateTime(2026, 11, 30));
+      expect(week.endOf(now), DateTime(2026, 12, 7));
+      expect(week.previousStartOf(now), DateTime(2026, 11, 23));
       expect(week.previousLabel, 'last week');
+      expect(week.describe(now), 'Nov 30 – Dec 6, 2026');
+    });
+
+    test('monthly, quarterly and yearly follow the calendar', () {
+      const month = DashboardPeriod(DashboardRange.monthly);
+      expect(month.startOf(now), DateTime(2026, 12));
+      expect(month.endOf(now), DateTime(2027));
+      expect(month.previousStartOf(now), DateTime(2026, 11));
+      expect(month.describe(now), 'December 2026');
+      expect(month.previousLabel, 'last month');
+
+      const quarter = DashboardPeriod(DashboardRange.quarterly);
+      expect(quarter.startOf(now), DateTime(2026, 10));
+      expect(quarter.endOf(now), DateTime(2027));
+      expect(quarter.previousStartOf(now), DateTime(2026, 7));
+      expect(quarter.describe(now), 'Q4 2026 (Oct – Dec)');
+
+      const year = DashboardPeriod(DashboardRange.yearly);
+      expect(year.startOf(now), DateTime(2026));
+      expect(year.previousStartOf(now), DateTime(2025));
+      expect(year.describe(now), '2026');
+      expect(year.previousLabel, 'last year');
+    });
+
+    test('stepping back reaches past periods, and forward stops at the '
+        'current one', () {
+      const month = DashboardPeriod(DashboardRange.monthly);
+      expect(month.canStepForward(now), isFalse);
+
+      final october = month.step(-1, now).step(-1, now);
+      expect(october.startOf(now), DateTime(2026, 10));
+      expect(october.isCurrent, isFalse);
+      expect(october.canStepForward(now), isTrue);
+      expect(october.previousLabel, 'the month before');
+      expect(october.describe(now), 'October 2026');
+      expect(october.includes(DateTime(2026, 10, 31, 23), now), isTrue);
+      expect(october.includes(DateTime(2026, 11), now), isFalse);
+
+      expect(october.step(2, now), month);
+
+      final q1 = const DashboardPeriod(DashboardRange.quarterly).step(-3, now);
+      expect(q1.describe(now), 'Q1 2026 (Jan – Mar)');
+      final lastYear = const DashboardPeriod(DashboardRange.yearly)
+          .step(-1, now);
+      expect(lastYear.describe(now), '2025');
+    });
+
+    test("a chosen day shows its period; today's is the current one", () {
+      const day = DashboardPeriod(DashboardRange.daily);
+      final picked = day.containing(DateTime(2026, 11, 18), now);
+      expect(picked.describe(now), 'Wed, Nov 18, 2026');
+      expect(picked.previousLabel, 'the day before');
+      expect(day.containing(DateTime(2026, 12), now), day);
+
+      const week = DashboardPeriod(DashboardRange.weekly);
       expect(
-        const DashboardPeriod(DashboardRange.last30).previousLabel,
-        'last month',
+        week.containing(DateTime(2026, 11, 18), now).startOf(now),
+        DateTime(2026, 11, 16),
       );
     });
 
     test('a custom range covers its last day, compared with as many days '
-        'before', () {
+        'before, and steps by its length', () {
       final custom = DashboardPeriod(
         DashboardRange.custom,
         customDays: DateTimeRange(
@@ -49,11 +110,16 @@ void main() {
       expect(custom.includesPrevious(DateTime(2026, 10, 25), now), isTrue);
       expect(custom.includesPrevious(DateTime(2026, 10, 21), now), isFalse);
       expect(custom.previousLabel, 'the previous 10 days');
+      expect(custom.describe(now), 'Nov 1 – 10, 2026');
+      expect(custom.step(-1, now).startOf(now), DateTime(2026, 10, 22));
+      expect(custom.canStepForward(now), isTrue);
     });
 
-    test('remembered as text, and anything unreadable is 30 days', () {
+    test('remembered as text; anything unreadable is this month, and the '
+        'choices before 2026-12-10 open as their nearest', () {
       for (final period in [
-        const DashboardPeriod(DashboardRange.today),
+        const DashboardPeriod(DashboardRange.daily),
+        const DashboardPeriod(DashboardRange.quarterly),
         DashboardPeriod(
           DashboardRange.custom,
           customDays: DateTimeRange(
@@ -64,10 +130,18 @@ void main() {
       ]) {
         expect(DashboardPeriod.decode(period.encode()), period);
       }
+      // A past period is not remembered: the dashboard opens on today's.
+      expect(
+        const DashboardPeriod(DashboardRange.monthly).step(-1, now).encode(),
+        'monthly',
+      );
       expect(DashboardPeriod.decode(null), DashboardPeriod.fallback);
-      expect(DashboardPeriod.decode('weekly'), DashboardPeriod.fallback);
+      expect(DashboardPeriod.decode('fortnightly'), DashboardPeriod.fallback);
       expect(DashboardPeriod.decode('custom:nope'), DashboardPeriod.fallback);
-      expect(DashboardPeriod.fallback.range, DashboardRange.last30);
+      expect(DashboardPeriod.fallback.range, DashboardRange.monthly);
+      expect(DashboardPeriod.decode('today').range, DashboardRange.daily);
+      expect(DashboardPeriod.decode('last7').range, DashboardRange.weekly);
+      expect(DashboardPeriod.decode('last30').range, DashboardRange.monthly);
     });
 
     test('the choice is kept per browser', () {
@@ -80,8 +154,8 @@ void main() {
       expect(container.read(dashboardPeriodProvider), DashboardPeriod.fallback);
       container
           .read(dashboardPeriodProvider.notifier)
-          .set(const DashboardPeriod(DashboardRange.last7));
-      expect(storage.values[DashboardPeriodController.storageKey], 'last7');
+          .set(const DashboardPeriod(DashboardRange.weekly));
+      expect(storage.values[DashboardPeriodController.storageKey], 'weekly');
 
       final reopened = ProviderContainer(
         overrides: [browserStorageProvider.overrideWithValue(storage)],
@@ -89,7 +163,7 @@ void main() {
       addTearDown(reopened.dispose);
       expect(
         reopened.read(dashboardPeriodProvider).range,
-        DashboardRange.last7,
+        DashboardRange.weekly,
       );
     });
 
@@ -101,10 +175,10 @@ void main() {
       expect(container.read(dashboardPeriodProvider), DashboardPeriod.fallback);
       container
           .read(dashboardPeriodProvider.notifier)
-          .set(const DashboardPeriod(DashboardRange.today));
+          .set(const DashboardPeriod(DashboardRange.daily));
       expect(
         container.read(dashboardPeriodProvider).range,
-        DashboardRange.today,
+        DashboardRange.daily,
       );
     });
   });

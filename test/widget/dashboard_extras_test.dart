@@ -251,8 +251,9 @@ void main() {
     await tester.tap(find.text('Edit dashboard'));
     await tester.pumpAndSettle();
 
-    // One entry to an area: nothing to order.
-    for (final name in ['Key numbers', 'Needs attention', 'Recently filed']) {
+    // One entry to an area: nothing to order. (Recently filed shares its
+    // area with the Report log since 2026-12-10.)
+    for (final name in ['Key numbers', 'Needs attention']) {
       expect(find.byTooltip('Move $name up'), findsNothing, reason: name);
     }
     // The ends of an area cannot move past them.
