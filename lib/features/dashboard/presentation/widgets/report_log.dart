@@ -188,45 +188,76 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = summary;
-    return Wrap(
-      spacing: DashMetrics.controlGap * 2,
-      runSpacing: DashMetrics.controlGap,
-      children: [
-        _Stat(
-          key: const ValueKey('report-log-submitted'),
-          label: 'Submitted',
-          value: data?.submitted,
-          loading: loading,
-          help:
-              'Reports filed in the period, whatever has happened to them '
-              'since. Opens them on Damage Reports.',
-          onTap: onSubmitted,
-        ),
-        _Stat(
-          key: const ValueKey('report-log-reviewed'),
-          label: 'Review started',
-          value: data?.reviewed,
-          loading: loading,
-          help:
-              'Reports an administrator began reviewing in the period, '
-              'whenever they were filed.',
-        ),
-        _Stat(
-          key: const ValueKey('report-log-completed'),
-          label: 'Work completed',
-          value: data?.workCompleted,
-          note: data == null || data.workCompleted == 0
-              ? null
-              : 'for ${data.reportsCompleted} '
-                    'report${data.reportsCompleted == 1 ? '' : 's'}',
-          loading: loading,
-          help:
-              'Work orders whose maintenance was completed in the period, '
-              'and how many reports they covered.',
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < _ReportLogLayout.narrow;
+        final stats = _stats(data, compact);
+        if (!compact) {
+          return Wrap(
+            spacing: DashMetrics.controlGap * 2,
+            runSpacing: DashMetrics.controlGap,
+            children: stats,
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < stats.length; i++) ...[
+                if (i > 0) const SizedBox(width: DashMetrics.controlGap),
+                Expanded(child: stats[i]),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
+
+  List<Widget> _stats(ReportLogSummary? data, bool compact) => [
+    _Stat(
+      key: const ValueKey('report-log-submitted'),
+      label: 'Submitted',
+      value: data?.submitted,
+      loading: loading,
+      compact: compact,
+      help:
+          'Reports filed in the period, whatever has happened to them '
+          'since. Opens them on Damage Reports.',
+      onTap: onSubmitted,
+    ),
+    _Stat(
+      key: const ValueKey('report-log-reviewed'),
+      label: 'Review started',
+      value: data?.reviewed,
+      loading: loading,
+      compact: compact,
+      help:
+          'Reports an administrator began reviewing in the period, '
+          'whenever they were filed.',
+    ),
+    _Stat(
+      key: const ValueKey('report-log-completed'),
+      label: 'Work completed',
+      shortLabel: 'Work done',
+      value: data?.workCompleted,
+      note: data == null || data.workCompleted == 0
+          ? null
+          : 'for ${data.reportsCompleted} '
+                'report${data.reportsCompleted == 1 ? '' : 's'}',
+      loading: loading,
+      compact: compact,
+      help:
+          'Work orders whose maintenance was completed in the period, '
+          'and how many reports they covered.',
+    ),
+  ];
+}
+
+/// Below this width the log stacks its rows and squeezes its summary into
+/// one line, so a phone does not cut them off.
+abstract final class _ReportLogLayout {
+  static const double narrow = 520;
 }
 
 class _Stat extends StatelessWidget {
@@ -237,6 +268,8 @@ class _Stat extends StatelessWidget {
     required this.help,
     this.note,
     this.onTap,
+    this.compact = false,
+    this.shortLabel,
     super.key,
   });
 
@@ -246,12 +279,18 @@ class _Stat extends StatelessWidget {
   final String help;
   final String? note;
   final VoidCallback? onTap;
+  final bool compact;
+
+  /// Shown instead of [label] when [compact], for a label too long to fit.
+  final String? shortLabel;
 
   @override
   Widget build(BuildContext context) {
     final body = Container(
-      constraints: const BoxConstraints(minWidth: 150),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: BoxConstraints(minWidth: compact ? 0 : 150),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: DashColors.track,
         borderRadius: BorderRadius.circular(DashMetrics.controlRadius + 2),
@@ -260,7 +299,12 @@ class _Stat extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: DashText.meta),
+          Text(
+            compact ? shortLabel ?? label : label,
+            maxLines: compact ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashText.meta,
+          ),
           const SizedBox(height: 2),
           Text(
             loading && value == null ? '…' : '${value ?? '—'}',
@@ -268,7 +312,13 @@ class _Stat extends StatelessWidget {
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (note != null) Text(note!, style: DashText.caption),
+          if (note != null)
+            Text(
+              note!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DashText.caption,
+            ),
         ],
       ),
     );
@@ -327,60 +377,80 @@ class _LogRow extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '$time. ${entry.description}. ${entry.actorName}. Opens $_record.',
-    excludeSemantics: true,
-    child: Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => context.go(_path),
-        borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 170,
-                child: Text(
-                  time,
-                  style: DashText.caption.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
+  Widget build(BuildContext context) {
+    final timeText = Text(
+      time,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: DashText.caption.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final chip = ToneChip(
+      label: auditActionLabel(entry.action),
+      tone: _tone(entry.action),
+    );
+    final what = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          entry.description,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: DashText.body.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '$_record · ${entry.actorName}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: DashText.caption,
+        ),
+      ],
+    );
+    return Semantics(
+      button: true,
+      label: '$time. ${entry.description}. ${entry.actorName}. Opens $_record.',
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => context.go(_path),
+          borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < _ReportLogLayout.narrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: timeText),
+                          const SizedBox(width: 8),
+                          chip,
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      what,
+                    ],
+                  );
+                }
+                return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$_record · ${entry.actorName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.caption,
-                    ),
+                    SizedBox(width: 170, child: timeText),
+                    Expanded(child: what),
+                    const SizedBox(width: 8),
+                    chip,
                   ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              ToneChip(
-                label: auditActionLabel(entry.action),
-                tone: _tone(entry.action),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
