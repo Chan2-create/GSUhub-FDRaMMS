@@ -474,10 +474,13 @@ class _PreassignedCard extends ConsumerWidget {
       loadingHeight: 40,
       onRetry: () => ref.invalidate(allocatedMaterialsProvider(workOrder.id)),
       isEmpty: (list) => list.isEmpty,
-      emptyIcon: Icons.assignment_rounded,
-      emptyMessage:
-          'Nothing set aside by GSU. Request what the job needs; approved '
-          'materials appear here.',
+      // One line, like Tools With You (2026-12-10): the big empty state
+      // made the card taller than any list it shows.
+      empty: Text(
+        'Nothing set aside by GSU. Request what the job needs; approved '
+        'materials appear here.',
+        style: AppTextStyles.personnelCardBody,
+      ),
       data: (list) => Column(
         children: [
           for (final material in list)
@@ -544,10 +547,11 @@ class _MaterialsCard extends ConsumerWidget {
         loadingHeight: 40,
         onRetry: () => ref.invalidate(recordedMaterialsProvider(workOrder.id)),
         isEmpty: (list) => list.isEmpty,
-        emptyIcon: Icons.inventory_2_rounded,
-        emptyMessage:
-            'None yet. Record what you use, or scan its code with the gold '
-            'button; it comes off stock when you submit.',
+        empty: Text(
+          'None yet. Record what you use, or scan its code with the gold '
+          'button; it comes off stock when you submit.',
+          style: AppTextStyles.personnelCardBody,
+        ),
         data: (list) => Column(
           children: [
             for (final material in list)
@@ -905,25 +909,66 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
       children: [
         _Section(
           title: 'Completion Notes',
-          child: TextField(
-            controller: _notes,
-            enabled: !_busy,
-            minLines: 4,
-            maxLines: 8,
-            maxLength: AccomplishmentReportRepositoryImpl.notesLimit,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              hintText: 'Enter completion notes here...',
-              filled: true,
-              fillColor: AppColors.personnelNotesFill,
-              counterText: '',
-              border: const OutlineInputBorder(
-                borderRadius: AppRadius.large,
-                borderSide: BorderSide.none,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _notes,
+                enabled: !_busy,
+                minLines: 4,
+                maxLines: 8,
+                maxLength: AccomplishmentReportRepositoryImpl.notesLimit,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                decoration: InputDecoration(
+                  hintText: 'Enter completion notes here...',
+                  filled: true,
+                  fillColor: AppColors.personnelNotesFill,
+                  counterText: '',
+                  border: const OutlineInputBorder(
+                    borderRadius: AppRadius.large,
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
-            ),
+              // The photos come from the tasks' Upload Proof (2026-12-10),
+              // shown here so the worker sees what GSU will get.
+              const SizedBox(height: 16),
+              Text('PROOF PHOTOS', style: AppType.caps),
+              const SizedBox(height: 8),
+              if (proofs.isEmpty)
+                const InlineNotice(
+                  key: ValueKey('completion-needs-proof'),
+                  tone: NoticeTone.warning,
+                  message:
+                      'None yet. Use Upload Proof on a task above: GSU needs '
+                      'at least one photo of the finished work.',
+                )
+              else ...[
+                ProofThumbnails(
+                  key: const ValueKey('completion-proofs'),
+                  urls: proofs,
+                  size: 56,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  allProofs.length > _maxPhotos
+                      ? 'The first $_maxPhotos of your ${allProofs.length} '
+                            'proof photos go with this report, the most it '
+                            'holds. All of them stay on their tasks.'
+                      : proofs.length == 1
+                      ? 'The proof photo from your task goes with this '
+                            'report.'
+                      : 'The ${proofs.length} proof photos from your tasks go '
+                            'with this report.',
+                  key: const ValueKey('completion-proof-line'),
+                  style: AppTextStyles.personnelCardBody.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         if (_error case final message?) ...[
@@ -936,42 +981,6 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        // The photos come from the tasks' Upload Proof (2026-12-10).
-        if (proofs.isEmpty)
-          const InlineNotice(
-            key: ValueKey('completion-needs-proof'),
-            tone: NoticeTone.warning,
-            message:
-                'Upload proof on a task above first: GSU needs at least one '
-                'photo of the finished work.',
-          )
-        else
-          Row(
-            key: const ValueKey('completion-proof-line'),
-            children: [
-              const Icon(
-                Icons.photo_library_rounded,
-                size: 20,
-                color: AppColors.accentGold,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  allProofs.length > _maxPhotos
-                      ? '$_maxPhotos of your ${allProofs.length} proof photos '
-                            'go with this report, the most it holds. All of '
-                            'them stay on their tasks.'
-                      : proofs.length == 1
-                      ? 'The proof photo from your task goes with this '
-                            'report.'
-                      : '${proofs.length} proof photos from your tasks go '
-                            'with this report.',
-                  style: AppTextStyles.personnelCardBody,
-                ),
-              ),
-            ],
-          ),
         // The diagnosis first (2026-12-05): the database refuses work
         // filed without one.
         if (!widget.workOrder.isDiagnosed) ...[

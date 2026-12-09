@@ -4144,15 +4144,20 @@ same pictures twice.
 - The completion form keeps Completion Notes, materials and Mark
   Complete. Photo Evidence and its picker are gone.
 - At Mark Complete, the proof photos on the worker's tasks for that work
-  order go into the accomplishment report, up to its 5. A line under the
-  notes says how many go with it; above 5 it says the first 5 go and all
-  of them stay on their tasks. The confirm dialog repeats it.
-- With no proof on any task, a warning says to upload proof on a task
-  first and Mark Complete stays off. GSU still gets at least one photo of
-  the finished work, as §3.4 asks.
+  order go into the accomplishment report, up to its 5. The Completion
+  Notes card shows them under PROOF PHOTOS, as thumbnails, with a line
+  saying how many go; above 5 it says the first 5 go and all of them stay
+  on their tasks. The confirm dialog repeats it.
+- With no proof on any task, a warning in that same place says to use
+  Upload Proof on a task above, and Mark Complete stays off. GSU still
+  gets at least one photo of the finished work, as §3.4 asks.
 - Upload Proof now shows on a task already ticked done as well, so proof
   can be added after the tick. `app.add_proof_photos` already allowed it
   while the work order is open.
+- Polish on the same page: Pre-assigned Materials and Materials Used say
+  "nothing yet" in one line, like Tools With You, instead of a large
+  empty state that was taller than their lists (`AsyncValueView` takes an
+  `empty` widget for it). The page is about 330 px shorter.
 
 No database change: `app.submit_accomplishment` takes any 1 to 5 photo
 URLs, and the task proof URLs are those. Tests: `personnel_app_test.dart`,

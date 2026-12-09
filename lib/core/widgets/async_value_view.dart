@@ -23,6 +23,7 @@ class AsyncValueView<T> extends StatelessWidget {
     this.emptyIcon = Icons.inbox_rounded,
     this.loadingHeight = 160,
     this.loading,
+    this.empty,
     this.onRetry,
   });
 
@@ -46,6 +47,11 @@ class AsyncValueView<T> extends StatelessWidget {
   /// so the page keeps its shape and nothing jumps when the data lands.
   final Widget? loading;
 
+  /// What stands in for the empty state, in place of [EmptyState]: a line
+  /// of text inside a small card, where the big centred icon would take
+  /// more room than the card's content ever does (2026-12-10).
+  final Widget? empty;
+
   /// Shown as a "Try again" action on the error state when provided.
   final VoidCallback? onRetry;
 
@@ -64,7 +70,7 @@ class AsyncValueView<T> extends StatelessWidget {
     ),
     data: (result) => result.fold(
       (payload) => isEmpty?.call(payload) ?? false
-          ? EmptyState(message: emptyMessage, icon: emptyIcon)
+          ? empty ?? EmptyState(message: emptyMessage, icon: emptyIcon)
           : data(payload),
       (failure) => ErrorState(message: _messageFor(failure), onRetry: onRetry),
     ),

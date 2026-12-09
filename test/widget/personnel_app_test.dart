@@ -126,6 +126,14 @@ void main() {
         find.text('The proof photo from your task goes with this report.'),
         findsOneWidget,
       );
+      // The photo itself, shown in the Completion Notes card.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('completion-proofs')),
+          matching: find.bySemanticsLabel('Open photo'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('completion-needs-proof')),
         findsNothing,
