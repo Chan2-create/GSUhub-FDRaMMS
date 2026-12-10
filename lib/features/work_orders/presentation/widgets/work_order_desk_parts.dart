@@ -54,13 +54,14 @@ String assigneeNamesOf(WorkOrder workOrder, Map<String, String> names) =>
         .whereType<String>()
         .join(', ');
 
-enum _Action { start, review, archive }
+enum _Action { start, hold, resume, review, archive }
 
 /// The ⋮ on a table row and a board card: what the work order can do now.
 ///
 /// Pending work can start; work waiting for sign-off opens at its
 /// accomplishment report; work in progress goes for review when the
-/// technician submits the report, so it has no move here (Objective 7.B).
+/// technician submits the report (Objective 7.B), but it can go on hold,
+/// with a reason, and work on hold resume (2026-12-10).
 /// Finished work can be archived, or restored (2026-11-08); anything else
 /// says why it cannot.
 class WorkOrderActionsMenu extends ConsumerWidget {
@@ -85,6 +86,20 @@ class WorkOrderActionsMenu extends ConsumerWidget {
       final controller = ref.read(workOrderControllerProvider);
       switch (action) {
         case _Action.start:
+          controller.move(
+            context: context,
+            workOrder: workOrder,
+            to: WorkOrderStatus.inProgress,
+          );
+        // The same as dropping the card on On hold, or off it
+        // (2026-12-10).
+        case _Action.hold:
+          controller.move(
+            context: context,
+            workOrder: workOrder,
+            to: WorkOrderStatus.onHold,
+          );
+        case _Action.resume:
           controller.move(
             context: context,
             workOrder: workOrder,
@@ -138,6 +153,20 @@ class WorkOrderActionsMenu extends ConsumerWidget {
             icon: ShellIcons.workStarted,
             color: DashColors.toneInk(DashTone.active),
             onPressed: () => run(_Action.start),
+          ),
+        if (workOrder.status == WorkOrderStatus.inProgress)
+          item(
+            text: 'Put on hold',
+            icon: ShellIcons.workHeld,
+            color: DashColors.toneInk(DashTone.waiting),
+            onPressed: () => run(_Action.hold),
+          ),
+        if (workOrder.status == WorkOrderStatus.onHold)
+          item(
+            text: 'Resume work',
+            icon: ShellIcons.workStarted,
+            color: DashColors.toneInk(DashTone.active),
+            onPressed: () => run(_Action.resume),
           ),
         if (workOrder.status == WorkOrderStatus.forReview)
           item(

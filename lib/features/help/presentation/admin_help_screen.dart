@@ -68,15 +68,15 @@ class AdminHelpScreen extends StatelessWidget {
           number: 1,
           text:
               'On the Dashboard, choose Daily, Weekly, Monthly, Quarterly, '
-              'Yearly or Custom at the top right. Every number and chart '
-              'on the page counts that period.',
+              'Yearly or Custom under the title. Every number and chart on '
+              'the page counts that period.',
         ),
         HelpStep(
           number: 2,
           text:
-              'Press ‹ under the title for the one before, and › to come '
-              'forward again. Press the period\x27s name to pick any day '
-              'and see its day, week, month, quarter or year.',
+              'Press ‹ beside it for the one before, and › to come forward '
+              'again. Press the dates between them to pick another day, '
+              'week, month, quarter or year.',
         ),
         HelpStep(
           number: 3,
@@ -175,6 +175,38 @@ class AdminHelpScreen extends StatelessWidget {
           text:
               'When the work is done, read the accomplishment report, then '
               'press Approve and sign off, or Send back for rework.',
+        ),
+      ],
+    ),
+    SizedBox(height: 16),
+    HelpSection(
+      icon: Icons.pause_circle_rounded,
+      title: 'Putting work on hold, and resuming it',
+      children: [
+        HelpStep(
+          number: 1,
+          text:
+              'On the Work Order Management board, drag an In progress card '
+              'onto On hold. Or press its ⋮ and Put on hold, or open the '
+              'work order and press Put on hold.',
+        ),
+        HelpStep(
+          number: 2,
+          text:
+              'Pick what the work is waiting for: parts, equipment, access, '
+              'or Other with a few words. The technician is told to stop, '
+              'and the requestor sees the reason on their report.',
+        ),
+        HelpStep(
+          number: 3,
+          text:
+              'To carry on, drag the card back onto In progress, or press '
+              'Resume work. The technician is told to carry on.',
+        ),
+        HelpParagraph(
+          'Only work in progress can go on hold. GSU can hold it before '
+          'the technician has recorded a diagnosis; a technician records '
+          'one first.',
         ),
       ],
     ),

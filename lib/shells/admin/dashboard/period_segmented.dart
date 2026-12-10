@@ -229,8 +229,8 @@ class DashboardPeriodWords extends ConsumerWidget {
         ),
         Tooltip(
           message: period.range == DashboardRange.custom
-              ? 'Choose other days'
-              : 'Choose a day to show its $unit',
+              ? 'Pick other days'
+              : 'Pick another $unit',
           child: TextButton.icon(
             key: pickKey,
             onPressed: () => _pickDay(context, period, controller),
@@ -331,6 +331,9 @@ class _SegmentState extends State<_Segment> {
           borderRadius: radius,
           hoverColor: Colors.transparent,
           focusColor: Colors.transparent,
+          // The chosen segment needs no ripple; the fill says it.
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           child: AnimatedContainer(
             duration: motionDuration(context, DashMetrics.stateDuration),
             curve: DashMetrics.stateCurve,
@@ -342,7 +345,7 @@ class _SegmentState extends State<_Segment> {
               color: selected
                   ? DashColors.segmentSelected
                   : _hovered
-                  ? DashColors.segmentSelected.withValues(alpha: 0.5)
+                  ? DashColors.segmentHover
                   : Colors.transparent,
               borderRadius: radius,
               border: _focused && keyboardFocus

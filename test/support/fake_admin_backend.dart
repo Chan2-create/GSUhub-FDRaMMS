@@ -614,6 +614,29 @@ class FakeWorkOrderRepository implements WorkOrderRepository {
     return statusResult;
   }
 
+  /// Holds and resumes from the board (2026-12-10); they answer as a move.
+  final List<({String workOrderId, String reason})> holds = [];
+  final List<String> resumes = [];
+
+  @override
+  Future<Result<void>> hold({
+    required String workOrderId,
+    required String reason,
+    required AuditActor actor,
+  }) async {
+    holds.add((workOrderId: workOrderId, reason: reason));
+    return statusResult;
+  }
+
+  @override
+  Future<Result<void>> resume({
+    required String workOrderId,
+    required AuditActor actor,
+  }) async {
+    resumes.add(workOrderId);
+    return statusResult;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

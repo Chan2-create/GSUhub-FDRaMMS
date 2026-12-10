@@ -4162,3 +4162,48 @@ same pictures twice.
 No database change: `app.submit_accomplishment` takes any 1 to 5 photo
 URLs, and the task proof URLs are those. Tests: `personnel_app_test.dart`,
 `workflow_steps_test.dart`.
+
+## 62. A dashboard header that stays put; GSU holds work from the board (2026-12-10)
+
+Two things Chris found on the console.
+
+**The period bar jumped.** The header put "Dashboard" with the period's
+dates under it on one side and the period bar on the other, in one row
+only while they fitted (an `OverflowBar`). "Today · compared with
+yesterday" fitted; "Dec 7 – 13, 2026 · compared with last week" did not,
+so pressing Weekly dropped the bar to a new line. It moved out from under
+the pointer, and whichever segment landed there lit up, which looked
+like a broken hover. Now the header is two rows that never trade places:
+the title with freshness, Refresh and Edit dashboard; then the period bar
+first, with ‹ dates › and "compared with" after it. Only the text after
+the bar changes length. A hovered segment is a shade darker than the
+track (`DashColors.segmentHover`), no longer a faded copy of the chosen
+white one. The tooltip says "Pick another day / week / …". The test
+sweeps widths from 1100 to 2400 px; the old header failed it at 1200.
+
+**On hold from the board was a dead end.** A card dropped on On hold was
+refused with "Put work on hold … from its work order", but only the
+Utility app had Put on hold. Now:
+
+- Dropping an In progress card on On hold opens "Put the work on hold":
+  the Utility app's reasons (Parts not available, Equipment not
+  available, Waiting for access, Other) and details, shared as
+  `HoldReasonFields` in `hold_form.dart`. Cancel leaves the card where it
+  was.
+- Pending, or any other status, is refused at once with why: only work in
+  progress goes on hold.
+- A card on hold dropped on In progress asks "Resume the work?", showing
+  the reason. Dropped anywhere else, it says to resume it first.
+- The card's ⋮ offers Put on hold or Resume work; the work order page
+  has a Put on hold button (Resume was already on its hold notice).
+
+Migration `20261210150000_gsu_hold`, Chris's choice: GSU may hold work
+before the technician has recorded a diagnosis (waiting for access before
+anyone has looked); a technician still records one first. When someone
+other than the technician on the work holds or resumes it, each assigned
+technician is told: "… on hold. Stop the work until it is resumed.
+Reason: …", and "… You can carry on with the work." Without the
+migration the console still works, but the database refuses GSU's hold
+on undiagnosed work and the technician is not told. Tests:
+`gsu_hold.test.sql`, `work_orders_screen_test.dart`,
+`work_order_detail_test.dart`, `dashboard_controls_test.dart`.

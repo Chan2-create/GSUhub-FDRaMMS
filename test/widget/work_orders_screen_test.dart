@@ -23,6 +23,7 @@ void main() {
     List<String> assignees = const ['p1'],
     DateTime? scheduledFor,
     DateTime? completedAt,
+    String? holdReason,
   }) => WorkOrder(
     id: id,
     reportIds: ['rep-$id'],
@@ -35,6 +36,7 @@ void main() {
     facilityName: facility,
     scheduledFor: scheduledFor,
     completedAt: completedAt,
+    holdReason: holdReason,
     createdBy: 'admin-1',
     createdAt: DateTime.now().toUtc().subtract(const Duration(days: 1)),
     updatedAt: DateTime.now().toUtc(),
@@ -70,6 +72,20 @@ void main() {
 
   Finder onBoard(Finder finder) =>
       find.descendant(of: find.byType(KanbanBoard), matching: finder);
+
+  /// Drags the card titled [title] onto the board's [column].
+  Future<void> dragTo(WidgetTester tester, String title, String column) async {
+    final from = tester.getCenter(find.text(title));
+    final to =
+        tester.getCenter(onBoard(find.text(column))) + const Offset(0, 80);
+    final gesture = await tester.startGesture(from);
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await gesture.moveTo(to);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
 
   Future<void> openMenu(WidgetTester tester, String id) async {
     await tester.tap(find.byTooltip('Actions for $id'));
@@ -151,6 +167,111 @@ void main() {
       expect(repository.moves.single.workOrderId, 'w1');
       expect(repository.moves.single.status, WorkOrderStatus.inProgress);
       expect(find.textContaining('moved to In Progress'), findsOneWidget);
+    });
+
+    // On hold by dragging (2026-12-10): it asks why first.
+    testWidgets('a card dropped on On hold asks why, then holds the work', (
+      tester,
+    ) async {
+      final repository = await pump(tester, [
+        order(
+          id: 'w1',
+          title: 'Window Gasket',
+          status: WorkOrderStatus.inProgress,
+        ),
+      ]);
+
+      await dragTo(tester, 'Window Gasket', 'On hold');
+
+      expect(find.text('Put the work on hold'), findsOneWidget);
+      final confirm = find.byKey(const ValueKey('hold-confirm'));
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('hold-access')));
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('hold-details')),
+        'The room is locked until Friday.',
+      );
+      await tester.pump();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+
+      expect(repository.holds.single.workOrderId, 'w1');
+      expect(
+        repository.holds.single.reason,
+        'Waiting for access: The room is locked until Friday.',
+      );
+      expect(repository.moves, isEmpty);
+      expect(find.text('Put the work on hold'), findsNothing);
+      expect(find.textContaining('is on hold'), findsOneWidget);
+    });
+
+    testWidgets('cancelling the hold leaves the work as it was', (
+      tester,
+    ) async {
+      final repository = await pump(tester, [
+        order(
+          id: 'w1',
+          title: 'Window Gasket',
+          status: WorkOrderStatus.inProgress,
+        ),
+      ]);
+
+      await dragTo(tester, 'Window Gasket', 'On hold');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.holds, isEmpty);
+      expect(find.text('Put the work on hold'), findsNothing);
+    });
+
+    testWidgets('work not started cannot go on hold, and says why', (
+      tester,
+    ) async {
+      final repository = await pump(tester, [
+        order(id: 'w1', title: 'Window Gasket'),
+      ]);
+
+      await dragTo(tester, 'Window Gasket', 'On hold');
+
+      expect(find.text('Put the work on hold'), findsNothing);
+      expect(
+        find.text(
+          'Only work in progress can go on hold. This work has not started '
+          'yet.',
+        ),
+        findsOneWidget,
+      );
+      expect(repository.holds, isEmpty);
+    });
+
+    testWidgets('work on hold dropped on In progress asks, then resumes', (
+      tester,
+    ) async {
+      final repository = await pump(tester, [
+        order(
+          id: 'w1',
+          title: 'Window Gasket',
+          status: WorkOrderStatus.onHold,
+          holdReason: 'Parts not available',
+        ),
+      ]);
+
+      await dragTo(tester, 'Window Gasket', 'In progress');
+
+      expect(find.text('Resume the work?'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('resume-dialog')),
+          matching: find.text('Parts not available'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('resume-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repository.resumes, ['w1']);
+      expect(find.text('Window Gasket resumed.'), findsOneWidget);
     });
 
     testWidgets('a refusal is shown, and the card does not move', (
@@ -380,7 +501,7 @@ void main() {
       expect(repository.moves.single.status, WorkOrderStatus.inProgress);
     });
 
-    testWidgets('work in progress has no move, and says when it can be '
+    testWidgets('work in progress can go on hold, and says when it can be '
         'archived', (tester) async {
       await pump(tester, [
         order(
@@ -395,6 +516,12 @@ void main() {
       expect(find.textContaining('Move to'), findsNothing);
       expect(enabled(tester, 'Archive'), isFalse);
       expect(find.text('Only completed work can be archived.'), findsOneWidget);
+
+      // Put on hold opens the same dialog as dropping the card (2026-12-10).
+      expect(enabled(tester, 'Put on hold'), isTrue);
+      await tester.tap(find.text('Put on hold'));
+      await tester.pumpAndSettle();
+      expect(find.text('Put the work on hold'), findsOneWidget);
     });
 
     testWidgets('finished work offers Archive; work for review, its report', (

@@ -662,7 +662,8 @@ class FirestoreWorkOrderRepository extends FirestoreRepository
           '${order.status.title}.',
         );
       }
-      if (!order.isDiagnosed) {
+      // GSU may hold it before anyone has looked (2026-12-10).
+      if (!order.isDiagnosed && !admins.contains(actor.id)) {
         throw _precondition('Record the diagnosis first: what you found.');
       }
       final move = await WorkOrderMove.prepare(
@@ -686,6 +687,23 @@ class FirestoreWorkOrderRepository extends FirestoreRepository
           body:
               '${actor.name} put ${DisplayId.workOrder(workOrderId)} '
               '(${order.title}) on hold: $clean',
+          relatedEntityType: TableNames.workOrders,
+          relatedEntityId: workOrderId,
+        );
+      }
+      // The technicians on it, unless one of them put it on hold.
+      for (final technician in order.assignedPersonnelIds) {
+        if (technician == actor.id) continue;
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: technician,
+          type: NotificationType.workOnHold,
+          title: 'On hold: ${order.title}',
+          body:
+              '${actor.name} put ${DisplayId.workOrder(workOrderId)} '
+              '(${order.title}) on hold. Stop the work until it is resumed. '
+              'Reason: $clean',
           relatedEntityType: TableNames.workOrders,
           relatedEntityId: workOrderId,
         );
@@ -736,6 +754,22 @@ class FirestoreWorkOrderRepository extends FirestoreRepository
           body:
               '${actor.name} resumed ${DisplayId.workOrder(workOrderId)} '
               '(${order.title}).',
+          relatedEntityType: TableNames.workOrders,
+          relatedEntityId: workOrderId,
+        );
+      }
+      // The technicians on it, unless one of them resumed it.
+      for (final technician in order.assignedPersonnelIds) {
+        if (technician == actor.id) continue;
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: technician,
+          type: NotificationType.workResumed,
+          title: 'Resumed: ${order.title}',
+          body:
+              '${actor.name} resumed ${DisplayId.workOrder(workOrderId)} '
+              '(${order.title}). You can carry on with the work.',
           relatedEntityType: TableNames.workOrders,
           relatedEntityId: workOrderId,
         );

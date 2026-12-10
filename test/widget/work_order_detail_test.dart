@@ -227,6 +227,62 @@ void main() {
     );
   });
 
+  // GSU holds work from the console, with a reason, even before the
+  // technician has recorded a diagnosis; the technician is told
+  // (2026-12-10).
+  testWidgets('GSU puts work on hold and resumes it; the technician is told', (
+    tester,
+  ) async {
+    final app = await console(tester, status: WorkOrderStatus.inProgress);
+    expect(
+      (await app.read(TableNames.workOrders, 'wo-1'))['diagnosis'],
+      isNull,
+    );
+
+    final hold = find.byKey(const ValueKey('hold-work-order'));
+    await tester.ensureVisible(hold);
+    await tester.tap(hold);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('hold-parts')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('hold-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(await app.workOrderStatus(), WorkOrderStatus.onHold.id);
+    expect(
+      (await app.read(TableNames.workOrders, 'wo-1'))['holdReason'],
+      'Parts not available',
+    );
+    expect(find.textContaining('On hold. The technician'), findsOneWidget);
+    var notices = await app.data.notifications();
+    expect(
+      notices.where(
+        (n) =>
+            n['recipientId'] == 'personnel-1' &&
+            (n['body'] as String).contains('Stop the work until it is resumed'),
+      ),
+      hasLength(1),
+    );
+    // Put on hold is gone; the hold notice offers Resume work.
+    expect(hold, findsNothing);
+
+    final resume = find.widgetWithText(TextButton, 'Resume work');
+    await tester.ensureVisible(resume);
+    await tester.tap(resume);
+    await tester.pumpAndSettle();
+
+    expect(await app.workOrderStatus(), WorkOrderStatus.inProgress.id);
+    notices = await app.data.notifications();
+    expect(
+      notices.where(
+        (n) =>
+            n['recipientId'] == 'personnel-1' &&
+            (n['body'] as String).contains('You can carry on with the work'),
+      ),
+      hasLength(1),
+    );
+  });
+
   testWidgets('work sent for review cannot be reassigned', (tester) async {
     await console(tester, status: WorkOrderStatus.inProgress, submitted: true);
 

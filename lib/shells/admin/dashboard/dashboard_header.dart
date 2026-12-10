@@ -15,47 +15,48 @@ import '../../../features/dashboard/presentation/dashboard_providers.dart';
 import '../shell/shell_icon.dart';
 import 'period_segmented.dart';
 
-/// The dashboard's head (2026-12-04, command center): "Dashboard" and,
-/// under it, the period's dates; at the end, the period, how fresh the
-/// page is with Refresh, and Edit dashboard.
+/// The dashboard's head (2026-12-04, command center), in two rows that
+/// never trade places (2026-12-10):
 ///
-/// One row where it all fits; where it does not, the controls go under
-/// the title, wrapping as they must, never overflowing. No explainer
-/// line: the dates say what the numbers count.
+///   Dashboard                    ● Updated just now  Refresh  Edit
+///   [Daily|Weekly|…|Custom]  ‹ Dec 7 – 13, 2026 ›  compared with …
+///
+/// The period bar leads its own row, so it stays put whatever the dates
+/// after it say. Before, the dates sat under the title and the bar shared
+/// that row only while it fit: "Today" fit, "Dec 7 – 13, 2026" did not,
+/// and the bar jumped to a new line under the pointer as it was clicked.
+/// No explainer line: the dates say what the numbers count.
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({super.key});
 
   @override
-  Widget build(BuildContext context) => OverflowBar(
-    alignment: MainAxisAlignment.spaceBetween,
-    spacing: DashMetrics.controlGroupGap,
-    overflowSpacing: DashMetrics.bodyGap,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
     children: [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        spacing: DashMetrics.controlGroupGap,
+        overflowSpacing: DashMetrics.controlGap,
         children: [
           Semantics(
             header: true,
             child: Text('Dashboard', style: DashText.pageTitle),
           ),
-          const SizedBox(height: DashMetrics.titleGap),
-          const DashboardPeriodWords(),
-        ],
-      ),
-      const Wrap(
-        spacing: DashMetrics.controlGroupGap,
-        runSpacing: DashMetrics.controlGap,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          DashboardPeriodControl(),
-          Wrap(
+          const Wrap(
             spacing: DashMetrics.controlGap,
             runSpacing: DashMetrics.controlGap,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [DashboardFreshness(), DashboardEditButton()],
           ),
         ],
+      ),
+      const SizedBox(height: DashMetrics.controlGap),
+      const Wrap(
+        spacing: DashMetrics.controlGroupGap,
+        runSpacing: DashMetrics.controlGap,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [DashboardPeriodControl(), DashboardPeriodWords()],
       ),
     ],
   );

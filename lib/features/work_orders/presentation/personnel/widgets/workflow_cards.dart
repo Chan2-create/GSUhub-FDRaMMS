@@ -14,6 +14,7 @@ import '../../../../../core/widgets/feedback_states.dart';
 import '../../../../../core/widgets/text_entry_sheet.dart';
 import '../../../../inventory/data/models/material_balance.dart';
 import '../../../data/models/work_order.dart';
+import '../../widgets/hold_form.dart';
 import '../../workflow_controller.dart';
 import 'personnel_widgets.dart';
 
@@ -186,27 +187,6 @@ class _HoldControlsState extends ConsumerState<HoldControls> {
   };
 }
 
-/// Why work is on hold: GSU's usual reasons, or another in the
-/// technician's words (2026-12-05).
-enum HoldReason {
-  parts('Parts not available'),
-  equipment('Equipment not available'),
-  access('Waiting for access'),
-  other('Other');
-
-  const HoldReason(this.label);
-
-  final String label;
-
-  /// The reason as stored and shown: the choice, with any details after
-  /// it; for Other, the details alone.
-  String compose(String details) {
-    final more = details.trim();
-    if (this == HoldReason.other) return more;
-    return more.isEmpty ? label : '$label: $more';
-  }
-}
-
 /// Put the work on hold: a reason picked, details when "Other". Stays
 /// open, with the reason, when the database refuses.
 class _HoldSheet extends StatefulWidget {
@@ -230,9 +210,7 @@ class _HoldSheetState extends State<_HoldSheet> {
     super.dispose();
   }
 
-  bool get _ready =>
-      _reason != null &&
-      (_reason != HoldReason.other || _details.text.trim().isNotEmpty);
+  bool get _ready => HoldReason.ready(_reason, _details.text);
 
   Future<void> _submit() async {
     setState(() {
@@ -254,7 +232,6 @@ class _HoldSheetState extends State<_HoldSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final other = _reason == HoldReason.other;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -278,43 +255,12 @@ class _HoldSheetState extends State<_HoldSheet> {
               style: AppType.body,
             ),
             const SizedBox(height: AppSpacing.md),
-            RadioGroup<HoldReason>(
-              groupValue: _reason,
-              onChanged: (reason) {
-                if (_busy) return;
-                setState(() => _reason = reason);
-              },
-              child: Column(
-                children: [
-                  for (final reason in HoldReason.values)
-                    RadioListTile<HoldReason>(
-                      key: ValueKey('hold-${reason.name}'),
-                      value: reason,
-                      title: Text(reason.label),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              key: const ValueKey('hold-details'),
-              controller: _details,
+            HoldReasonFields(
+              reason: _reason,
+              onReason: (reason) => setState(() => _reason = reason),
+              details: _details,
+              onDetailsChanged: () => setState(() {}),
               enabled: !_busy,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 400,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: other
-                    ? 'What is it waiting for?'
-                    : 'Details (optional)',
-                hintText: other
-                    ? 'e.g. The room is locked until the exam ends'
-                    : 'e.g. A replacement ballast from the supplier',
-                alignLabelWithHint: true,
-                border: const OutlineInputBorder(),
-              ),
             ),
             if (_error case final error?) ...[
               const SizedBox(height: AppSpacing.sm),
