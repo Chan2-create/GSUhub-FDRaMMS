@@ -147,20 +147,33 @@ class _ReportLogCardState extends ConsumerState<ReportLogCard> {
     // day rather than the date on every line (2026-12-10).
     final headed = period.range != DashboardRange.daily;
     final left = entries.length - _shown;
+    // A plain loop, never `day != (day = …)` inside the list: the web
+    // compiler handed dayHeading something other than the date, every
+    // period but Daily went grey on the console, and the VM-run tests
+    // never saw it (2026-12-10).
+    final rows = <Widget>[];
     DateTime? day;
-    return [
-      for (final entry in entries.take(_shown)) ...[
-        if (headed && day != (day = _dayOf(entry)))
+    for (final entry in entries.take(_shown)) {
+      final entryDay = _dayOf(entry);
+      if (headed && entryDay != day) {
+        rows.add(
           _DayHeading(
-            label: dayHeading(day, now),
+            label: dayHeading(entryDay, now),
             first: entry == entries.first,
           ),
+        );
+      }
+      day = entryDay;
+      rows.add(
         _LogRow(
           entry: entry,
           time: time.format(entry.timestamp.toLocal()),
           spokenTime: spoken.format(entry.timestamp.toLocal()),
         ),
-      ],
+      );
+    }
+    return [
+      ...rows,
       if (left > 0)
         Align(
           alignment: AlignmentDirectional.centerStart,
