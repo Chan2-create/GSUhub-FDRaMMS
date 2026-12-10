@@ -8,11 +8,13 @@ import '../../../core/enums/work_order_status.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../audit/presentation/current_actor_provider.dart';
 import '../data/models/work_order.dart';
+import 'widgets/hold_dialogs.dart';
 
 /// Moves work orders between Kanban columns.
 ///
-/// Only one move is made from the board itself: starting the work, Pending
-/// to In Progress (Objective 7.B). The others belong to the accomplishment
+/// The board itself starts the work, Pending to In Progress (Objective
+/// 7.B), and puts work in progress on hold or resumes it, each through a
+/// dialog: a hold takes a reason (2026-12-10). The others belong to the accomplishment
 /// report, as the database insists (supabase/migrations/
 /// *_work_order_signoff.sql): the technician sends work for review by
 /// submitting it, and the administrator completes the work or sends it
@@ -58,15 +60,41 @@ class WorkOrderController {
       );
       return;
     }
-    // On hold and back take a reason and a look at the work, on the work
-    // order's page (2026-12-05); rework starts from the report.
-    if (to == WorkOrderStatus.onHold ||
-        workOrder.status == WorkOrderStatus.onHold) {
-      _refuse(
-        messenger,
-        'Put work on hold, or resume it, from its work order: a hold takes '
-        'a reason.',
-      );
+    // On hold asks why, and back to In progress asks first (2026-12-10).
+    // Only work in progress goes on hold; GSU may hold it before the
+    // technician has recorded a diagnosis.
+    if (to == WorkOrderStatus.onHold) {
+      if (workOrder.status != WorkOrderStatus.inProgress) {
+        _refuse(
+          messenger,
+          workOrder.status == WorkOrderStatus.pending
+              ? 'Only work in progress can go on hold. This work has not '
+                    'started yet.'
+              : 'Only work in progress can go on hold. This work order is '
+                    '${workOrder.status.title}.',
+        );
+        return;
+      }
+      if (await showHoldDialog(context, workOrder)) {
+        _done(
+          messenger,
+          '${workOrder.title} is on hold. The technician and the requestor '
+          'are told.',
+        );
+      }
+      return;
+    }
+    if (workOrder.status == WorkOrderStatus.onHold) {
+      if (to != WorkOrderStatus.inProgress) {
+        _refuse(
+          messenger,
+          'Work on hold resumes first: drop it on In progress.',
+        );
+        return;
+      }
+      if (await showResumeDialog(context, workOrder)) {
+        _done(messenger, '${workOrder.title} resumed.');
+      }
       return;
     }
     if (workOrder.status == WorkOrderStatus.completed) {
@@ -115,6 +143,11 @@ class WorkOrderController {
     );
     GoRouter.of(context).go(RoutePaths.adminWorkOrderDetailFor(workOrder.id));
   }
+
+  static void _done(ScaffoldMessengerState messenger, String message) =>
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
 
   /// A newer message replaces one still showing: two quick drops should
   /// not leave the second reason queued behind the first.

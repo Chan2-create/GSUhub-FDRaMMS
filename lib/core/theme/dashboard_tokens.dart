@@ -234,6 +234,11 @@ abstract final class DashColors {
   static Color get segmentSelected =>
       _dark ? const Color(0xFF34405A) : const Color(0xFFFFFFFF);
 
+  /// A segment under the pointer: a shade darker than the track, so it
+  /// never reads as a second chosen one (2026-12-10).
+  static Color get segmentHover =>
+      _dark ? const Color(0x1FFFFFFF) : const Color(0x0F0F172A);
+
   // --- state tones: a status chip, a queue item's signal ---
 
   /// A tone's chip fill, the ink of its words, and its dot. The ink is at

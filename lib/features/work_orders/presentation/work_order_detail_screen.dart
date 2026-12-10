@@ -37,6 +37,7 @@ import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_providers.dart';
 import '../data/models/work_order.dart';
 import 'personnel/personnel_providers.dart';
+import 'widgets/hold_dialogs.dart';
 import 'widgets/personnel_assignment.dart';
 import 'widgets/repair_progress_cards.dart';
 import 'widgets/work_order_archive.dart';
@@ -134,6 +135,27 @@ class _Detail extends ConsumerWidget {
                   icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                   label: const Text('Reassign staff'),
                 ),
+                // GSU holds work too, with a reason (2026-12-10); Resume
+                // is on the hold notice below.
+                if (workOrder.status == WorkOrderStatus.inProgress)
+                  OutlinedButton.icon(
+                    key: const ValueKey('hold-work-order'),
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      if (await showHoldDialog(context, workOrder)) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'On hold. The technician and the requestor are '
+                              'told.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.pause_circle_rounded, size: 18),
+                    label: const Text('Put on hold'),
+                  ),
               ],
               if (workOrder.isArchived || workOrder.canBeArchived)
                 OutlinedButton.icon(

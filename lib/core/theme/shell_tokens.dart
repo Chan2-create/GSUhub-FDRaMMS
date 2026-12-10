@@ -443,6 +443,7 @@ abstract final class ShellIcons {
   static const String reportFiled = '$_dir/file-plus.svg';
   static const String review = '$_dir/clipboard-check.svg';
   static const String workStarted = '$_dir/play.svg';
+  static const String workHeld = '$_dir/pause.svg';
   static const String newAccount = '$_dir/user-plus.svg';
   static const String statusChange = '$_dir/refresh-cw.svg';
   static const String done = '$_dir/circle-check.svg';

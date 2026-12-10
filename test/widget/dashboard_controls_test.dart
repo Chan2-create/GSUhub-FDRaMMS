@@ -113,6 +113,32 @@ void main() {
     semantics.dispose();
   });
 
+  // The bar jumped to a new line when Weekly's longer dates no longer fit
+  // beside the title, out from under the pointer (2026-12-10).
+  testWidgets('the period bar stays put whichever period is chosen', (
+    tester,
+  ) async {
+    // Every width from a small laptop to a wide monitor: the jump came
+    // only where Daily fitted beside the title and Weekly did not.
+    for (var width = 1100.0; width <= 2400; width += 50) {
+      await pump(tester, const [], size: Size(width, 1400));
+      final bar = find.byKey(const ValueKey('dashboard-period'));
+      await tester.tap(find.text('Daily'));
+      await tester.pumpAndSettle();
+      final home = tester.getTopLeft(bar);
+
+      for (final period in ['Weekly', 'Monthly', 'Quarterly', 'Yearly']) {
+        await tester.tap(find.text(period));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(bar), home, reason: '$period at $width');
+      }
+      // A past period adds "Back to this year" after the dates.
+      await tester.tap(find.byKey(DashboardPeriodWords.previousKey));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(bar), home, reason: 'a past year at $width');
+    }
+  });
+
   testWidgets('the period counts everything on the page together', (
     tester,
   ) async {
