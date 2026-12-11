@@ -24,4 +24,13 @@ class PlatformFileDownloadService implements FileDownloadService {
   }) async => const Result.failure(
     ValidationFailure('Downloads are available in the web console only.'),
   );
+
+  @override
+  Future<Result<bool>> openBytes({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async => const Result.failure(
+    ValidationFailure('Reports open in the web console only.'),
+  );
 }

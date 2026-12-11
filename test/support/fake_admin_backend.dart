@@ -803,6 +803,19 @@ class FakeFileDownloadService implements FileDownloadService {
     savedBytes.add((fileName: fileName, bytes: bytes, mimeType: mimeType));
     return const Result.success(null);
   }
+
+  /// Files shown in a new tab: the dashboard's work order report.
+  final opened = <({String fileName, Uint8List bytes, String mimeType})>[];
+
+  @override
+  Future<Result<bool>> openBytes({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    opened.add((fileName: fileName, bytes: bytes, mimeType: mimeType));
+    return const Result.success(true);
+  }
 }
 
 /// Ratings for Analytics (2026-12-01): every one given, whatever range is

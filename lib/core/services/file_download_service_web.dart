@@ -42,6 +42,34 @@ class PlatformFileDownloadService implements FileDownloadService {
     }
   }
 
+  @override
+  Future<Result<bool>> openBytes({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    try {
+      final blob = web.Blob(
+        [bytes.toJS].toJS,
+        web.BlobPropertyBag(type: mimeType),
+      );
+      final url = web.URL.createObjectURL(blob);
+      // No "noopener": with it, open() returns null even when the tab
+      // opens, and a blocked tab could not be told from an opened one.
+      final tab = web.window.open(url, '_blank');
+      if (tab == null) {
+        web.URL.revokeObjectURL(url);
+        _download(fileName, bytes, mimeType);
+        return const Result.success(false);
+      }
+      // The URL is not revoked: the tab reads it again to reload, save or
+      // print. It lasts until the console's page is closed.
+      return const Result.success(true);
+    } on Object {
+      return Result.failure(UnknownFailure('Could not open $fileName.'));
+    }
+  }
+
   static void _download(String fileName, Uint8List bytes, String type) {
     final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));
     final url = web.URL.createObjectURL(blob);

@@ -28,4 +28,15 @@ abstract interface class FileDownloadService {
     required Uint8List bytes,
     required String mimeType,
   });
+
+  /// Shows [bytes] in a new browser tab, for a PDF to be read before it is
+  /// saved or printed (2026-12-11, the dashboard's work order report).
+  ///
+  /// True when the tab opened. A browser that blocks the tab gets the file
+  /// as a download named [fileName] instead, and false.
+  Future<Result<bool>> openBytes({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+  });
 }
