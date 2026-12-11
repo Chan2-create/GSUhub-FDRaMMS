@@ -19,6 +19,7 @@ import 'console_shortcuts.dart';
 import 'onboarding_tour.dart';
 import 'shell/bar_breadcrumb.dart';
 import 'shell/scroll_shadow_frame.dart';
+import 'shell/sidebar_controls.dart';
 import 'sidebar_collapse.dart';
 import 'widgets/admin_footer.dart';
 import 'widgets/admin_nav_items.dart';
@@ -71,13 +72,17 @@ class AdminShell extends ConsumerWidget {
       if (context.mounted) context.go(RoutePaths.adminLogin);
     }
 
+    // Folds the sidebar to its icons, or opens it again (2026-12-01);
+    // none where the window leaves no choice (the rail on a tablet, the
+    // drawer on a phone).
+    final toggle = roomy && !drawer
+        ? ref.read(sidebarCollapsedProvider.notifier).toggle
+        : null;
+
     AdminSidebar sidebar({bool rail = false}) => AdminSidebar(
       currentLocation: location,
       user: user,
       rail: rail,
-      onToggleCollapsed: roomy && !drawer
-          ? ref.read(sidebarCollapsedProvider.notifier).toggle
-          : null,
       onSignOut: signOut,
       // Each item's unread notices, as a number; opening it reads them
       // (2026-11-26).
@@ -181,24 +186,24 @@ class AdminShell extends ConsumerWidget {
                 : null,
             body: drawer
                 ? main
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      KeyedSubtree(
-                        key: TourTargets.sidebar,
-                        child: sidebar(rail: rail),
+                // The sidebar, the inset panel beside it, and the fold
+                // handle on the edge between them, over both (2026-12-12).
+                : SidebarEdgeLayout(
+                    sidebar: KeyedSubtree(
+                      key: TourTargets.sidebar,
+                      child: sidebar(rail: rail),
+                    ),
+                    panel: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: ShellMetrics.panelInset,
+                        end: ShellMetrics.panelInset,
+                        bottom: ShellMetrics.panelInset,
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: ShellMetrics.panelInset,
-                            end: ShellMetrics.panelInset,
-                            bottom: ShellMetrics.panelInset,
-                          ),
-                          child: _InsetPanel(child: main),
-                        ),
-                      ),
-                    ],
+                      child: _InsetPanel(child: main),
+                    ),
+                    handle: toggle == null
+                        ? null
+                        : SidebarEdgeHandle(folded: rail, onPressed: toggle),
                   ),
           ),
         ),

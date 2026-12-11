@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:ui' show PointerDeviceKind, SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
@@ -12,6 +14,8 @@ import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/core/theme/brand_colors.dart';
 import 'package:gsuhub/core/theme/theme_choice.dart';
 import 'package:gsuhub/core/utils/result.dart';
+import 'package:gsuhub/shells/admin/shell/rail_peek.dart';
+import 'package:gsuhub/shells/admin/shell/sidebar_item.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_sidebar.dart';
 import 'package:gsuhub/shells/admin/widgets/admin_top_bar.dart';
 
@@ -84,10 +88,7 @@ void main() {
     tester,
   ) async {
     await pumpConsole(tester);
-    expect(
-      inSidebar(find.byTooltip('2 unread notifications')),
-      findsNothing,
-    );
+    expect(inSidebar(find.byTooltip('2 unread notifications')), findsNothing);
     expect(inSidebar(find.byTooltip('Help')), findsNothing);
     expect(
       find.descendant(
@@ -106,7 +107,10 @@ void main() {
     await tester.tap(find.byTooltip('Collapse the sidebar'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(AdminSidebar)).width, lessThan(open));
-    expect(inSidebar(find.byKey(const ValueKey('sidebar-search'))), findsNothing);
+    expect(
+      inSidebar(find.byKey(const ValueKey('sidebar-search'))),
+      findsNothing,
+    );
     await tester.tap(find.byTooltip('Expand the sidebar'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(AdminSidebar)).width, open);
@@ -138,6 +142,118 @@ void main() {
     final folded = tester.getCenter(find.byTooltip('Expand the sidebar'));
     expect(folded.dx, closeTo(rail.right, 24));
     expect(tester.takeException(), isNull);
+  });
+
+  // The folded rail's peek (2026-12-11), after Instagram's: the pointer on
+  // any icon brings out every destination's name, each beside its icon,
+  // with no panel behind them; the names alone, no descriptions
+  // (2026-12-12).
+  testWidgets('folded, pointing at an icon brings out every destination', (
+    tester,
+  ) async {
+    await pumpConsole(tester);
+    final names = find.byType(RailPeekLabel);
+    Finder item(String label) =>
+        find.byWidgetPredicate((w) => w is SidebarItem && w.label == label);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(1500, 900));
+
+    // Open, nothing comes out.
+    await mouse.moveTo(tester.getCenter(item('Dashboard')));
+    await tester.pumpAndSettle();
+    expect(names, findsNothing);
+
+    await mouse.moveTo(const Offset(1500, 900));
+    await tester.tap(find.byTooltip('Collapse the sidebar'));
+    await tester.pumpAndSettle();
+
+    await mouse.moveTo(tester.getCenter(item('Dashboard')));
+    await tester.pump(RailPeek.wait);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(names, findsNWidgets(11));
+    expect(find.widgetWithText(RailPeekLabel, 'Dashboard'), findsOne);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(RailPeekLabel, 'Dashboard'),
+        matching: find.byType(Text),
+      ),
+      findsOne,
+    );
+
+    // A soft fade behind them all, from the rail's edge.
+    expect(find.byType(RailPeekFade), findsOne);
+    expect(
+      tester.getRect(find.byType(RailPeekFade)).left,
+      moreOrLessEquals(tester.getRect(find.byType(AdminSidebar)).right),
+    );
+
+    // Beside its own icon, past the rail, with no box behind it.
+    final rail = tester.getRect(find.byType(AdminSidebar));
+    final audit = find.widgetWithText(RailPeekLabel, 'Audit Log');
+    expect(tester.getRect(audit).left, greaterThan(rail.right));
+    expect(
+      tester.getCenter(audit).dy,
+      moreOrLessEquals(tester.getCenter(item('Audit Log')).dy, epsilon: 2),
+    );
+    for (final box in tester.widgetList<Container>(
+      find.descendant(of: names, matching: find.byType(Container)),
+    )) {
+      final decoration = box.decoration as BoxDecoration?;
+      expect(decoration?.color, isNull);
+      expect(decoration?.boxShadow, isNull);
+    }
+
+    // Moving onto a name keeps them out; a click goes there.
+    await mouse.moveTo(tester.getCenter(audit));
+    await tester.pump(RailPeek.linger * 2);
+    expect(names, findsNWidgets(11));
+    await tester.tap(audit, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      RoutePaths.adminAudit,
+    );
+
+    // Off the rail, they go away, and the fade with them.
+    await mouse.moveTo(const Offset(1500, 900));
+    await tester.pump(RailPeek.linger);
+    await tester.pumpAndSettle();
+    expect(names, findsNothing);
+    expect(find.byType(RailPeekFade), findsNothing);
+  });
+
+  // 2026-12-12: the handle vanished whenever a menu, dialog or date
+  // picker opened, and after one it came back hidden until a reload. It
+  // is part of the page now: it stays, under the dialog's barrier, and
+  // still answers once the dialog closes.
+  testWidgets('the fold handle stays through a dialog', (tester) async {
+    await pumpConsole(tester);
+    final collapse = find.byTooltip('Collapse the sidebar');
+    expect(collapse, findsOne);
+    final at = tester.getCenter(collapse);
+
+    for (var round = 0; round < 2; round++) {
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(AdminSidebar)),
+          builder: (_) => const AlertDialog(content: Text('A dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(collapse, findsOne);
+      expect(tester.getCenter(collapse), at);
+      Navigator.of(tester.element(find.text('A dialog'))).pop();
+      await tester.pumpAndSettle();
+      expect(collapse, findsOne);
+      expect(tester.getCenter(collapse), at);
+    }
+
+    await tester.tap(collapse);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Expand the sidebar'), findsOne);
   });
 
   testWidgets('a screen reader can press every control in it', (tester) async {
