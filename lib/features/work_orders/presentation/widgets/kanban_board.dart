@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/enums/work_order_status.dart';
@@ -8,6 +9,7 @@ import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/dashboard_tokens.dart';
 import '../../../../core/theme/shell_tokens.dart';
 import '../../../../core/utils/display_id.dart';
+import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../shells/admin/dashboard/status_chip.dart';
 import '../../../inventory/presentation/desktop/inventory_desk_parts.dart';
@@ -253,9 +255,10 @@ class _DraggableCard extends StatelessWidget {
   }
 }
 
-/// One work order on the board: its number and menu, title, place,
-/// priority and trade, and who holds it. Pressing it opens the work
-/// order; dragging it moves it.
+/// One work order on the board (restyled 2026-12-12): its number, an
+/// Overdue pill and its menu; the title and place; a rule; priority and
+/// trade; then who holds it and when it is due. A plain card, with no
+/// coloured edge. Pressing it opens the work order; dragging it moves it.
 class WorkOrderCard extends ConsumerStatefulWidget {
   const WorkOrderCard({required this.workOrder, super.key});
 
@@ -278,6 +281,7 @@ class _WorkOrderCardState extends ConsumerState<WorkOrderCard> {
       ref.watch(personnelNamesProvider),
     );
     final muted = DashColors.toneInk(DashTone.ended);
+    final due = workOrder.scheduledFor?.toLocal();
     final radius = BorderRadius.circular(DashMetrics.cardRadius);
 
     return Material(
@@ -314,6 +318,8 @@ class _WorkOrderCardState extends ConsumerState<WorkOrderCard> {
                   Expanded(
                     child: Text(
                       DisplayId.workOrder(workOrder.id),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: DashText.caption.copyWith(
                         color: muted,
                         fontWeight: FontWeight.w600,
@@ -323,110 +329,152 @@ class _WorkOrderCardState extends ConsumerState<WorkOrderCard> {
                   ),
                   if (overdue) ...[
                     const OverdueChip(),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                   ],
                   WorkOrderActionsMenu(workOrder: workOrder, compact: true),
                 ],
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 8 * _px),
-                child: Text(
-                  workOrder.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: DashText.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: completed ? AppColors.textSecondary : null,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6 * _px),
-              Row(
-                children: [
-                  Icon(Icons.place_outlined, size: 14, color: muted),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      workOrder.facilityName ?? 'Location not recorded',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.caption,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12 * _px),
-              Padding(
-                padding: const EdgeInsets.only(right: 8 * _px),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    PriorityIndicator(level: workOrder.priority),
-                    const Spacer(),
-                    Flexible(
-                      flex: 2,
-                      child: Text(
-                        workOrder.category.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: DashText.caption.copyWith(color: muted),
+                    Text(
+                      workOrder.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashText.sectionTitle.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: completed ? AppColors.textSecondary : null,
                       ),
+                    ),
+                    const SizedBox(height: 6 * _px),
+                    _CardMeta(
+                      icon: Icons.place_outlined,
+                      label: workOrder.facilityName ?? 'Location not recorded',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12 * _px),
+                      child: Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: DashColors.divider,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Icon(Icons.flag_outlined, size: 15, color: muted),
+                        const SizedBox(width: 6),
+                        PriorityIndicator(level: workOrder.priority),
+                        Container(
+                          width: 1,
+                          height: 14 * _px,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12 * _px,
+                          ),
+                          color: DashColors.divider,
+                        ),
+                        Expanded(
+                          child: _CardMeta(
+                            icon: CategoryChip.iconOf(workOrder.category),
+                            label: workOrder.category.label,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14 * _px),
+                    Row(
+                      children: [
+                        if (assignees.isEmpty)
+                          Container(
+                            width: 28 * _px,
+                            height: 28 * _px,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: DashColors.rule),
+                            ),
+                            child: Icon(
+                              Icons.person_outline_rounded,
+                              size: 14,
+                              color: muted,
+                            ),
+                          )
+                        else
+                          InventoryAvatarDot(name: assignees),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            assignees.isEmpty ? 'Unassigned' : assignees,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DashText.caption.copyWith(
+                              color: assignees.isEmpty
+                                  ? muted
+                                  : AppColors.textPrimary,
+                              fontWeight: assignees.isEmpty
+                                  ? null
+                                  : FontWeight.w500,
+                              fontStyle: assignees.isEmpty
+                                  ? FontStyle.italic
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        if (due != null) ...[
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 14,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            DateFormat('MMM d, y').format(due),
+                            style: DashText.caption.copyWith(
+                              color: muted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  0,
-                  12 * _px,
-                  8 * _px,
-                  12 * _px,
-                ),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: DashColors.divider,
-                ),
-              ),
-              Row(
-                children: [
-                  if (assignees.isEmpty)
-                    Container(
-                      width: 28 * _px,
-                      height: 28 * _px,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: DashColors.rule),
-                      ),
-                      child: Icon(
-                        Icons.person_outline_rounded,
-                        size: 14,
-                        color: muted,
-                      ),
-                    )
-                  else
-                    InventoryAvatarDot(name: assignees),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      assignees.isEmpty ? 'Unassigned' : assignees,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.caption.copyWith(
-                        color: assignees.isEmpty
-                            ? muted
-                            : AppColors.textPrimary,
-                        fontStyle: assignees.isEmpty ? FontStyle.italic : null,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A muted glyph and a line beside it: where the work is, its trade.
+class _CardMeta extends StatelessWidget {
+  const _CardMeta({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = DashColors.toneInk(DashTone.ended);
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashText.caption.copyWith(color: muted),
+          ),
+        ),
+      ],
     );
   }
 }
