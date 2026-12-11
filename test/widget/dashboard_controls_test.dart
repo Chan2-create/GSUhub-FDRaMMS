@@ -268,7 +268,9 @@ void main() {
     expect(size.width, lessThanOrEqualTo(420));
     expect(size.height, lessThanOrEqualTo(580));
 
-    await tester.tap(find.text('Save'));
+    // "View", not "Save" (2026-12-11): choosing days only shows them.
+    expect(find.text('Save'), findsNothing);
+    await tester.tap(find.text('View'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

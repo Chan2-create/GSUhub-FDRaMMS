@@ -5,18 +5,24 @@ import '../constants/app_colors.dart';
 /// Opens a compact, card-sized date-range popup on desktop/tablet windows
 /// instead of Material's default full-screen web modal, while staying
 /// full-screen on phone widths (`< 520px`).
+///
+/// [saveText] names the button that confirms the range: "Save" unless
+/// given; the dashboard's says "View" (2026-12-11), since choosing days
+/// there shows them rather than storing anything.
 Future<DateTimeRange?> showCompactDateRangePicker({
   required BuildContext context,
   required DateTime firstDate,
   required DateTime lastDate,
   DateTimeRange? initialDateRange,
   String? helpText,
+  String? saveText,
 }) => showDateRangePicker(
   context: context,
   firstDate: firstDate,
   lastDate: lastDate,
   initialDateRange: initialDateRange,
   helpText: helpText,
+  saveText: saveText,
   builder: (context, child) {
     if (child == null) return const SizedBox.shrink();
     final size = MediaQuery.sizeOf(context);

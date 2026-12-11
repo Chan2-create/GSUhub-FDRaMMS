@@ -162,6 +162,7 @@ Future<void> pickCustomRange(
           end: DateTime(now.year, now.month, now.day),
         ),
     helpText: 'Count reports filed between',
+    saveText: 'View',
   );
   if (picked != null) {
     controller.set(DashboardPeriod(DashboardRange.custom, customDays: picked));
