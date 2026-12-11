@@ -1,16 +1,34 @@
 /// Human-readable record numbers for the admin tables and cards.
 ///
-/// Firestore document ids are either the seed script's readable ones
-/// (`rep-0001`) or 20-character auto ids (`K3mPq9...`). The designs show a
-/// short prefixed number like `#DR-5021`, and a sequential counter would
-/// need a transaction on a shared document for every submission — a
-/// requestor-side concern for Objective 3, not this one. Until then the id
-/// itself is shown, shortened when it is an auto id.
+/// Reports and work orders carry a reference number (2026-12-11, the GSU
+/// Administrator's choice): DR-2026-0042, WO-2026-0017, given by the
+/// database in the order they were filed or raised, year by year
+/// (`20261211120000_reference_numbers.sql`). Each is learned here as its
+/// row is read ([remember]), so every screen that names a record by its id
+/// shows the number without carrying the record itself.
+///
+/// Otherwise, as before: a seeded id that already reads well (`rep-0001`)
+/// is shown as it is, and a generated one by its first six characters,
+/// until its row has been read.
 abstract final class DisplayId {
-  /// `rep-0001` → `#REP-0001`; an auto id → `#DR-K3MPQ9`.
+  static final Map<String, String> _numbers = {};
+
+  /// Learns [id]'s reference number, when it has one.
+  static void remember(String id, String? refNo) {
+    if (refNo != null && refNo.isNotEmpty) _numbers[id] = refNo;
+  }
+
+  /// Forgets every number learned, between tests. No Flutter import for
+  /// `@visibleForTesting`: tool/seed.dart reaches this file through the
+  /// notice models and runs under plain `dart run`, without `dart:ui`.
+  static void forgetAll() => _numbers.clear();
+
+  /// `#DR-2026-0042`; `rep-0001` → `#REP-0001`; otherwise an auto id →
+  /// `#DR-K3MPQ9`.
   static String report(String id) => _format(id, prefix: 'DR');
 
-  /// `wo-0001` → `#WO-0001`; an auto id → `#WO-K3MPQ9`.
+  /// `#WO-2026-0017`; `wo-0001` → `#WO-0001`; otherwise an auto id →
+  /// `#WO-K3MPQ9`.
   static String workOrder(String id) => _format(id, prefix: 'WO');
 
   /// `rq-0001` → `#RQ-0001`; an auto id → `#RQ-K3MPQ9` (Group 43's
@@ -30,8 +48,12 @@ abstract final class DisplayId {
   static const int _autoIdLength = 6;
 
   static String _format(String id, {required String prefix}) {
-    // Seeded ids already carry a readable prefix and number.
+    // Seeded ids already carry a readable prefix and number, as the
+    // database's app.display_id keeps them too.
     if (id.contains('-')) return '#${id.toUpperCase()}';
+
+    final number = prefix == 'RQ' ? null : _numbers[id];
+    if (number != null) return '#$number';
 
     final short = id.length <= _autoIdLength
         ? id

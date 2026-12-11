@@ -4,6 +4,7 @@ import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/data/data_record.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/work_order_status.dart';
+import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/record_converters.dart';
 
 /// A `work_orders` document — "an official maintenance task generated
@@ -40,7 +41,9 @@ class WorkOrder {
     this.diagnosedBy,
     this.holdReason,
     this.heldAt,
+    this.refNo,
   }) {
+    DisplayId.remember(id, refNo);
     if (reportIds.isEmpty) {
       throw ArgumentError.value(
         reportIds,
@@ -89,6 +92,7 @@ class WorkOrder {
       diagnosedBy: RecordConverters.optional<String>(data, 'diagnosedBy'),
       holdReason: RecordConverters.optional<String>(data, 'holdReason'),
       heldAt: RecordConverters.optionalDate(data, 'heldAt'),
+      refNo: RecordConverters.optional<String>(data, 'refNo'),
       createdBy: RecordConverters.require<String>(data, 'createdBy'),
       createdAt: RecordConverters.requireDate(data, 'createdAt'),
       updatedAt: RecordConverters.requireDate(data, 'updatedAt'),
@@ -141,6 +145,11 @@ class WorkOrder {
   /// Why the work is on hold, while it is (2026-12-05).
   final String? holdReason;
   final DateTime? heldAt;
+
+  /// The reference number the database gave it, WO-2026-0017
+  /// (2026-12-11); null where none is stored. Read only: the database
+  /// numbers each work order as it is raised.
+  final String? refNo;
 
   bool get isDiagnosed => diagnosis != null && diagnosis!.trim().isNotEmpty;
 
@@ -240,6 +249,7 @@ class WorkOrder {
     String? holdReason,
     DateTime? heldAt,
     bool clearHold = false,
+    String? refNo,
     String? createdBy,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -264,6 +274,7 @@ class WorkOrder {
     diagnosedBy: diagnosedBy ?? this.diagnosedBy,
     holdReason: clearHold ? null : holdReason ?? this.holdReason,
     heldAt: clearHold ? null : heldAt ?? this.heldAt,
+    refNo: refNo ?? this.refNo,
     createdBy: createdBy ?? this.createdBy,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -293,6 +304,7 @@ class WorkOrder {
         other.diagnosedBy == diagnosedBy &&
         other.holdReason == holdReason &&
         other.heldAt == heldAt &&
+        other.refNo == refNo &&
         other.createdBy == createdBy &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
@@ -320,6 +332,7 @@ class WorkOrder {
     diagnosedBy,
     holdReason,
     heldAt,
+    refNo,
     createdBy,
     createdAt,
     updatedAt,

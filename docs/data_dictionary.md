@@ -300,6 +300,7 @@ Model: `DamageReport`. The primary input to the whole lifecycle (§1.7).
 
 | Field | Type | Required | Description | Source |
 |---|---|---|---|---|
+| `refNo` | String | ✔ (set by the database) | Reference number, `DR-2026-0042`: the year filed (Philippine time) and the report's place in it. Given on insert, never changed; shown as the report's number on every screen | GSU Administrator, 2026-12-11 |
 | `reporterId` | String → `users` | ✔ | | §1.7 |
 | `reporterName` | String | ✔ | **Denormalized** from `users.fullName` | Fig 16 |
 | `title` | String | ✔ | Short summary | Fig 21 |
@@ -412,6 +413,7 @@ Model: `WorkOrder`.
 
 | Field | Type | Required | Description | Source |
 |---|---|---|---|---|
+| `refNo` | String | ✔ (set by the database) | Reference number, `WO-2026-0017`: the year raised (Philippine time) and the work order's place in it. Given on insert, never changed | GSU Administrator, 2026-12-11 |
 | `reportIds` | List\<String\> | ✔ (non-empty) | **Array** — merged duplicates share one work order | §3.4 |
 | `title`, `description` | String | ✔ | | §1.7 |
 | `category` | enum `DamageCategory` | ✔ | | §3.4 |

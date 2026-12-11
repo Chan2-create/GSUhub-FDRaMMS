@@ -6,6 +6,7 @@ import '../../../../core/data/geo_coordinates.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/report_status.dart';
+import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/record_converters.dart';
 
 /// A `damage_reports` document — the facility damage report a requestor
@@ -68,7 +69,9 @@ class DamageReport {
     this.confirmedAutomatically = false,
     this.rescheduledTo,
     this.rescheduleReason,
+    this.refNo,
   }) {
+    DisplayId.remember(id, refNo);
     RecordConverters.validateNotBlank(reporterId, 'reporterId');
     RecordConverters.validateNotBlank(title, 'title');
     // Manuscript §3.4 Reporting Policy: "Each report must contain complete
@@ -186,6 +189,7 @@ class DamageReport {
         data,
         'rescheduleReason',
       ),
+      refNo: RecordConverters.optional<String>(data, 'refNo'),
     );
   }
 
@@ -332,6 +336,11 @@ class DamageReport {
 
   /// Why the work waits until [rescheduledTo]. Required with it.
   final String? rescheduleReason;
+
+  /// The reference number the database gave it, DR-2026-0042
+  /// (2026-12-11); null where none is stored. Read only: the database
+  /// numbers each report as it is filed.
+  final String? refNo;
 
   /// Approved, waiting for assignment, and moved to a later date: what the
   /// report page and the requestor's app call "rescheduled".
@@ -493,6 +502,7 @@ class DamageReport {
     DateTime? archivedAt,
     DateTime? rescheduledTo,
     String? rescheduleReason,
+    String? refNo,
   }) => DamageReport(
     id: id ?? this.id,
     reporterId: reporterId ?? this.reporterId,
@@ -544,6 +554,7 @@ class DamageReport {
     archivedAt: archivedAt ?? this.archivedAt,
     rescheduledTo: rescheduledTo ?? this.rescheduledTo,
     rescheduleReason: rescheduleReason ?? this.rescheduleReason,
+    refNo: refNo ?? this.refNo,
   );
 
   @override
@@ -589,7 +600,8 @@ class DamageReport {
         other.updatedAt == updatedAt &&
         other.archivedAt == archivedAt &&
         other.rescheduledTo == rescheduledTo &&
-        other.rescheduleReason == rescheduleReason;
+        other.rescheduleReason == rescheduleReason &&
+        other.refNo == refNo;
   }
 
   @override
@@ -632,6 +644,7 @@ class DamageReport {
     submittedAt,
     updatedAt,
     archivedAt,
+    refNo,
     rescheduledTo,
     rescheduleReason,
   ]);
