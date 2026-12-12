@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/shell_tokens.dart';
+import '../../../core/widgets/motion.dart';
+import 'rail_peek.dart';
 import 'shell_icon.dart';
 
 /// One destination in the console's sidebar (2026-12-04).
@@ -10,7 +12,8 @@ import 'shell_icon.dart';
 /// theme, gold in the dark) with its icon and label in the accent at 600,
 /// and no bar beside it ([SidebarColors]). A keyboard focus ring is drawn
 /// over it without moving anything. Folded to the rail, the label gives
-/// way to a tooltip at the rail's side and the count to a dot.
+/// way to the count's dot, and the name comes out beside the icon with
+/// the rest of the peek ([RailPeek]).
 ///
 /// Its hover and focus are its own state, so the pointer moving down the
 /// list redraws one row at a time, never the sidebar.
@@ -26,10 +29,15 @@ class SidebarItem extends StatefulWidget {
     this.badge = 0,
     this.isNew = false,
     this.disabledReason,
+    this.peek,
     super.key,
   });
 
   final String label;
+
+  /// The folded sidebar's peek: while it is out, this item's name sits
+  /// beside its icon ([RailPeek]). Null shows none.
+  final RailPeek? peek;
 
   /// A [ShellIcons] asset.
   final String icon;
@@ -71,9 +79,63 @@ class SidebarItem extends StatefulWidget {
   State<SidebarItem> createState() => _SidebarItemState();
 }
 
-class _SidebarItemState extends State<SidebarItem> {
+class _SidebarItemState extends State<SidebarItem>
+    with SingleTickerProviderStateMixin {
   bool _hovered = false;
   bool _focused = false;
+
+  /// Where the peek's name is pinned: the tile.
+  final _link = LayerLink();
+  final _portal = OverlayPortalController();
+
+  /// The name coming out (1) or going away (0).
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: AppMotion.fast,
+    reverseDuration: AppMotion.fast,
+  )..addStatusListener(_onReveal);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.peek?.addListener(_onPeek);
+  }
+
+  @override
+  void didUpdateWidget(SidebarItem old) {
+    super.didUpdateWidget(old);
+    if (old.peek != widget.peek) {
+      old.peek?.removeListener(_onPeek);
+      widget.peek?.addListener(_onPeek);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.peek?.removeListener(_onPeek);
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  void _onPeek() {
+    final out = widget.rail && (widget.peek?.shown ?? false);
+    _reveal.duration = motionDuration(context, AppMotion.fast);
+    _reveal.reverseDuration = _reveal.duration;
+    if (out) {
+      if (!_portal.isShowing) _portal.show();
+      _reveal.forward();
+    } else if (!_reveal.isDismissed) {
+      _reveal.reverse();
+    }
+  }
+
+  void _onReveal(AnimationStatus status) {
+    if (status.isDismissed && _portal.isShowing) _portal.hide();
+  }
+
+  void _setHovered(bool hovered) {
+    if (_hovered != hovered) setState(() => _hovered = hovered);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,11 +184,7 @@ class _SidebarItemState extends State<SidebarItem> {
       excludeSemantics: true,
       child: InkWell(
         onTap: w.onTap,
-        onHover: enabled
-            ? (hovered) {
-                if (_hovered != hovered) setState(() => _hovered = hovered);
-              }
-            : null,
+        onHover: enabled ? _setHovered : null,
         onFocusChange: (focused) {
           final ring = focused && keyboardFocus;
           if (_focused != ring) setState(() => _focused = ring);
@@ -205,10 +263,7 @@ class _SidebarItemState extends State<SidebarItem> {
     final shown = enabled
         ? tile
         : Opacity(opacity: ShellMetrics.disabledOpacity, child: tile);
-    final reason = enabled
-        ? null
-        : '${w.label}: ${w.disabledReason ?? 'Not available yet.'}';
-    final tip = w.rail ? (reason ?? w.label) : reason;
+    final reason = enabled ? null : (w.disabledReason ?? 'Not available yet.');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -217,16 +272,84 @@ class _SidebarItemState extends State<SidebarItem> {
         ShellMetrics.itemInset,
         ShellMetrics.itemGap,
       ),
-      child: tip == null
-          ? shown
-          : Tooltip(
-              message: tip,
-              // Beside the rail, not over the row below.
-              positionDelegate: w.rail ? besideRail : null,
-              child: shown,
-            ),
+      // Folded, the name comes out beside the icon with the rest of the
+      // peek (2026-12-11); open, only an unavailable row says
+      // why. The portal is always in the tree, so folding and opening
+      // keep the item's state.
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (context) =>
+            w.rail ? _peekLabel(context, enabled) : const SizedBox.shrink(),
+        child: CompositedTransformTarget(
+          link: _link,
+          child: w.rail || reason == null
+              ? shown
+              : Tooltip(message: '${w.label}: $reason', child: shown),
+        ),
+      ),
     );
   }
+
+  /// This item's part of the peek, pinned beside its tile. The pointer on
+  /// it keeps the peek out and lights the item; a click goes where the
+  /// item goes. A screen reader has the item itself, so hears none of it.
+  Widget _peekLabel(BuildContext context, bool enabled) {
+    final w = widget;
+    final peek = w.peek;
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final slide = Tween<Offset>(
+      begin: Offset(ltr ? -_peekSlide : _peekSlide, 0),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _reveal, curve: Curves.easeOutCubic));
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: CompositedTransformFollower(
+        link: _link,
+        showWhenUnlinked: false,
+        targetAnchor: ltr ? Alignment.centerRight : Alignment.centerLeft,
+        followerAnchor: ltr ? Alignment.centerLeft : Alignment.centerRight,
+        offset: Offset(ltr ? _peekGap : -_peekGap, 0),
+        child: ExcludeSemantics(
+          child: FadeTransition(
+            opacity: _reveal,
+            child: SlideTransition(
+              position: slide,
+              child: MouseRegion(
+                cursor: enabled
+                    ? SystemMouseCursors.click
+                    : SystemMouseCursors.forbidden,
+                onEnter: (_) {
+                  peek?.enter();
+                  if (enabled) _setHovered(true);
+                },
+                onExit: (_) {
+                  peek?.exit();
+                  _setHovered(false);
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: w.onTap,
+                  child: RailPeekLabel(
+                    label: w.label,
+                    active: w.active,
+                    hovered: _hovered,
+                    enabled: enabled,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// From the tile's edge to the name: past the rail's edge, and a
+  /// little more.
+  static const double _peekGap = ShellMetrics.itemInset + 12;
+
+  /// How far, as a share of its width, the name slides in.
+  static const double _peekSlide = 0.06;
 }
 
 /// A small count chip: unread notices on a sidebar item, on Damage Reports

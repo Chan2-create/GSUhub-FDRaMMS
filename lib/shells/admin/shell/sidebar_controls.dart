@@ -15,12 +15,16 @@ import 'shell_icon.dart';
 /// handle centred on the sidebar's edge, level with the brand's row, the
 /// same in both states but for its chevron.
 ///
-/// Half of it lies over the main panel, which is laid out after the
-/// sidebar and would cover it, so it is drawn in the page's overlay,
-/// placed on the edge by [OverlayPortal.overlayChildLayoutBuilder]: it
-/// follows the edge frame by frame as the width changes, and is pressed
-/// wherever it is drawn.
-class SidebarEdgeHandle extends StatefulWidget {
+/// Half of it lies over the main panel, so the shell lays it out beside
+/// the sidebar and the panel and paints it above both
+/// ([SidebarEdgeLayout]), following the edge as the width changes.
+///
+/// No overlay (2026-12-12): drawn in the page's overlay it had to be taken
+/// away whenever another route was on top, so every menu, dialog, date
+/// picker or dropdown made it vanish, and a reused portal brought it back
+/// hidden until a reload. Laid out in the shell it is just part of the
+/// page: a dialog's barrier covers it as it covers the rest.
+class SidebarEdgeHandle extends StatelessWidget {
   const SidebarEdgeHandle({
     required this.folded,
     required this.onPressed,
@@ -34,56 +38,78 @@ class SidebarEdgeHandle extends StatefulWidget {
   static const double hitSize = SidebarMetrics.handleSize + 8;
 
   @override
-  State<SidebarEdgeHandle> createState() => _SidebarEdgeHandleState();
+  Widget build(BuildContext context) =>
+      _HandleButton(folded: folded, onPressed: onPressed);
 }
 
-class _SidebarEdgeHandleState extends State<SidebarEdgeHandle> {
-  final OverlayPortalController _portal = OverlayPortalController();
+/// The sidebar and the main panel side by side, as a [Row] would place
+/// them, with the fold handle centred on the edge between them and
+/// painted over both. The sidebar sets its own width (it animates while
+/// folding); the panel takes the rest.
+class SidebarEdgeLayout extends StatelessWidget {
+  const SidebarEdgeLayout({
+    required this.sidebar,
+    required this.panel,
+    this.handle,
+    super.key,
+  });
+
+  final Widget sidebar;
+  final Widget panel;
+
+  /// Null where the window leaves no choice of folding.
+  final Widget? handle;
 
   @override
-  void initState() {
-    super.initState();
-    _portal.show();
+  Widget build(BuildContext context) => CustomMultiChildLayout(
+    delegate: _SidebarEdgeDelegate(Directionality.of(context)),
+    children: [
+      LayoutId(id: _EdgeSlot.sidebar, child: sidebar),
+      LayoutId(id: _EdgeSlot.panel, child: panel),
+      // Last, so it is painted over both and is the first hit.
+      if (handle != null) LayoutId(id: _EdgeSlot.handle, child: handle!),
+    ],
+  );
+}
+
+enum _EdgeSlot { sidebar, panel, handle }
+
+class _SidebarEdgeDelegate extends MultiChildLayoutDelegate {
+  _SidebarEdgeDelegate(this.textDirection);
+
+  final TextDirection textDirection;
+
+  @override
+  void performLayout(Size size) {
+    final ltr = textDirection == TextDirection.ltr;
+    final sidebar = layoutChild(
+      _EdgeSlot.sidebar,
+      BoxConstraints(
+        maxWidth: size.width,
+        minHeight: size.height,
+        maxHeight: size.height,
+      ),
+    );
+    final rest = (size.width - sidebar.width).clamp(0.0, size.width);
+    final edge = ltr ? sidebar.width : rest;
+    positionChild(_EdgeSlot.sidebar, Offset(ltr ? 0 : rest, 0));
+    layoutChild(_EdgeSlot.panel, BoxConstraints.tight(Size(rest, size.height)));
+    positionChild(_EdgeSlot.panel, Offset(ltr ? edge : 0, 0));
+    if (hasChild(_EdgeSlot.handle)) {
+      final handle = layoutChild(_EdgeSlot.handle, BoxConstraints.loose(size));
+      positionChild(
+        _EdgeSlot.handle,
+        Offset(
+          edge - handle.width / 2,
+          SidebarMetrics.handleCentre - handle.height / 2,
+        ),
+      );
+    }
   }
 
-  // Placed by the overlay's layout builder, not a CompositedTransform
-  // follower (2026-12-05): the handle's Tooltip is itself an overlay
-  // child laid out from its paint transform, which Flutter cannot compute
-  // through a follower layer; every hover threw "The paint transform
-  // cannot be reliably computed because of RenderFollowerLayer(s)". The
-  // builder is laid out again each frame, so the handle still tracks the
-  // edge while the sidebar folds.
-  //
-  // Only while its page is the one showing (2026-12-05): as the console
-  // gives way to the sign-in page, the window changes scale in the same
-  // frame, and an overlay child left in place was laid out against the
-  // old size ("size == theater.size").
   @override
-  Widget build(BuildContext context) => ModalRoute.isCurrentOf(context) == false
-      ? const SizedBox.shrink()
-      : OverlayPortal.overlayChildLayoutBuilder(
-          controller: _portal,
-          overlayChildBuilder: (context, info) {
-            final centre = MatrixUtils.transformPoint(
-              info.childPaintTransform,
-              info.childSize.center(Offset.zero),
-            );
-            const half = SidebarEdgeHandle.hitSize / 2;
-            return Stack(
-              children: [
-                Positioned(
-                  left: centre.dx - half,
-                  top: centre.dy - half,
-                  child: _HandleButton(
-                    folded: widget.folded,
-                    onPressed: widget.onPressed,
-                  ),
-                ),
-              ],
-            );
-          },
-          child: const SizedBox.shrink(),
-        );
+  bool shouldRelayout(_SidebarEdgeDelegate old) =>
+      old.textDirection != textDirection;
 }
 
 class _HandleButton extends StatefulWidget {

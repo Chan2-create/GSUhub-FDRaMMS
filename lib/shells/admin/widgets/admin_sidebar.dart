@@ -8,6 +8,7 @@ import '../../../core/theme/shell_tokens.dart';
 import '../../../core/widgets/motion.dart';
 import '../../page_refresh.dart';
 import '../onboarding_tour.dart';
+import '../shell/rail_peek.dart';
 import '../shell/sidebar_brand.dart';
 import '../shell/sidebar_controls.dart';
 import '../shell/sidebar_item.dart';
@@ -19,10 +20,12 @@ import 'admin_nav_items.dart';
 /// panel is inset into, which follows the theme ([SidebarColors]). Pinned
 /// at its head, the brand, with the three groups of [adminNavGroups] in a list that
 /// scrolls on its own. A round
-/// handle on its edge folds it and opens it again.
+/// handle on its edge, placed by the shell ([SidebarEdgeLayout]), folds it
+/// and opens it again.
 ///
-/// Open it is [width] wide with names; folded, [railWidth] with icons
-/// and the names in tooltips. Folding, the labels fade first and the
+/// Open it is [width] wide with names; folded, [railWidth] with icons.
+/// Folded, the pointer on any icon brings out every destination's name,
+/// each beside its icon, with no panel ([RailPeek], 2026-12-11). Folding, the labels fade first and the
 /// width follows; opening, the width comes first and the labels after.
 /// Nothing is laid out again mid-way, so nothing is cut or overflows, and
 /// the icons hold still. Narrower than Breakpoints.expanded the shell
@@ -42,15 +45,9 @@ class AdminSidebar extends StatefulWidget {
     required this.user,
     this.badges = const {},
     this.rail = false,
-    this.onToggleCollapsed,
     this.onSignOut,
     super.key,
   });
-
-  /// Folds the sidebar to its icons, or opens it again (2026-12-01);
-  /// null where the window leaves no choice (the rail on a tablet, the
-  /// drawer on a phone), which hides the toggle.
-  final VoidCallback? onToggleCollapsed;
 
   /// Ends the session, once Logout in the user block's menu is
   /// confirmed.
@@ -103,6 +100,38 @@ class _AdminSidebarState extends State<AdminSidebar>
   /// the end of folding.
   late bool _labelsShown = !widget.rail;
 
+  /// The folded rail's peek at every destination.
+  final _peek = RailPeek();
+
+  /// The soft fade behind the peek's names, pinned to the nav list. On
+  /// screen only while the names are (an overlay kept shown broke when
+  /// the sidebar moved to a new screen), and shown before any of them, so
+  /// every name is drawn over it: this listens to the peek before any item
+  /// does.
+  final _fadePortal = OverlayPortalController();
+  final _listLink = LayerLink();
+
+  /// The nav list, measured as the names come out, for the fade to span.
+  final _listKey = GlobalKey(debugLabel: 'sidebar nav list');
+  double _listHeight = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _peek.addListener(_onPeek);
+  }
+
+  void _onPeek() {
+    if (!_peek.shown || !widget.rail) return;
+    final list = _listKey.currentContext?.findRenderObject();
+    if (list is RenderBox && list.hasSize) _listHeight = list.size.height;
+    if (!_fadePortal.isShowing) _fadePortal.show();
+  }
+
+  void _onFadeHidden() {
+    if (mounted && _fadePortal.isShowing && !_peek.shown) _fadePortal.hide();
+  }
+
   @override
   void didUpdateWidget(AdminSidebar old) {
     super.didUpdateWidget(old);
@@ -111,6 +140,7 @@ class _AdminSidebarState extends State<AdminSidebar>
     if (widget.rail) {
       _open.reverse();
     } else {
+      _peek.close();
       _labelsShown = true;
       _open.forward();
     }
@@ -125,61 +155,125 @@ class _AdminSidebarState extends State<AdminSidebar>
   @override
   void dispose() {
     _open.dispose();
+    _peek
+      ..removeListener(_onPeek)
+      ..dispose();
     super.dispose();
   }
+
+  /// Folded, the pointer anywhere on the icons brings out the peek; open,
+  /// nothing.
+  Widget _railPeekRegion({required bool rail, required Widget child}) =>
+      // Always in the tree, so folding builds nothing below it again.
+      MouseRegion(
+        onEnter: rail ? (_) => _peek.enter() : null,
+        onExit: rail ? (_) => _peek.exit() : null,
+        child: child,
+      );
+
+  /// The nav list, with the peek's fade pinned along its outer edge. The
+  /// fade's overlay sits beside the list, not around it: an overlay that
+  /// held the names' own overlays broke when the sidebar moved to a new
+  /// screen.
+  Widget _withPeekFade({required bool rail, required Widget child}) => Stack(
+    children: [
+      Positioned.fill(
+        child: KeyedSubtree(key: _listKey, child: child),
+      ),
+      // Only folded, and while the console's page is the one showing, as
+      // the fold handle's overlay.
+      if (rail && ModalRoute.isCurrentOf(context) != false)
+        PositionedDirectional(
+          top: 0,
+          end: 0,
+          child: OverlayPortal(
+            controller: _fadePortal,
+            overlayChildBuilder: (context) {
+              if (!rail) return const SizedBox.shrink();
+              final ltr = Directionality.of(context) == TextDirection.ltr;
+              final corner = ltr ? Alignment.topLeft : Alignment.topRight;
+              return Align(
+                alignment: AlignmentDirectional.topStart,
+                child: CompositedTransformFollower(
+                  link: _listLink,
+                  showWhenUnlinked: false,
+                  targetAnchor: corner,
+                  followerAnchor: corner,
+                  child: RailPeekFade(
+                    peek: _peek,
+                    height: () => _listHeight,
+                    onHidden: _onFadeHidden,
+                  ),
+                ),
+              );
+            },
+            child: CompositedTransformTarget(
+              link: _listLink,
+              child: const SizedBox.shrink(),
+            ),
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final rail = widget.rail;
     final showLabels = _labelsShown;
 
-    final toggle = widget.onToggleCollapsed;
-
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SidebarBrand(labelOpacity: _labels, showLabel: showLabels, rail: rail),
         Expanded(
-          child: Shortcuts(
-            // On the web the arrows scroll by default; in the sidebar
-            // they move between items.
-            shortcuts: const {
-              SingleActivator(LogicalKeyboardKey.arrowDown): NextFocusIntent(),
-              SingleActivator(LogicalKeyboardKey.arrowUp):
-                  PreviousFocusIntent(),
-            },
-            child: FocusTraversalGroup(
-              // Scrolls on its own on a short window, with no bar.
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context)
-                    .copyWith(scrollbars: false),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final group in adminNavGroups) ...[
-                        SidebarSection(
-                          label: group.label,
-                          labelOpacity: _labels,
-                          showLabel: showLabels,
-                          first: group == adminNavGroups.first,
-                        ),
-                        for (final item in group.items)
-                          KeyedSubtree(
-                            // What the first-time tour points at
-                            // (2026-12-02).
-                            key: TourTargets.forNav(item.path),
-                            child: _NavItem(
-                              item: item,
-                              location: widget.currentLocation,
-                              badge: widget.badges[item.path] ?? 0,
-                              rail: rail,
-                              showLabel: showLabels,
+          child: _withPeekFade(
+            rail: rail,
+            child: Shortcuts(
+              // On the web the arrows scroll by default; in the sidebar
+              // they move between items.
+              shortcuts: const {
+                SingleActivator(LogicalKeyboardKey.arrowDown):
+                    NextFocusIntent(),
+                SingleActivator(LogicalKeyboardKey.arrowUp):
+                    PreviousFocusIntent(),
+              },
+              child: FocusTraversalGroup(
+                // Scrolls on its own on a short window, with no bar.
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(scrollbars: false),
+                  child: SingleChildScrollView(
+                    child: _railPeekRegion(
+                      rail: rail,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final group in adminNavGroups) ...[
+                            SidebarSection(
+                              label: group.label,
                               labelOpacity: _labels,
+                              showLabel: showLabels,
+                              first: group == adminNavGroups.first,
                             ),
-                          ),
-                      ],
-                    ],
+                            for (final item in group.items)
+                              KeyedSubtree(
+                                // What the first-time tour points at
+                                // (2026-12-02).
+                                key: TourTargets.forNav(item.path),
+                                child: _NavItem(
+                                  item: item,
+                                  location: widget.currentLocation,
+                                  badge: widget.badges[item.path] ?? 0,
+                                  rail: rail,
+                                  showLabel: showLabels,
+                                  labelOpacity: _labels,
+                                  peek: _peek,
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -189,23 +283,9 @@ class _AdminSidebarState extends State<AdminSidebar>
       ],
     );
 
-    final panel = Material(
-      color: SidebarColors.canvas,
-      child: toggle == null
-          ? column
-          : Stack(
-              children: [
-                Positioned.fill(child: column),
-                // Where the round handle is pinned: the sidebar's edge,
-                // level with the brand's row.
-                PositionedDirectional(
-                  end: 0,
-                  top: SidebarMetrics.handleCentre,
-                  child: SidebarEdgeHandle(folded: rail, onPressed: toggle),
-                ),
-              ],
-            ),
-    );
+    // The round handle that folds it is laid out by the shell, on the
+    // sidebar's edge and over the main panel ([SidebarEdgeLayout]).
+    final panel = Material(color: SidebarColors.canvas, child: column);
 
     // Only this box is rebuilt each frame of the fold; the panel inside is
     // built once and laid out at each width.
@@ -233,9 +313,11 @@ class _NavItem extends StatelessWidget {
     required this.rail,
     required this.showLabel,
     required this.labelOpacity,
+    required this.peek,
   });
 
   final AdminNavItem item;
+  final RailPeek peek;
 
   /// The path shown now.
   final String location;
@@ -255,6 +337,7 @@ class _NavItem extends StatelessWidget {
     rail: rail,
     showLabel: showLabel,
     labelOpacity: labelOpacity,
+    peek: peek,
     disabledReason: item.disabledReason,
     onTap: item.isEnabled ? () => _go(context) : null,
   );
