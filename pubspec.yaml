@@ -157,6 +157,18 @@ flutter:
           weight: 600
         - asset: assets/fonts/PublicSans-Bold.ttf
           weight: 700
+    # The dashboard redesign (2026-12-12): Inter 4.1, rsms/inter release,
+    # bundled with its tabular figures.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
     # Report identifiers. Figma shows Liberation Mono, which is a browser
     # substitution artifact from the HTML import rather than a chosen
     # typeface — Roboto Mono is the deliberate equivalent.

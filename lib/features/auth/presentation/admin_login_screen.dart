@@ -234,6 +234,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     final navigator = Navigator.of(context, rootNavigator: true);
     final redirectTarget = widget.redirectTo ?? RoutePaths.adminDashboard;
     final signedInEmail = _emailController.text.trim();
+    // Read now: signing in sends the router to the dashboard, which can
+    // unmount this page before the choice is saved, and `ref` is unusable
+    // once it is (2026-12-11).
+    final storage = ref.read(browserStorageProvider);
     final successDialog = RawDialogRoute<void>(
       barrierDismissible: false,
       barrierColor: BrandColors.navy950.withValues(alpha: 0.54),
@@ -274,7 +278,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           );
 
       if (user == null) return;
-      _saveRememberChoice(remember: remember, email: signedInEmail);
+      _saveRememberChoice(storage, remember: remember, email: signedInEmail);
 
       TextInput.finishAutofillContext();
       await navigator.push<void>(successDialog);
@@ -287,8 +291,11 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
 
   /// Keeps the choice, and the email with it, in this browser; unticked,
   /// forgets the email.
-  void _saveRememberChoice({required bool remember, required String email}) {
-    final storage = ref.read(browserStorageProvider);
+  static void _saveRememberChoice(
+    BrowserStorage storage, {
+    required bool remember,
+    required String email,
+  }) {
     storage
       ..write(AdminLoginScreen.rememberKey, remember ? 'yes' : 'no')
       ..write(AdminLoginScreen.rememberedEmailKey, remember ? email : '');
