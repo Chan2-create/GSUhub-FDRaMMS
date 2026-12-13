@@ -17,6 +17,7 @@ import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/c
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/location_card.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
+import 'package:intl/intl.dart';
 
 import '../support/fake_admin_backend.dart';
 import '../support/fake_config_repository.dart';
@@ -277,7 +278,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(check);
       await tester.pumpAndSettle();
-      expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+      expect(find.text('Step 2 of 3 · Problem'), findsOneWidget);
     });
 
     testWidgets('the camera closes when the step is left and opens again on '
@@ -469,11 +470,11 @@ void main() {
   testWidgets('Back steps back, keeping what was entered', (tester) async {
     await pumpScreen(tester);
     await toPlace(tester);
-    expect(find.text('Step 3 of 3 · Location'), findsOneWidget);
+    expect(find.text('Step 3 of 3 · Classroom / Office'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+    expect(find.text('Step 2 of 3 · Problem'), findsOneWidget);
     expect(find.text('Cracked window pane'), findsOneWidget);
 
     // The phone's own Back too.
@@ -491,17 +492,40 @@ void main() {
 
     for (final text in [
       'Report Damage',
-      'Step 2 of 3 · Details',
+      'Step 2 of 3 · Problem',
       'PHOTOS (1)',
-      'FACILITY / ISSUE TITLE',
+      // Laid out like the top of the Work Order Form (2026-12-13).
+      'WORK ORDER REQUEST',
+      'Requested by',
+      'Ramon Dela Cruz',
+      'Date requested',
+      DateFormat('EEE, MMM d, y').format(DateTime.now()),
+      'PROBLEM',
+      'In a few words',
+      "What's wrong? Say what you see and since when.",
+      'DATE NEEDED (OPTIONAL)',
+      'Helps GSU sort it',
       'DAMAGE TYPE',
       'URGENCY LEVEL',
-      // The Work Order Form's word for it (2026-12-13).
-      'PROBLEM',
-      "What's wrong? Say what you see and since when.",
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
+    expect(find.text('FACILITY / ISSUE TITLE'), findsNothing);
+    // The rest of the form, in plain words, under Next.
+    expect(
+      find.text(
+        'After you submit: GSU assigns it → Utility fixes it → GSU inspects '
+        'it → you confirm and rate it',
+      ),
+      findsOneWidget,
+    );
+    // The paper's order: the request, the problem, the date needed, then
+    // what the paper does not ask.
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('WORK ORDER REQUEST'), lessThan(top('PROBLEM')));
+    expect(top('PROBLEM'), lessThan(top('DATE NEEDED (OPTIONAL)')));
+    expect(top('DATE NEEDED (OPTIONAL)'), lessThan(top('Helps GSU sort it')));
+    expect(top('Helps GSU sort it'), lessThan(top('DAMAGE TYPE')));
     expect(find.text('Select Type'), findsOneWidget);
     expect(find.text('BUILDING'), findsNothing);
     expect(find.byTooltip('Scan a facility QR code'), findsNothing);
@@ -509,7 +533,7 @@ void main() {
     await fillDetails(tester);
     await tapVisible(tester, next);
     for (final text in [
-      'Step 3 of 3 · Location',
+      'Step 3 of 3 · Classroom / Office',
       'BUILDING',
       'ROOM',
       'GPS LOCATION',
@@ -532,13 +556,13 @@ void main() {
     await tapVisible(tester, next);
 
     for (final message in [
-      'Give the damage a short title.',
+      'Say the problem in a few words.',
       'Choose how urgent this is.',
       'Describe the problem.',
     ]) {
       expect(find.text(message), findsOneWidget, reason: message);
     }
-    expect(find.text('Step 2 of 3 · Details'), findsOneWidget);
+    expect(find.text('Step 2 of 3 · Problem'), findsOneWidget);
   });
 
   testWidgets('Submit with no place marks it, and sends nothing', (

@@ -155,6 +155,77 @@ void main() {
       expect(find.text('Completion Notes'), findsNothing);
     });
 
+    testWidgets('the page follows the Work Order Form, top to bottom', (
+      tester,
+    ) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      // The request half of the form (2026-12-13).
+      expect(find.text('WORK ORDER'), findsOneWidget);
+      expect(find.text('Requested by'), findsOneWidget);
+      expect(find.text('Maria Santos'), findsOneWidget);
+      expect(find.text('Date requested'), findsOneWidget);
+      expect(find.text('Classroom/Office'), findsOneWidget);
+      expect(find.text('Not recorded'), findsOneWidget);
+      expect(find.textContaining('Reported by'), findsNothing);
+
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      await reveal(tester, find.text('MATERIALS AND TOOLS RECONCILIATION'));
+      expect(find.textContaining('IN is what GSU issued you'), findsOneWidget);
+      expect(
+        top(find.text('MATERIALS AND TOOLS RECONCILIATION')),
+        lessThan(top(find.text('Pre-assigned Materials'))),
+      );
+
+      await reveal(tester, find.text('Mark Complete'));
+      expect(
+        find.text(
+          'After you mark it complete: GSU inspects it → the requester '
+          'confirms and rates it',
+        ),
+        findsOneWidget,
+      );
+
+      // The signatures, last.
+      await reveal(tester, find.text('Sign-off'));
+      expect(
+        top(find.text('Work Details')),
+        lessThan(top(find.text('Sign-off'))),
+      );
+      expect(find.text('Requested by'), findsWidgets);
+      expect(find.text('Assigned to'), findsOneWidget);
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('GSU · After you mark it complete'), findsOneWidget);
+      expect(find.text('Maria Santos · After GSU signs off'), findsOneWidget);
+    });
+
+    testWidgets('Sign-off follows the work: GSU checking, then the '
+        'requester', (tester) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.forReview, diagnosed: true);
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+      await reveal(tester, find.text('Sign-off'));
+      expect(find.text('GSU · Checking your work'), findsOneWidget);
+
+      final signedOff = PersonnelHarness();
+      await signedOff.seedJob(
+        status: WorkOrderStatus.completed,
+        diagnosed: true,
+      );
+      await signedOff.pump(
+        tester,
+        start: RoutePaths.personnelWorkOrderFor('wo-1'),
+      );
+      await reveal(tester, find.text('Sign-off'));
+      expect(find.textContaining('GSU · Signed off'), findsOneWidget);
+      expect(
+        find.text('Maria Santos · Waiting for them to confirm'),
+        findsOneWidget,
+      );
+    });
+
     // No Photo Evidence of its own since 2026-12-10: the photos are the
     // tasks' proof.
     testWidgets('Mark Complete waits for proof on a task, then asks for '

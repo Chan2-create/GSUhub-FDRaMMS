@@ -30,6 +30,7 @@ import '../../../work_orders/presentation/workflow_controller.dart';
 import '../../data/models/damage_report.dart';
 import '../../data/models/status_change.dart';
 import '../submission/report_form_controller.dart';
+import '../widgets/gold_edge_card.dart';
 import 'my_reports_providers.dart';
 import 'report_timeline.dart';
 import 'widgets/report_pills.dart';
@@ -405,7 +406,7 @@ class _ReportCard extends StatelessWidget {
     final room = roomOf(report);
     final category = confirmedCategoryOf(report);
 
-    return _GoldEdgeCard(
+    return GoldEdgeCard(
       padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
       children: [
         Row(
@@ -773,7 +774,7 @@ class _ReviewCard extends StatelessWidget {
     final priority = report.officialPriority;
     final pending = report.awaitsAssessment ? 'Awaiting GSU review' : 'Not set';
 
-    return _GoldEdgeCard(
+    return GoldEdgeCard(
       children: [
         Text("GSU's review", style: AppTextStyles.trackingSectionTitle),
         const SizedBox(height: 12),
@@ -806,7 +807,7 @@ class _SubmittedCard extends StatelessWidget {
     final coordinates = report.coordinates;
     final suggested = report.requestorCategory;
 
-    return _GoldEdgeCard(
+    return GoldEdgeCard(
       children: [
         Text('What you reported', style: AppTextStyles.trackingSectionTitle),
         const SizedBox(height: 12),
@@ -889,7 +890,7 @@ class _RatingSection extends ConsumerWidget {
     if (rating != null) {
       return Padding(
         padding: const EdgeInsets.only(top: 24),
-        child: _GoldEdgeCard(
+        child: GoldEdgeCard(
           children: [
             Text('Your rating', style: AppTextStyles.trackingSectionTitle),
             const SizedBox(height: 12),
@@ -1005,45 +1006,6 @@ class _PlainCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
-    ),
-  );
-}
-
-/// White with a gold left edge — the report card.
-class _GoldEdgeCard extends StatelessWidget {
-  const _GoldEdgeCard({
-    required this.children,
-    this.padding = const EdgeInsets.all(16),
-  });
-
-  final List<Widget> children;
-  final EdgeInsets padding;
-
-  @override
-  // Clipped rather than given a border radius: Flutter draws a one-sided
-  // border only on a square box.
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: AppRadius.large,
-      boxShadow: AppShadows.resting,
-    ),
-    child: ClipRRect(
-      borderRadius: AppRadius.large,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: const Border(
-            left: BorderSide(color: AppColors.accentGold, width: 4),
-          ),
-        ),
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
-          ),
-        ),
-      ),
     ),
   );
 }

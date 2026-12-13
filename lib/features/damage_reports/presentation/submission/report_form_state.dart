@@ -183,7 +183,7 @@ class ReportFormState {
   /// What is missing, field by field. Empty when the form can be sent.
   Map<ReportField, String> get errors => {
     if (title.trim().isEmpty)
-      ReportField.title: 'Give the damage a short title.',
+      ReportField.title: 'Say the problem in a few words.',
     if (urgency == null) ReportField.urgency: 'Choose how urgent this is.',
     // §3.4 Reporting Policy: each report must include "the description of
     // the issue".

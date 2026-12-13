@@ -56,23 +56,25 @@ class RequestorHelpScreen extends StatelessWidget {
                 HelpStep(
                   number: 3,
                   text:
-                      'Give the damage a short title, such as "Broken ceiling '
-                      'fan", and pick the damage type. Not sure of the type? '
-                      'Choose "Not sure" and GSU will decide.',
+                      'Write the problem as on GSU\'s Work Order Form: a few '
+                      'words, such as "Broken ceiling fan", then what is '
+                      'wrong (what is broken, where exactly, and since when). '
+                      'Add the date you need it fixed by if there is one.',
                 ),
                 HelpStep(
                   number: 4,
                   text:
-                      'Choose how urgent it is, describe the damage (what is '
-                      'broken, where exactly, and since when), and add the '
-                      'date you need it fixed by if there is one. Tap Next.',
+                      'Under "Helps GSU sort it", pick the damage type and '
+                      'how urgent it is. Not sure of the type? Choose "Not '
+                      'sure" and GSU will decide. Tap Next.',
                 ),
                 HelpStep(
                   number: 5,
                   text:
-                      'Choose the building and the room, or check the ones '
-                      'the QR code filled in. Switch on the location if you '
-                      'want your GPS position sent with the report.',
+                      'Choose the classroom or office: the building and the '
+                      'room, or check the ones the QR code filled in. Switch '
+                      'on the location if you want your GPS position sent '
+                      'with the report.',
                 ),
                 HelpStep(
                   number: 6,

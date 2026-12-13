@@ -480,7 +480,9 @@ void main() {
       await sees(find.text('Sending a damage report'));
       await sees(find.textContaining('Tap the gold +'));
       await sees(find.textContaining('Take a photo of the damage'));
-      await sees(find.textContaining('Choose the building and the room, or'));
+      await sees(
+        find.textContaining('Choose the classroom or office: the building'),
+      );
       await sees(find.text('What each status means'));
       for (final status in const [
         'Pending',
