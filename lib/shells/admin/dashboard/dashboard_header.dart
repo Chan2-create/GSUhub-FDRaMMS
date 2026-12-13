@@ -13,7 +13,8 @@ import '../../../core/theme/shell_tokens.dart';
 import '../../../features/dashboard/presentation/dashboard_layout.dart';
 import '../../../features/dashboard/presentation/dashboard_period.dart';
 import '../../../features/dashboard/presentation/dashboard_providers.dart';
-import '../../../features/dashboard/presentation/work_order_report.dart';
+import '../../../features/reports/presentation/report_providers.dart';
+import '../../../features/reports/presentation/report_window.dart';
 import '../shell/bar_controls.dart';
 import '../shell/shell_icon.dart';
 import 'period_segmented.dart';
@@ -69,95 +70,28 @@ class DashboardHeader extends StatelessWidget {
   );
 }
 
-/// Export report (2026-12-11): the work order report of a week, a month or
-/// a year as a PDF, opened in a new tab to read, save or print. Each row
-/// names the days it covers: the period shown when the dashboard shows
-/// that kind, the current one otherwise. A spinner while it is made.
-class DashboardReportButton extends ConsumerStatefulWidget {
+/// View report (2026-12-13, the GSU Administrator's feedback; Export
+/// report, 2026-12-11, offered a week, a month or a year): opens the
+/// report window on the work order report of the period the dashboard
+/// shows. There any period can be chosen, the report read, and Print
+/// report opens it as a PDF in a new tab.
+class DashboardReportButton extends ConsumerWidget {
   const DashboardReportButton({super.key});
 
   static const Key buttonKey = ValueKey('dashboard-report');
 
-  /// Each period's row, for tests.
-  static Key rowKey(DashboardRange range) =>
-      ValueKey('dashboard-report-${range.name}');
-
   @override
-  ConsumerState<DashboardReportButton> createState() =>
-      _DashboardReportButtonState();
-}
-
-class _DashboardReportButtonState extends ConsumerState<DashboardReportButton> {
-  bool _busy = false;
-
-  Future<void> _open(DashboardPeriod period) async {
-    setState(() => _busy = true);
-    try {
-      await ref.read(workOrderReportControllerProvider).open(context, period);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = ref.watch(dashboardPeriodProvider);
-    final now = dashboardNow();
-    return BarPopover(
-      width: BarMetrics.exportPanelWidth,
-      panel: (context, close) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              BarMetrics.popoverPadding,
-              BarMetrics.popoverPadding,
-              BarMetrics.popoverPadding,
-              BarMetrics.gap,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text('Work order report', style: BarText.panelTitle),
-                ),
-                Text(
-                  'Work orders raised or completed in the period, as a PDF '
-                  'that opens in a new tab.',
-                  style: BarText.caption,
-                ),
-              ],
-            ),
-          ),
-          for (final (i, range) in workOrderReportRanges.indexed)
-            PopoverRow(
-              key: DashboardReportButton.rowKey(range),
-              autofocus: i == 0 && keyboardOpened(),
-              title: range.label,
-              caption: workOrderReportPeriod(range, shown).describe(now),
-              leading: const IconTile(ShellIcons.filePdf),
-              onTap: () {
-                close();
-                _open(workOrderReportPeriod(range, shown));
-              },
-            ),
-          const SizedBox(height: BarMetrics.popoverInset),
-        ],
-      ),
-      builder: (context, open, toggle) => BarButton(
-        key: DashboardReportButton.buttonKey,
-        icon: ShellIcons.filePdf,
-        label: 'Export report',
-        tooltip: 'View the work order report of a week, month or year',
-        chevron: true,
-        open: open,
-        busy: _busy,
-        onPressed: toggle,
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => BarButton(
+    key: buttonKey,
+    icon: ShellIcons.filePdf,
+    label: 'View report',
+    tooltip: 'View and print the work order report of any period',
+    onPressed: () => showReportWindow(
+      context,
+      kinds: [workOrderReportKind],
+      period: ref.read(dashboardPeriodProvider),
+    ),
+  );
 }
 
 /// Edit dashboard, and Done while editing: words alone, the page's one

@@ -4,7 +4,6 @@ import 'package:gsuhub/core/constants/table_names.dart';
 import 'package:gsuhub/core/enums/task_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
-import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/qr_codes/domain/personnel_scan_resolver.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
 
@@ -382,7 +381,8 @@ void main() {
       expect(used.data()?['quantityUsed'], 3);
     });
 
-    testWidgets('a scanned tool is borrowed, then returned', (tester) async {
+    testWidgets('a scanned tool is borrowed, then returned, each confirmed '
+        'by GSU', (tester) async {
       final app = PersonnelHarness()..nextScan = 'TOOL-TL-0001';
       await app.seedJob(status: WorkOrderStatus.inProgress);
       await app.pump(tester);
@@ -394,14 +394,23 @@ void main() {
       await tester.tap(find.text('Borrow').last);
       await tester.pumpAndSettle();
 
+      // Scanned: held for the technician until GSU confirms (2026-12-13).
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'reserved',
+      );
+      expect(find.text('Borrow'), findsNothing);
+      expect(find.text('You scanned it to collect'), findsOneWidget);
+
+      // GSU confirms; the open page reads the tool again.
+      expect(await app.data.confirmScanned(), 1);
+      await tester.pumpAndSettle();
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'borrowed',
       );
-      // The page reads the tool again: it is now the technician's to return.
-      expect(find.text('Borrow'), findsNothing);
 
-      // Lets the "Borrowed" message go; it sits over the sheet's button.
+      // Lets the "Scanned" message go; it sits over the sheet's button.
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Return'));
@@ -409,6 +418,14 @@ void main() {
       await tester.tap(find.text('Confirm return'));
       await tester.pumpAndSettle();
 
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'borrowed',
+      );
+      expect(find.text('You scanned it to return'), findsOneWidget);
+
+      expect(await app.data.confirmScanned(), 1);
+      await tester.pumpAndSettle();
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'available',
@@ -501,6 +518,21 @@ void main() {
       await tester.tap(find.text('Confirm receipt'));
       await tester.pumpAndSettle();
 
+      // Scanned: the tool is the technician's once GSU confirms handing it
+      // over (2026-12-13).
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'reserved',
+      );
+      expect(
+        (await app.read(TableNames.toolRequests, id))['status'],
+        'scanned',
+      );
+      expect(find.text('Waiting for you'), findsNothing);
+      expect(find.text('Waiting for GSU'), findsOneWidget);
+
+      expect(await app.data.confirmScanned(), 1);
+      await tester.pumpAndSettle();
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'borrowed',
@@ -509,7 +541,7 @@ void main() {
         (await app.read(TableNames.toolRequests, id))['status'],
         'confirmed',
       );
-      expect(find.text('Waiting for you'), findsNothing);
+      expect(find.text('Waiting for GSU'), findsNothing);
     });
 
     testWidgets('scanning the wrong tool confirms nothing', (tester) async {
@@ -548,11 +580,7 @@ void main() {
     ) async {
       final app = PersonnelHarness()..nextScan = 'TOOL-TL-0001';
       await app.seedJob(status: WorkOrderStatus.inProgress);
-      final loan = (await app.data.tools.borrowTool(
-        toolId: 'tool-1',
-        scannedCode: 'TOOL-TL-0001',
-        borrower: const AuditActor(id: 'personnel-1', name: 'Marcus Wright'),
-      )).fold((loan) => loan, (f) => fail(f.message));
+      final loan = await app.data.lendTool('tool-1');
       final id = (await app.data.tools.requestReturn(
         loanId: loan.id,
         dueAt: DateTime.now().add(const Duration(hours: 3)),
@@ -579,6 +607,16 @@ void main() {
       await tester.tap(find.text('Confirm return'));
       await tester.pumpAndSettle();
 
+      // Handed back; out until GSU confirms the return (2026-12-13).
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'borrowed',
+      );
+      expect(
+        (await app.read(TableNames.toolRequests, id))['status'],
+        'scanned',
+      );
+      expect(await app.data.confirmScanned(), 1);
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'available',

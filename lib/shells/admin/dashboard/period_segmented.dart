@@ -28,13 +28,46 @@ class DashboardPeriodControl extends ConsumerWidget {
   static const Key menuKey = ValueKey('dashboard-period-menu');
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final period = ref.watch(dashboardPeriodProvider);
-    final controller = ref.read(dashboardPeriodProvider.notifier);
+  Widget build(BuildContext context, WidgetRef ref) => PeriodControl(
+    period: ref.watch(dashboardPeriodProvider),
+    onChanged: ref.read(dashboardPeriodProvider.notifier).set,
+  );
+}
+
+/// The periods as one control, for whatever [period] belongs to: the
+/// dashboard's, or a report's (2026-12-13). [keyPrefix] names its parts,
+/// "dashboard" for the dashboard's.
+class PeriodControl extends StatelessWidget {
+  const PeriodControl({
+    required this.period,
+    required this.onChanged,
+    this.ranges = DashboardRange.values,
+    this.keyPrefix = 'dashboard',
+    this.customHelpText = 'Count reports filed between',
+    super.key,
+  });
+
+  final DashboardPeriod period;
+  final ValueChanged<DashboardPeriod> onChanged;
+
+  /// The periods offered: all six, or fewer for a report that needs fewer
+  /// (Tool usage, 2026-12-13: no Quarterly or Yearly).
+  final List<DashboardRange> ranges;
+
+  final String keyPrefix;
+
+  /// The calendar's heading when Custom is chosen.
+  final String customHelpText;
+
+  @override
+  Widget build(BuildContext context) {
     if (Breakpoints.isCompact(context)) {
       return _PeriodMenu(
+        menuKey: ValueKey('$keyPrefix-period-menu'),
+        optionKeyPrefix: keyPrefix,
+        ranges: ranges,
         selected: period.range,
-        onSelected: (range) => _select(context, range, period, controller),
+        onSelected: (range) => _select(context, range),
       );
     }
     return FittedBox(
@@ -44,7 +77,7 @@ class DashboardPeriodControl extends ConsumerWidget {
         container: true,
         label: 'Period',
         child: Container(
-          key: const ValueKey('dashboard-period'),
+          key: ValueKey('$keyPrefix-period'),
           height: DashMetrics.control,
           padding: const EdgeInsets.all(DashMetrics.segmentInset),
           decoration: BoxDecoration(
@@ -54,11 +87,11 @@ class DashboardPeriodControl extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final range in DashboardRange.values)
+              for (final range in ranges)
                 _Segment(
                   range: range,
                   selected: period.range == range,
-                  onPressed: () => _select(context, range, period, controller),
+                  onPressed: () => _select(context, range),
                 ),
             ],
           ),
@@ -67,24 +100,28 @@ class DashboardPeriodControl extends ConsumerWidget {
     );
   }
 
-  Future<void> _select(
-    BuildContext context,
-    DashboardRange range,
-    DashboardPeriod period,
-    DashboardPeriodController controller,
-  ) async {
+  Future<void> _select(BuildContext context, DashboardRange range) async {
     if (range != DashboardRange.custom) {
-      controller.set(DashboardPeriod(range));
+      onChanged(DashboardPeriod(range));
       return;
     }
-    await pickCustomRange(context, period, controller);
+    await pickCustomRange(context, period, onChanged, helpText: customHelpText);
   }
 }
 
 /// The period as one button and a list, on a phone.
 class _PeriodMenu extends StatelessWidget {
-  const _PeriodMenu({required this.selected, required this.onSelected});
+  const _PeriodMenu({
+    required this.menuKey,
+    required this.optionKeyPrefix,
+    required this.ranges,
+    required this.selected,
+    required this.onSelected,
+  });
 
+  final Key menuKey;
+  final String optionKeyPrefix;
+  final List<DashboardRange> ranges;
   final DashboardRange selected;
   final ValueChanged<DashboardRange> onSelected;
 
@@ -93,15 +130,15 @@ class _PeriodMenu extends StatelessWidget {
     final ink = AppColors.textSecondary;
     // The button says the period chosen; its tooltip, what it does.
     return PopupMenuButton<DashboardRange>(
-      key: DashboardPeriodControl.menuKey,
+      key: menuKey,
       tooltip: 'Choose the period',
       initialValue: selected,
       onSelected: onSelected,
       position: PopupMenuPosition.under,
       itemBuilder: (context) => [
-        for (final range in DashboardRange.values)
+        for (final range in ranges)
           PopupMenuItem<DashboardRange>(
-            key: ValueKey('dashboard-period-option-${range.name}'),
+            key: ValueKey('$optionKeyPrefix-period-option-${range.name}'),
             value: range,
             child: Row(
               children: [
@@ -148,8 +185,9 @@ class _PeriodMenu extends StatelessWidget {
 Future<void> pickCustomRange(
   BuildContext context,
   DashboardPeriod period,
-  DashboardPeriodController controller,
-) async {
+  ValueChanged<DashboardPeriod> onChanged, {
+  String helpText = 'Count reports filed between',
+}) async {
   final now = dashboardNow();
   final picked = await showCompactDateRangePicker(
     context: context,
@@ -161,11 +199,11 @@ Future<void> pickCustomRange(
           start: DateTime(now.year, now.month, now.day - 29),
           end: DateTime(now.year, now.month, now.day),
         ),
-    helpText: 'Count reports filed between',
+    helpText: helpText,
     saveText: 'View',
   );
   if (picked != null) {
-    controller.set(DashboardPeriod(DashboardRange.custom, customDays: picked));
+    onChanged(DashboardPeriod(DashboardRange.custom, customDays: picked));
   }
 }
 
@@ -181,13 +219,33 @@ class DashboardPeriodWords extends ConsumerWidget {
   static const Key pickKey = ValueKey('dashboard-period-pick');
   static const Key currentKey = ValueKey('dashboard-period-current');
 
-  Future<void> _pickDay(
-    BuildContext context,
-    DashboardPeriod period,
-    DashboardPeriodController controller,
-  ) async {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PeriodWords(
+    period: ref.watch(dashboardPeriodProvider),
+    onChanged: ref.read(dashboardPeriodProvider.notifier).set,
+  );
+}
+
+/// The period in words with ‹ ›, for whatever [period] belongs to: the
+/// dashboard's, or a report's (2026-12-13). Without [showComparison], no
+/// "compared with": a report has no trends.
+class PeriodWords extends StatelessWidget {
+  const PeriodWords({
+    required this.period,
+    required this.onChanged,
+    this.keyPrefix = 'dashboard',
+    this.showComparison = true,
+    super.key,
+  });
+
+  final DashboardPeriod period;
+  final ValueChanged<DashboardPeriod> onChanged;
+  final String keyPrefix;
+  final bool showComparison;
+
+  Future<void> _pickDay(BuildContext context) async {
     if (period.range == DashboardRange.custom) {
-      await pickCustomRange(context, period, controller);
+      await pickCustomRange(context, period, onChanged);
       return;
     }
     final now = dashboardNow();
@@ -200,13 +258,11 @@ class DashboardPeriodWords extends ConsumerWidget {
       initialDate: start.isAfter(today) ? today : start,
       helpText: 'Show the ${period.range.unit} of',
     );
-    if (picked != null) controller.set(period.containing(picked, now));
+    if (picked != null) onChanged(period.containing(picked, now));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final period = ref.watch(dashboardPeriodProvider);
-    final controller = ref.read(dashboardPeriodProvider.notifier);
+  Widget build(BuildContext context) {
     final now = dashboardNow();
     final unit = period.range.unit ?? 'range';
     final ink = AppColors.textSecondary;
@@ -218,14 +274,12 @@ class DashboardPeriodWords extends ConsumerWidget {
       runSpacing: 2,
       children: [
         IconButton(
-          key: previousKey,
+          key: ValueKey('$keyPrefix-period-previous'),
           tooltip: 'The $unit before',
           visualDensity: VisualDensity.compact,
           iconSize: 20,
           color: ink,
-          onPressed: canStep
-              ? () => controller.set(period.step(-1, now))
-              : null,
+          onPressed: canStep ? () => onChanged(period.step(-1, now)) : null,
           icon: const Icon(Icons.chevron_left_rounded),
         ),
         Tooltip(
@@ -233,8 +287,8 @@ class DashboardPeriodWords extends ConsumerWidget {
               ? 'Pick other days'
               : 'Pick another $unit',
           child: TextButton.icon(
-            key: pickKey,
-            onPressed: () => _pickDay(context, period, controller),
+            key: ValueKey('$keyPrefix-period-pick'),
+            onPressed: () => _pickDay(context),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.textPrimary,
               visualDensity: VisualDensity.compact,
@@ -252,27 +306,29 @@ class DashboardPeriodWords extends ConsumerWidget {
           ),
         ),
         IconButton(
-          key: nextKey,
+          key: ValueKey('$keyPrefix-period-next'),
           tooltip: 'The $unit after',
           visualDensity: VisualDensity.compact,
           iconSize: 20,
           color: ink,
           onPressed: period.canStepForward(now)
-              ? () => controller.set(period.step(1, now))
+              ? () => onChanged(period.step(1, now))
               : null,
           icon: const Icon(Icons.chevron_right_rounded),
         ),
-        const SizedBox(width: 6),
-        Text(
-          'compared with ${period.previousLabel}',
-          key: const ValueKey('dashboard-period-words'),
-          style: DashText.caption,
-        ),
+        if (showComparison) ...[
+          const SizedBox(width: 6),
+          Text(
+            'compared with ${period.previousLabel}',
+            key: ValueKey('$keyPrefix-period-words'),
+            style: DashText.caption,
+          ),
+        ],
         if (!period.isCurrent && period.range != DashboardRange.custom) ...[
           const SizedBox(width: 6),
           TextButton(
-            key: currentKey,
-            onPressed: () => controller.set(DashboardPeriod(period.range)),
+            key: ValueKey('$keyPrefix-period-current'),
+            onPressed: () => onChanged(DashboardPeriod(period.range)),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
             child: Text(
               period.range == DashboardRange.daily

@@ -20,6 +20,14 @@ abstract interface class MaterialRequestRepository {
   /// The newest requests across all work orders, for the console.
   Stream<Result<List<MaterialRequest>>> watchRecent({int limit = 50});
 
+  /// Every request filed from [start] up to (not including) [end], oldest
+  /// first, read once: the materials usage report's requests
+  /// (2026-12-13, the GSU Administrator's feedback).
+  Future<Result<List<MaterialRequest>>> getBetween(
+    DateTime start,
+    DateTime end,
+  );
+
   /// Files a request as [actor], who must be assigned to the work order,
   /// while it is open. Names and units are read from the inventory, not
   /// taken from [items]; repeated items are added together. Filing the

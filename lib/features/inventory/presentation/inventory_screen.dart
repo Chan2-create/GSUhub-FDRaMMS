@@ -112,7 +112,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                reveal(0, const InventoryDeskHeader()),
+                reveal(
+                  0,
+                  InventoryDeskHeader(toolsOpen: _open == InventoryTab.tools),
+                ),
                 const SizedBox(height: DashMetrics.gutter),
                 reveal(
                   1,

@@ -9,7 +9,9 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/inventory/data/models/material_line.dart';
+import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_header.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
+import 'package:gsuhub/features/reports/presentation/report_window.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
 
@@ -359,7 +361,8 @@ void main() {
 
   // Since 2026-11-16 Check Out and Check In ask; the technician confirms
   // each by scanning the tool in the app (done here through the
-  // repository, as the app would).
+  // repository, as the app would). Since 2026-12-13 the custodian then
+  // confirms the hand-over here.
   group('check out and check in', () {
     const technician = AuditActor(id: 'personnel-1', name: 'Marcus Wright');
 
@@ -408,21 +411,57 @@ void main() {
       expect(find.widgetWithText(ToneChip, 'Reserved'), findsOneWidget);
       expect(find.text('to collect'), findsOneWidget);
       expect(find.text('Waiting for a technician'), findsOneWidget);
-      expect(find.widgetWithText(ToneChip, 'Pending confirmation'), findsOneWidget);
+      expect(
+        find.widgetWithText(ToneChip, 'Pending confirmation'),
+        findsOneWidget,
+      );
       expect(find.text('Cancel request'), findsOneWidget);
       expect(find.bySemanticsLabel('Tools (1)'), findsOneWidget);
 
       // The technician scans the tool and confirms.
       final checkout = await requestId(app);
-      final loan = (await app.data.tools.confirmCheckOut(
-        requestId: checkout,
-        scannedCode: 'TOOL-TL-0001',
-        actor: technician,
-      )).fold((loan) => loan, (f) => fail(f.message));
+      expect(
+        (await app.data.tools.confirmCheckOut(
+          requestId: checkout,
+          scannedCode: 'TOOL-TL-0001',
+          actor: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      // Scanned, not yet lent: it waits for the custodian, on its row and
+      // in a card of its own.
+      expect(find.text('Waiting for a technician'), findsNothing);
+      expect(find.text('Waiting for your confirmation'), findsOneWidget);
+      expect(find.widgetWithText(ToneChip, 'Awaiting GSU'), findsOneWidget);
+      expect(find.text('Not handed over'), findsOneWidget);
+      expect(find.text('Confirm checkout'), findsNWidgets(2));
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        ToolStatus.reserved.id,
+      );
+
+      await tester.ensureVisible(find.text('Confirm checkout').first);
+      await tester.tap(find.text('Confirm checkout').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Confirm the checkout of Fluke Multimeter?'),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, 'Confirm checkout'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(ToneChip, 'Borrowed'), findsOneWidget);
-      expect(find.text('Waiting for a technician'), findsNothing);
+      expect(find.text('Waiting for your confirmation'), findsNothing);
+      final loanId =
+          (await app.read(TableNames.toolRequests, checkout))['loanId']
+              as String;
 
       await tester.ensureVisible(find.text('Check in'));
       await tester.tap(find.text('Check in'));
@@ -447,12 +486,33 @@ void main() {
       // The technician scans it back.
       expect(
         (await app.data.tools.returnTool(
-          loanId: loan.id,
+          loanId: loanId,
           scannedCode: 'TOOL-TL-0001',
           conditionOnReturn: ItemCondition.good,
           actor: technician,
         )).isSuccess,
         isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      // Still out until the custodian confirms having it.
+      tool = await app.read(TableNames.tools, 'tool-1');
+      expect(tool['status'], ToolStatus.borrowed.id);
+      expect(find.text('Waiting for your confirmation'), findsOneWidget);
+      expect(find.textContaining('says good condition'), findsOneWidget);
+      await tester.ensureVisible(find.text('Confirm return').first);
+      await tester.tap(find.text('Confirm return').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Confirm the return of Fluke Multimeter?'),
+        findsOneWidget,
+      );
+      expect(find.text('Condition it came back in'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, 'Confirm return'),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -612,5 +672,70 @@ void main() {
     expect(saved.fileName, 'label-tool-tl-0001.pdf');
     expect(saved.mimeType, 'application/pdf');
     expect(String.fromCharCodes(saved.bytes.take(5)), '%PDF-');
+  });
+
+  // View report (2026-12-13, the GSU Administrator's feedback): a period,
+  // its table, then Print report.
+  testWidgets('View report: how often each tool was used this month, the '
+      'materials and their value, and Print report', (tester) async {
+    final app = await console(tester);
+    await app.data.lendTool('tool-1');
+    await pump(app, tester);
+    await openTab(tester, 'Tools');
+
+    await tester.tap(find.byKey(InventoryDeskHeader.reportKey));
+    await tester.pumpAndSettle();
+
+    // On the open tab's report, this month.
+    final window = find.byType(ReportWindow);
+    expect(find.text('Monthly Tool Usage Report'), findsOneWidget);
+    expect(find.text('Times each tool was used (1)'), findsOneWidget);
+    expect(find.text('Checkouts (1)'), findsOneWidget);
+    expect(
+      find.descendant(of: window, matching: find.text('Marcus Wright')),
+      findsNWidgets(2),
+    );
+    // Tool usage is read by the day, week, month or chosen days: no
+    // Quarterly or Yearly (Chris, 2026-12-13).
+    Finder period(String label) =>
+        find.descendant(of: window, matching: find.text(label));
+    for (final label in ['Daily', 'Weekly', 'Monthly', 'Custom']) {
+      expect(period(label), findsOneWidget, reason: label);
+    }
+    expect(period('Quarterly'), findsNothing);
+    expect(period('Yearly'), findsNothing);
+
+    await tester.tap(find.text('Materials usage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly Materials Usage Report'), findsOneWidget);
+    expect(find.text('Materials used (0)'), findsOneWidget);
+    expect(find.text('Stock on hand and its value (2)'), findsOneWidget);
+    // 40 × ₱100 and 2 × ₱50.
+    expect(
+      find.descendant(of: window, matching: find.text('₱4,100.00')),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(ReportWindow.printKey));
+      for (var i = 0; i < 50 && app.downloads.opened.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await tester.pump();
+      }
+    });
+    await tester.pump();
+    final opened = app.downloads.opened.single;
+    expect(opened.fileName, startsWith('gsuhub-materials-usage-monthly-'));
+    expect(String.fromCharCodes(opened.bytes.take(5)), '%PDF-');
+
+    // Materials keep every period; a year read there becomes this month
+    // on Tool usage, which has no Yearly.
+    await tester.tap(period('Yearly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yearly Materials Usage Report'), findsOneWidget);
+    await tester.tap(find.text('Tool usage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly Tool Usage Report'), findsOneWidget);
+    expect(period('Yearly'), findsNothing);
   });
 }

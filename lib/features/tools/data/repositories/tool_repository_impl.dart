@@ -121,24 +121,19 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
     _ => result,
   };
 
+  // Once: a retry after a scan that landed is refused ("reserved",
+  // "already scanned") and would hide that it worked.
   @override
-  Future<Result<ToolLoan>> borrowTool({
+  Future<Result<void>> borrowTool({
     required String toolId,
     required String scannedCode,
     required AuditActor borrower,
     String? workOrderId,
-  }) => rpcRow(
-    'borrow_tool_by_scan',
-    {
-      'tool_id': toolId,
-      'scanned_code': scannedCode,
-      'work_order_id': workOrderId,
-    },
-    convert: ToolLoan.fromRecord,
-    // Once: a retry after a loan that landed is refused ("borrowed") and
-    // would hide that it worked.
-    once: true,
-  );
+  }) => rpcOnce<void>('borrow_tool_by_scan', {
+    'tool_id': toolId,
+    'scanned_code': scannedCode,
+    'work_order_id': workOrderId,
+  });
 
   @override
   Future<Result<void>> returnTool({
@@ -179,16 +174,14 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
   });
 
   @override
-  Future<Result<ToolLoan>> confirmCheckOut({
+  Future<Result<void>> confirmCheckOut({
     required String requestId,
     required String scannedCode,
     required AuditActor actor,
-  }) => rpcRow(
-    'confirm_tool_checkout',
-    {'request_id': requestId, 'scanned_code': scannedCode},
-    convert: ToolLoan.fromRecord,
-    once: true,
-  );
+  }) => rpcOnce<void>('confirm_tool_checkout', {
+    'request_id': requestId,
+    'scanned_code': scannedCode,
+  });
 
   @override
   Future<Result<String>> requestReturn({
@@ -208,11 +201,27 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
     required AuditActor actor,
   }) => rpcOnce<void>('cancel_tool_request', {'request_id': requestId});
 
+  @override
+  Future<Result<void>> confirmHandover({
+    required String requestId,
+    required AuditActor actor,
+    ItemCondition? condition,
+  }) => rpcOnce<void>('confirm_tool_handover', {
+    'request_id': requestId,
+    'condition': condition?.id,
+  });
+
+  @override
+  Future<Result<void>> rejectHandover({
+    required String requestId,
+    required AuditActor actor,
+  }) => rpcOnce<void>('reject_tool_handover', {'request_id': requestId});
+
   /// Filtered here, as loans are, and as it was under the Realtime
   /// stream, which could not filter on a status that changes.
   @override
   Stream<Result<List<ToolRequest>>> watchOpenRequests() =>
-      _watchRequests(liveRows(_requests), pendingOnly: true);
+      _watchRequests(liveRows(_requests), openOnly: true);
 
   @override
   Stream<Result<List<ToolRequest>>> watchRequestsFor(String personnelId) =>
@@ -227,12 +236,12 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
   /// Requests, newest first.
   Stream<Result<List<ToolRequest>>> _watchRequests(
     Stream<List<Map<String, dynamic>>> stream, {
-    bool pendingOnly = false,
+    bool openOnly = false,
   }) => watchMany(stream: stream, convert: ToolRequest.fromRecord).map(
     (result) => result.map(
       (requests) => [
         for (final request in requests)
-          if (!pendingOnly || request.isPending) request,
+          if (!openOnly || request.isOpen) request,
       ]..sort((a, b) => b.requestedAt.compareTo(a.requestedAt)),
     ),
   );
@@ -283,6 +292,20 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
         .eq('tool_id', toolId)
         .order('borrowed_at')
         .limit(limit),
+    convert: ToolLoan.fromRecord,
+  );
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansBetween(
+    DateTime start,
+    DateTime end,
+  ) => getMany(
+    query: client
+        .from(_loans)
+        .select()
+        .gte('borrowed_at', SupabaseRepository.time(start)!)
+        .lt('borrowed_at', SupabaseRepository.time(end)!)
+        .order('borrowed_at'),
     convert: ToolLoan.fromRecord,
   );
 

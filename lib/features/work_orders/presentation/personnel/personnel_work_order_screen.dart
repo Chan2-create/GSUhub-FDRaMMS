@@ -918,15 +918,25 @@ class _ToolsCard extends ConsumerWidget {
     if (!open && (loans == null || loans.isEmpty)) {
       return const SizedBox.shrink();
     }
-    // GSU's requests for these tools back, by the loan they would close.
-    final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
-      AsyncData(value: Success(:final value)) => {
-        for (final request in value)
-          if (request.isPending && request.kind == ToolRequestKind.checkIn)
-            request.loanId!: request,
-      },
-      _ => const <String, ToolRequest>{},
+    final requests = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => value,
+      _ => const <ToolRequest>[],
     };
+    // Returns asked for or scanned, by the loan they would close.
+    final returnRequests = {
+      for (final request in requests)
+        if (request.isOpen && request.kind == ToolRequestKind.checkIn)
+          request.loanId!: request,
+    };
+    // Tools scanned to borrow for this work, waiting for GSU to confirm
+    // handing them over (2026-12-13).
+    final awaitingGsu = [
+      for (final request in requests)
+        if (request.isScanned &&
+            request.kind == ToolRequestKind.checkOut &&
+            request.workOrderId == workOrder.id)
+          request,
+    ];
 
     return _Section(
       title: 'Tools With You',
@@ -943,6 +953,15 @@ class _ToolsCard extends ConsumerWidget {
           : null,
       child: switch (loans) {
         null => const LinearProgressIndicator(minHeight: 2),
+        [] when awaitingGsu.isNotEmpty => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final request in awaitingGsu) ...[
+              ToolRequestCard(request: request),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
         [] => Text(
           'None borrowed for this work order.',
           style: AppTextStyles.personnelCardBody,
@@ -951,6 +970,10 @@ class _ToolsCard extends ConsumerWidget {
         // report a problem, details. No scan button on every row.
         final list => Column(
           children: [
+            for (final request in awaitingGsu) ...[
+              ToolRequestCard(request: request),
+              const SizedBox(height: 8),
+            ],
             for (final loan in list)
               ToolLoanRow(
                 loan: loan,

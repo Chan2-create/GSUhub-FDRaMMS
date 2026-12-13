@@ -693,25 +693,22 @@ void main() {
         );
         expect((await h.doc(TableNames.tools, 'tool-1'))['status'], 'reserved');
 
-        final loan = (await h.tools.confirmCheckOut(
-          requestId: id,
-          scannedCode: 'TOOL-TL-0001',
-          actor: technician,
-        )).fold((loan) => loan, (f) => fail(f.message));
-        expect(loan.borrowedBy, technician.id);
-        expect(loan.workOrderId, 'w1');
-        final tool = await h.doc(TableNames.tools, 'tool-1');
-        expect(tool['status'], 'borrowed');
-        expect(tool['currentHolderId'], technician.id);
         expect(
-          (await h.doc(TableNames.toolRequests, id))['status'],
-          'confirmed',
+          (await h.tools.confirmCheckOut(
+            requestId: id,
+            scannedCode: 'TOOL-TL-0001',
+            actor: technician,
+          )).isSuccess,
+          isTrue,
         );
+        // Scanned: still reserved, nothing lent, until GSU confirms
+        // (2026-12-13).
+        expect((await h.doc(TableNames.tools, 'tool-1'))['status'], 'reserved');
+        expect((await h.doc(TableNames.toolRequests, id))['status'], 'scanned');
         expect(
           (await noticesTo(admin.id)).single['title'],
-          'Marcus Wright received Fluke Multimeter',
+          'Confirm the checkout of Fluke Multimeter',
         );
-
         final again = await h.tools.confirmCheckOut(
           requestId: id,
           scannedCode: 'TOOL-TL-0001',
@@ -719,50 +716,135 @@ void main() {
         );
         expect(
           failureMessage(again),
-          'You have already confirmed receiving Fluke Multimeter.',
-        );
-      });
-
-      test('Check In waits for the return to be scanned', () async {
-        final checkout = await askToCollect();
-        final loan = (await h.tools.confirmCheckOut(
-          requestId: checkout,
-          scannedCode: 'TOOL-TL-0001',
-          actor: technician,
-        )).fold((loan) => loan, (f) => fail(f.message));
-
-        final id = (await h.tools.requestReturn(
-          loanId: loan.id,
-          dueAt: DateTime.now().add(const Duration(days: 1)),
-          message: 'Please bring it to the GSU office.',
-          actor: admin,
-        )).fold((id) => id, (f) => fail(f.message));
-        expect((await h.doc(TableNames.tools, 'tool-1'))['status'], 'borrowed');
-        expect(
-          (await noticesTo(technician.id)).map((n) => n['type']),
-          contains('toolReturnRequested'),
+          'You have already scanned Fluke Multimeter. GSU confirms once they '
+          'have handed it to you.',
         );
 
         expect(
-          (await h.tools.returnTool(
-            loanId: loan.id,
-            scannedCode: 'TOOL-TL-0001',
-            conditionOnReturn: ItemCondition.good,
-            actor: technician,
+          (await h.tools.confirmHandover(
+            requestId: id,
+            actor: admin,
           )).isSuccess,
           isTrue,
+        );
+        final tool = await h.doc(TableNames.tools, 'tool-1');
+        expect(tool['status'], 'borrowed');
+        expect(tool['currentHolderId'], technician.id);
+        final request = await h.doc(TableNames.toolRequests, id);
+        expect(request['status'], 'confirmed');
+        expect(request['confirmedBy'], admin.id);
+        final loan = await h.doc(
+          TableNames.toolLoans,
+          request['loanId'] as String,
+        );
+        expect(loan['borrowedBy'], technician.id);
+        expect(loan['workOrderId'], 'w1');
+      });
+
+      test(
+        'Check In waits for the return to be scanned, then for GSU',
+        () async {
+          final checkout = await askToCollect();
+          await h.tools.confirmCheckOut(
+            requestId: checkout,
+            scannedCode: 'TOOL-TL-0001',
+            actor: technician,
+          );
+          await h.tools.confirmHandover(requestId: checkout, actor: admin);
+          final loanId =
+              (await h.doc(TableNames.toolRequests, checkout))['loanId']
+                  as String;
+
+          final id = (await h.tools.requestReturn(
+            loanId: loanId,
+            dueAt: DateTime.now().add(const Duration(days: 1)),
+            message: 'Please bring it to the GSU office.',
+            actor: admin,
+          )).fold((id) => id, (f) => fail(f.message));
+          expect(
+            (await h.doc(TableNames.tools, 'tool-1'))['status'],
+            'borrowed',
+          );
+          expect(
+            (await noticesTo(technician.id)).map((n) => n['type']),
+            contains('toolReturnRequested'),
+          );
+
+          expect(
+            (await h.tools.returnTool(
+              loanId: loanId,
+              scannedCode: 'TOOL-TL-0001',
+              conditionOnReturn: ItemCondition.good,
+              actor: technician,
+            )).isSuccess,
+            isTrue,
+          );
+          // Scanned back: still out until GSU confirms it has it.
+          expect(
+            (await h.doc(TableNames.tools, 'tool-1'))['status'],
+            'borrowed',
+          );
+          expect(
+            (await h.doc(TableNames.toolRequests, id))['status'],
+            'scanned',
+          );
+          expect(
+            (await noticesTo(admin.id)).map((n) => n['title']),
+            contains('Confirm the return of Fluke Multimeter'),
+          );
+
+          expect(
+            (await h.tools.confirmHandover(
+              requestId: id,
+              actor: admin,
+            )).isSuccess,
+            isTrue,
+          );
+          expect(
+            (await h.doc(TableNames.tools, 'tool-1'))['status'],
+            'available',
+          );
+          expect(
+            (await h.doc(TableNames.toolRequests, id))['status'],
+            'confirmed',
+          );
+        },
+      );
+
+      test('Not handed over undoes a scan: the technician is told', () async {
+        expect(
+          (await h.tools.borrowTool(
+            toolId: 'tool-1',
+            scannedCode: 'TOOL-TL-0001',
+            borrower: technician,
+          )).isSuccess,
+          isTrue,
+        );
+        final request =
+            (await h.firestore.collection(TableNames.toolRequests).get())
+                .docs
+                .single;
+        expect(request.data()['status'], 'scanned');
+        expect((await h.doc(TableNames.tools, 'tool-1'))['status'], 'reserved');
+
+        expect(
+          (await h.tools.rejectHandover(
+            requestId: request.id,
+            actor: admin,
+          )).isSuccess,
+          isTrue,
+        );
+        expect(
+          (await h.doc(TableNames.toolRequests, request.id))['status'],
+          'cancelled',
         );
         expect(
           (await h.doc(TableNames.tools, 'tool-1'))['status'],
           'available',
         );
         expect(
-          (await h.doc(TableNames.toolRequests, id))['status'],
-          'confirmed',
-        );
-        expect(
-          (await noticesTo(admin.id)).map((n) => n['title']),
-          contains('Marcus Wright returned Fluke Multimeter'),
+          (await noticesTo(technician.id)).map((n) => n['title']),
+          contains('Not confirmed: checkout of Fluke Multimeter'),
         );
       });
 

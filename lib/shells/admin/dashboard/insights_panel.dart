@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/widgets/category_donut.dart' show CategorySlice;
@@ -841,16 +842,31 @@ class _CategoryInsight extends ConsumerWidget {
         isEmpty: (slices) => slices.isEmpty,
         emptyMessage:
             'No reports to chart in this period. Choose a longer period above.',
-        data: (slices) => CategoryBreakdown(slices: slices),
+        data: (slices) => CategoryBreakdown(
+          slices: slices,
+          onOpenNotActedOn: (category) => openReports(
+            context,
+            ref,
+            DashboardScope.needsReview.toSet(),
+            category: category,
+          ),
+        ),
       );
 }
 
 /// The ring and its labels (2026-12-04), the dashboard's own; the
 /// Analytics page keeps the shared donut.
 class CategoryBreakdown extends StatefulWidget {
-  const CategoryBreakdown({required this.slices, super.key});
+  const CategoryBreakdown({
+    required this.slices,
+    this.onOpenNotActedOn,
+    super.key,
+  });
 
   final List<CategorySlice> slices;
+
+  /// Opens a category's reports no administrator has acted on yet.
+  final ValueChanged<DamageCategory>? onOpenNotActedOn;
 
   /// Slices with their own hue; the rest are "Other".
   static const int coloured = 5;
@@ -950,6 +966,12 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
           _CategoryLine(
             label: s.label,
             count: s.count,
+            notActedOn: s.notActedOn,
+            // Unclassified reports cannot be narrowed to; Pending ones
+            // are all among Needs review.
+            onOpenNotActedOn: s.category == null
+                ? null
+                : () => widget.onOpenNotActedOn?.call(s.category!),
             share: _percent(s.count, total),
             color: i < CategoryBreakdown.coloured
                 ? series[i]
@@ -1025,10 +1047,17 @@ class _CategoryLine extends StatelessWidget {
     required this.share,
     required this.color,
     required this.emphasised,
+    this.notActedOn = 0,
+    this.onOpenNotActedOn,
   });
 
   final String label;
   final int count;
+
+  /// Reports of the category no administrator has acted on yet: said in
+  /// amber after the count, and a link to them (2026-12-13).
+  final int notActedOn;
+  final VoidCallback? onOpenNotActedOn;
   final String share;
   final Color color;
   final bool emphasised;
@@ -1036,7 +1065,10 @@ class _CategoryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: '$label: ${_reports(count)}, $share',
+    label:
+        '$label: ${_reports(count)}, $share'
+        '${notActedOn == 0 ? '' : ', $notActedOn not acted on yet'}',
+    onTap: notActedOn == 0 ? null : onOpenNotActedOn,
     excludeSemantics: true,
     child: AnimatedContainer(
       duration: motionDuration(context, DashMetrics.stateDuration),
@@ -1068,6 +1100,28 @@ class _CategoryLine extends StatelessWidget {
             ),
           ),
           const SizedBox(width: DashMetrics.controlGap),
+          if (notActedOn > 0) ...[
+            Tooltip(
+              message:
+                  'Pending or Under Review: no administrator has acted '
+                  'on them yet. Opens them on Damage Reports.',
+              child: InkWell(
+                onTap: onOpenNotActedOn,
+                borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    '$notActedOn not acted on',
+                    style: DashText.caption.copyWith(
+                      color: DashColors.toneInk(DashTone.waiting),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Text(' · ', style: DashText.caption),
+          ],
           Text(_reports(count), style: DashText.caption),
           SizedBox(
             width: 52,

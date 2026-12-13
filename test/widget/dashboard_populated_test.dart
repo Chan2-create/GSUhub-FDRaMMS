@@ -9,6 +9,7 @@ import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
+import 'package:gsuhub/shells/admin/dashboard/attention_queue.dart';
 import 'package:gsuhub/shells/admin/dashboard/insights_panel.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/recent_reports_table.dart';
@@ -383,6 +384,18 @@ void main() {
       find.bySemanticsLabel(RegExp(r'^Reports by category: .*Plumbing 1, 25%')),
       findsOneWidget,
     );
+    // The Air Conditioning report is Under Review: no one has acted on it
+    // yet, and its line says so (2026-12-13). The others have moved on.
+    expect(
+      find.descendant(of: categoryChart, matching: find.text('1 not acted on')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Air Conditioning: 1 report, 25%, 1 not acted on yet',
+      ),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 
@@ -412,6 +425,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('All overdue work in Work Orders'), findsOneWidget);
     });
+
+    testWidgets(
+      'a long queue scrolls on a computer without throwing (2026-12-13)',
+      (tester) async {
+        // Past nine rows the queue scrolls in its card. Its Scrollbar had
+        // no controller and looked for the page's, which the list is not
+        // attached to: scrolling it threw on the web console.
+        await pumpDashboard(
+          tester,
+          width: 1440,
+          workOrders: [
+            for (var i = 1; i <= 14; i++) workOrder('late$i', dueInDays: -i),
+          ],
+        );
+        final list = find.descendant(
+          of: find.byType(AttentionQueue),
+          matching: find.byType(Scrollable),
+        );
+        expect(list, findsOneWidget);
+
+        await tester.drag(list, const Offset(0, -200));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.state<ScrollableState>(list).position.pixels,
+          greaterThan(0),
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+    );
 
     testWidgets('two overdue work orders on one report are both listed, '
         'each its own row', (tester) async {

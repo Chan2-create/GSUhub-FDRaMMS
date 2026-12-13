@@ -107,6 +107,18 @@ void main() {
       );
     });
 
+    test(
+      'scanned by the technician: awaiting GSU, either way (2026-12-13)',
+      () {
+        for (final kind in ['checkOut', 'checkIn']) {
+          final scanned = read(row(kind: kind, status: 'scanned'));
+          expect(scanned.isScanned, isTrue);
+          expect(scanned.isOpen, isTrue);
+          expect(scanned.statusAt(afterDue), ToolTransactionStatus.awaitingGsu);
+        }
+      },
+    );
+
     test('the labels are the brief\'s, and only the waiting ones are open', () {
       expect(ToolTransactionStatus.values.map((status) => status.label), [
         'Pending Confirmation',
@@ -114,6 +126,7 @@ void main() {
         'Awaiting Return',
         'Overdue',
         'Returned',
+        'Awaiting GSU',
         'Cancelled',
         'Expired',
       ]);
@@ -121,6 +134,7 @@ void main() {
         ToolTransactionStatus.pendingConfirmation,
         ToolTransactionStatus.awaitingReturn,
         ToolTransactionStatus.overdue,
+        ToolTransactionStatus.awaitingGsu,
       ]);
       expect(ToolRequestKind.checkOut.label, 'Check-Out');
       expect(ToolRequestKind.checkIn.label, 'Check-In');

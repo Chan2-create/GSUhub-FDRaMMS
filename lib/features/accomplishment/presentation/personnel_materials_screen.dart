@@ -56,6 +56,7 @@ class PersonnelMaterialsScreen extends ConsumerWidget {
         style: AppTextStyles.personnelSubtitle,
       ),
       const _WaitingForYou(),
+      const _WaitingForGsu(),
       const SizedBox(height: AppSpacing.xl),
       const _ToolsWithYou(),
       const SizedBox(height: AppSpacing.xl),
@@ -146,19 +147,58 @@ class _WaitingForYou extends ConsumerWidget {
   }
 }
 
+/// The tools the technician has scanned, to collect or to hand back,
+/// that GSU has yet to confirm (2026-12-13, the administrator's
+/// feedback): nothing to do but wait for the custodian. Nothing shows
+/// when nothing waits.
+class _WaitingForGsu extends ConsumerWidget {
+  const _WaitingForGsu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scanned = switch (ref.watch(myToolRequestsProvider)) {
+      AsyncData(value: Success(:final value)) => [
+        for (final request in value)
+          if (request.isScanned) request,
+      ],
+      _ => const <ToolRequest>[],
+    };
+    if (scanned.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.xl),
+        _SectionHeader('Waiting for GSU', count: scanned.length),
+        const SizedBox(height: 4),
+        Text(
+          'You scanned these. Each counts once the GSU custodian confirms '
+          'the tool has changed hands.',
+          style: AppTextStyles.personnelCardBody,
+        ),
+        const SizedBox(height: 12),
+        for (final request in scanned) ...[
+          ToolRequestCard(request: request),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
 /// The tools out with the technician: GSU's requests for them back and
 /// the late ones first, then the oldest borrowed. Return tools scans them
-/// back one after another.
+/// back one after another; one handed back and waiting for GSU is not
+/// scanned again.
 class _ToolsWithYou extends ConsumerWidget {
   const _ToolsWithYou();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // GSU's requests for tools back, by the loan they would close.
+    // Returns asked for or scanned, by the loan they would close.
     final returnRequests = switch (ref.watch(myToolRequestsProvider)) {
       AsyncData(value: Success(:final value)) => {
         for (final request in value)
-          if (request.isPending && request.kind == ToolRequestKind.checkIn)
+          if (request.isOpen && request.kind == ToolRequestKind.checkIn)
             request.loanId!: request,
       },
       _ => const <String, ToolRequest>{},
@@ -168,6 +208,11 @@ class _ToolsWithYou extends ConsumerWidget {
       AsyncData(value: Success(:final value)) => value,
       _ => null,
     };
+    // Still to hand back: not already scanned and waiting for GSU.
+    final toReturn = [
+      for (final loan in loans ?? const <ToolLoan>[])
+        if (!(returnRequests[loan.id]?.isScanned ?? false)) loan,
+    ];
     final now = DateTime.now();
     int urgency(ToolLoan a, ToolLoan b) {
       int rank(ToolLoan loan) {
@@ -186,12 +231,12 @@ class _ToolsWithYou extends ConsumerWidget {
         _SectionHeader(
           'Tools with you',
           count: loans?.length,
-          action: (loans?.isNotEmpty ?? false)
+          action: toReturn.isNotEmpty
               ? TextButton.icon(
                   onPressed: () => returnToolsByScan(
                     context,
                     ref,
-                    loans: loans!,
+                    loans: toReturn,
                     requests: returnRequests,
                   ),
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),

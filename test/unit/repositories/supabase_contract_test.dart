@@ -569,6 +569,13 @@ void main() {
       actor: actor,
     );
     await tools.cancelRequest(requestId: 'tr-1', actor: actor);
+    // The custodian confirms, or undoes, a scanned hand-over (2026-12-13).
+    await tools.confirmHandover(
+      requestId: 'tr-1',
+      actor: actor,
+      condition: ItemCondition.fair,
+    );
+    await tools.rejectHandover(requestId: 'tr-2', actor: actor);
   }
 
   test('the migrations declare the API functions', () {
@@ -578,7 +585,7 @@ void main() {
   test('every write calls a database function that exists, with the '
       'parameters it takes', () async {
     await exerciseEveryWrite();
-    expect(calls, hasLength(83));
+    expect(calls, hasLength(85));
     for (final (function, params) in calls) {
       final signature = signatures[function];
       expect(

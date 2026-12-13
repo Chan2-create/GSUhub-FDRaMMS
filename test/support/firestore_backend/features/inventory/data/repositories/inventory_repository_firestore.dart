@@ -399,6 +399,21 @@ class FirestoreInventoryRepository extends FirestoreRepository
   );
 
   @override
+  Future<Result<List<InventoryTransaction>>> getTransactionsBetween(
+    DateTime start,
+    DateTime end,
+  ) => getMany(
+    query: collection(_transactions)
+        .where(
+          'performedAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(start.toUtc()),
+        )
+        .where('performedAt', isLessThan: Timestamp.fromDate(end.toUtc()))
+        .orderBy('performedAt'),
+    convert: fromDoc(InventoryTransaction.fromRecord),
+  );
+
+  @override
   Future<Result<List<InventoryTransaction>>> getTransactionsForItem(
     String inventoryItemId, {
     int limit = 50,

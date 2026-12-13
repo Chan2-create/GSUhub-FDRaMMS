@@ -60,6 +60,20 @@ class MaterialRequestRepositoryImpl extends SupabaseRepository
       );
 
   @override
+  Future<Result<List<MaterialRequest>>> getBetween(
+    DateTime start,
+    DateTime end,
+  ) => getMany(
+    query: client
+        .from(_table)
+        .select()
+        .gte('created_at', SupabaseRepository.time(start)!)
+        .lt('created_at', SupabaseRepository.time(end)!)
+        .order('created_at'),
+    convert: MaterialRequest.fromRecord,
+  );
+
+  @override
   Future<Result<void>> submit({
     required String requestId,
     required String workOrderId,

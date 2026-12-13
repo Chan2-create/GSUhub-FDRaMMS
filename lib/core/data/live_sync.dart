@@ -101,6 +101,7 @@ class LiveSync {
     this.settleTimeout = const Duration(seconds: 5),
     this.joinRecheck = const Duration(seconds: 5),
     this.idleLinger = const Duration(seconds: 10),
+    this.stableAfter = const Duration(seconds: 30),
   }) : _isSignedIn = isSignedIn ?? _always,
        _isTransient = isTransient ?? _never;
 
@@ -136,6 +137,14 @@ class LiveSync {
   /// work for nothing.
   final Duration idleLinger;
 
+  /// How long a channel must stay joined before it counts as working, and
+  /// the wait before the next reopen starts again at [retryDelay]. A server
+  /// that accepts the join and then refuses the changes (found 2026-12-13,
+  /// the local Realtime's own tables out of step) had the console joining,
+  /// and reading everything again, every two seconds for as long as it
+  /// stayed open.
+  final Duration stableAfter;
+
   final Set<_LiveQuery> _queries = {};
   ChangeChannel? _channel;
   int _generation = 0;
@@ -144,6 +153,7 @@ class LiveSync {
   Timer? _pollTimer;
   Timer? _recheckTimer;
   Timer? _idleTimer;
+  Timer? _stableTimer;
   bool _disposed = false;
 
   static bool _always() => true;
@@ -345,7 +355,9 @@ class LiveSync {
     switch (status) {
       case ChangeChannelStatus.subscribed:
         _subscribed = true;
-        _channelFailures = 0;
+        // Not at once: see [stableAfter].
+        _stableTimer?.cancel();
+        _stableTimer = Timer(stableAfter, () => _channelFailures = 0);
         _stopPolling();
         // Kept for a moment with nothing to watch: nothing to read either.
         if (_queries.isEmpty) return;
@@ -372,6 +384,8 @@ class LiveSync {
     _reopenTimer = null;
     _recheckTimer?.cancel();
     _recheckTimer = null;
+    _stableTimer?.cancel();
+    _stableTimer = null;
     _subscribed = false;
     final channel = _channel;
     _channel = null;

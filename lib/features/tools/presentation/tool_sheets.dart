@@ -254,7 +254,7 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
         Navigator.of(context).pop();
         showPersonnelMessage(
           context,
-          'You have ${tool.name}. Scan it again when you return it.',
+          'Scanned. ${tool.name} is yours once GSU confirms handing it over.',
         );
       case Error(:final failure):
         setState(() {
@@ -278,8 +278,8 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
     return _SheetBody(
       title: 'Borrow a tool',
       intro:
-          'It is recorded against you until you return it, with the '
-          'condition it is in now.',
+          'It is recorded against you, with the condition it is in now, '
+          'once GSU confirms handing it over. Borrow it at the GSU store.',
       children: [
         PersonnelCard(
           color: AppColors.personnelTile,
@@ -365,7 +365,8 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
         Navigator.of(context).pop();
         showPersonnelMessage(
           context,
-          'You have ${widget.request.toolName}. GSU has been told.',
+          'Scanned. ${widget.request.toolName} is yours once GSU confirms '
+          'handing it over.',
         );
       case Error(:final failure):
         setState(() {
@@ -380,7 +381,8 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
     title: 'Confirm you have ${widget.request.toolName}',
     intro:
         'You scanned ${widget.scannedCode}, the code on the tool GSU '
-        'checked out to you. Confirm only once it is in your hands.',
+        'checked out to you. Confirm only once it is in your hands; GSU '
+        'then confirms handing it over.',
     children: [
       ToolRequestCard(request: widget.request),
       _ErrorLine(_error),
@@ -478,8 +480,10 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
         showPersonnelMessage(
           context,
           widget.problem
-              ? '${widget.loan.toolName} returned for repair. GSU has been told.'
-              : '${widget.loan.toolName} returned. GSU has been told.',
+              ? 'Scanned for repair. GSU confirms the return once they have '
+                    '${widget.loan.toolName}.'
+              : 'Scanned. GSU confirms the return once they have '
+                    '${widget.loan.toolName}.',
         );
       case Error(:final failure):
         setState(() {
@@ -500,11 +504,13 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
       intro: widget.problem
           ? 'You scanned ${widget.scannedCode}. A tool with a problem goes '
                 'back to GSU in poor condition, and so to repair. Say what is '
-                'wrong, and confirm once you have handed it back.'
+                'wrong, and confirm once you have handed it back; GSU then '
+                'confirms it has it.'
           : 'You scanned ${widget.scannedCode}. Borrowed '
                 '${_when.format(loan.borrowedAt.toLocal())} in '
                 '${loan.conditionOnBorrow.label.toLowerCase()} condition. '
-                'Confirm only once you have handed it back to GSU.',
+                'Confirm only once you have handed it back to GSU; GSU then '
+                'confirms it has it.',
       children: [
         if (request != null) ...[
           ToolRequestCard(request: request),
@@ -560,7 +566,8 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
 // ---------------------------------------------------------------- pieces
 
 /// What GSU asked, as the technician reads it: collect or return, the
-/// tool, when, why, the message, and how it stands now.
+/// tool, when, why, the message, and how it stands now. A hand-over the
+/// technician has scanned waits for GSU to confirm it (2026-12-13).
 class ToolRequestCard extends StatelessWidget {
   const ToolRequestCard({required this.request, this.onActions, super.key});
 
@@ -575,15 +582,26 @@ class ToolRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = request.statusAt(DateTime.now());
     final late = status == ToolTransactionStatus.overdue;
-    final when = switch (request.kind) {
-      ToolRequestKind.checkOut => [
+    final when = switch ((request.kind, request.scannedAt)) {
+      (_, final scanned?) when request.isScanned =>
+        'Scanned ${_when.format(scanned.toLocal())} · GSU confirms once it '
+            'has changed hands',
+      (ToolRequestKind.checkOut, _) => [
         if (request.checkoutAt case final at?)
           'Collect ${_when.format(at.toLocal())}',
         if (request.dueAt case final at?)
           'back by ${_when.format(at.toLocal())}',
       ].join(' · '),
-      ToolRequestKind.checkIn =>
-        'Return by ${_when.format(request.dueAt!.toLocal())}',
+      (ToolRequestKind.checkIn, _) => switch (request.dueAt) {
+        final due? => 'Return by ${_when.format(due.toLocal())}',
+        null => 'Handed back',
+      },
+    };
+    final heading = switch ((request.kind, request.isScanned)) {
+      (ToolRequestKind.checkOut, true) => 'You scanned it to collect',
+      (ToolRequestKind.checkIn, true) => 'You scanned it to return',
+      (ToolRequestKind.checkOut, false) => 'GSU checked out to you',
+      (ToolRequestKind.checkIn, false) => 'GSU asks for it back',
     };
     return PersonnelCard(
       edge: late ? AppColors.error : AppColors.accentGold,
@@ -594,12 +612,7 @@ class ToolRequestCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  request.kind == ToolRequestKind.checkOut
-                      ? 'GSU checked out to you'
-                      : 'GSU asks for it back',
-                  style: AppTextStyles.personnelChip,
-                ),
+                child: Text(heading, style: AppTextStyles.personnelChip),
               ),
               PersonnelChip(
                 status.label,
@@ -621,7 +634,8 @@ class ToolRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(when, style: AppTextStyles.personnelCardBody),
-          if (request.purpose case final purpose?) ...[
+          // A purpose the technician's own scan wrote says nothing new.
+          if (request.purpose case final purpose? when !request.isOwn) ...[
             const SizedBox(height: 4),
             Text('For: $purpose', style: AppTextStyles.personnelCardBody),
           ],
@@ -713,7 +727,9 @@ class ToolLoanRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final request = returnRequest;
-    final late = isLate(loan, request, DateTime.now());
+    // Handed back and scanned: GSU has yet to confirm (2026-12-13).
+    final handedBack = request?.isScanned ?? false;
+    final late = !handedBack && isLate(loan, request, DateTime.now());
     final due = request?.dueAt ?? loan.expectedReturnAt;
     return InkWell(
       onTap: onActions,
@@ -735,7 +751,15 @@ class ToolLoanRow extends StatelessWidget {
                     ].join(' · '),
                     style: AppTextStyles.personnelCardBody,
                   ),
-                  if (request != null || due != null) ...[
+                  if (handedBack) ...[
+                    const SizedBox(height: 6),
+                    PersonnelChip(
+                      'Handed back · waiting for GSU to confirm',
+                      icon: Icons.hourglass_top_rounded,
+                      background: AppColors.personnelStockFill,
+                      foreground: AppColors.personnelStockText,
+                    ),
+                  ] else if (request != null || due != null) ...[
                     const SizedBox(height: 6),
                     PersonnelChip(
                       [
@@ -774,27 +798,31 @@ Future<void> showToolLoanActions(
 }) => showActionSheet(
   context,
   title: loan.toolName,
-  subtitle: 'Since ${_when.format(loan.borrowedAt.toLocal())}',
+  subtitle: (returnRequest?.isScanned ?? false)
+      ? 'Handed back; GSU confirms the return once they have it'
+      : 'Since ${_when.format(loan.borrowedAt.toLocal())}',
   actions: [
-    SheetAction(
-      label: 'Return by scanning',
-      detail: 'Scan the tool as you hand it back',
-      icon: Icons.qr_code_scanner_rounded,
-      onSelected: () =>
-          scanToReturn(context, ref, loan, request: returnRequest),
-    ),
-    SheetAction(
-      label: 'Report a problem',
-      detail: 'Return it for repair, saying what is wrong',
-      icon: Icons.report_problem_rounded,
-      onSelected: () => scanToReturn(
-        context,
-        ref,
-        loan,
-        request: returnRequest,
-        problem: true,
+    if (!(returnRequest?.isScanned ?? false)) ...[
+      SheetAction(
+        label: 'Return by scanning',
+        detail: 'Scan the tool as you hand it back',
+        icon: Icons.qr_code_scanner_rounded,
+        onSelected: () =>
+            scanToReturn(context, ref, loan, request: returnRequest),
       ),
-    ),
+      SheetAction(
+        label: 'Report a problem',
+        detail: 'Return it for repair, saying what is wrong',
+        icon: Icons.report_problem_rounded,
+        onSelected: () => scanToReturn(
+          context,
+          ref,
+          loan,
+          request: returnRequest,
+          problem: true,
+        ),
+      ),
+    ],
     SheetAction(
       label: 'View details',
       icon: Icons.info_outline_rounded,

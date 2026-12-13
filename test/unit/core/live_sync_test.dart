@@ -403,6 +403,51 @@ void main() {
       expect(backend.channels, hasLength(9));
     });
 
+    liveTest('that joins and is refused straight away is retried at a '
+        'growing interval, not every two seconds (2026-12-13)', (
+      tester,
+      backend,
+    ) async {
+      _Screen(backend.watch());
+      await tester.pump();
+
+      final waits = <int>[];
+      for (var attempt = 0; attempt < 4; attempt++) {
+        final opened = backend.channels.length;
+        backend.channel
+          ..onStatus(ChangeChannelStatus.subscribed)
+          ..onStatus(ChangeChannelStatus.closed);
+        var waited = 0;
+        while (backend.channels.length == opened) {
+          await tester.pump(const Duration(seconds: 1));
+          waited++;
+        }
+        waits.add(waited);
+      }
+
+      expect(waits, [2, 4, 8, 16]);
+    });
+
+    liveTest('that stays joined a while starts the wait over', (
+      tester,
+      backend,
+    ) async {
+      _Screen(backend.watch());
+      await tester.pump();
+      for (var attempt = 0; attempt < 3; attempt++) {
+        backend.channel.onStatus(ChangeChannelStatus.interrupted);
+        await tester.pump(backend.sync.maxRetryDelay);
+      }
+      backend.channel.onStatus(ChangeChannelStatus.subscribed);
+      await tester.pump(backend.sync.stableAfter);
+
+      final opened = backend.channels.length;
+      backend.channel.onStatus(ChangeChannelStatus.closed);
+      await tester.pump(backend.sync.retryDelay);
+
+      expect(backend.channels, hasLength(opened + 1));
+    });
+
     liveTest('being down, the views are read on a timer instead', (
       tester,
       backend,

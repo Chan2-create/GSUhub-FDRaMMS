@@ -4316,3 +4316,119 @@ look stay.
 
 No database change. The phones need a new APK. Tests:
 `personnel_app_test.dart`.
+
+## 66. GSU confirms every tool hand-over after the technician scans (2026-12-13)
+
+The GSU Administrator's feedback (Part 5): in the demo a technician's scan
+returned a tool by itself, and the custodian never saw it come back. The
+Nov 16 rule stays (no administrator action alone moves a tool: the
+technician still scans), and a second step is added after it: the
+custodian confirms. Both are needed.
+
+- **Scan, then confirm.** A technician's scan (a checkout GSU asked for,
+  a tool borrowed by scanning it, a return GSU asked for, or a return
+  nobody asked for) now marks the request `scanned`. Nothing else moves:
+  a tool being collected stays `reserved`, a tool being returned stays
+  `borrowed` with its loan open. The administrators get "Confirm the
+  checkout/return of X".
+- **Confirm or turn down.** Inventory → Tools shows a "Waiting for your
+  confirmation" card (and Confirm on the tool's row): Confirm checkout
+  creates the loan; Confirm return closes it, with the condition the
+  technician gave, which the custodian can correct (Poor sends it to
+  repair). "Not handed over" undoes the scan: a request GSU made goes back
+  to waiting for the technician; one the technician started is cancelled
+  (a checkout frees the tool). The technician is told either way.
+- **Database:** migration `20261213120000_custodian_confirms_tools.sql`.
+  `tool_requests.status` gains `scanned`, with `scanned_at`,
+  `return_condition`, `return_notes` and `confirmed_by`; the
+  one-open-request-per-tool index covers `pending` and `scanned`; a
+  return the technician starts has no due date. `confirm_tool_checkout`,
+  `borrow_tool_by_scan` and `confirm_tool_return` now record the scan;
+  new `confirm_tool_handover` and `reject_tool_handover` (administrators
+  only); cancelling or asking back a scanned request is refused. The
+  audit log says who scanned and who confirmed.
+- **Phone:** the messages say GSU confirms next; Materials & Tools lists
+  "Waiting for GSU"; a scanned tool's page shows the scan and offers
+  nothing more, and reads the tool again once GSU confirms.
+
+Deploy order: the migration first, then the console, then a new APK. The
+current APK does not know `scanned` and must be replaced. Tests:
+`custodian_confirms_tools.test.sql` (25), `tool_functions.test.sql`,
+`tool_requests.test.sql`, `inventory_management_test.dart`,
+`personnel_work_test.dart`, `inventory_screen_test.dart`,
+`materials_and_tools_test.dart`, `personnel_app_test.dart`.
+
+## 67. One "View report" window for every report (2026-12-13)
+
+The GSU Administrator asked for one way to read reports (Parts 1, 2 and
+4): press View report, choose the period, read the table, then print.
+Monthly is the one used most.
+
+- **The window** (`lib/features/reports/presentation/report_window.dart`):
+  the dashboard's own period control (Daily, Weekly, Monthly, Quarterly,
+  Yearly, Custom from the calendar, ‹ › to step back), the report's
+  figures and tables, and Print report, which opens the same as a PDF in a
+  new tab. A report is a `PrintableReport` (figures, counts, tables);
+  `PrintableReportPdf` prints any of them in the work order PDF's look,
+  with Inter drawing the peso sign Public Sans lacks.
+- **Dashboard:** Export report is now View report, in the same place. It
+  opens on the period the dashboard shows; every period is offered, not
+  only a week, month or year. `WorkOrderReportPdf` and its controller
+  were folded into the shared window and PDF.
+- **Inventory:** View report beside Scan QR, with two reports. Tool usage:
+  how many times each tool was checked out in the period (every tool
+  listed, the unused with 0), who used it, the time out, then each
+  checkout. Tool usage offers Daily, Weekly, Monthly and Custom only, no
+  Quarterly or Yearly (Chris, 2026-12-13); a window on one of those opens
+  it on this month. Materials usage: what was used on work orders and its value,
+  the material requests filed, and the stock on hand with its value (as
+  it stands now; the store keeps no past balances).
+- **Reads:** `getLoansBetween`, `getTransactionsBetween` and
+  `MaterialRequestRepository.getBetween`, each read once for the period.
+- **Not acted on, by type** (Part 3): the dashboard's Reports by category
+  says, per category, how many reports are Pending or Under Review, the
+  Needs review tile's meaning, so they add up to it. The words open those
+  reports on Damage Reports.
+
+- **On screen, a column is never narrower than its longest word**, measured
+  in the style the cell is drawn in (the theme's letter spacing included),
+  so "Completed" is not broken in two; a table wider than the window
+  scrolls sideways.
+
+The page layouts, the shell and the sidebar are unchanged. No database
+change. Tests: `inventory_reports_test.dart`, `work_order_report_test.dart`,
+`dashboard_work_order_report_test.dart`, `inventory_screen_test.dart`,
+`dashboard_scope_test.dart`, `dashboard_populated_test.dart`,
+`printable_report_view_test.dart`.
+
+## 68. Fixes from a bug scan of the web console and phone apps (2026-12-13)
+
+Chris asked for a scan for bugs on the web and the phones. The console and
+both phone apps were driven in a browser against the local stack; these
+were found and fixed.
+
+- **An address that names no page** (a typo, an old bookmark) showed
+  go_router's bare red "Page Not Found". It now opens the home of the app
+  it was meant for (`/staff/…` the faculty home, `/personnel/…` the
+  Utility home, anything else the dashboard), and the guard asks to sign
+  in if needed: `fallbackLocationFor` in `app_router.dart`.
+- **Scrollbars without a controller.** The dashboard's Needs attention
+  list, the inventory tables and the Work Order board each had a
+  Scrollbar given no ScrollController. It then looks for the page's
+  primary controller, which those lists are not attached to: scrolling
+  them threw, and their scrollbar could not be dragged. Each list and its
+  scrollbar now share one controller; the sideways ones use the new
+  `SidewaysScroll`. Nothing looks different.
+- **The live connection kept rejoining.** `LiveSync` started its wait over
+  the moment a channel joined, and reads everything again on each join.
+  A server that accepts the join and then refuses the changes had the
+  console joining, and reading every view, every two seconds. The wait
+  now starts over only once a channel has stayed joined
+  `stableAfter` (30 seconds); until then each retry waits twice as long,
+  up to 30 seconds.
+
+The refusal itself came from the local Docker stack (Realtime's own
+`realtime.subscription` index out of step with its version, error 42P10),
+not from the app; restarting the local stack is the remedy there. Tests:
+`app_router_test.dart`, `dashboard_populated_test.dart`,
+`sideways_scroll_test.dart`, `live_sync_test.dart`.

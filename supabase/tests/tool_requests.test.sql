@@ -3,11 +3,12 @@
 -- scans the tool and confirms. Covers the brief's eight scenarios: a
 -- checkout confirmed, a return confirmed, the wrong tool scanned, another
 -- technician confirming, a checkout left unconfirmed, a return overdue, a
--- request cancelled, and the history kept.
+-- request cancelled, and the history kept. Since 2026-12-13 GSU confirms
+-- each hand-over after the scan (custodian_confirms_tools.test.sql).
 
 begin;
 select tests.create_fixtures();
-select plan(43);
+select plan(48);
 
 insert into public.tools (id, tool_code, name, status, condition, qr_code) values
   ('tl-6', 'TL-0006', 'Hammer Drill', 'available', 'good', 'TOOL-TL-0006'),
@@ -96,30 +97,51 @@ select is(
 );
 
 select is(
-  tests.query_as('u-tech', format($$select (public.confirm_tool_checkout(%L, ' tool-tl-0006 ')).borrowed_by$$,
+  tests.attempt('u-tech', format($$select public.confirm_tool_checkout(%L, ' tool-tl-0006 ')$$,
     (select id from ids where name = 'co'))),
-  'u-tech',
-  'scanning the right tool confirms receipt, and opens the loan'
+  'ok',
+  'scanning the right tool confirms receipt'
 );
 select is(
-  (select array[t.status, t.current_holder_id, (t.current_loan_id = r.loan_id)::text, r.status,
-                (r.confirmed_at is not null)::text, l.work_order_id, (l.expected_return_at = r.due_at)::text]
-     from public.tool_requests r join public.tools t on t.id = r.tool_id join public.tool_loans l on l.id = r.loan_id
+  (select array[t.status, r.status, (r.scanned_at is not null)::text,
+                (select count(*)::text from public.tool_loans l where l.tool_id = t.id)]
+     from public.tool_requests r join public.tools t on t.id = r.tool_id
      where r.id = (select id from ids where name = 'co')),
-  array['borrowed', 'u-tech', 'true', 'confirmed', 'true', 'w-1', 'true'],
-  '…the tool is Borrowed, by them, for the work order, due back when the request said'
+  array['reserved', 'scanned', 'true', '0'],
+  '…but the tool stays reserved, lending nothing, until GSU confirms'
 );
 select is(
   (select string_agg(n.title, ' | ') from public.notifications n
    where n.recipient_id = 'u-admin' and n.type = 'toolCheckoutConfirmed'),
-  'Marcus Wright received Hammer Drill',
-  '…and the administrators are told'
+  'Confirm the checkout of Hammer Drill',
+  '…and the administrators are asked to confirm it'
+);
+select is(
+  tests.error_of('u-tech', format($$select public.confirm_tool_checkout(%L, 'TOOL-TL-0006')$$,
+    (select id from ids where name = 'co'))),
+  'You have already scanned Hammer Drill. GSU confirms once they have handed it to you.',
+  'a checkout is scanned once'
+);
+select is(
+  tests.attempt('u-admin', format($$select public.confirm_tool_handover(%L)$$,
+    (select id from ids where name = 'co'))),
+  'ok',
+  'GSU confirms it handed the tool over'
+);
+select is(
+  (select array[t.status, t.current_holder_id, (t.current_loan_id = r.loan_id)::text, r.status,
+                (r.confirmed_at is not null)::text, r.confirmed_by, l.work_order_id,
+                (l.expected_return_at = r.due_at)::text]
+     from public.tool_requests r join public.tools t on t.id = r.tool_id join public.tool_loans l on l.id = r.loan_id
+     where r.id = (select id from ids where name = 'co')),
+  array['borrowed', 'u-tech', 'true', 'confirmed', 'true', 'u-admin', 'w-1', 'true'],
+  '…the tool is Borrowed, by them, for the work order, due back when the request said'
 );
 select is(
   tests.error_of('u-tech', format($$select public.confirm_tool_checkout(%L, 'TOOL-TL-0006')$$,
     (select id from ids where name = 'co'))),
   'You have already confirmed receiving Hammer Drill.',
-  'a checkout is confirmed once'
+  '…and once confirmed, it is done'
 );
 
 select is(
@@ -208,7 +230,27 @@ select is(
   tests.attempt('u-tech', format($$select public.confirm_tool_return(%L, 'TOOL-TL-0006', 'good')$$,
     (select loan_id from public.tool_requests where id = (select id from ids where name = 'co')))),
   'ok',
-  'the technician scans the tool and confirms the return'
+  'the technician scans the tool to hand it back'
+);
+select is(
+  (select array[t.status, coalesce(t.current_holder_id, '-'), r.status, (r.confirmed_at is not null)::text,
+                (l.returned_at is not null)::text, r.return_condition]
+     from public.tool_requests r join public.tools t on t.id = r.tool_id join public.tool_loans l on l.id = r.loan_id
+     where r.id = (select id from ids where name = 'ret')),
+  array['borrowed', 'u-tech', 'scanned', 'false', 'false', 'good'],
+  '…the return waits for GSU: the tool is still out, the loan open'
+);
+select ok(
+  (select n.title = 'Confirm the return of Hammer Drill' and n.related_entity_type = 'tool_requests'
+          and position('good condition' in n.body) > 0
+     from public.notifications n where n.recipient_id = 'u-admin' and n.type = 'toolReturned'),
+  '…and the administrators are asked to confirm it'
+);
+select is(
+  tests.attempt('u-admin', format($$select public.confirm_tool_handover(%L)$$,
+    (select id from ids where name = 'ret'))),
+  'ok',
+  'GSU confirms it has the tool back'
 );
 select is(
   (select array[t.status, coalesce(t.current_holder_id, '-'), r.status, (r.confirmed_at is not null)::text,
@@ -217,12 +259,6 @@ select is(
      where r.id = (select id from ids where name = 'ret')),
   array['available', '-', 'confirmed', 'true', 'true'],
   '…the tool is Available, the request Returned, the loan closed'
-);
-select ok(
-  (select n.title = 'Marcus Wright returned Hammer Drill' and n.related_entity_type = 'tool_requests'
-          and position('good condition' in n.body) > 0
-     from public.notifications n where n.recipient_id = 'u-admin' and n.type = 'toolReturned'),
-  '…and the administrators are told'
 );
 
 -- ---------------------------------------------------------------- the sweep: due, overdue
@@ -258,7 +294,7 @@ select is(
 );
 select ok(
   (select position('after it was due' in n.body) > 0 from public.notifications n
-   where n.recipient_id = 'u-admin' and n.type = 'toolReturned' and n.title like 'Juan Luna%'),
+   where n.recipient_id = 'u-admin' and n.type = 'toolReturned' and n.title = 'Confirm the return of Pipe Wrench'),
   '…and the administrators read that it was late'
 );
 

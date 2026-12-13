@@ -11,6 +11,7 @@ import '../../../../core/theme/shell_tokens.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../../core/widgets/sideways_scroll.dart';
 import '../../../../shells/admin/dashboard/status_chip.dart';
 import '../../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../../../user_management/presentation/personnel_providers.dart';
@@ -69,12 +70,9 @@ class KanbanBoard extends StatelessWidget {
       );
       return fits
           ? board
-          : Scrollbar(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(bottom: 12 * _px),
-                child: board,
-              ),
+          : SidewaysScroll(
+              padding: const EdgeInsets.only(bottom: 12 * _px),
+              child: board,
             );
     },
   );

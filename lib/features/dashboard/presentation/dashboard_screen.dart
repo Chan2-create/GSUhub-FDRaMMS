@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/breakpoints.dart';
+import '../../../core/constants/damage_categories.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/dashboard_tokens.dart';
@@ -238,6 +239,7 @@ void openReports(
   Set<ReportStatus> statuses, {
   bool archived = false,
   String? buildingId,
+  DamageCategory? category,
 }) {
   final period = ref.read(dashboardPeriodProvider);
   final now = dashboardNow();
@@ -247,6 +249,7 @@ void openReports(
     submittedTo: period.endOf(now),
     archived: archived,
     buildingId: buildingId,
+    category: category,
   );
   context.go(RoutePaths.adminReportsWith(view.toQuery()));
 }

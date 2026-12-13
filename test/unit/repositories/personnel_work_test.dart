@@ -510,30 +510,74 @@ void main() {
   });
 
   group('tools (5.C)', () {
+    /// The technician scans the tool, and GSU confirms handing it over
+    /// (2026-12-13). The loan's id.
+    Future<String> lend({String? workOrderId}) async {
+      final scanned = await h.tools.borrowTool(
+        toolId: 'tool-1',
+        scannedCode: 'TOOL-TL-0001',
+        borrower: technician,
+        workOrderId: workOrderId,
+      );
+      expect(scanned.isSuccess, isTrue);
+      final request =
+          (await h.firestore
+                  .collection(TableNames.toolRequests)
+                  .where('status', isEqualTo: 'scanned')
+                  .get())
+              .docs
+              .single;
+      final confirmed = await h.tools.confirmHandover(
+        requestId: request.id,
+        actor: admin,
+      );
+      expect(confirmed.isSuccess, isTrue);
+      return (await doc(TableNames.toolRequests, request.id))['loanId']
+          as String;
+    }
+
     test('borrowing records the loan, the holder and an audit entry', () async {
       await h.addTool('tool-1');
 
-      final result = await h.tools.borrowTool(
+      final scanned = await h.tools.borrowTool(
         toolId: 'tool-1',
         scannedCode: 'TOOL-TL-0001',
         borrower: technician,
         workOrderId: 'w1',
       );
+      expect(scanned.isSuccess, isTrue);
+      // Scanned: reserved for them, nothing lent until GSU confirms.
+      expect((await doc(TableNames.tools, 'tool-1'))['status'], 'reserved');
+      expect(
+        (await h.tools.watchOpenLoansFor('personnel-1').first).fold(
+          (list) => list,
+          (f) => fail(f.message),
+        ),
+        isEmpty,
+      );
+      expect(
+        (await h.auditEntries()).single['description'],
+        'Scanned Fluke Multimeter for #WO-W1 to borrow it; waiting for GSU '
+        'to confirm',
+      );
 
-      final loan = result.fold((loan) => loan, (f) => fail(f.message));
+      final request =
+          (await h.firestore.collection(TableNames.toolRequests).get())
+              .docs
+              .single;
+      await h.tools.confirmHandover(requestId: request.id, actor: admin);
+      final loanId =
+          (await doc(TableNames.toolRequests, request.id))['loanId'] as String;
       final tool = await doc(TableNames.tools, 'tool-1');
       expect(tool['status'], 'borrowed');
       expect(tool['currentHolderId'], 'personnel-1');
-      expect(tool['currentLoanId'], loan.id);
-      expect(
-        (await h.auditEntries()).single['description'],
-        'Borrowed Fluke Multimeter for #WO-W1, confirmed by scanning it',
-      );
+      expect(tool['currentLoanId'], loanId);
       final open = (await h.tools.watchOpenLoansFor('personnel-1').first).fold(
         (list) => list,
         (f) => fail(f.message),
       );
       expect(open.single.toolId, 'tool-1');
+      expect(open.single.workOrderId, 'w1');
     });
 
     test('a tool already out cannot be borrowed', () async {
@@ -554,20 +598,29 @@ void main() {
 
     test('returned in poor condition, it goes to repair', () async {
       await h.addTool('tool-1');
-      final loan = (await h.tools.borrowTool(
-        toolId: 'tool-1',
-        scannedCode: 'TOOL-TL-0001',
-        borrower: technician,
-      )).fold((loan) => loan, (f) => fail(f.message));
+      final loanId = await lend();
 
       final result = await h.tools.returnTool(
-        loanId: loan.id,
+        loanId: loanId,
         scannedCode: 'TOOL-TL-0001',
         conditionOnReturn: ItemCondition.poor,
         actor: technician,
       );
 
       expect(result.isSuccess, isTrue);
+      // Scanned back: out with them until GSU confirms it has it.
+      expect((await doc(TableNames.tools, 'tool-1'))['status'], 'borrowed');
+      final back =
+          (await h.firestore
+                  .collection(TableNames.toolRequests)
+                  .where('status', isEqualTo: 'scanned')
+                  .get())
+              .docs
+              .single;
+      expect(back.data()['kind'], 'checkIn');
+      expect(back.data()['returnCondition'], 'poor');
+      await h.tools.confirmHandover(requestId: back.id, actor: admin);
+
       final tool = await doc(TableNames.tools, 'tool-1');
       expect(tool['status'], 'inRepair');
       expect(tool['condition'], 'poor');
@@ -606,14 +659,10 @@ void main() {
 
     test('only the technician holding a tool returns it', () async {
       await h.addTool('tool-1');
-      final loan = (await h.tools.borrowTool(
-        toolId: 'tool-1',
-        scannedCode: 'TOOL-TL-0001',
-        borrower: technician,
-      )).fold((loan) => loan, (f) => fail(f.message));
+      final loanId = await lend();
 
       final result = await h.tools.returnTool(
-        loanId: loan.id,
+        loanId: loanId,
         scannedCode: 'TOOL-TL-0001',
         conditionOnReturn: ItemCondition.good,
         actor: const AuditActor(id: 'personnel-2', name: 'Juan Luna'),

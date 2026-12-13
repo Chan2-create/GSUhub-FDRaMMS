@@ -68,6 +68,21 @@ class FirestoreMaterialRequestRepository extends FirestoreRepository
         convert: fromDoc(MaterialRequest.fromRecord),
       );
 
+  @override
+  Future<Result<List<MaterialRequest>>> getBetween(
+    DateTime start,
+    DateTime end,
+  ) => getMany(
+    query: collection(_requests)
+        .where(
+          'createdAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(start.toUtc()),
+        )
+        .where('createdAt', isLessThan: Timestamp.fromDate(end.toUtc()))
+        .orderBy('createdAt'),
+    convert: fromDoc(MaterialRequest.fromRecord),
+  );
+
   static List<MaterialRequest> _newestFirst(List<MaterialRequest> requests) =>
       [...requests]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 

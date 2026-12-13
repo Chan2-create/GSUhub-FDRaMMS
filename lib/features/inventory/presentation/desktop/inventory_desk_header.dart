@@ -6,14 +6,25 @@ import '../../../../core/theme/dashboard_tokens.dart';
 import '../../../../core/utils/quantity_format.dart';
 import '../../../../shells/admin/dashboard/kpi_tile.dart';
 import '../../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
+import '../../../reports/presentation/report_providers.dart';
+import '../../../reports/presentation/report_window.dart';
 import '../../../tools/presentation/tool_providers.dart';
 import '../../../tools/presentation/tools_section.dart';
 import '../inventory_providers.dart';
 
-/// "Inventory Management", what the page is for, and Scan QR: a label
-/// read here opens its material or tool, whichever tab is open.
+/// "Inventory Management", what the page is for, View report and Scan
+/// QR: a label read here opens its material or tool, whichever tab is
+/// open.
+///
+/// View report (2026-12-13, the GSU Administrator's feedback): the
+/// materials usage and tool usage reports of a period, in the report
+/// window; it opens on the tools' report when [toolsOpen].
 class InventoryDeskHeader extends ConsumerWidget {
-  const InventoryDeskHeader({super.key});
+  const InventoryDeskHeader({this.toolsOpen = false, super.key});
+
+  final bool toolsOpen;
+
+  static const Key reportKey = ValueKey('inventory-report');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Wrap(
@@ -40,15 +51,39 @@ class InventoryDeskHeader extends ConsumerWidget {
           ],
         ),
       ),
-      Tooltip(
-        message: 'Read a material’s or a tool’s QR label to open its record',
-        waitDuration: const Duration(milliseconds: 500),
-        child: OutlinedButton.icon(
-          onPressed: () => scanInventoryLabel(context, ref),
-          style: reportsDeskToolbarButtonStyle(),
-          icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-          label: const Text('Scan QR'),
-        ),
+      Wrap(
+        spacing: ReportsDeskMetrics.toolbarGap,
+        runSpacing: ReportsDeskMetrics.toolbarGap,
+        children: [
+          Tooltip(
+            message:
+                'Materials used and requested, the stock’s value, and '
+                'how often each tool was used, for any period',
+            waitDuration: const Duration(milliseconds: 500),
+            child: OutlinedButton.icon(
+              key: reportKey,
+              onPressed: () => showReportWindow(
+                context,
+                kinds: [materialsUsageReportKind, toolUsageReportKind],
+                open: toolsOpen ? toolUsageReportKind : null,
+              ),
+              style: reportsDeskToolbarButtonStyle(),
+              icon: const Icon(Icons.description_outlined, size: 18),
+              label: const Text('View report'),
+            ),
+          ),
+          Tooltip(
+            message:
+                'Read a material’s or a tool’s QR label to open its record',
+            waitDuration: const Duration(milliseconds: 500),
+            child: OutlinedButton.icon(
+              onPressed: () => scanInventoryLabel(context, ref),
+              style: reportsDeskToolbarButtonStyle(),
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+              label: const Text('Scan QR'),
+            ),
+          ),
+        ],
       ),
     ],
   );

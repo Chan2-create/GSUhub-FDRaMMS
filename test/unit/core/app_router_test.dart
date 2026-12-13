@@ -189,4 +189,64 @@ void main() {
       expect(path, RoutePaths.staffHome);
     });
   });
+
+  group('an address that names no page (2026-12-13)', () {
+    test('goes to the home of the app it was meant for', () {
+      expect(
+        fallbackLocationFor(Uri.parse('/staff/nope')),
+        RoutePaths.staffHome,
+      );
+      expect(
+        fallbackLocationFor(Uri.parse('/personnel/nope')),
+        RoutePaths.personnelDashboard,
+      );
+      expect(
+        fallbackLocationFor(Uri.parse('/admin/nope')),
+        RoutePaths.adminDashboard,
+      );
+      expect(
+        fallbackLocationFor(Uri.parse('/login')),
+        RoutePaths.adminDashboard,
+      );
+    });
+
+    testWidgets('signed out, it ends on the login, not "Page Not Found"', (
+      tester,
+    ) async {
+      final path = await landingPath(
+        tester,
+        buildAppRouter(initialLocation: '/login'),
+      );
+
+      expect(path, RoutePaths.adminLogin);
+      expect(find.textContaining('Page Not Found'), findsNothing);
+      expect(find.text('Welcome back'), findsOneWidget);
+    });
+
+    testWidgets('an administrator lands on the dashboard', (tester) async {
+      final path = await landingPath(
+        tester,
+        buildAppRouter(
+          guard: const AppRouteGuard(user: fakeAdminUser),
+          initialLocation: '/admin/no-such-page',
+        ),
+        user: fakeAdminUser,
+      );
+
+      expect(path, RoutePaths.adminDashboard);
+    });
+
+    testWidgets('a technician lands on their home', (tester) async {
+      final path = await landingPath(
+        tester,
+        buildAppRouter(
+          guard: const AppRouteGuard(user: personnel),
+          initialLocation: '/personnel/no-such-page',
+        ),
+        user: personnel,
+      );
+
+      expect(path, RoutePaths.personnelDashboard);
+    });
+  });
 }

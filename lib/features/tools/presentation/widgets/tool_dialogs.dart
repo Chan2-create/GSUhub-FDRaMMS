@@ -868,6 +868,175 @@ Future<void> showCancelToolRequestDialog(
   }
 }
 
+/// Confirm checkout / Confirm return (2026-12-13, the administrator's
+/// feedback): the custodian confirms a hand-over the technician scanned.
+/// A return shows the condition the technician gave, which the custodian
+/// may correct after looking at the tool; poor sends it to repair.
+Future<void> showConfirmHandoverDialog(
+  BuildContext context,
+  WidgetRef ref,
+  ToolRequest request, {
+  String? technicianName,
+}) async {
+  final checkOut = request.kind == ToolRequestKind.checkOut;
+  final who = technicianName ?? 'The technician';
+  final scanned = switch (request.scannedAt) {
+    final at? => ' on ${DateFormat('MMM d, h:mm a').format(at.toLocal())}',
+    null => '',
+  };
+  var condition = request.returnCondition ?? ItemCondition.good;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(
+          checkOut
+              ? 'Confirm the checkout of ${request.toolName}?'
+              : 'Confirm the return of ${request.toolName}?',
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                checkOut
+                    ? '$who scanned ${request.toolName} '
+                          '(${request.toolCode})$scanned to collect it. '
+                          'Confirm only once you have handed it to them; it '
+                          'then counts as checked out to them.'
+                    : '$who scanned ${request.toolName} '
+                          '(${request.toolCode})$scanned to return it. '
+                          'Confirm only once you have it; it then counts as '
+                          'returned.',
+              ),
+              if (!checkOut) ...[
+                if (request.returnNotes case final note?) ...[
+                  const SizedBox(height: 12),
+                  Text('Their note: “$note”'),
+                ],
+                const SizedBox(height: 16),
+                DropdownButtonFormField<ItemCondition>(
+                  key: const ValueKey('handover-condition'),
+                  initialValue: condition,
+                  decoration: const InputDecoration(
+                    labelText: 'Condition it came back in',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final option in ItemCondition.values)
+                      DropdownMenuItem(
+                        value: option,
+                        child: Text(option.label),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => condition = value ?? condition),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  condition == ItemCondition.poor
+                      ? 'In poor condition it goes to repair, not back on the '
+                            'shelf.'
+                      : 'As $who said, unless you change it.',
+                  style: AppType.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Not yet'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(checkOut ? 'Confirm checkout' : 'Confirm return'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final result = await ref
+      .read(inventoryControllerProvider)
+      .confirmToolHandover(
+        request.id,
+        condition: checkOut || condition == request.returnCondition
+            ? null
+            : condition,
+      );
+  if (context.mounted) {
+    showInventoryOutcome(
+      context,
+      result,
+      checkOut
+          ? '${request.toolName} is checked out to ${technicianName ?? 'the technician'}.'
+          : '${request.toolName} is returned.',
+    );
+  }
+}
+
+/// Not handed over (2026-12-13): the custodian undoes a scan it cannot
+/// confirm. GSU's own request waits for the scan again; one the
+/// technician made is cancelled. The technician is told.
+Future<void> showRejectHandoverDialog(
+  BuildContext context,
+  WidgetRef ref,
+  ToolRequest request, {
+  String? technicianName,
+}) async {
+  final checkOut = request.kind == ToolRequestKind.checkOut;
+  final who = technicianName ?? 'The technician';
+  final tool = request.toolName;
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('$tool was not handed over?'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Text(switch ((checkOut, request.isOwn)) {
+          (true, true) =>
+            '$who’s scan is undone: $tool is not checked out to them and '
+                'goes back on the shelf. They are told.',
+          (true, false) =>
+            'The checkout goes back to waiting for $who to scan $tool when '
+                'they collect it. They are told.',
+          (false, _) =>
+            '$tool stays on loan to $who. They are told to hand it to you '
+                'and scan it again.',
+        }),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Keep it'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          child: const Text('Not handed over'),
+        ),
+      ],
+    ),
+  );
+  if (sure != true || !context.mounted) return;
+  final result = await ref
+      .read(inventoryControllerProvider)
+      .rejectToolHandover(request.id);
+  if (context.mounted) {
+    showInventoryOutcome(
+      context,
+      result,
+      checkOut
+          ? 'The checkout of $tool was not confirmed.'
+          : 'The return of $tool was not confirmed; it is still out.',
+    );
+  }
+}
+
 /// Asks before deleting [tool], and deletes it. True once it is deleted;
 /// a tool out on loan is refused, and the dialog says so.
 Future<bool> showDeleteToolDialog(BuildContext context, Tool tool) {

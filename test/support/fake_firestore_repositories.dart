@@ -13,11 +13,13 @@ import 'package:gsuhub/core/enums/tool_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/services/firebase/firebase_call_guard.dart';
+import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/inventory/data/models/inventory_item.dart';
 import 'package:gsuhub/features/tasks/data/models/maintenance_task.dart';
 import 'package:gsuhub/features/tools/data/models/tool.dart';
+import 'package:gsuhub/features/tools/data/models/tool_loan.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 
@@ -112,6 +114,61 @@ class FirestoreHarness {
           updatedAt: DateTime.utc(2026),
         ).toFields().forFirestore,
       );
+
+  /// [toolId] lent the way the apps lend a tool since 2026-12-13: the
+  /// technician scans it, and GSU confirms handing it over. The loan.
+  Future<ToolLoan> lendTool(
+    String toolId, {
+    AuditActor borrower = technician,
+    String? workOrderId,
+  }) async {
+    final tool = (await tools.getToolById(toolId))
+        .fold((tool) => tool, (f) => throw StateError(f.message));
+    final scanned = await tools.borrowTool(
+      toolId: toolId,
+      scannedCode: tool.qrCode,
+      borrower: borrower,
+      workOrderId: workOrderId,
+    );
+    if (scanned case Error(:final failure)) throw StateError(failure.message);
+    final request =
+        (await firestore
+                .collection(TableNames.toolRequests)
+                .where('toolId', isEqualTo: toolId)
+                .where('status', isEqualTo: 'scanned')
+                .get())
+            .docs
+            .single;
+    final confirmed = await tools.confirmHandover(
+      requestId: request.id,
+      actor: admin,
+    );
+    if (confirmed case Error(:final failure)) {
+      throw StateError(failure.message);
+    }
+    final loans = (await tools.getOpenLoansForPersonnel(borrower.id))
+        .fold((loans) => loans, (f) => throw StateError(f.message));
+    return loans.firstWhere((loan) => loan.toolId == toolId);
+  }
+
+  /// GSU confirms every hand-over a technician has scanned (2026-12-13).
+  /// How many it confirmed.
+  Future<int> confirmScanned() async {
+    final scanned = await firestore
+        .collection(TableNames.toolRequests)
+        .where('status', isEqualTo: 'scanned')
+        .get();
+    for (final request in scanned.docs) {
+      final confirmed = await tools.confirmHandover(
+        requestId: request.id,
+        actor: admin,
+      );
+      if (confirmed case Error(:final failure)) {
+        throw StateError(failure.message);
+      }
+    }
+    return scanned.docs.length;
+  }
 
   /// A tool on the shelf, or out (Objective 5.C).
   /// A tool on the shelf; its label reads `TOOL-<toolCode>`.

@@ -193,6 +193,20 @@ class InventoryRepositoryImpl extends SupabaseRepository
   );
 
   @override
+  Future<Result<List<InventoryTransaction>>> getTransactionsBetween(
+    DateTime start,
+    DateTime end,
+  ) => getMany(
+    query: client
+        .from(_transactions)
+        .select()
+        .gte('performed_at', SupabaseRepository.time(start)!)
+        .lt('performed_at', SupabaseRepository.time(end)!)
+        .order('performed_at'),
+    convert: InventoryTransaction.fromRecord,
+  );
+
+  @override
   Future<Result<List<InventoryTransaction>>> getTransactionsForItem(
     String inventoryItemId, {
     int limit = 50,

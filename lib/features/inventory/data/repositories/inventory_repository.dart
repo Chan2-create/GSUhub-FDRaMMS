@@ -112,6 +112,14 @@ abstract interface class InventoryRepository {
     DateTime since,
   );
 
+  /// Every movement from [start] up to (not including) [end], oldest
+  /// first, read once: what the materials usage report counts
+  /// (2026-12-13, the GSU Administrator's feedback).
+  Future<Result<List<InventoryTransaction>>> getTransactionsBetween(
+    DateTime start,
+    DateTime end,
+  );
+
   /// Ledger history for one item, newest first.
   Future<Result<List<InventoryTransaction>>> getTransactionsForItem(
     String inventoryItemId, {
