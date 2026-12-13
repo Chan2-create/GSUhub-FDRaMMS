@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/navigation/unsaved_work.dart';
@@ -565,7 +566,9 @@ class _DetailsCard extends StatelessWidget {
   );
 }
 
-/// DAMAGE DESCRIPTION (`169:705`), in the default input look like the title.
+/// PROBLEM (`169:705`, "Damage description" in the frame), in the default
+/// input look like the title. Named after the box it fills on GSU's Work
+/// Order Form, FM-DOrSU-GENSRVC-04 (2026-12-13).
 class _DescriptionField extends StatelessWidget {
   const _DescriptionField({
     required this.controller,
@@ -585,7 +588,12 @@ class _DescriptionField extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FormLabel('Damage description', color: AppColors.textStrong),
+        FormLabel('Problem', color: AppColors.textStrong),
+        const SizedBox(height: 2),
+        Text(
+          "What's wrong? Say what you see and since when.",
+          style: AppType.bodySmall,
+        ),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
@@ -598,7 +606,8 @@ class _DescriptionField extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           style: AppTextStyles.formTextArea,
           decoration: const InputDecoration(
-            hintText: 'Describe the facility damage in detail...',
+            hintText:
+                "e.g., The ceiling fan won't turn on and smells like burning.",
             filled: true,
             counterText: '',
           ),

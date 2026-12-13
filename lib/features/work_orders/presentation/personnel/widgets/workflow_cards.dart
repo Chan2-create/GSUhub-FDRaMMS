@@ -22,7 +22,9 @@ import 'personnel_widgets.dart';
 /// (2026-12-05): the diagnosis, putting the work on hold and resuming it,
 /// and returning the material that was not used.
 
-/// Asks for the diagnosis and records it.
+/// Asks for the diagnosis and records it. Shown to the technician as the
+/// Work Order Form's "Work Description", the box it fills on the printed
+/// form (2026-12-13); the database still calls it the diagnosis.
 Future<void> recordDiagnosis(
   BuildContext context,
   WidgetRef ref,
@@ -30,25 +32,28 @@ Future<void> recordDiagnosis(
 ) async {
   final saved = await showTextEntrySheet(
     context,
-    title: workOrder.isDiagnosed ? 'Change the diagnosis' : 'Diagnosis',
+    title: workOrder.isDiagnosed
+        ? 'Change the work description'
+        : 'Work Description',
     intro:
-        'What you found: the cause of the damage. GSU and the requestor see '
-        'it on the report.',
+        'What you found: the cause of the damage and the work it needs. GSU '
+        'and the requestor see it on the report and the Work Order Form.',
     label: 'What you found',
     hint: 'e.g. Two ballasts are burnt out; the wiring is fine.',
     initial: workOrder.diagnosis,
     maxLength: 1000,
-    submitLabel: 'Save diagnosis',
+    submitLabel: 'Save',
     onSubmit: (text) => ref
         .read(workflowControllerProvider)
         .recordDiagnosis(workOrder.id, text),
   );
   if (saved && context.mounted) {
-    showPersonnelMessage(context, 'Diagnosis saved.');
+    showPersonnelMessage(context, 'Work description saved.');
   }
 }
 
-/// The diagnosis on the work order, and the way to record or change it.
+/// The diagnosis on the work order, under the form's name, Work
+/// Description, and the way to record or change it.
 class DiagnosisCard extends ConsumerWidget {
   const DiagnosisCard({required this.workOrder, super.key});
 
@@ -67,7 +72,7 @@ class DiagnosisCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PersonnelSectionTitle(
-            'Diagnosis',
+            'Work Description',
             trailing: _editable
                 ? TextButton.icon(
                     onPressed: () => recordDiagnosis(context, ref, workOrder),
@@ -82,6 +87,7 @@ class DiagnosisCard extends ConsumerWidget {
                   )
                 : null,
           ),
+          Text('What you found', style: AppType.bodySmall),
           const SizedBox(height: AppSpacing.sm),
           if (diagnosis != null && diagnosis.trim().isNotEmpty) ...[
             Text(diagnosis, style: AppType.bodyLarge),
@@ -96,8 +102,8 @@ class DiagnosisCard extends ConsumerWidget {
             Text(
               workOrder.status == WorkOrderStatus.pending
                   ? 'Start the work, then record what you find.'
-                  : 'What did you find? Record the cause before you put the '
-                        'work on hold or submit it.',
+                  : 'Nothing yet. Record the cause before you put the work on '
+                        'hold or submit it.',
               style: AppType.bodySmall,
             ),
         ],
@@ -124,7 +130,7 @@ class _HoldControlsState extends ConsumerState<HoldControls> {
     if (!workOrder.isDiagnosed) {
       showPersonnelMessage(
         context,
-        'Record the diagnosis first: what you found.',
+        'Record the work description first: what you found.',
         isError: true,
       );
       return;

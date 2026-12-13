@@ -188,7 +188,7 @@ class ReportFormState {
     // §3.4 Reporting Policy: each report must include "the description of
     // the issue".
     if (description.trim().isEmpty)
-      ReportField.description: 'Describe the damage.',
+      ReportField.description: 'Describe the problem.',
     // §1.5: reports carry photo evidence.
     if (photos.isEmpty) ReportField.photos: 'Add at least one photo.',
     if (building == null) ReportField.building: 'Choose the building.',

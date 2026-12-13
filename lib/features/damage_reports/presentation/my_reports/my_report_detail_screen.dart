@@ -814,7 +814,8 @@ class _SubmittedCard extends StatelessWidget {
           label: 'SUBMITTED',
           value: _when.format(report.submittedAt.toLocal()),
         ),
-        _Field(label: 'DESCRIPTION', value: report.description),
+        // The Work Order Form's word for it (2026-12-13).
+        _Field(label: 'PROBLEM', value: report.description),
         _Field(
           label: 'URGENCY YOU GAVE',
           value: _sentence(report.requestorPriority.label),

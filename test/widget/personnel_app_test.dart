@@ -86,12 +86,28 @@ void main() {
   });
 
   group('work order (5.B)', () {
-    testWidgets('Start work moves it to in progress', (tester) async {
+    testWidgets('Start work moves it to in progress, after the safety '
+        'check', (tester) async {
       final app = PersonnelHarness();
       await app.seedJob();
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
+      // The form's start and finish times, neither yet (2026-12-13).
+      expect(find.text('STARTED'), findsOneWidget);
+      expect(find.text('FINISHED'), findsOneWidget);
+      expect(find.text('Not yet'), findsNWidgets(2));
+
       await tester.tap(find.text('Start work'));
+      await tester.pumpAndSettle();
+
+      // THINK SAFETY!!! first, with the electrical job's own line.
+      expect(find.text('THINK SAFETY!!!'), findsOneWidget);
+      expect(
+        find.textContaining('Switch off the power at the breaker'),
+        findsOneWidget,
+      );
+      expect(await app.workOrderStatus(), WorkOrderStatus.pending.id);
+      await tester.tap(find.text("I'm ready, start work"));
       await tester.pumpAndSettle();
 
       expect(await app.workOrderStatus(), WorkOrderStatus.inProgress.id);
@@ -100,6 +116,43 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Start work'), findsNothing);
+      expect(find.text('THINK SAFETY!!!'), findsNothing);
+      // Started now has its time; finished has not.
+      expect(find.text('Not yet'), findsOneWidget);
+    });
+
+    testWidgets('Not yet on the safety check leaves the work pending', (
+      tester,
+    ) async {
+      final app = PersonnelHarness();
+      await app.seedJob();
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      await tester.tap(find.text('Start work'));
+      await tester.pumpAndSettle();
+      // The sheet's button, not the strip's "Not yet" times behind it.
+      await tester.tap(find.widgetWithText(TextButton, 'Not yet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('THINK SAFETY!!!'), findsNothing);
+      expect(await app.workOrderStatus(), WorkOrderStatus.pending.id);
+      expect(find.text('Start work'), findsOneWidget);
+    });
+
+    testWidgets('the form names its boxes: Problem, Work Description', (
+      tester,
+    ) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      expect(find.text('PROBLEM'), findsOneWidget);
+      expect(find.text('DAMAGE DESCRIPTION'), findsNothing);
+      await reveal(tester, find.text('Work Description'));
+      expect(find.text('Diagnosis'), findsNothing);
+      expect(find.text('The ballast is burnt out.'), findsOneWidget);
+      await reveal(tester, find.text('Work Details'));
+      expect(find.text('Completion Notes'), findsNothing);
     });
 
     // No Photo Evidence of its own since 2026-12-10: the photos are the
@@ -126,7 +179,7 @@ void main() {
         find.text('The proof photo from your task goes with this report.'),
         findsOneWidget,
       );
-      // The photo itself, shown in the Completion Notes card.
+      // The photo itself, shown in the Work Details card.
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('completion-proofs')),
@@ -173,7 +226,10 @@ void main() {
       await uploadProof(tester);
       await reveal(tester, find.text('Mark Complete'));
       await tester.enterText(
-        find.widgetWithText(TextField, 'Enter completion notes here...'),
+        find.widgetWithText(
+          TextField,
+          'e.g. Replaced both ballasts and tested the lights.',
+        ),
         'Replaced the ballast and tested every tube.',
       );
       await reveal(tester, find.text('Mark Complete'));

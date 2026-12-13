@@ -550,7 +550,7 @@ void main() {
       await tester.pumpAndSettle();
       final notes = find.widgetWithText(
         TextField,
-        'Enter completion notes here...',
+        'e.g. Replaced both ballasts and tested the lights.',
       );
       await reveal(tester, notes);
       await tester.enterText(notes, 'Replaced the ballast.');
