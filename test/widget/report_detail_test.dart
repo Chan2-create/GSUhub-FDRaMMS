@@ -289,6 +289,12 @@ void main() {
 
     expect(find.textContaining('#REP-0001'), findsNWidgets(2));
     expect(find.text('Merged with an existing report (#REP-0001)'), findsOne);
+    // Not "filed earlier": GSU may have kept the later one (2026-12-13).
+    expect(
+      find.text('GSU is tracking this damage under report #REP-0001.'),
+      findsOne,
+    );
+    expect(find.textContaining('earlier'), findsNothing);
   });
 
   testWidgets('work on hold says why, from the technician', (tester) async {

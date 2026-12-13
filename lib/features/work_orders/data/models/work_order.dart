@@ -146,8 +146,8 @@ class WorkOrder {
   final String? holdReason;
   final DateTime? heldAt;
 
-  /// The reference number the database gave it, WO-2026-0017
-  /// (2026-12-11); null where none is stored. Read only: the database
+  /// The reference number the database gave it: WOF-A-2026-1001 since
+  /// 2026-12-13, WO-2026-0017 before; null where none is stored. Read only: the database
   /// numbers each work order as it is raised.
   final String? refNo;
 

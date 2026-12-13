@@ -93,6 +93,15 @@ void main() {
       find.byKey(const ValueKey('building-name')),
       'Engineering Building',
     );
+    // Its code starts its work order numbers (2026-12-13).
+    await tester.enterText(find.byKey(const ValueKey('building-code')), 'eng');
+    await tester.pump();
+    expect(
+      find.text(
+        'Its work orders are numbered WOF-ENG-${DateTime.now().year}-1001.',
+      ),
+      findsOneWidget,
+    );
     // The map pin, typed: the picker itself is a full-screen map.
     await tester.enterText(
       find.widgetWithText(TextField, 'Latitude (optional)'),
@@ -110,8 +119,39 @@ void main() {
         .where('name', isEqualTo: 'Engineering Building')
         .get();
     expect(buildings.docs, hasLength(1));
+    expect(buildings.docs.single.data()['code'], 'ENG');
     expect(find.text('Engineering Building'), findsOneWidget);
+    expect(find.text('ENG'), findsOneWidget);
     expect(find.text('6.93180, 126.25510'), findsOneWidget);
+  });
+
+  testWidgets('a building without a code shows Not set, and its edit asks '
+      'for one (2026-12-13)', (tester) async {
+    final app = await console(tester);
+
+    // Registered by its room's building name, as before codes.
+    expect(find.text('Not set'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit Science Building'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-building')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter the building’s code: it starts its work order numbers.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byKey(const ValueKey('building-code')), 'sci');
+    await tester.tap(find.byKey(const ValueKey('save-building')));
+    await tester.pumpAndSettle();
+
+    final buildings = await app.data.firestore
+        .collection(TableNames.buildings)
+        .where('name', isEqualTo: 'Science Building')
+        .get();
+    expect(buildings.docs.single.data()['code'], 'SCI');
+    expect(find.text('Not set'), findsNothing);
+    expect(find.text('SCI'), findsOneWidget);
   });
 
   testWidgets('a building with rooms in it is not deleted', (tester) async {

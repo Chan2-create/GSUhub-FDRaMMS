@@ -55,6 +55,7 @@ class FacilityRepositoryImpl extends SupabaseRepository
       'description': clean.description,
       'latitude': clean.latitude,
       'longitude': clean.longitude,
+      'code': clean.code,
     });
   }
 
@@ -74,6 +75,7 @@ class FacilityRepositoryImpl extends SupabaseRepository
       'description': clean.description,
       'latitude': clean.latitude,
       'longitude': clean.longitude,
+      'code': clean.code,
     });
   }
 

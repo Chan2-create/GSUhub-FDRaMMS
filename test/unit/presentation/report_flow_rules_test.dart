@@ -339,12 +339,17 @@ void main() {
         'Enter the building’s name.',
       );
       expect(
-        const BuildingDraft(name: 'Library', latitude: 6.93).problem,
+        const BuildingDraft(
+          name: 'Library',
+          code: 'LIB',
+          latitude: 6.93,
+        ).problem,
         'Enter both the latitude and the longitude, or neither.',
       );
       expect(
         const BuildingDraft(
           name: '  Main   Library ',
+          code: 'LIB',
           latitude: 6.93,
           longitude: 126.25,
         ).problem,
@@ -353,6 +358,34 @@ void main() {
       expect(
         const BuildingDraft(name: '  Main   Library ').normalized().name,
         'Main Library',
+      );
+    });
+
+    // WOF-<code>-2026-1001 (2026-12-13, the GSU Administrator's feedback).
+    test('a building needs a code: letters and digits, never GEN', () {
+      String? problem(String? code) =>
+          BuildingDraft(name: 'Library', code: code).problem;
+
+      expect(
+        problem(null),
+        'Enter the building’s code: it starts its work order numbers.',
+      );
+      expect(problem('  '), problem(null));
+      expect(
+        problem('A-1'),
+        'Use letters and digits for the code, at most 10, with no spaces: '
+        'A, AB, FACET.',
+      );
+      expect(problem('FACET ENGR'), problem('A-1'));
+      expect(problem('ABCDEFGHIJK'), problem('A-1'));
+      expect(
+        problem('gen'),
+        'GEN is kept for work in a room with no building. Choose another code.',
+      );
+      expect(problem(' facet '), isNull);
+      expect(
+        const BuildingDraft(name: 'Library', code: ' facet ').normalized().code,
+        'FACET',
       );
     });
 

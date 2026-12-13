@@ -107,9 +107,22 @@ class FirestoreFacilityRepository extends FirestoreRepository
     return null;
   }
 
+  /// The name of the building that has [code], other than [exceptId].
+  Future<String?> _buildingCoded(String? code, {String? exceptId}) async {
+    if (code == null) return null;
+    final all = await collection(_buildings).get();
+    for (final doc in all.docs) {
+      final data = doc.data();
+      if (doc.id == exceptId || data['deletedAt'] != null) continue;
+      if (data['code'] == code) return data['name'] as String;
+    }
+    return null;
+  }
+
   static Map<String, dynamic> _buildingFields(BuildingDraft draft) => {
     'name': draft.name,
     'description': draft.description,
+    'code': draft.code,
     'coordinates': switch ((draft.latitude, draft.longitude)) {
       (final latitude?, final longitude?) => GeoPoint(latitude, longitude),
       _ => null,
@@ -130,6 +143,11 @@ class FirestoreFacilityRepository extends FirestoreRepository
         ValidationFailure(
           'A building named ${clean.name} is already registered.',
         ),
+      );
+    }
+    if (await _buildingCoded(clean.code) case final holder?) {
+      return Result.failure(
+        ValidationFailure("The code ${clean.code} is already $holder's."),
       );
     }
     final reference = collection(_buildings).doc();
@@ -156,6 +174,12 @@ class FirestoreFacilityRepository extends FirestoreRepository
         ValidationFailure(
           'A building named ${clean.name} is already registered.',
         ),
+      );
+    }
+    if (await _buildingCoded(clean.code, exceptId: buildingId)
+        case final holder?) {
+      return Result.failure(
+        ValidationFailure("The code ${clean.code} is already $holder's."),
       );
     }
     await collection(_buildings).doc(buildingId).update({

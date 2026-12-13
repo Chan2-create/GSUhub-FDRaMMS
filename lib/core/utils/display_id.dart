@@ -3,7 +3,10 @@
 /// Reports and work orders carry a reference number (2026-12-11, the GSU
 /// Administrator's choice): DR-2026-0042, WO-2026-0017, given by the
 /// database in the order they were filed or raised, year by year
-/// (`20261211120000_reference_numbers.sql`). Each is learned here as its
+/// (`20261211120000_reference_numbers.sql`). Work orders raised since
+/// 2026-12-13 are numbered for the Work Order Form, WOF-A-2026-1001: the
+/// code of their room's building, the year and its count from 1001
+/// (`20261213160000_work_order_form_numbers.sql`). Each is learned here as its
 /// row is read ([remember]), so every screen that names a record by its id
 /// shows the number without carrying the record itself.
 ///
@@ -27,8 +30,8 @@ abstract final class DisplayId {
   /// `#DR-K3MPQ9`.
   static String report(String id) => _format(id, prefix: 'DR');
 
-  /// `#WO-2026-0017`; `wo-0001` → `#WO-0001`; otherwise an auto id →
-  /// `#WO-K3MPQ9`.
+  /// `#WOF-A-2026-1001` (`#WO-2026-0017` before 2026-12-13); `wo-0001` →
+  /// `#WO-0001`; otherwise an auto id → `#WO-K3MPQ9`.
   static String workOrder(String id) => _format(id, prefix: 'WO');
 
   /// `rq-0001` → `#RQ-0001`; an auto id → `#RQ-K3MPQ9` (Group 43's
