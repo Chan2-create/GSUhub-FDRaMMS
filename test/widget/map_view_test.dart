@@ -217,6 +217,7 @@ void main() {
     await app.data.facilities.createBuilding(
       draft: const BuildingDraft(
         name: 'Science Building',
+        code: 'SCI',
         latitude: 6.9318,
         longitude: 126.2551,
       ),

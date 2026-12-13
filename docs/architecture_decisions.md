@@ -4432,3 +4432,65 @@ The refusal itself came from the local Docker stack (Realtime's own
 not from the app; restarting the local stack is the remedy there. Tests:
 `app_router_test.dart`, `dashboard_populated_test.dart`,
 `sideways_scroll_test.dart`, `live_sync_test.dart`.
+
+## 69. On Hold counts as open; a merged report names where it is tracked (2026-12-13)
+
+Chris asked whether merging duplicate reports was sound. Two faults were
+found and fixed.
+
+- **On Hold was not open to the database.** `app.report_is_open` was
+  written before On Hold existed (20261205120000) and never learned it.
+  So GSU could not merge a new report into one whose work is on hold
+  (the database refused: "… so no report can be merged into it"), though
+  it is the same damage and the work will resume; deleting a piece of
+  equipment let one with an On Hold report go; and the weekly summary's
+  buildings with the most open reports left those reports out. Migration
+  `20261213150000_on_hold_is_open.sql` adds On Hold to the check, and the
+  weekly summary now uses the check rather than its own list. The phone
+  apps and the console already counted On Hold as open
+  (`ReportStatus.isOpen`).
+- **"Filed earlier" was not always true.** The faculty page of a merged
+  report said "GSU is tracking this damage under report …, filed earlier."
+  GSU keeps the report whose work is already under way, which may be the
+  later one, and can merge either way from the review page. It now reads
+  "GSU is tracking this damage under report …".
+
+Tests: `on_hold_is_open.test.sql`, `report_detail_test.dart`.
+
+## 70. Work Order Form numbers: WOF-<building code>-<year>-<number> (2026-12-13)
+
+The GSU Administrator's feedback, Part 6: every work order needs a
+reference number for the ISO documents, made by a pattern, not at
+random. Suggested: `WOF-<building code>-<year>-<number>`, as in
+`WOF-A-2026-1001`, with building codes set by the administrator (A for
+the Administration building, AB, FACET, Engineering, Nursing, Gym).
+Migration `20261213160000_work_order_form_numbers.sql`.
+
+- **Building codes.** `buildings.code`: letters and digits, at most 10,
+  one building to a code, set in the Add/Edit building window on the
+  Facilities page (a new Code field, with the number it gives shown under
+  it) and shown in a new Code column of the Buildings table. The console
+  asks every building for one; the database still takes a building
+  without a code, so an older console keeps working, and an edit that
+  sends none keeps the code the building has.
+- **The number** is given when the work order is raised (the insert
+  trigger of `20261211120000`) and never changes: the code of the room's
+  building at that moment, the year in the Philippines, and one count a
+  year across all buildings from 1001, as in the example. The number
+  alone orders the year's work orders; WOF-A-2026-1001 and
+  WOF-FACET-2026-1002 never share one.
+- **No building, or no code yet:** `GEN` (general), which no building may
+  take. Setting the codes before new work orders are raised avoids these.
+- **Before this:** work orders keep their WO-2026-0017 numbers (a number
+  never changes). Damage reports keep DR-2026-0042.
+
+Not done, as the feedback left them open: the year/month/day in the
+number (the Administrator mentioned it, the order unclear; the example
+has the year only), and the number on the printed Work Order Form, which
+copies the paper form FM-DOrSU-GENSRVC-04 exactly and has no box for it.
+
+Deploy the migration before the console: the new console sends the code,
+which the old database does not take. Tests:
+`work_order_form_numbers.test.sql`, `reference_numbers.test.sql`,
+`report_flow_rules_test.dart`, `facilities_screen_test.dart`,
+`supabase_contract_test.dart`.

@@ -497,6 +497,8 @@ class _BuildingsCard extends ConsumerWidget {
 
   static const List<InventoryColumn> _columns = [
     InventoryColumn('Building', flex: 36),
+    // Starts its work order numbers, WOF-A-2026-1001 (2026-12-13).
+    InventoryColumn('Code', width: 96 * _px),
     InventoryColumn('Rooms', alignment: AlignmentDirectional.centerEnd),
     InventoryColumn('Map pin', flex: 24),
     InventoryColumn(
@@ -535,7 +537,7 @@ class _BuildingsCard extends ConsumerWidget {
           ? _DatabaseUpdateNotice(onRetry: retry)
           : InventoryTable(
               columns: _columns,
-              minWidth: 640,
+              minWidth: 720,
               children: [
                 if (_feedState(value, onRetry: retry) case final state?)
                   state
@@ -587,6 +589,10 @@ class _BuildingsCard extends ConsumerWidget {
             ),
           ],
         ),
+        switch (building.code) {
+          final code? => Text(code, style: DashText.body),
+          null => Text('Not set', style: DashText.body.copyWith(color: muted)),
+        },
         _figure(roomCount),
         if (point == null)
           Text('No pin', style: DashText.body.copyWith(color: muted))
@@ -1245,6 +1251,7 @@ class _BuildingFormDialogState extends ConsumerState<_BuildingFormDialog> {
   late final _description = TextEditingController(
     text: widget.building?.description,
   );
+  late final _code = TextEditingController(text: widget.building?.code);
   late final _latitude = TextEditingController(
     text: widget.building?.coordinates?.latitude.toString(),
   );
@@ -1258,7 +1265,13 @@ class _BuildingFormDialogState extends ConsumerState<_BuildingFormDialog> {
 
   @override
   void dispose() {
-    for (final controller in [_name, _description, _latitude, _longitude]) {
+    for (final controller in [
+      _name,
+      _description,
+      _code,
+      _latitude,
+      _longitude,
+    ]) {
       controller.dispose();
     }
     super.dispose();
@@ -1273,6 +1286,7 @@ class _BuildingFormDialogState extends ConsumerState<_BuildingFormDialog> {
     final draft = BuildingDraft(
       name: _name.text,
       description: _description.text,
+      code: _code.text,
       latitude: pin.latitude,
       longitude: pin.longitude,
     );
@@ -1329,6 +1343,30 @@ class _BuildingFormDialogState extends ConsumerState<_BuildingFormDialog> {
                 hintText: 'e.g. Engineering Building',
                 counterText: '',
                 border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Starts its work order numbers (2026-12-13, the GSU
+            // Administrator's feedback): WOF-A-2026-1001.
+            TextField(
+              key: const ValueKey('building-code'),
+              controller: _code,
+              enabled: !_busy,
+              maxLength: BuildingDraft.codeLimit,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+              ],
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Code',
+                hintText: 'e.g. A, AB, FACET',
+                helperText:
+                    'Its work orders are numbered '
+                    'WOF-${_code.text.trim().isEmpty ? 'A' : _code.text.trim().toUpperCase()}'
+                    '-${DateTime.now().year}-1001.',
+                counterText: '',
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),

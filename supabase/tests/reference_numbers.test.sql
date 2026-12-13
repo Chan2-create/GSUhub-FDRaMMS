@@ -1,4 +1,6 @@
--- Reference numbers (2026-12-11): DR-2026-0042, WO-2026-0017.
+-- Reference numbers (2026-12-11): DR-2026-0042, and for work orders
+-- WO-2026-0017 until 2026-12-13, WOF-A-2026-1001 since
+-- (work_order_form_numbers.test.sql).
 
 begin;
 select tests.create_fixtures();
@@ -11,7 +13,7 @@ select matches(
 );
 select matches(
   (select ref_no from public.work_orders where id = 'w-1'),
-  '^WO-[0-9]{4}-[0-9]{4,}$',
+  '^WOF-[A-Z0-9]+-[0-9]{4}-[0-9]{4,}$',
   'a work order is numbered when it is raised'
 );
 
@@ -41,7 +43,7 @@ insert into public.work_orders (id, report_ids, title, description, category, pr
     'low', 'u-admin', '2031-02-02 08:00:00+00');
 select is(
   (select ref_no from public.work_orders where id = 'GenRefW0000000000001'),
-  'WO-2031-0001',
+  'WOF-GEN-2031-1001',
   'work orders keep a count of their own'
 );
 
@@ -59,7 +61,7 @@ select is(
 );
 select is(
   app.display_id('GenRefW0000000000001', 'WO'),
-  '#WO-2031-0001',
+  '#WOF-GEN-2031-1001',
   'so is a work order'
 );
 select is(

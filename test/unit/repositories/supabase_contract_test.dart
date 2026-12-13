@@ -231,6 +231,7 @@ void main() {
     await facilities.deleteFacility(facilityId: 'f-1', actor: actor);
     const building = BuildingDraft(
       name: 'Engineering Building',
+      code: 'ENG',
       latitude: 6.9318,
       longitude: 126.2551,
     );
