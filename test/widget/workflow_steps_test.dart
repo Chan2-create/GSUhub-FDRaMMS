@@ -40,7 +40,9 @@ void main() {
       await reveal(tester, complete);
       expect(enabled(tester, complete), isFalse);
       expect(
-        find.textContaining('Record the diagnosis above before you mark'),
+        find.textContaining(
+          'Record the work description above before you mark',
+        ),
         findsOneWidget,
       );
 
@@ -52,7 +54,7 @@ void main() {
         'Two ballasts are burnt out; the wiring is fine.',
       );
       await tester.pump();
-      await tester.tap(find.text('Save diagnosis'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
 
       final workOrder = await app.read(TableNames.workOrders, 'wo-1');
@@ -66,7 +68,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Record the diagnosis above before you mark'),
+        find.textContaining(
+          'Record the work description above before you mark',
+        ),
         findsNothing,
       );
       // And for a proof photo on a task (2026-12-10), once the saved
@@ -97,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Record the diagnosis first: what you found.'),
+        find.text('Record the work description first: what you found.'),
         findsOneWidget,
       );
       expect(find.text('Put the work on hold'), findsNothing);

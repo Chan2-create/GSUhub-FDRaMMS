@@ -4207,3 +4207,44 @@ migration the console still works, but the database refuses GSU's hold
 on undiagnosed work and the technician is not told. Tests:
 `gsu_hold.test.sql`, `work_orders_screen_test.dart`,
 `work_order_detail_test.dart`, `dashboard_controls_test.dart`.
+
+## 63. The phone apps use the Work Order Form's words (2026-12-13)
+
+Chris asked for the phone apps to be easier to use and to follow GSU's
+paper Work Order Form, FM-DOrSU-GENSRVC-04. He picked four of the ideas
+offered; the form itself and its PDF export are unchanged.
+
+- **Problem (faculty app).** The Details step's "Damage description" is
+  now **Problem**, the form box it fills, with a line under it ("What's
+  wrong? Say what you see and since when.") and an example as the hint.
+  The empty-field message says "Describe the problem." The report page's
+  DESCRIPTION and the Utility work order's DAMAGE DESCRIPTION say PROBLEM
+  too, so the same text has one name everywhere.
+- **Work Description and Work Details (Utility app).** The Diagnosis card
+  is now **Work Description** ("What you found"), and Completion Notes is
+  **Work Details** ("What you did to fix it"). These are the boxes they
+  fill on the form. Only the words changed: the database still calls
+  them `diagnosis` and `completion_notes`, and the server's refusal still
+  says "Record the diagnosis first", which the app's own check now shows
+  before the server is asked. The console keeps "Diagnosis" for now.
+- **THINK SAFETY!!! (Utility app).** Start work opens a sheet with the
+  form's heading and a short checklist: one line for the job's damage
+  type (power off at the breaker for Electrical, water valve for
+  Plumbing, and so on; none for General Maintenance), then gear, ladders,
+  keeping people out, and stopping to tell GSU. The work starts only on
+  "I'm ready, start work"; "Not yet" leaves it pending. Nothing is
+  recorded. The sheet opens on the root navigator: from the page's own,
+  the tab bar's raised Scan button covered "Not yet".
+- **Started and Finished (Utility app).** The status card shows the two
+  times the form prints in Date/Time Started and Time Finished. Started
+  is `started_at`; Finished is when the latest accomplishment report was
+  filed, shown while the work waits for sign-off or is signed off, and
+  gone again if GSU sends it back. "Not yet" until then. The In progress
+  line under the title no longer repeats "Started …"; it shows the due
+  date when there is one.
+
+Department on the Details step (shown from the profile, and kept on the
+report) was offered too and held back for now. No database change; the
+phones need a new APK. Tests: `submit_report_screen_test.dart`,
+`personnel_app_test.dart`, `workflow_steps_test.dart`,
+`nav_reselect_test.dart`.

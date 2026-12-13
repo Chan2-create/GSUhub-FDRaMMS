@@ -602,7 +602,10 @@ Future<void> reportToPlace(
   await tester.tap(find.text('Carpentry').last);
   await tester.pumpAndSettle();
   await tester.enterText(
-    find.widgetWithText(TextField, 'Describe the facility damage in detail...'),
+    find.widgetWithText(
+      TextField,
+      "e.g., The ceiling fan won't turn on and smells like burning.",
+    ),
     'The pane beside the door is cracked across.',
   );
   await tapVisible(find.widgetWithText(FilledButton, 'Next'));

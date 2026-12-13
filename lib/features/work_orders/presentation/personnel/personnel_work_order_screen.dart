@@ -36,6 +36,7 @@ import '../../data/models/work_order.dart';
 import 'personnel_providers.dart';
 import 'personnel_work_controller.dart';
 import 'widgets/personnel_widgets.dart';
+import 'widgets/safety_check_sheet.dart';
 import 'widgets/workflow_cards.dart';
 
 /// One work order in the personnel app (Objectives 5.A–5.C; manuscript
@@ -101,7 +102,7 @@ class _Detail extends ConsumerWidget {
             ),
           ],
         ),
-        _StatusCard(workOrder: workOrder),
+        _StatusCard(workOrder: workOrder, latest: latest),
         if (note != null) ...[
           const SizedBox(height: 16),
           _NoteBanner(note: note),
@@ -143,11 +144,16 @@ class _Detail extends ConsumerWidget {
   }
 }
 
-/// The status pill, when it happened, and Start work (Group 42).
+/// The status pill, when it happened, the form's start and finish times,
+/// and Start work (Group 42).
 class _StatusCard extends ConsumerStatefulWidget {
-  const _StatusCard({required this.workOrder});
+  const _StatusCard({required this.workOrder, this.latest});
 
   final WorkOrder workOrder;
+
+  /// The technician's latest accomplishment report, if any: when it was
+  /// filed is when the work finished.
+  final AccomplishmentReport? latest;
 
   @override
   ConsumerState<_StatusCard> createState() => _StatusCardState();
@@ -157,6 +163,9 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
   bool _busy = false;
 
   Future<void> _start() async {
+    // THINK SAFETY!!! first, as on the Work Order Form (2026-12-13).
+    final ready = await confirmSafetyCheck(context, widget.workOrder.category);
+    if (!ready || !mounted) return;
     setState(() => _busy = true);
     final result = await ref
         .read(personnelWorkControllerProvider)
@@ -178,12 +187,16 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
     // (2026-12-01); white on the ink.
     final look = StatusLook.ofWorkOrder(workOrder.status);
     final (icon, color) = (look.icon, look.ink);
+    final due = switch (workOrder.scheduledFor) {
+      final day? => 'Due ${DateFormat('MMM d').format(day.toLocal())}',
+      null => null,
+    };
     final detail = switch (workOrder.status) {
       WorkOrderStatus.pending =>
         'Assigned ${when.format(workOrder.createdAt.toLocal())}'
-            '${workOrder.scheduledFor == null ? '' : ' · Due ${DateFormat('MMM d').format(workOrder.scheduledFor!.toLocal())}'}',
-      WorkOrderStatus.inProgress =>
-        'Started ${when.format((workOrder.startedAt ?? workOrder.updatedAt).toLocal())}',
+            '${due == null ? '' : ' · $due'}',
+      // When it started is in the times just below (2026-12-13).
+      WorkOrderStatus.inProgress => due,
       // The reason is in the notice just below (2026-12-05).
       WorkOrderStatus.onHold => switch (workOrder.heldAt) {
         final at? => 'On hold since ${when.format(at.toLocal())}',
@@ -227,11 +240,22 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
                     ),
                     const SizedBox(height: 6),
                     Text(workOrder.title, style: AppType.title),
-                    Text(detail, style: AppType.bodySmall),
+                    if (detail != null) Text(detail, style: AppType.bodySmall),
                   ],
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _FormTimes(
+            started: workOrder.startedAt,
+            // Finished when the work was filed for sign-off; gone again if
+            // GSU sends it back. The Work Order Form prints the same time.
+            finished:
+                workOrder.status == WorkOrderStatus.forReview ||
+                    workOrder.status == WorkOrderStatus.completed
+                ? widget.latest?.submittedAt
+                : null,
           ),
           if (workOrder.status == WorkOrderStatus.inProgress ||
               workOrder.status == WorkOrderStatus.onHold) ...[
@@ -249,6 +273,73 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// When the work started and finished, side by side (2026-12-13): the
+/// times that go in the Work Order Form's Date/Time Started and Time
+/// Finished boxes, so the technician sees them as they are recorded.
+class _FormTimes extends StatelessWidget {
+  const _FormTimes({required this.started, required this.finished});
+
+  final DateTime? started;
+  final DateTime? finished;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.sm,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceMuted,
+      borderRadius: AppRadius.medium,
+    ),
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _FormTime(label: 'STARTED', at: started),
+          ),
+          VerticalDivider(width: AppSpacing.xl, color: AppColors.border),
+          Expanded(
+            child: _FormTime(label: 'FINISHED', at: finished),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _FormTime extends StatelessWidget {
+  const _FormTime({required this.label, required this.at});
+
+  final String label;
+  final DateTime? at;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = switch (at) {
+      final time? => DateFormat('MMM d, h:mm a').format(time.toLocal()),
+      null => 'Not yet',
+    };
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: AppType.caps),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: at == null
+                ? AppType.bodySmall
+                : AppType.label.copyWith(color: AppColors.textPrimary),
+          ),
         ],
       ),
     );
@@ -333,7 +424,9 @@ class _PlaceCard extends ConsumerWidget {
             ],
           ),
           const Divider(height: 28),
-          Text('DAMAGE DESCRIPTION', style: AppType.caps),
+          // The requestor's Problem, as the Work Order Form names it
+          // (2026-12-13).
+          Text('PROBLEM', style: AppType.caps),
           const SizedBox(height: 6),
           Text(workOrder.description, style: AppType.bodyLarge),
           if (report != null && report.photoUrls.isNotEmpty) ...[
@@ -907,11 +1000,15 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The completion notes, under the Work Order Form's name for the
+        // box they fill, Work Details (2026-12-13).
         _Section(
-          title: 'Completion Notes',
+          title: 'Work Details',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text('What you did to fix it', style: AppType.bodySmall),
+              const SizedBox(height: 8),
               TextField(
                 controller: _notes,
                 enabled: !_busy,
@@ -922,7 +1019,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
                   if (_error != null) setState(() => _error = null);
                 },
                 decoration: InputDecoration(
-                  hintText: 'Enter completion notes here...',
+                  hintText:
+                      'e.g. Replaced both ballasts and tested the lights.',
                   filled: true,
                   fillColor: AppColors.personnelNotesFill,
                   counterText: '',
@@ -988,7 +1086,7 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
           const InlineNotice(
             tone: NoticeTone.warning,
             message:
-                'Record the diagnosis above before you mark the work '
+                'Record the work description above before you mark the work '
                 'complete: GSU needs to know what you found.',
           ),
         ],

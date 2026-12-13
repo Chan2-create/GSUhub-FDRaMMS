@@ -155,7 +155,7 @@ void main() {
     await tester.enterText(
       find.widgetWithText(
         TextField,
-        'Describe the facility damage in detail...',
+        "e.g., The ceiling fan won't turn on and smells like burning.",
       ),
       'The pane beside the door is cracked across.',
     );
@@ -496,7 +496,9 @@ void main() {
       'FACILITY / ISSUE TITLE',
       'DAMAGE TYPE',
       'URGENCY LEVEL',
-      'DAMAGE DESCRIPTION',
+      // The Work Order Form's word for it (2026-12-13).
+      'PROBLEM',
+      "What's wrong? Say what you see and since when.",
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
@@ -518,7 +520,7 @@ void main() {
     }
     // No QR scan since 2026-12-09: the rooms' stickers went.
     expect(find.byTooltip('Scan a facility QR code'), findsNothing);
-    expect(find.text('DAMAGE DESCRIPTION'), findsNothing);
+    expect(find.text('PROBLEM'), findsNothing);
   });
 
   testWidgets('Next on empty details marks what is missing and stays', (
@@ -532,7 +534,7 @@ void main() {
     for (final message in [
       'Give the damage a short title.',
       'Choose how urgent this is.',
-      'Describe the damage.',
+      'Describe the problem.',
     ]) {
       expect(find.text(message), findsOneWidget, reason: message);
     }
