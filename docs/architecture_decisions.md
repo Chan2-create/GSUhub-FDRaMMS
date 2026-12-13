@@ -4248,3 +4248,71 @@ report) was offered too and held back for now. No database change; the
 phones need a new APK. Tests: `submit_report_screen_test.dart`,
 `personnel_app_test.dart`, `workflow_steps_test.dart`,
 `nav_reselect_test.dart`.
+
+## 64. The report form's Problem step follows the Work Order Form (2026-12-13)
+
+Chris asked for the faculty app's Details step to look like the Work
+Order Form's process while keeping the app's design. The paper's
+requester boxes come in this order: Department, Date Requested,
+Classroom/Office, Date Needed, Problem, Requested by. The step now follows
+it, with the same fields, labels, step bar and buttons as before.
+
+- **Work Order Request card** at the top, read-only, in the gold-edged
+  card of the report page (now shared as `GoldEdgeCard`): Requested by
+  (the signed-in name, as the report stores it) and Date requested
+  (today). On paper the requester writes these by hand. Department will
+  join them when the report keeps it; that was held back.
+- **Problem** holds both parts the printed form joins in its Problem
+  box: "In a few words" (the report's title) and "What's wrong? Say what
+  you see and since when." (its description). FACILITY / ISSUE TITLE is
+  gone. The empty-title message is "Say the problem in a few words."
+- **Date needed** follows the Problem.
+- **Helps GSU sort it**: damage type and urgency, which the paper does
+  not ask, come last under that heading, with "Your best guess is fine:
+  GSU confirms both."
+- **Step names** come from the form: step 2 is "Problem" (was Details),
+  step 3 is "Classroom / Office" (was Location). The steps keep their
+  order: a room QR scan in step 1 still fills step 3.
+- **After you submit**, under Next: "GSU assigns it → Utility fixes it →
+  GSU inspects it → you confirm and rate it", the form's Assigned to,
+  the work, Inspected by and Conformed by in plain words. Screen readers
+  hear it as a sentence.
+- The faculty Help page's report steps describe the new order.
+
+No database change, and what a report stores is unchanged. The phones need
+a new APK. Tests: `submit_report_screen_test.dart` (the labels and their
+order), `requestor_app_test.dart`.
+
+## 65. The Utility work order follows the Work Order Form (2026-12-13)
+
+The same idea as §64, on the Utility app's work order page, where most of
+the form is filled in. Chris approved five changes; the app's cards and
+look stay.
+
+- **Work Order card** in place of the place card, gold-edged
+  (`PersonnelCard(edge:)`) like the faculty request card: Requested by,
+  Date requested, Classroom/Office (the report's location, else the
+  facility, as the printed form fills it) and Date needed when set; then
+  the damage type and priority, PROBLEM and the report's photos. The
+  "Reported by … · time" line went into the first two rows. The rows are
+  `FormBoxLine`, shared with the faculty card.
+- **The form's order**: Work Order, Work Description, Tasks, the materials
+  and tools, Work Details. Work Details stays last, not before the
+  materials as on paper, because Mark Complete is in it and takes the
+  materials off stock.
+- **MATERIALS AND TOOLS RECONCILIATION** heads the four material and tool
+  cards, with what the form's columns mean here: IN is what GSU issued
+  you, USED is what the job used, OUT is what you returned. The cards are
+  unchanged; one IN/USED/OUT table was left for later.
+- **Sign-off** card at the bottom, the form's signature row: Requested by
+  (the requester), Assigned to (You, and how many others), Inspected by
+  (GSU: after you mark it complete, checking your work, or signed off on
+  a date) and Conformed by (the requester: after GSU signs off, waiting
+  for them, confirmed fixed or automatically, or says it is not fixed).
+  Words carry the state; a tick, clock or empty circle repeats it. Only
+  what the page already loads is used: no other account is looked up.
+- Under Mark Complete: "After you mark it complete: GSU inspects it → the
+  requester confirms and rates it".
+
+No database change. The phones need a new APK. Tests:
+`personnel_app_test.dart`.

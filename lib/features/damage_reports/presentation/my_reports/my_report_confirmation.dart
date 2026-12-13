@@ -194,7 +194,7 @@ class _ConfirmationSectionState extends ConsumerState<_ConfirmationSection> {
         .autoConfirmWorkingDays;
     return Padding(
       padding: const EdgeInsets.only(top: 24),
-      child: _GoldEdgeCard(
+      child: GoldEdgeCard(
         children: [
           Semantics(
             header: true,

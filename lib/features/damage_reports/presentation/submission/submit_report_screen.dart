@@ -16,11 +16,14 @@ import '../../../../core/services/photo_picker_service.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
+import '../../../../core/widgets/form_box_line.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../../../shells/requestor/requestor_header.dart';
+import '../../../audit/presentation/current_actor_provider.dart';
 import '../../../facilities/data/models/facility.dart';
 import '../../../facilities/presentation/facility_directory.dart';
 import '../../../settings/presentation/holiday_providers.dart';
+import '../widgets/gold_edge_card.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
 import 'widgets/camera_step.dart';
@@ -35,11 +38,16 @@ import 'widgets/location_card.dart';
 ///    the gallery on the left, and a check on the right once there is a
 ///    photo. Its Photo | Scan room QR switch (2026-12-10) reads the room's
 ///    QR sticker, which fills in step 3.
-/// 2. **Details** — the title, damage type, urgency, description and date
-///    needed, as the design draws them.
-/// 3. **Place** — building and room (marked "from QR scan" when a scan
-///    chose them, with a Scan button for when it was forgotten), the
-///    optional geo-tag and its map pin, and Submit.
+/// 2. **Problem** (Details until 2026-12-13) — laid out like the top of
+///    GSU's Work Order Form, FM-DOrSU-GENSRVC-04, in the app's own look:
+///    the Work Order Request card (requested by, date requested), the
+///    Problem in a few words and in full, the date needed, then damage
+///    type and urgency, which the paper does not ask, under "Helps GSU
+///    sort it"; and under Next, what happens after Submit.
+/// 3. **Classroom / Office** (Location until 2026-12-13) — building and
+///    room (marked "from QR scan" when a scan chose them, with a Scan
+///    button for when it was forgotten), the optional geo-tag and its map
+///    pin, and Submit.
 ///
 /// One page at one address: the steps share one form, Back steps back,
 /// and a report begun still asks before it is left. Where the design is
@@ -53,11 +61,12 @@ class SubmitReportScreen extends ConsumerStatefulWidget {
   ConsumerState<SubmitReportScreen> createState() => _SubmitReportScreenState();
 }
 
-/// The report's three steps, in order (2026-12-08).
+/// The report's three steps, in order (2026-12-08), named since 2026-12-13
+/// after the Work Order Form's boxes they fill.
 enum ReportStep {
   photo('Photo'),
-  details('Details'),
-  place('Location');
+  details('Problem'),
+  place('Classroom / Office');
 
   const ReportStep(this.label);
 
@@ -289,21 +298,19 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
                               ? () => _goTo(ReportStep.photo)
                               : null,
                         ),
-                        const SizedBox(height: 10),
-                        _DetailsCard(
+                        const SizedBox(height: 14),
+                        // In the Work Order Form's order (2026-12-13):
+                        // the request, the problem, the date needed; then
+                        // what the paper does not ask.
+                        const _RequestCard(),
+                        const SizedBox(height: 19),
+                        _ProblemFields(
                           form: form,
                           title: _title,
+                          description: _description,
                           enabled: enabled,
                           onTitle: _form.setTitle,
-                          onType: _form.setDamageType,
-                          onUrgency: _form.setUrgency,
-                        ),
-                        const SizedBox(height: 10),
-                        _DescriptionField(
-                          controller: _description,
-                          enabled: enabled,
-                          error: form.errorFor(ReportField.description),
-                          onChanged: _form.setDescription,
+                          onDescription: _form.setDescription,
                         ),
                         const SizedBox(height: 10),
                         _DateNeededField(
@@ -311,8 +318,17 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
                           enabled: enabled,
                           onChanged: _form.setDateNeeded,
                         ),
+                        const SizedBox(height: 22),
+                        _SortingFields(
+                          form: form,
+                          enabled: enabled,
+                          onType: _form.setDamageType,
+                          onUrgency: _form.setUrgency,
+                        ),
                         const SizedBox(height: 25),
                         _NextButton(onPressed: enabled ? _next : null),
+                        const SizedBox(height: 12),
+                        const _WhatHappensNext(),
                       ],
               ),
             ),
@@ -467,23 +483,132 @@ class _NextButton extends StatelessWidget {
   );
 }
 
-/// Title, damage type and urgency. Plain fields on the page since
-/// 2026-12-08 (the navy panel and tinted boxes gone, at Chris's ask), in the
-/// app's default input look.
-class _DetailsCard extends StatelessWidget {
-  const _DetailsCard({
+/// WORK ORDER REQUEST (2026-12-13): the boxes at the top of GSU's Work
+/// Order Form that a requester fills in by hand on paper, filled in here —
+/// who is asking, and today's date. The report stores the same name and
+/// the time it is sent. Department joins them once the report keeps it
+/// (held back for now).
+class _RequestCard extends ConsumerWidget {
+  const _RequestCard();
+
+  static final DateFormat _format = DateFormat('EEE, MMM d, y');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = switch (ref.watch(currentActorProvider)) {
+      AsyncData(value: final actor?) => actor.name,
+      _ => '…',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 0, 18, 0),
+      child: GoldEdgeCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        children: [
+          FormLabel('Work order request', color: AppColors.textStrong),
+          const SizedBox(height: 10),
+          FormBoxLine(label: 'Requested by', value: name),
+          const SizedBox(height: 6),
+          FormBoxLine(
+            label: 'Date requested',
+            value: _format.format(DateTime.now()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// PROBLEM (2026-12-13): the Work Order Form's box, in two parts — a few
+/// words (the report's title) and what is wrong (its description). The
+/// printed form joins the two in its Problem box. The design drew them as
+/// FACILITY / ISSUE TITLE and DAMAGE DESCRIPTION (`169:705`); the default
+/// input look since 2026-12-08.
+class _ProblemFields extends StatelessWidget {
+  const _ProblemFields({
     required this.form,
     required this.title,
+    required this.description,
     required this.enabled,
     required this.onTitle,
+    required this.onDescription,
+  });
+
+  final ReportFormState form;
+  final TextEditingController title;
+  final TextEditingController description;
+  final bool enabled;
+  final ValueChanged<String> onTitle;
+  final ValueChanged<String> onDescription;
+
+  @override
+  Widget build(BuildContext context) {
+    final part = AppType.bodySmall.copyWith(color: AppColors.textStrong);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 0, 18, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FormLabel('Problem', color: AppColors.textStrong),
+          const SizedBox(height: 6),
+          Text('In a few words', style: part),
+          const SizedBox(height: 4),
+          TextField(
+            controller: title,
+            enabled: enabled,
+            onChanged: onTitle,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            style: AppTextStyles.formTextArea,
+            decoration: const InputDecoration(
+              hintText: 'e.g., Broken Ceiling Fan',
+              filled: true,
+              counterText: '',
+            ),
+          ),
+          FieldError(form.errorFor(ReportField.title), color: AppColors.error),
+          const SizedBox(height: 12),
+          Text("What's wrong? Say what you see and since when.", style: part),
+          const SizedBox(height: 4),
+          TextField(
+            controller: description,
+            enabled: enabled,
+            onChanged: onDescription,
+            minLines: 4,
+            maxLines: 10,
+            maxLength: 2000,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            style: AppTextStyles.formTextArea,
+            decoration: const InputDecoration(
+              hintText: "e.g., The ceiling fan won't turn on and smells like burning.",
+              filled: true,
+              counterText: '',
+            ),
+          ),
+          FieldError(
+            form.errorFor(ReportField.description),
+            color: AppColors.error,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Damage type and urgency (2026-12-13): the paper form does not ask
+/// them, so they come after its boxes, under a heading saying what they
+/// are for. Both are the requester's suggestions; GSU decides (§1.2).
+class _SortingFields extends StatelessWidget {
+  const _SortingFields({
+    required this.form,
+    required this.enabled,
     required this.onType,
     required this.onUrgency,
   });
 
   final ReportFormState form;
-  final TextEditingController title;
   final bool enabled;
-  final ValueChanged<String> onTitle;
   final ValueChanged<DamageCategory?> onType;
   final ValueChanged<PriorityLevel> onUrgency;
 
@@ -493,24 +618,19 @@ class _DetailsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FormLabel('Facility / issue title', color: AppColors.textStrong),
-        const SizedBox(height: 5),
-        TextField(
-          controller: title,
-          enabled: enabled,
-          onChanged: onTitle,
-          maxLength: 120,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          style: AppTextStyles.formTextArea,
-          decoration: const InputDecoration(
-            hintText: 'e.g., Broken Ceiling Fan',
-            filled: true,
-            counterText: '',
+        Semantics(
+          header: true,
+          child: Text(
+            'Helps GSU sort it',
+            style: AppType.label.copyWith(color: AppColors.textStrong),
           ),
         ),
-        FieldError(form.errorFor(ReportField.title), color: AppColors.error),
-        const SizedBox(height: 19),
+        const SizedBox(height: 2),
+        Text(
+          'Your best guess is fine: GSU confirms both.',
+          style: AppType.bodySmall,
+        ),
+        const SizedBox(height: 12),
         FieldPair(
           left: LabelledField(
             label: 'Damage type',
@@ -566,54 +686,32 @@ class _DetailsCard extends StatelessWidget {
   );
 }
 
-/// PROBLEM (`169:705`, "Damage description" in the frame), in the default
-/// input look like the title. Named after the box it fills on GSU's Work
-/// Order Form, FM-DOrSU-GENSRVC-04 (2026-12-13).
-class _DescriptionField extends StatelessWidget {
-  const _DescriptionField({
-    required this.controller,
-    required this.enabled,
-    required this.onChanged,
-    this.error,
-  });
+/// What happens after Submit, under Next (2026-12-13): the rest of the
+/// Work Order Form in plain words — Assigned to, the work, Inspected by,
+/// Conformed by.
+class _WhatHappensNext extends StatelessWidget {
+  const _WhatHappensNext();
 
-  final TextEditingController controller;
-  final bool enabled;
-  final ValueChanged<String> onChanged;
-  final String? error;
+  static const List<String> _steps = [
+    'GSU assigns it',
+    'Utility fixes it',
+    'GSU inspects it',
+    'you confirm and rate it',
+  ];
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(17, 0, 18, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FormLabel('Problem', color: AppColors.textStrong),
-        const SizedBox(height: 2),
-        Text(
-          "What's wrong? Say what you see and since when.",
-          style: AppType.bodySmall,
-        ),
-        const SizedBox(height: 5),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          onChanged: onChanged,
-          minLines: 4,
-          maxLines: 10,
-          maxLength: 2000,
-          keyboardType: TextInputType.multiline,
-          textCapitalization: TextCapitalization.sentences,
-          style: AppTextStyles.formTextArea,
-          decoration: const InputDecoration(
-            hintText:
-                "e.g., The ceiling fan won't turn on and smells like burning.",
-            filled: true,
-            counterText: '',
-          ),
-        ),
-        FieldError(error, color: AppColors.error),
-      ],
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: Semantics(
+      label:
+          'After you submit: ${_steps.take(3).join(', ')}, then '
+          '${_steps.last}.',
+      excludeSemantics: true,
+      child: Text(
+        'After you submit: ${_steps.join(' → ')}',
+        textAlign: TextAlign.center,
+        style: AppType.bodySmall,
+      ),
     ),
   );
 }

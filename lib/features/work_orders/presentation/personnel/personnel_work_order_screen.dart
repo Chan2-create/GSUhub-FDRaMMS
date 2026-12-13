@@ -8,6 +8,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/di/repository_providers.dart';
+import '../../../../core/enums/repair_confirmation.dart';
 import '../../../../core/enums/task_status.dart';
 import '../../../../core/enums/work_order_status.dart';
 import '../../../../core/navigation/unsaved_work.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/feedback_states.dart';
+import '../../../../core/widgets/form_box_line.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../../accomplishment/data/models/accomplishment_report.dart';
@@ -108,7 +110,10 @@ class _Detail extends ConsumerWidget {
           _NoteBanner(note: note),
         ],
         const SizedBox(height: 16),
-        _PlaceCard(workOrder: workOrder),
+        // In the Work Order Form's order (2026-12-13): the request, Work
+        // Description, the tasks, Materials and Tools Reconciliation,
+        // Work Details (last, with Mark Complete), then the signatures.
+        _WorkOrderCard(workOrder: workOrder),
         // What the technician found (2026-12-05): from the start of the
         // work on.
         if (workOrder.status != WorkOrderStatus.pending ||
@@ -122,8 +127,10 @@ class _Detail extends ConsumerWidget {
           workOrder: workOrder,
           open: open && workOrder.status != WorkOrderStatus.onHold,
         ),
+        const SizedBox(height: 24),
+        const _ReconciliationHeading(),
         if (open) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _PreassignedCard(workOrder: workOrder),
         ],
         IssuedMaterialsCard(workOrder: workOrder),
@@ -139,6 +146,8 @@ class _Detail extends ConsumerWidget {
           const SizedBox(height: 16),
           _SubmittedReport(report: latest, workOrder: workOrder),
         ],
+        const SizedBox(height: 16),
+        _SignOffCard(workOrder: workOrder, latest: latest),
       ],
     );
   }
@@ -362,52 +371,63 @@ class _NoteBanner extends StatelessWidget {
   );
 }
 
-/// Where the work is, the damage type and priority, and what is wrong
-/// (Group 42), from the report it came from.
-class _PlaceCard extends ConsumerWidget {
-  const _PlaceCard({required this.workOrder});
+/// The report a work order came from, once loaded; null while it loads,
+/// or when there is none.
+DamageReport? _reportOf(WidgetRef ref, WorkOrder workOrder) {
+  if (workOrder.reportIds.isEmpty) return null;
+  return switch (ref.watch(reportByIdProvider(workOrder.reportIds.first))) {
+    AsyncData(value: Success(:final value)) => value,
+    _ => null,
+  };
+}
+
+/// WORK ORDER (2026-12-13): the request half of GSU's Work Order Form, in
+/// its names and order and the gold-edged card of the faculty app's Work
+/// Order Request: who asked and when, the classroom or office, the date
+/// needed; then the damage type and priority, the Problem and its photos.
+/// Was the place card (Group 42), with the same information.
+class _WorkOrderCard extends ConsumerWidget {
+  const _WorkOrderCard({required this.workOrder});
 
   final WorkOrder workOrder;
 
+  static final DateFormat _day = DateFormat('EEE, MMM d, y');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reportId = workOrder.reportIds.isEmpty
-        ? null
-        : workOrder.reportIds.first;
-    final report = reportId == null
-        ? null
-        : switch (ref.watch(reportByIdProvider(reportId))) {
-            AsyncData(value: Success(:final value)) => value,
-            _ => null,
-          };
+    final report = _reportOf(ref, workOrder);
+    // As the printed form fills its Classroom/Office box.
+    final place = report?.locationDescription ?? workOrder.facilityName;
 
     return PersonnelCard(
+      edge: AppColors.accentGold,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const IconTile(icon: Icons.location_on_rounded, size: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      workOrder.facilityName ?? 'Facility not recorded',
-                      style: AppType.title,
-                    ),
-                    // The room, when it says more than the building.
-                    if (report?.locationDescription case final where?
-                        when where != workOrder.facilityName)
-                      Text(where, style: AppType.bodySmall),
-                  ],
-                ),
-              ),
-            ],
+          Semantics(
+            header: true,
+            child: Text('WORK ORDER', style: AppType.caps),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          if (report != null) ...[
+            FormBoxLine(label: 'Requested by', value: report.reporterName),
+            const SizedBox(height: 6),
+            FormBoxLine(
+              label: 'Date requested',
+              value: _day.format(report.submittedAt.toLocal()),
+            ),
+            const SizedBox(height: 6),
+          ],
+          FormBoxLine(
+            label: 'Classroom/Office',
+            value: place ?? 'Not recorded',
+          ),
+          // A calendar day, kept at UTC midnight: not moved to local time.
+          if (report?.dateNeeded case final needed?) ...[
+            const SizedBox(height: 6),
+            FormBoxLine(label: 'Date needed', value: _day.format(needed)),
+          ],
+          const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -435,27 +455,170 @@ class _PlaceCard extends ConsumerWidget {
             const SizedBox(height: 8),
             ProofThumbnails(urls: report.photoUrls),
           ],
-          if (report != null) ...[
-            const SizedBox(height: 12),
-            _ReportedBy(report: report),
-          ],
         ],
       ),
     );
   }
 }
 
-class _ReportedBy extends StatelessWidget {
-  const _ReportedBy({required this.report});
-
-  final DamageReport report;
+/// MATERIALS AND TOOLS RECONCILIATION (2026-12-13): the Work Order Form's
+/// heading, over the material and tool cards below it, with what the
+/// form's three columns mean on this page.
+class _ReconciliationHeading extends StatelessWidget {
+  const _ReconciliationHeading();
 
   @override
-  Widget build(BuildContext context) => Text(
-    'Reported by ${report.reporterName} · '
-    '${DateFormat('MMM d, h:mm a').format(report.submittedAt.toLocal())}',
-    style: AppType.bodySmall,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'MATERIALS AND TOOLS RECONCILIATION',
+            style: AppType.caps.copyWith(color: AppColors.textStrong),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'On the form, IN is what GSU issued you, USED is what the job '
+          'used, and OUT is what you returned.',
+          style: AppType.bodySmall,
+        ),
+      ],
+    ),
   );
+}
+
+/// How far a sign-off step has got.
+enum _Stage { done, waiting, problem, later }
+
+/// SIGN-OFF (2026-12-13): the Work Order Form's signature row — Requested
+/// by, Assigned to, Inspected by, Conformed by — showing where each
+/// stands. GSU and the requester are named by their part, so no other
+/// account is looked up.
+class _SignOffCard extends ConsumerWidget {
+  const _SignOffCard({required this.workOrder, required this.latest});
+
+  final WorkOrder workOrder;
+  final AccomplishmentReport? latest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final report = _reportOf(ref, workOrder);
+    final day = DateFormat('MMM d');
+    final others = workOrder.assignedPersonnelIds.length - 1;
+    final requester = report?.reporterName ?? 'The requester';
+
+    final (inspected, inspectedStage) = switch (workOrder.status) {
+      WorkOrderStatus.completed => (
+        'GSU · Signed off ${day.format((latest?.reviewedAt ?? workOrder.completedAt ?? workOrder.updatedAt).toLocal())}',
+        _Stage.done,
+      ),
+      WorkOrderStatus.forReview => ('GSU · Checking your work', _Stage.waiting),
+      _ => ('GSU · After you mark it complete', _Stage.later),
+    };
+    final (conformed, conformedStage) = switch (report?.requestorConfirmation) {
+      RepairConfirmation.fixed when report!.confirmedAutomatically => (
+        '$requester · Confirmed automatically',
+        _Stage.done,
+      ),
+      RepairConfirmation.fixed => ('$requester · Confirmed fixed', _Stage.done),
+      RepairConfirmation.notFixed => (
+        '$requester · Says it is not fixed',
+        _Stage.problem,
+      ),
+      null when workOrder.status == WorkOrderStatus.completed => (
+        '$requester · Waiting for them to confirm',
+        _Stage.waiting,
+      ),
+      null => ('$requester · After GSU signs off', _Stage.later),
+    };
+
+    return PersonnelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Sign-off', style: AppType.title),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            "The Work Order Form's signatures, and where each stands.",
+            style: AppType.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          _SignOffLine(
+            label: 'Requested by',
+            value: report?.reporterName ?? '…',
+            stage: _Stage.done,
+          ),
+          _SignOffLine(
+            label: 'Assigned to',
+            value: switch (others) {
+              <= 0 => 'You',
+              1 => 'You and 1 other',
+              _ => 'You and $others others',
+            },
+            stage: _Stage.done,
+          ),
+          _SignOffLine(
+            label: 'Inspected by',
+            value: inspected,
+            stage: inspectedStage,
+          ),
+          _SignOffLine(
+            label: 'Conformed by',
+            value: conformed,
+            stage: conformedStage,
+            last: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One signature on the Sign-off card: its box, who, and a mark for where
+/// it stands. The words carry the state; the mark repeats it.
+class _SignOffLine extends StatelessWidget {
+  const _SignOffLine({
+    required this.label,
+    required this.value,
+    required this.stage,
+    this.last = false,
+  });
+
+  final String label;
+  final String value;
+  final _Stage stage;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (stage) {
+      _Stage.done => (Icons.check_circle_rounded, AppColors.success),
+      _Stage.waiting => (Icons.schedule_rounded, AppColors.warning),
+      _Stage.problem => (Icons.error_rounded, AppColors.danger),
+      _Stage.later => (
+        Icons.radio_button_unchecked_rounded,
+        AppColors.textMuted,
+      ),
+    };
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 8),
+      child: FormBoxLine(
+        label: label,
+        value: value,
+        valueStyle: stage == _Stage.later
+            ? AppType.body.copyWith(color: AppColors.textMuted)
+            : null,
+        trailing: ExcludeSemantics(child: Icon(icon, size: 20, color: color)),
+      ),
+    );
+  }
 }
 
 /// A white card with a title and an optional action in its corner.
@@ -1113,6 +1276,21 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               color: Colors.white,
             ),
             shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
+          ),
+        ),
+        // The rest of the form in plain words (2026-12-13): Inspected
+        // by, then Conformed by and the rating.
+        const SizedBox(height: 10),
+        Semantics(
+          label:
+              'After you mark it complete, GSU inspects it, then the '
+              'requester confirms and rates it.',
+          excludeSemantics: true,
+          child: Text(
+            'After you mark it complete: GSU inspects it → the requester '
+            'confirms and rates it',
+            textAlign: TextAlign.center,
+            style: AppType.bodySmall,
           ),
         ),
       ],
