@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/storage_paths.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/di/service_providers.dart';
+import '../../../core/enums/item_condition.dart';
 import '../../../core/enums/tool_status.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/services/photo_picker_service.dart';
@@ -234,6 +235,28 @@ class InventoryController {
     (actor) => _ref
         .read(toolRepositoryProvider)
         .cancelRequest(requestId: requestId, actor: actor),
+  );
+
+  /// The custodian confirms a hand-over the technician scanned
+  /// (2026-12-13); [condition] corrects a return's condition.
+  Future<Result<void>> confirmToolHandover(
+    String requestId, {
+    ItemCondition? condition,
+  }) => _act(
+    (actor) => _ref
+        .read(toolRepositoryProvider)
+        .confirmHandover(
+          requestId: requestId,
+          actor: actor,
+          condition: condition,
+        ),
+  );
+
+  /// Not handed over: undoes a scan the custodian cannot confirm.
+  Future<Result<void>> rejectToolHandover(String requestId) => _act(
+    (actor) => _ref
+        .read(toolRepositoryProvider)
+        .rejectHandover(requestId: requestId, actor: actor),
   );
 
   Future<Result<void>> approveRequest(String requestId, {String? note}) => _act(

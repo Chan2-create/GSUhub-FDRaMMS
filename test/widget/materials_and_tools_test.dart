@@ -15,15 +15,9 @@ import '../support/fake_requestor_app.dart' show currentPath;
 /// Every action there was before is still there: confirm a checkout,
 /// return a tool, record a material, change or remove it, ask for more.
 void main() {
+  // Scanned by the technician and confirmed by GSU (2026-12-13).
   Future<ToolLoan> borrow(PersonnelHarness app, String toolId, String code) =>
-      app.data.tools
-          .borrowTool(
-            toolId: toolId,
-            scannedCode: code,
-            borrower: FirestoreHarness.technician,
-            workOrderId: 'wo-1',
-          )
-          .then((r) => r.fold((loan) => loan, (f) => fail(f.message)));
+      app.data.lendTool(toolId, workOrderId: 'wo-1');
 
   Future<PersonnelHarness> withTwoTools() async {
     final app = PersonnelHarness();
@@ -147,6 +141,14 @@ void main() {
       // Nothing left out: no further question.
       expect(find.text('Return another tool?'), findsNothing);
       expect(app.scans, 2);
+      // Scanned back, but still out until GSU confirms (2026-12-13).
+      for (final id in ['tool-1', 'tool-2']) {
+        expect((await app.read(TableNames.tools, id))['status'], 'borrowed');
+      }
+      await reveal(tester, find.text('Waiting for GSU'));
+      expect(find.text('Waiting for GSU'), findsOneWidget);
+
+      expect(await app.data.confirmScanned(), 2);
       for (final id in ['tool-1', 'tool-2']) {
         expect((await app.read(TableNames.tools, id))['status'], 'available');
       }
@@ -164,6 +166,11 @@ void main() {
       await tester.tap(find.text('Confirm return'));
       await tester.pumpAndSettle();
 
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'borrowed',
+      );
+      expect(await app.data.confirmScanned(), 1);
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'available',
@@ -207,6 +214,8 @@ void main() {
         await tester.tap(find.text('Confirm return'));
         await tester.pumpAndSettle();
 
+        // GSU confirms the return; the poor condition sends it to repair.
+        expect(await app.data.confirmScanned(), 1);
         expect(
           (await app.read(TableNames.tools, 'tool-1'))['status'],
           'inRepair',
@@ -240,6 +249,7 @@ void main() {
       await tester.tap(find.text('Confirm return'));
       await tester.pumpAndSettle();
 
+      expect(await app.data.confirmScanned(), 1);
       expect(
         (await app.read(TableNames.tools, 'tool-2'))['status'],
         'available',

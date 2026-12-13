@@ -45,6 +45,14 @@ import '../../shells/requestor/requestor_shell.dart';
 import 'route_guards.dart';
 import 'route_paths.dart';
 
+/// Where an address that names no page goes: the home of the app its first
+/// segment names, the console's otherwise.
+String fallbackLocationFor(Uri uri) => switch (uri.pathSegments.firstOrNull) {
+  'staff' => RoutePaths.staffHome,
+  'personnel' => RoutePaths.personnelDashboard,
+  _ => RoutePaths.adminDashboard,
+};
+
 /// Builds the single, path-prefixed [GoRouter] shared by all three shells
 /// (`/admin/*`, `/staff/*`, `/personnel/*`).
 ///
@@ -64,6 +72,11 @@ GoRouter buildAppRouter({
   refreshListenable: guardListenable,
   redirect: (context, state) =>
       (guardListenable?.value ?? guard).call(context, state),
+  // An address that names no page (a typo, an old bookmark) opens the home
+  // of the app it was meant for, and the guard asks to sign in if needed.
+  // It showed go_router's bare red "Page Not Found" before (2026-12-13).
+  onException: (context, state, router) =>
+      router.go(fallbackLocationFor(state.uri)),
   routes: [
     GoRoute(
       path: RoutePaths.root,

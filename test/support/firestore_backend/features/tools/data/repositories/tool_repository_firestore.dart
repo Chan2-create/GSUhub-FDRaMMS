@@ -344,19 +344,26 @@ class FirestoreToolRepository extends FirestoreRepository
     return (user.data()?['fullName'] as String?) ?? 'A technician';
   }
 
-  /// The request waiting on [toolId], if any.
+  /// The request still open on [toolId], if any: waiting for the
+  /// technician's scan, or scanned and waiting for GSU.
   Future<ToolRequest?> _pendingFor(String toolId) async {
     final found = await collection(_requests)
         .where('toolId', isEqualTo: toolId)
-        .where('status', isEqualTo: ToolRequestStatus.pending.id)
+        .where(
+          'status',
+          whereIn: [ToolRequestStatus.pending.id, ToolRequestStatus.scanned.id],
+        )
         .get();
     return found.docs.isEmpty
         ? null
         : fromDoc(ToolRequest.fromRecord)(found.docs.first);
   }
 
+  /// Since 2026-12-13 a scan to borrow lends nothing: it makes a checkout
+  /// of the technician's own, scanned, and reserves the tool until GSU
+  /// confirms handing it over.
   @override
-  Future<Result<ToolLoan>> borrowTool({
+  Future<Result<void>> borrowTool({
     required String toolId,
     required String scannedCode,
     required AuditActor borrower,
@@ -364,7 +371,8 @@ class FirestoreToolRepository extends FirestoreRepository
   }) async {
     final scanned = await _toolByCode(scannedCode);
     final pending = await _pendingFor(toolId);
-    return db.runTransaction<ToolLoan>((transaction) async {
+    final admins = await _admins();
+    return db.runTransaction<void>((transaction) async {
       final borrowedBy = borrower.id;
       final toolRef = collection(_tools).doc(toolId);
       final snapshot = await transaction.get(toolRef);
@@ -396,22 +404,32 @@ class FirestoreToolRepository extends FirestoreRepository
         );
       }
 
-      final loanRef = collection(_loans).doc();
-      final loan = ToolLoan(
-        id: loanRef.id,
-        toolId: toolId,
+      // Every read before the first write, as a transaction requires.
+      final name = await _nameOf(transaction, borrowedBy);
+      final now = DateTime.now().toUtc();
+      final requestRef = collection(_requests).doc();
+      final request = ToolRequest(
+        id: requestRef.id,
+        kind: ToolRequestKind.checkOut,
+        toolId: tool.id,
         toolName: tool.name,
-        borrowedBy: borrowedBy,
+        toolCode: tool.toolCode,
+        qrCode: tool.qrCode,
+        personnelId: borrowedBy,
+        requestedBy: borrowedBy,
+        requestedAt: now,
+        status: ToolRequestStatus.scanned,
+        checkoutAt: now,
+        expiresAt: now.add(const Duration(hours: 24)),
+        purpose: workOrderId == null
+            ? 'Borrowed by scanning it'
+            : 'For ${DisplayId.workOrder(workOrderId)}',
         workOrderId: workOrderId,
-        borrowedAt: DateTime.now().toUtc(),
-        conditionOnBorrow: tool.condition,
+        scannedAt: now,
       );
-
-      transaction.set(loanRef, loan.toFields().forFirestore);
+      transaction.set(requestRef, request.toFields().forFirestore);
       transaction.update(toolRef, {
-        'status': ToolStatus.borrowed.id,
-        'currentHolderId': borrowedBy,
-        'currentLoanId': loanRef.id,
+        'status': ToolStatus.reserved.id,
         'updatedAt': FirestoreRepository.serverNow,
       });
       final forWork = workOrderId == null
@@ -422,20 +440,37 @@ class FirestoreToolRepository extends FirestoreRepository
         db.raw,
         actor: borrower,
         action: AuditAction.created,
-        entityType: _loans,
-        entityId: loanRef.id,
-        description: 'Borrowed ${tool.name}$forWork, confirmed by scanning it',
+        entityType: _requests,
+        entityId: requestRef.id,
+        description:
+            'Scanned ${tool.name}$forWork to borrow it; waiting for GSU to '
+            'confirm',
         changes: {
           'toolId': toolId,
-          'condition': tool.condition.id,
+          'kind': 'checkOut',
           'workOrderId': ?workOrderId,
         },
       );
-
-      return loan;
+      for (final admin in admins) {
+        stageNotification(
+          transaction,
+          db.raw,
+          recipientId: admin,
+          type: NotificationType.toolCheckoutConfirmed,
+          title: 'Confirm the checkout of ${tool.name}',
+          body:
+              '$name scanned ${tool.name} (${tool.toolCode}) to borrow it'
+              '$forWork. Confirm the checkout once you have handed it over; '
+              'until then it stays reserved.',
+          relatedEntityType: _requests,
+          relatedEntityId: requestRef.id,
+        );
+      }
     });
   }
 
+  /// Since 2026-12-13 a scan to return waits for GSU: the loan stays open
+  /// until GSU confirms it has the tool.
   @override
   Future<Result<void>> returnTool({
     required String loanId,
@@ -479,46 +514,61 @@ class FirestoreToolRepository extends FirestoreRepository
               request.loanId == loanId
           ? request
           : null;
+      if (returnRequest?.isScanned ?? false) {
+        throw FirestoreRepository.precondition(
+          'You have already handed ${loan.toolName} back. GSU confirms the '
+          'return once they have it.',
+        );
+      }
       final name = await _nameOf(transaction, actor.id);
+      final now = DateTime.now().toUtc();
+      final note = (notes?.trim().isEmpty ?? true) ? null : notes!.trim();
 
-      transaction.update(loanRef, {
-        'returnedAt': FirestoreRepository.serverNow,
-        'conditionOnReturn': conditionOnReturn.id,
-        'notes': ?notes,
-      });
-
-      // A tool that comes back in poor condition goes to repair rather
-      // than straight back onto the available shelf — otherwise the next
-      // technician is issued something known to be broken.
-      transaction.update(toolRef, {
-        'status': conditionOnReturn == ItemCondition.poor
-            ? ToolStatus.inRepair.id
-            : ToolStatus.available.id,
-        'condition': conditionOnReturn.id,
-        'currentHolderId': null,
-        'currentLoanId': null,
-        'updatedAt': FirestoreRepository.serverNow,
-      });
+      final requestRef = collection(_requests)
+          .doc(returnRequest?.id ?? collection(_requests).doc().id);
       if (returnRequest != null) {
-        transaction.update(collection(_requests).doc(returnRequest.id), {
-          'status': ToolRequestStatus.confirmed.id,
-          'confirmedAt': Timestamp.fromDate(DateTime.now().toUtc()),
+        transaction.update(requestRef, {
+          'status': ToolRequestStatus.scanned.id,
+          'scannedAt': Timestamp.fromDate(now),
+          'returnCondition': conditionOnReturn.id,
+          'returnNotes': note,
         });
+      } else {
+        final own = ToolRequest(
+          id: requestRef.id,
+          kind: ToolRequestKind.checkIn,
+          toolId: tool.id,
+          toolName: tool.name,
+          toolCode: tool.toolCode,
+          qrCode: tool.qrCode,
+          personnelId: actor.id,
+          requestedBy: actor.id,
+          requestedAt: now,
+          status: ToolRequestStatus.scanned,
+          workOrderId: loan.workOrderId,
+          loanId: loanId,
+          scannedAt: now,
+          returnCondition: conditionOnReturn,
+          returnNotes: note,
+        );
+        transaction.set(requestRef, own.toFields().forFirestore);
       }
       stageAuditEntry(
         transaction,
         db.raw,
         actor: actor,
-        action: AuditAction.updated,
-        entityType: _loans,
-        entityId: loanId,
+        action: returnRequest == null
+            ? AuditAction.created
+            : AuditAction.statusChanged,
+        entityType: _requests,
+        entityId: requestRef.id,
         description:
-            'Returned ${loan.toolName} in '
-            '${conditionOnReturn.label.toLowerCase()} condition, confirmed '
-            'by scanning it',
+            'Scanned ${loan.toolName} to return it in '
+            '${conditionOnReturn.label.toLowerCase()} condition; waiting for '
+            'GSU to confirm',
         changes: {
           'toolId': loan.toolId,
-          'conditionOnBorrow': loan.conditionOnBorrow.id,
+          'loanId': loanId,
           'conditionOnReturn': conditionOnReturn.id,
         },
       );
@@ -528,13 +578,13 @@ class FirestoreToolRepository extends FirestoreRepository
           db.raw,
           recipientId: admin,
           type: NotificationType.toolReturned,
-          title: '$name returned ${tool.name}',
+          title: 'Confirm the return of ${tool.name}',
           body:
-              '$name scanned ${tool.name} (${tool.toolCode}) and confirmed '
-              'returning it, in ${conditionOnReturn.label.toLowerCase()} '
-              'condition.',
-          relatedEntityType: returnRequest == null ? _loans : _requests,
-          relatedEntityId: returnRequest?.id ?? loanId,
+              '$name scanned ${tool.name} (${tool.toolCode}) to return it, in '
+              '${conditionOnReturn.label.toLowerCase()} condition. Confirm the '
+              'return once you have it; until then it is still out with them.',
+          relatedEntityType: _requests,
+          relatedEntityId: requestRef.id,
         );
       }
     });
@@ -636,14 +686,14 @@ class FirestoreToolRepository extends FirestoreRepository
   });
 
   @override
-  Future<Result<ToolLoan>> confirmCheckOut({
+  Future<Result<void>> confirmCheckOut({
     required String requestId,
     required String scannedCode,
     required AuditActor actor,
   }) async {
     final scanned = await _toolByCode(scannedCode);
     final admins = await _admins();
-    return db.runTransaction<ToolLoan>((transaction) async {
+    return db.runTransaction<void>((transaction) async {
       final requestRef = collection(_requests).doc(requestId);
       final snapshot = await transaction.get(requestRef);
       if (!snapshot.exists) {
@@ -659,6 +709,11 @@ class FirestoreToolRepository extends FirestoreRepository
         );
       }
       switch (request.statusAt(DateTime.now().toUtc())) {
+        case ToolTransactionStatus.awaitingGsu:
+          throw FirestoreRepository.precondition(
+            'You have already scanned ${request.toolName}. GSU confirms once '
+            'they have handed it to you.',
+          );
         case ToolTransactionStatus.borrowed:
           throw FirestoreRepository.precondition(
             'You have already confirmed receiving ${request.toolName}.',
@@ -679,40 +734,20 @@ class FirestoreToolRepository extends FirestoreRepository
       _requireScanned(tool, scannedCode, scanned);
       final name = await _nameOf(transaction, actor.id);
 
-      final loanRef = collection(_loans).doc();
-      final loan = ToolLoan(
-        id: loanRef.id,
-        toolId: tool.id,
-        toolName: tool.name,
-        borrowedBy: actor.id,
-        workOrderId: request.workOrderId,
-        borrowedAt: DateTime.now().toUtc(),
-        expectedReturnAt: request.dueAt,
-        conditionOnBorrow: tool.condition,
-      );
-      transaction.set(loanRef, loan.toFields().forFirestore);
-      transaction.update(toolRef, {
-        'status': ToolStatus.borrowed.id,
-        'currentHolderId': actor.id,
-        'currentLoanId': loanRef.id,
-        'updatedAt': FirestoreRepository.serverNow,
-      });
       transaction.update(requestRef, {
-        'status': ToolRequestStatus.confirmed.id,
-        'confirmedAt': Timestamp.fromDate(DateTime.now().toUtc()),
-        'loanId': loanRef.id,
+        'status': ToolRequestStatus.scanned.id,
+        'scannedAt': Timestamp.fromDate(DateTime.now().toUtc()),
       });
       stageAuditEntry(
         transaction,
         db.raw,
         actor: actor,
-        action: AuditAction.created,
-        entityType: _loans,
-        entityId: loanRef.id,
+        action: AuditAction.statusChanged,
+        entityType: _requests,
+        entityId: requestId,
         description:
-            'Received ${tool.name} (${tool.toolCode}), confirmed by scanning '
-            'it',
-        changes: {'toolId': tool.id, 'requestId': requestId},
+            'Scanned ${tool.name} (${tool.toolCode}) to collect it; waiting '
+            'for GSU to confirm',
       );
       for (final admin in admins) {
         stageNotification(
@@ -720,15 +755,15 @@ class FirestoreToolRepository extends FirestoreRepository
           db.raw,
           recipientId: admin,
           type: NotificationType.toolCheckoutConfirmed,
-          title: '$name received ${tool.name}',
+          title: 'Confirm the checkout of ${tool.name}',
           body:
-              '$name scanned ${tool.name} (${tool.toolCode}) and confirmed '
-              'receiving it.',
+              '$name scanned ${tool.name} (${tool.toolCode}) to collect it. '
+              'Confirm the checkout once you have handed it over; until then '
+              'it stays reserved.',
           relatedEntityType: _requests,
           relatedEntityId: requestId,
         );
       }
-      return loan;
     });
   }
 
@@ -758,6 +793,12 @@ class FirestoreToolRepository extends FirestoreRepository
       if (!dueAt.isAfter(DateTime.now())) {
         throw FirestoreRepository.precondition(
           'Pick a return date and time that has not passed.',
+        );
+      }
+      if (pending?.isScanned ?? false) {
+        throw FirestoreRepository.precondition(
+          '${loan.toolName} has been scanned back. Confirm the return '
+          'instead.',
         );
       }
       if (pending != null) {
@@ -831,6 +872,12 @@ class FirestoreToolRepository extends FirestoreRepository
       throw FirestoreRepository.notFound('This request is no longer there.');
     }
     final request = fromDoc(ToolRequest.fromRecord)(snapshot);
+    if (request.isScanned) {
+      throw FirestoreRepository.precondition(
+        '${request.toolName} has been scanned. Confirm the hand-over, or say '
+        'it was not handed over.',
+      );
+    }
     if (!request.isPending) {
       final state = switch (request.status) {
         ToolRequestStatus.confirmed => 'confirmed',
@@ -881,8 +928,10 @@ class FirestoreToolRepository extends FirestoreRepository
 
   @override
   Stream<Result<List<ToolRequest>>> watchOpenRequests() => watchMany(
-    query: collection(_requests)
-        .where('status', isEqualTo: ToolRequestStatus.pending.id),
+    query: collection(_requests).where(
+      'status',
+      whereIn: [ToolRequestStatus.pending.id, ToolRequestStatus.scanned.id],
+    ),
     convert: fromDoc(ToolRequest.fromRecord),
   ).map((result) => result.map(_requestsNewestFirst));
 
@@ -960,4 +1009,209 @@ class FirestoreToolRepository extends FirestoreRepository
         .limit(limit),
     convert: fromDoc(ToolLoan.fromRecord),
   );
+
+  // --- GSU confirms (2026-12-13)
+
+  @override
+  Future<Result<void>> confirmHandover({
+    required String requestId,
+    required AuditActor actor,
+    ItemCondition? condition,
+  }) => db.runTransaction<void>((transaction) async {
+    final requestRef = collection(_requests).doc(requestId);
+    final snapshot = await transaction.get(requestRef);
+    if (!snapshot.exists) {
+      throw FirestoreRepository.notFound('This request is no longer there.');
+    }
+    final request = fromDoc(ToolRequest.fromRecord)(snapshot);
+    if (request.isPending) {
+      throw FirestoreRepository.precondition(
+        '${request.toolName} has not been scanned yet. The technician scans '
+        'it ${request.kind == ToolRequestKind.checkOut ? 'when they collect it' : 'when they hand it back'}.',
+      );
+    }
+    if (!request.isScanned) {
+      final state = switch (request.status) {
+        ToolRequestStatus.confirmed => 'confirmed',
+        ToolRequestStatus.cancelled => 'cancelled',
+        _ => 'lapsed',
+      };
+      throw FirestoreRepository.precondition('This request is already $state.');
+    }
+    final toolRef = collection(_tools).doc(request.toolId);
+    final tool = fromDoc(Tool.fromRecord)(await transaction.get(toolRef));
+    final name = await _nameOf(transaction, request.personnelId);
+    final now = DateTime.now().toUtc();
+
+    if (request.kind == ToolRequestKind.checkOut) {
+      final loanRef = collection(_loans).doc();
+      final loan = ToolLoan(
+        id: loanRef.id,
+        toolId: tool.id,
+        toolName: tool.name,
+        borrowedBy: request.personnelId,
+        workOrderId: request.workOrderId,
+        borrowedAt: now,
+        expectedReturnAt: request.dueAt,
+        conditionOnBorrow: tool.condition,
+      );
+      transaction.set(loanRef, loan.toFields().forFirestore);
+      transaction.update(toolRef, {
+        'status': ToolStatus.borrowed.id,
+        'currentHolderId': request.personnelId,
+        'currentLoanId': loanRef.id,
+        'updatedAt': FirestoreRepository.serverNow,
+      });
+      transaction.update(requestRef, {
+        'status': ToolRequestStatus.confirmed.id,
+        'confirmedAt': Timestamp.fromDate(now),
+        'confirmedBy': actor.id,
+        'loanId': loanRef.id,
+      });
+      stageAuditEntry(
+        transaction,
+        db.raw,
+        actor: actor,
+        action: AuditAction.created,
+        entityType: _loans,
+        entityId: loanRef.id,
+        description:
+            'Handed ${tool.name} (${tool.toolCode}) to $name, scanned by them '
+            'and confirmed by GSU',
+        changes: {'toolId': tool.id, 'requestId': requestId},
+      );
+      return;
+    }
+
+    final agreed = condition ?? request.returnCondition ?? ItemCondition.good;
+    final loanRef = collection(_loans).doc(request.loanId);
+    final loan = fromDoc(ToolLoan.fromRecord)(await transaction.get(loanRef));
+    if (loan.isReturned) {
+      throw FirestoreRepository.precondition(
+        '${loan.toolName} has already been returned.',
+      );
+    }
+    transaction.update(loanRef, {
+      'returnedAt': FirestoreRepository.serverNow,
+      'conditionOnReturn': agreed.id,
+      'notes': ?request.returnNotes,
+    });
+    // A tool that comes back in poor condition goes to repair rather than
+    // straight back onto the available shelf.
+    transaction.update(toolRef, {
+      'status': agreed == ItemCondition.poor
+          ? ToolStatus.inRepair.id
+          : ToolStatus.available.id,
+      'condition': agreed.id,
+      'currentHolderId': null,
+      'currentLoanId': null,
+      'updatedAt': FirestoreRepository.serverNow,
+    });
+    transaction.update(requestRef, {
+      'status': ToolRequestStatus.confirmed.id,
+      'confirmedAt': Timestamp.fromDate(now),
+      'confirmedBy': actor.id,
+      'returnCondition': agreed.id,
+    });
+    stageAuditEntry(
+      transaction,
+      db.raw,
+      actor: actor,
+      action: AuditAction.updated,
+      entityType: _loans,
+      entityId: loan.id,
+      description:
+          'Returned ${loan.toolName} in ${agreed.label.toLowerCase()} '
+          'condition, scanned by $name and confirmed by GSU',
+      changes: {
+        'toolId': loan.toolId,
+        'conditionOnBorrow': loan.conditionOnBorrow.id,
+        'conditionOnReturn': agreed.id,
+      },
+    );
+  });
+
+  @override
+  Future<Result<void>> rejectHandover({
+    required String requestId,
+    required AuditActor actor,
+  }) => db.runTransaction<void>((transaction) async {
+    final requestRef = collection(_requests).doc(requestId);
+    final snapshot = await transaction.get(requestRef);
+    if (!snapshot.exists) {
+      throw FirestoreRepository.notFound('This request is no longer there.');
+    }
+    final request = fromDoc(ToolRequest.fromRecord)(snapshot);
+    if (!request.isScanned) {
+      throw FirestoreRepository.precondition(
+        'Nothing about ${request.toolName} is waiting for you to confirm.',
+      );
+    }
+    final checkOut = request.kind == ToolRequestKind.checkOut;
+    final what = checkOut ? 'checkout' : 'return';
+    if (request.isOwn) {
+      transaction.update(requestRef, {
+        'status': ToolRequestStatus.cancelled.id,
+        'closedAt': Timestamp.fromDate(DateTime.now().toUtc()),
+        'closedBy': actor.id,
+      });
+      if (checkOut) {
+        transaction.update(collection(_tools).doc(request.toolId), {
+          'status': ToolStatus.available.id,
+          'updatedAt': FirestoreRepository.serverNow,
+        });
+      }
+    } else {
+      transaction.update(requestRef, {
+        'status': ToolRequestStatus.pending.id,
+        'scannedAt': null,
+        'returnCondition': null,
+        'returnNotes': null,
+      });
+    }
+    stageAuditEntry(
+      transaction,
+      db.raw,
+      actor: actor,
+      action: AuditAction.statusChanged,
+      entityType: _requests,
+      entityId: requestId,
+      description:
+          'Did not confirm the $what of ${request.toolName} '
+          '(${request.toolCode}): not handed over',
+    );
+    stageNotification(
+      transaction,
+      db.raw,
+      recipientId: request.personnelId,
+      type: NotificationType.toolRequestCancelled,
+      title: 'Not confirmed: $what of ${request.toolName}',
+      body: checkOut
+          ? 'GSU did not confirm handing you ${request.toolName} '
+                '(${request.toolCode}), so it is not checked out to you.'
+          : 'GSU did not confirm receiving ${request.toolName} '
+                '(${request.toolCode}) back, so it is still on loan to you. '
+                'Hand it to the custodian and scan it again.',
+      relatedEntityType: _requests,
+      relatedEntityId: requestId,
+    );
+  });
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final all = await getMany(
+      query: collection(_loans),
+      convert: fromDoc(ToolLoan.fromRecord),
+    );
+    return all.map(
+      (loans) => [
+        for (final loan in loans)
+          if (!loan.borrowedAt.isBefore(start) && loan.borrowedAt.isBefore(end))
+            loan,
+      ]..sort((a, b) => a.borrowedAt.compareTo(b.borrowedAt)),
+    );
+  }
 }

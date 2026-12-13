@@ -67,7 +67,11 @@ abstract interface class ToolRepository {
   /// Refused unless the code is the tool's own, and unless the tool is
   /// [ToolStatus.available]: one [ToolStatus.reserved] is someone's to
   /// collect through their checkout request.
-  Future<Result<ToolLoan>> borrowTool({
+  ///
+  /// Since 2026-12-13 the scan alone lends nothing: it makes a checkout of
+  /// the technician's own, scanned, and the tool is reserved for them
+  /// until GSU confirms handing it over ([confirmHandover]).
+  Future<Result<void>> borrowTool({
     required String toolId,
     required String scannedCode,
     required AuditActor borrower,
@@ -83,6 +87,9 @@ abstract interface class ToolRepository {
   /// the tool's condition, and clear its holder atomically, setting the
   /// tool to [ToolStatus.inRepair] rather than available when it comes
   /// back in [ItemCondition.poor].
+  ///
+  /// Since 2026-12-13 the scan waits for GSU: the loan closes only when
+  /// GSU confirms it has the tool ([confirmHandover]).
   Future<Result<void>> returnTool({
     required String loanId,
     required String scannedCode,
@@ -111,9 +118,10 @@ abstract interface class ToolRepository {
   });
 
   /// The technician a checkout was asked of confirms they have the tool,
-  /// with [scannedCode] read from it. Opens the loan; the administrators
-  /// are told. Refused for anyone else, for the wrong tool, and twice.
-  Future<Result<ToolLoan>> confirmCheckOut({
+  /// with [scannedCode] read from it; the administrators are asked to
+  /// confirm handing it over, which opens the loan (2026-12-13). Refused
+  /// for anyone else, for the wrong tool, and twice.
+  Future<Result<void>> confirmCheckOut({
     required String requestId,
     required String scannedCode,
     required AuditActor actor,
@@ -136,7 +144,26 @@ abstract interface class ToolRepository {
     required AuditActor actor,
   });
 
-  /// Requests still waiting for a technician, newest first: what the
+  /// GSU, the custodian, confirms a hand-over the technician scanned
+  /// (2026-12-13, the administrator's feedback): a checkout lends the
+  /// tool, a return closes its loan. [condition] corrects the condition a
+  /// return came back in; null keeps the technician's.
+  Future<Result<void>> confirmHandover({
+    required String requestId,
+    required AuditActor actor,
+    ItemCondition? condition,
+  });
+
+  /// Not handed over: GSU undoes a scan it cannot confirm. GSU's own
+  /// request waits for the scan again; one the technician made is
+  /// cancelled. The technician is told.
+  Future<Result<void>> rejectHandover({
+    required String requestId,
+    required AuditActor actor,
+  });
+
+  /// Requests still open, newest first: waiting for a technician to scan
+  /// the tool, or scanned and waiting for GSU to confirm. What the
   /// console's Tools tab monitors.
   Stream<Result<List<ToolRequest>>> watchOpenRequests();
 
@@ -169,4 +196,8 @@ abstract interface class ToolRepository {
     String toolId, {
     int limit = 50,
   });
+
+  /// Every loan that began from [start] up to [end], oldest first: what
+  /// the tool usage report counts (2026-12-13).
+  Future<Result<List<ToolLoan>>> getLoansBetween(DateTime start, DateTime end);
 }

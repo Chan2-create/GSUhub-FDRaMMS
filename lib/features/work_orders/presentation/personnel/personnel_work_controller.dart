@@ -79,28 +79,27 @@ class PersonnelWorkController {
       .remove(workOrderId: workOrderId, inventoryItemId: inventoryItemId);
 
   /// Borrows a tool, for a work order or none (5.C), confirmed with
-  /// [scannedCode], the code read from the tool (2026-11-16).
+  /// [scannedCode], the code read from the tool (2026-11-16). It is the
+  /// technician's once GSU confirms handing it over (2026-12-13).
   Future<Result<void>> borrowTool({
     required String toolId,
     required String scannedCode,
     String? workOrderId,
   }) => _act(
-    (actor) async => switch (await _ref
+    (actor) => _ref
         .read(toolRepositoryProvider)
         .borrowTool(
           toolId: toolId,
           scannedCode: scannedCode,
           borrower: actor,
           workOrderId: workOrderId,
-        )) {
-      Success() => const Result.success(null),
-      Error(:final failure) => Result.failure(failure),
-    },
+        ),
   );
 
   /// Returns a tool, saying what condition it is in (5.C), confirmed with
-  /// [scannedCode], the code read from the tool (2026-11-16). Closes GSU's
-  /// request for it, if there is one.
+  /// [scannedCode], the code read from the tool (2026-11-16). The loan,
+  /// and GSU's request for it back if there is one, close once GSU
+  /// confirms it has the tool (2026-12-13).
   Future<Result<void>> returnTool({
     required String loanId,
     required String scannedCode,
@@ -119,21 +118,19 @@ class PersonnelWorkController {
   );
 
   /// Confirms receiving a tool GSU checked out to the technician, with
-  /// [scannedCode], the code read from the tool (2026-11-16).
+  /// [scannedCode], the code read from the tool (2026-11-16). It is
+  /// theirs once GSU confirms handing it over (2026-12-13).
   Future<Result<void>> confirmCheckOut({
     required String requestId,
     required String scannedCode,
   }) => _act(
-    (actor) async => switch (await _ref
+    (actor) => _ref
         .read(toolRepositoryProvider)
         .confirmCheckOut(
           requestId: requestId,
           scannedCode: scannedCode,
           actor: actor,
-        )) {
-      Success() => const Result.success(null),
-      Error(:final failure) => Result.failure(failure),
-    },
+        ),
   );
 
   /// Asks GSU for more materials for a work order (6.B, Group 43).

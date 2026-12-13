@@ -6,6 +6,7 @@ import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/app_typography.dart';
 import '../constants/breakpoints.dart';
+import '../constants/damage_categories.dart';
 
 /// One slice of the category donut.
 class CategorySlice {
@@ -13,6 +14,8 @@ class CategorySlice {
     required this.label,
     required this.count,
     required this.share,
+    this.category,
+    this.notActedOn = 0,
   });
 
   final String label;
@@ -20,6 +23,14 @@ class CategorySlice {
 
   /// 0.0–1.0 share of the total.
   final double share;
+
+  /// The category counted; null for the reports not yet classified.
+  final DamageCategory? category;
+
+  /// Of [count], those no administrator has acted on yet: Pending or
+  /// Under Review (2026-12-13, the GSU Administrator's feedback, "how many
+  /// Electrical reports have had no action").
+  final int notActedOn;
 }
 
 /// "Reports by Category" donut with a centre total and detailed share bars.

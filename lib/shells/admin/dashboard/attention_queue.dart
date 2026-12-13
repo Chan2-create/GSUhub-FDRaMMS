@@ -410,13 +410,30 @@ class _AttentionQueueState extends ConsumerState<AttentionQueue> {
 
 /// The rows, in a list that scrolls inside the surface past
 /// [DashMetrics.listMaxHeight].
-class _QueueList extends StatelessWidget {
+class _QueueList extends StatefulWidget {
   const _QueueList({required this.items});
 
   final List<AttentionItem> items;
 
   @override
+  State<_QueueList> createState() => _QueueListState();
+}
+
+class _QueueListState extends State<_QueueList> {
+  /// The list's own, shared with its Scrollbar: without one the Scrollbar
+  /// looks for the page's primary controller, which this list is not
+  /// attached to, and scrolling it threw.
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
     Widget row(AttentionItem item) => DashboardRow(
       key: ValueKey('attention-${item.kind.name}-${item.id}'),
       semanticLabel:
@@ -458,8 +475,9 @@ class _QueueList extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: DashMetrics.listMaxHeight),
       child: Scrollbar(
+        controller: _scroll,
         child: ListView.separated(
-          primary: false,
+          controller: _scroll,
           itemCount: items.length,
           separatorBuilder: (_, _) =>
               Divider(height: 1, thickness: 1, color: DashColors.divider),

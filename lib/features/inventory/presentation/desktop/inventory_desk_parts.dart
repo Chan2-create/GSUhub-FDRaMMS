@@ -8,6 +8,7 @@ import '../../../../core/theme/dashboard_tokens.dart';
 import '../../../../core/theme/shell_tokens.dart';
 import '../../../../core/utils/initials.dart';
 import '../../../../core/widgets/motion.dart';
+import '../../../../core/widgets/sideways_scroll.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../shells/admin/shell/shell_icon.dart';
 import '../../../damage_reports/presentation/desktop/reports_desktop_tokens.dart';
@@ -643,12 +644,7 @@ class InventoryTable extends StatelessWidget {
         ),
       );
       final body = width > constraints.maxWidth
-          ? Scrollbar(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: table,
-              ),
-            )
+          ? SidewaysScroll(child: table)
           : table;
       final footer = this.footer;
       return footer == null

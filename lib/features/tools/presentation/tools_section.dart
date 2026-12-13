@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/tool_status.dart';
@@ -69,10 +70,17 @@ DashTone toolStatusTone(ToolStatus status) => switch (status) {
   ToolStatus.retired => DashTone.ended,
 };
 
+/// A tool request's state in sentence case, GSU kept in capitals.
+String toolTransactionLabel(ToolTransactionStatus status) =>
+    status == ToolTransactionStatus.awaitingGsu
+    ? status.label
+    : sentenceCase(status.label);
+
 /// A tool request's state, as a tone.
 DashTone toolTransactionTone(ToolTransactionStatus status) => switch (status) {
   ToolTransactionStatus.pendingConfirmation ||
-  ToolTransactionStatus.awaitingReturn => DashTone.waiting,
+  ToolTransactionStatus.awaitingReturn ||
+  ToolTransactionStatus.awaitingGsu => DashTone.waiting,
   ToolTransactionStatus.overdue => DashTone.danger,
   ToolTransactionStatus.borrowed => DashTone.active,
   ToolTransactionStatus.returned => DashTone.done,
@@ -128,6 +136,15 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
       _ => const <ToolRequest>[],
     };
     final waiting = {for (final request in open) request.toolId: request};
+    // Scanned by the technician, for the custodian to confirm (2026-12-13).
+    final toConfirm = [
+      for (final request in open)
+        if (request.isScanned) request,
+    ];
+    final forTechnician = [
+      for (final request in open)
+        if (request.isPending) request,
+    ];
 
     final tools = switch (value) {
       AsyncData(value: Success(:final value)) => value,
@@ -144,8 +161,12 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (open.isNotEmpty) ...[
-          _WaitingRequests(requests: open, names: names),
+        if (toConfirm.isNotEmpty) ...[
+          _WaitingRequests(requests: toConfirm, names: names, confirming: true),
+          const SizedBox(height: DashMetrics.gutter),
+        ],
+        if (forTechnician.isNotEmpty) ...[
+          _WaitingRequests(requests: forTechnician, names: names),
           const SizedBox(height: DashMetrics.gutter),
         ],
         DashboardCard(
@@ -338,7 +359,8 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
   /// Since 2026-11-16 neither button moves the tool: Check out asks a
   /// technician to collect it, Check in asks for it back, and each waits
   /// for the technician to scan the tool. While one waits, the row says
-  /// so; a checkout still waiting can be cancelled from here.
+  /// so; a checkout still waiting can be cancelled from here. Once the
+  /// technician has scanned it, the row offers Confirm (2026-12-13).
   Widget _toolAction(
     BuildContext context,
     Tool tool,
@@ -348,6 +370,22 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
   ) {
     final muted = DashColors.toneInk(DashTone.ended);
     return switch (tool.status) {
+      ToolStatus.reserved || ToolStatus.borrowed
+          when request != null && request.isScanned =>
+        FilledButton(
+          onPressed: () => showConfirmHandoverDialog(
+            context,
+            ref,
+            request,
+            technicianName: holderName,
+          ),
+          style: inventoryPrimaryButtonStyle(compact: true),
+          child: Text(
+            request.kind == ToolRequestKind.checkOut
+                ? 'Confirm checkout'
+                : 'Confirm return',
+          ),
+        ),
       ToolStatus.available => FilledButton(
         onPressed: () => showCheckOutDialog(context, tool),
         style: inventoryPrimaryButtonStyle(compact: true),
@@ -377,7 +415,7 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
               '${toolRequestTiming(request)}. It is back once '
               '${holderName ?? 'the technician'} scans it.',
           child: Text(
-            sentenceCase(status.label),
+            toolTransactionLabel(status),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: DashText.button.copyWith(
@@ -414,13 +452,23 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
 /// The requests still waiting for a technician (2026-11-16): what is out
 /// for collection, what has been asked back, what is late. Each can be
 /// cancelled. Hidden when nothing waits.
+///
+/// [confirming]: the hand-overs a technician has scanned, waiting for the
+/// custodian (2026-12-13, the administrator's feedback): each is
+/// confirmed, or marked not handed over.
 class _WaitingRequests extends ConsumerWidget {
-  const _WaitingRequests({required this.requests, required this.names});
+  const _WaitingRequests({
+    required this.requests,
+    required this.names,
+    this.confirming = false,
+  });
 
   final List<ToolRequest> requests;
 
   /// Technicians' names by id.
   final Map<String, String> names;
+
+  final bool confirming;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -431,12 +479,18 @@ class _WaitingRequests extends ConsumerWidget {
         )
         .length;
     return DashboardCard(
-      title: 'Waiting for a technician',
-      subtitle: [
-        '${requests.length} request${requests.length == 1 ? '' : 's'} '
-            'waiting for the technician to scan the tool and confirm',
-        if (late > 0) '$late overdue',
-      ].join(' · '),
+      title: confirming
+          ? 'Waiting for your confirmation'
+          : 'Waiting for a technician',
+      subtitle: confirming
+          ? '${requests.length} hand-over${requests.length == 1 ? '' : 's'} '
+                'scanned by the technician. Confirm each once the tool has '
+                'changed hands.'
+          : [
+              '${requests.length} request${requests.length == 1 ? '' : 's'} '
+                  'waiting for the technician to scan the tool',
+              if (late > 0) '$late overdue',
+            ].join(' · '),
       dividerUnderHeader: true,
       contentPadding: EdgeInsets.zero,
       child: Column(
@@ -449,6 +503,7 @@ class _WaitingRequests extends ConsumerWidget {
               request: request,
               technician: names[request.personnelId] ?? 'A technician',
               now: now,
+              confirming: confirming,
             ),
           ],
         ],
@@ -462,11 +517,15 @@ class _WaitingRow extends ConsumerWidget {
     required this.request,
     required this.technician,
     required this.now,
+    this.confirming = false,
   });
 
   final ToolRequest request;
   final String technician;
   final DateTime now;
+  final bool confirming;
+
+  static final DateFormat _when = DateFormat('MMM d, h:mm a');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -489,13 +548,30 @@ class _WaitingRow extends ConsumerWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          [
-            technician,
-            toolRequestTiming(request),
-            ?request.purpose,
-          ].join(' · '),
+          confirming
+              ? [
+                  technician,
+                  if (request.scannedAt case final at?)
+                    'scanned ${_when.format(at.toLocal())}',
+                  if (request.returnCondition case final condition?)
+                    'says ${condition.label.toLowerCase()} condition',
+                  if (request.kind == ToolRequestKind.checkOut)
+                    ?request.purpose,
+                ].join(' · ')
+              : [
+                  technician,
+                  toolRequestTiming(request),
+                  ?request.purpose,
+                ].join(' · '),
           style: DashText.caption,
         ),
+        if (confirming && request.returnNotes != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            '“${request.returnNotes}”',
+            style: DashText.caption.copyWith(fontStyle: FontStyle.italic),
+          ),
+        ],
         if (request.message case final message?) ...[
           const SizedBox(height: 2),
           Text(
@@ -509,20 +585,47 @@ class _WaitingRow extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ToneChip(
-          label: sentenceCase(status.label),
+          label: toolTransactionLabel(status),
           tone: toolTransactionTone(status),
         ),
         const SizedBox(width: 8),
-        TextButton(
-          onPressed: () => showCancelToolRequestDialog(
-            context,
-            ref,
-            request,
-            technicianName: technician,
+        if (confirming) ...[
+          TextButton(
+            onPressed: () => showRejectHandoverDialog(
+              context,
+              ref,
+              request,
+              technicianName: technician,
+            ),
+            style: inventoryQuietButtonStyle(),
+            child: const Text('Not handed over'),
           ),
-          style: inventoryQuietButtonStyle(),
-          child: const Text('Cancel'),
-        ),
+          const SizedBox(width: 4),
+          FilledButton(
+            onPressed: () => showConfirmHandoverDialog(
+              context,
+              ref,
+              request,
+              technicianName: technician,
+            ),
+            style: inventoryPrimaryButtonStyle(compact: true),
+            child: Text(
+              request.kind == ToolRequestKind.checkOut
+                  ? 'Confirm checkout'
+                  : 'Confirm return',
+            ),
+          ),
+        ] else
+          TextButton(
+            onPressed: () => showCancelToolRequestDialog(
+              context,
+              ref,
+              request,
+              technicianName: technician,
+            ),
+            style: inventoryQuietButtonStyle(),
+            child: const Text('Cancel'),
+          ),
       ],
     );
     return Padding(

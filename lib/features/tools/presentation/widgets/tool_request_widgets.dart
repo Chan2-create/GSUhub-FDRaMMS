@@ -29,7 +29,8 @@ class ToolTransactionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, foreground) = switch (status) {
       ToolTransactionStatus.pendingConfirmation ||
-      ToolTransactionStatus.awaitingReturn => (
+      ToolTransactionStatus.awaitingReturn ||
+      ToolTransactionStatus.awaitingGsu => (
         AppColors.inventoryLowStockFill,
         AppColors.inventoryLowStockText,
       ),
@@ -61,14 +62,18 @@ class ToolTransactionChip extends StatelessWidget {
 
 /// What the request asked, in one line: "Collect on Nov 16, 2026 10:00 AM
 /// · back by Nov 18, 2026 5:00 PM", or "Return by Nov 18, 2026 5:00 PM".
+/// A return the technician made unasked has no time it was due
+/// (2026-12-13): "Handed back unasked".
 String toolRequestTiming(ToolRequest request) => switch (request.kind) {
   ToolRequestKind.checkOut => [
     if (request.checkoutAt case final at?)
       'Collect on ${_when.format(at.toLocal())}',
     if (request.dueAt case final at?) 'back by ${_when.format(at.toLocal())}',
   ].join(' · '),
-  ToolRequestKind.checkIn =>
-    'Return by ${_when.format(request.dueAt!.toLocal())}',
+  ToolRequestKind.checkIn => switch (request.dueAt) {
+    final due? => 'Return by ${_when.format(due.toLocal())}',
+    null => 'Handed back unasked',
+  },
 };
 
 /// One request in a tool's history: the transaction, who, when it was
@@ -90,6 +95,15 @@ class ToolRequestHistoryRow extends StatelessWidget {
     final technician = names[request.personnelId] ?? 'A technician';
     final asker = names[request.requestedBy] ?? 'An administrator';
     final ending = switch (request.status) {
+      // Since 2026-12-13 the technician scans and GSU confirms.
+      ToolRequestStatus.scanned when request.scannedAt != null =>
+        'Scanned on ${_when.format(request.scannedAt!.toLocal())}, waiting '
+            'for GSU to confirm',
+      ToolRequestStatus.confirmed
+          when request.confirmedAt != null && request.confirmedBy != null =>
+        'Scanned by $technician, confirmed by '
+            '${names[request.confirmedBy] ?? 'GSU'} on '
+            '${_when.format(request.confirmedAt!.toLocal())}',
       ToolRequestStatus.confirmed when request.confirmedAt != null =>
         'Confirmed by scanning ${request.qrCode} on '
             '${_when.format(request.confirmedAt!.toLocal())}',
@@ -119,10 +133,16 @@ class ToolRequestHistoryRow extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             [
-              'Asked by $asker on ${_when.format(request.requestedAt.toLocal())}',
+              if (request.isOwn)
+                'Started by $technician on '
+                    '${_when.format(request.requestedAt.toLocal())}'
+              else
+                'Asked by $asker on '
+                    '${_when.format(request.requestedAt.toLocal())}',
               toolRequestTiming(request),
               ?ending,
-              if (request.purpose case final purpose?) 'Purpose: $purpose',
+              if (request.purpose case final purpose? when !request.isOwn)
+                'Purpose: $purpose',
               if (request.workOrderId case final id?)
                 'for ${DisplayId.workOrder(id)}',
               if (request.message case final message?) '“$message”',

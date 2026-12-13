@@ -154,14 +154,29 @@ class _ToolActions extends ConsumerWidget {
         value.where((loan) => loan.toolId == tool.id).firstOrNull,
       _ => null,
     };
-    // GSU's request about this tool, if it was made of this technician.
+    // This technician's open request about this tool: GSU's, or a scan of
+    // their own waiting for GSU to confirm (2026-12-13).
     final request = switch (ref.watch(myToolRequestsProvider)) {
       AsyncData(value: Success(:final value)) =>
         value
-            .where((request) => request.toolId == tool.id && request.isPending)
+            .where((request) => request.toolId == tool.id && request.isOpen)
             .firstOrNull,
       _ => null,
     };
+    // GSU confirmed (or turned down) the hand-over while this page was open:
+    // read the tool again, so the page shows where it is now.
+    ref.listen(myToolRequestsProvider, (previous, next) {
+      bool openFor(AsyncValue<Result<List<ToolRequest>>>? requests) =>
+          switch (requests) {
+            AsyncData(value: Success(:final value)) => value.any(
+              (request) => request.toolId == tool.id && request.isOpen,
+            ),
+            _ => false,
+          };
+      if (openFor(previous) && !openFor(next)) {
+        ref.invalidate(scanMatchProvider(code));
+      }
+    });
 
     Future<void> then(Future<void> step) async {
       await step;
@@ -190,7 +205,10 @@ class _ToolActions extends ConsumerWidget {
           child: ToolSummary(tool: tool),
         ),
         const SizedBox(height: 16),
-        if (checkOut != null && tool.status == ToolStatus.reserved) ...[
+        // Scanned: nothing more for the technician until GSU confirms.
+        if (request != null && request.isScanned)
+          ToolRequestCard(request: request)
+        else if (checkOut != null && tool.status == ToolStatus.reserved) ...[
           ToolRequestCard(request: checkOut),
           const SizedBox(height: 16),
           button(

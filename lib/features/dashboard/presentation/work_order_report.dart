@@ -1,40 +1,15 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/damage_categories.dart';
-import '../../../core/di/service_providers.dart';
 import '../../../core/enums/work_order_status.dart';
-import '../../../core/errors/failures.dart';
-import '../../../core/utils/result.dart';
-import '../../user_management/data/models/app_user.dart';
-import '../../user_management/presentation/personnel_providers.dart';
+import '../../../core/utils/display_id.dart';
+import '../../reports/domain/printable_report.dart';
+import '../../reports/presentation/report_words.dart';
 import '../../work_orders/data/models/work_order.dart';
-import '../../work_orders/presentation/work_order_providers.dart';
 import 'dashboard_period.dart';
-import 'work_order_report_pdf.dart';
-
-/// The periods the dashboard's Export report offers (2026-12-11, the GSU
-/// Administrator's request): a week, a month, a year.
-const List<DashboardRange> workOrderReportRanges = [
-  DashboardRange.weekly,
-  DashboardRange.monthly,
-  DashboardRange.yearly,
-];
-
-/// The period a report of [range] covers: the one the dashboard shows when
-/// it shows that kind, so a month stepped back to is the month reported;
-/// otherwise the current week, month or year.
-DashboardPeriod workOrderReportPeriod(
-  DashboardRange range,
-  DashboardPeriod shown,
-) => shown.range == range ? shown : DashboardPeriod(range);
 
 /// The work order report of a period (2026-12-11): what GSU raised and
-/// finished in it, as the PDF shows it.
+/// finished in it. Since 2026-12-13 it is read in the report window
+/// (View report) and printed from there, any period from a day to a year
+/// or custom days; before, Export report printed a week, month or year.
 ///
 /// A work order belongs to the period when it was raised in it or
 /// completed in it, so a month's report also shows the jobs finished that
@@ -139,17 +114,83 @@ class WorkOrderReport {
 
   final Map<String, String> personnelNames;
 
-  /// "Weekly Work Order Report".
-  String get title => '${period.range.label} Work Order Report';
+  /// "Weekly Work Order Report"; a custom range's, "Work Order Report".
+  String get title => reportTitle(period, 'Work Order Report');
 
-  /// "Dec 7 – 13, 2026", "December 2026", "2026".
-  String get periodLabel => period.describe(generatedAt);
+  /// "Dec 7 – 13, 2026", "December 2026", "2026"; a day by its date.
+  String get periodLabel => reportPeriodLabel(period, generatedAt);
 
   /// `gsuhub-work-orders-monthly-2026-12-01.pdf`: the kind of period and
   /// the day it starts.
-  String get fileName =>
-      'gsuhub-work-orders-${period.range.name}-'
-      '${DateFormat('yyyy-MM-dd').format(period.startOf(generatedAt))}.pdf';
+  String get fileName => reportFileName('work-orders', period, generatedAt);
+
+  /// The report as the report window shows it and the PDF prints it: the
+  /// figures, the work orders by status and by category, then every work
+  /// order of the period, oldest first.
+  PrintableReport get printable {
+    final average = averageDaysToComplete;
+    String day(DateTime? moment) =>
+        moment == null ? '' : reportDay.format(moment.toLocal());
+    return PrintableReport(
+      title: title,
+      periodLabel: periodLabel,
+      generatedAt: generatedAt,
+      fileName: fileName,
+      figures: [
+        ReportFigure('Raised', '$raised'),
+        ReportFigure('Completed', '$completed'),
+        ReportFigure('Not yet completed', '$notCompleted'),
+        ReportFigure('Overdue', '$overdue'),
+        ReportFigure(
+          'Average days to complete',
+          average == null ? '–' : average.toStringAsFixed(1),
+        ),
+      ],
+      breakdowns: [
+        ReportBreakdown('By status', [
+          for (final status in WorkOrderStatus.values)
+            (status.title, '${byStatus[status] ?? 0}'),
+        ]),
+        ReportBreakdown('By category', [
+          for (final entry in byCategory.entries)
+            (entry.key.label, '${entry.value}'),
+        ]),
+      ],
+      tables: [
+        ReportTable(
+          title: 'Work orders',
+          columns: const [
+            ReportColumn('WO No.', width: 52),
+            ReportColumn('Title', flex: 2.4),
+            ReportColumn('Category', flex: 1.1),
+            ReportColumn('Priority', width: 48),
+            ReportColumn('Location', flex: 1.4),
+            ReportColumn('Assigned to', flex: 1.4),
+            ReportColumn('Status', width: 58),
+            ReportColumn('Raised', width: 58),
+            ReportColumn('Target', width: 58),
+            ReportColumn('Completed', width: 58),
+          ],
+          rows: [
+            for (final w in workOrders)
+              [
+                DisplayId.workOrder(w.id),
+                w.title,
+                w.category.label,
+                w.priority.title,
+                w.facilityName ?? '',
+                assignees(w),
+                w.status.title,
+                day(w.createdAt),
+                day(w.scheduledFor),
+                day(w.completedAt),
+              ],
+          ],
+          empty: 'No work order was raised or completed in this period.',
+        ),
+      ],
+    );
+  }
 
   /// Who a work order is assigned to, by name; "Unassigned" without one.
   String assignees(WorkOrder workOrder) =>
@@ -159,7 +200,10 @@ class WorkOrderReport {
             .map((id) => personnelNames[id] ?? id)
             .join(', ');
 
-  static Map<K, int> _countBy<K>(List<WorkOrder> rows, K Function(WorkOrder) key) {
+  static Map<K, int> _countBy<K>(
+    List<WorkOrder> rows,
+    K Function(WorkOrder) key,
+  ) {
     final counts = <K, int>{};
     for (final row in rows) {
       counts.update(key(row), (n) => n + 1, ifAbsent: () => 1);
@@ -169,94 +213,3 @@ class WorkOrderReport {
     return {for (final entry in sorted) entry.key: entry.value};
   }
 }
-
-/// Makes the report and shows it as a PDF in a new tab.
-class WorkOrderReportController {
-  const WorkOrderReportController(this._ref);
-
-  final Ref _ref;
-
-  /// The report of [period], opened in a new tab; downloaded when the
-  /// browser blocks the tab. Says what happened in a snack bar.
-  Future<void> open(BuildContext context, DashboardPeriod period) async {
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String text, {bool error = false}) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          backgroundColor: error ? AppColors.error : null,
-        ),
-      );
-
-    final List<WorkOrder> workOrders;
-    switch (await _latest(workOrdersStreamProvider)) {
-      case Success(:final value):
-        workOrders = value;
-      case Error(:final failure):
-        say(failure.message, error: true);
-        return;
-    }
-    // Without the names the report still opens, with ids for assignees.
-    final personnel = await _latest(personnelStreamProvider);
-
-    final report = WorkOrderReport.of(
-      period: period,
-      workOrders: workOrders,
-      now: dashboardNow(),
-      personnelNames: {
-        for (final AppUser person in personnel.fold(
-          (list) => list,
-          (_) => const <AppUser>[],
-        ))
-          person.id: person.fullName,
-      },
-    );
-
-    final opened = await _ref
-        .read(fileDownloadServiceProvider)
-        .openBytes(
-          fileName: report.fileName,
-          bytes: await WorkOrderReportPdf.build(report),
-          mimeType: 'application/pdf',
-        );
-    switch (opened) {
-      case Success(value: true):
-        say('Opened the ${report.title.toLowerCase()} in a new tab.');
-      case Success(value: false):
-        say(
-          'The browser blocked the new tab, so the report was saved as '
-          '${report.fileName}.',
-        );
-      case Error(:final failure):
-        say(failure.message, error: true);
-    }
-  }
-
-  /// The feed's current value, waiting for its first one if nothing on
-  /// screen has needed it yet; listened to while waiting, since Riverpod
-  /// pauses a stream nobody listens to.
-  Future<Result<T>> _latest<T>(StreamProvider<Result<T>> provider) async {
-    if (_ref.read(provider) case AsyncData(:final value)) return value;
-    final subscription = _ref.listen(provider, (_, _) {});
-    try {
-      return await _ref
-          .read(provider.future)
-          .timeout(const Duration(seconds: 20));
-    } on TimeoutException {
-      return const Result.failure(
-        UnknownFailure('The work orders took too long to load. Try again.'),
-      );
-    } on Object {
-      return const Result.failure(
-        UnknownFailure('The work orders could not be loaded for the report.'),
-      );
-    } finally {
-      subscription.close();
-    }
-  }
-}
-
-final workOrderReportControllerProvider = Provider(
-  WorkOrderReportController.new,
-);

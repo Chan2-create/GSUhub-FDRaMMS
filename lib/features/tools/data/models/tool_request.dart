@@ -1,4 +1,5 @@
 import '../../../../core/data/data_record.dart';
+import '../../../../core/enums/item_condition.dart';
 import '../../../../core/utils/record_converters.dart';
 
 /// What an administrator asked of a technician about a tool (2026-11-16).
@@ -30,7 +31,11 @@ enum ToolRequestStatus {
   /// Waiting for the technician to scan the tool and confirm.
   pending,
 
-  /// Confirmed by the technician, with the tool scanned.
+  /// The technician scanned the tool; waiting for GSU to confirm the
+  /// hand-over (2026-12-13, the administrator's feedback).
+  scanned,
+
+  /// GSU confirmed the hand-over the technician scanned.
   confirmed,
 
   /// Withdrawn by an administrator.
@@ -69,6 +74,10 @@ enum ToolTransactionStatus {
   /// Check-In: the technician scanned the tool and confirmed the return.
   returned('Returned'),
 
+  /// Either: the technician scanned the tool; GSU has yet to confirm it
+  /// has handed it over or has it back (2026-12-13).
+  awaitingGsu('Awaiting GSU'),
+
   /// Either: withdrawn by an administrator.
   cancelled('Cancelled'),
 
@@ -79,21 +88,24 @@ enum ToolTransactionStatus {
 
   final String label;
 
-  /// Whether the technician still has something to do.
+  /// Whether the technician, or GSU, still has something to do.
   bool get isOpen => switch (this) {
-    pendingConfirmation || awaitingReturn || overdue => true,
+    pendingConfirmation || awaitingReturn || overdue || awaitingGsu => true,
     _ => false,
   };
 }
 
-/// A `tool_requests` row: one Check-Out or Check-In an administrator
-/// started, kept for good as the history of the tool's transactions.
+/// A `tool_requests` row: one Check-Out or Check-In, kept for good as
+/// the history of the tool's transactions.
 ///
 /// Nothing about the tool changes when it is asked: a checkout reserves
 /// the tool, and it becomes the technician's (a [ToolLoan]) only when they
-/// scan it and confirm; a return closes the loan only when they scan it
-/// back. The tool's name, ID and code are kept as they were when asked, so
-/// the history reads the same after the tool is renamed or deleted.
+/// scan it and GSU confirms handing it over; a return closes the loan only
+/// when they scan it back and GSU confirms it has it (2026-12-13). A
+/// technician who takes a tool off the shelf, or hands one back unasked,
+/// makes a request of their own, already scanned: [isOwn]. The tool's
+/// name, ID and code are kept as they were when asked, so the history
+/// reads the same after the tool is renamed or deleted.
 class ToolRequest {
   ToolRequest({
     required this.id,
@@ -116,10 +128,17 @@ class ToolRequest {
     this.confirmedAt,
     this.closedAt,
     this.closedBy,
+    this.scannedAt,
+    this.returnCondition,
+    this.returnNotes,
+    this.confirmedBy,
   }) {
     RecordConverters.validateNotBlank(toolId, 'toolId');
     RecordConverters.validateNotBlank(personnelId, 'personnelId');
-    if (kind == ToolRequestKind.checkIn && (loanId == null || dueAt == null)) {
+    // GSU's request names when; a return the technician makes unasked
+    // has no time it was due.
+    if (kind == ToolRequestKind.checkIn &&
+        (loanId == null || (dueAt == null && requestedBy != personnelId))) {
       throw ArgumentError.value(
         loanId,
         'loanId',
@@ -155,6 +174,14 @@ class ToolRequest {
       confirmedAt: RecordConverters.optionalDate(data, 'confirmedAt'),
       closedAt: RecordConverters.optionalDate(data, 'closedAt'),
       closedBy: RecordConverters.optional<String>(data, 'closedBy'),
+      scannedAt: RecordConverters.optionalDate(data, 'scannedAt'),
+      returnCondition: RecordConverters.optionalEnum(
+        data,
+        'returnCondition',
+        ItemCondition.fromId,
+      ),
+      returnNotes: RecordConverters.optional<String>(data, 'returnNotes'),
+      confirmedBy: RecordConverters.optional<String>(data, 'confirmedBy'),
     );
   }
 
@@ -170,7 +197,8 @@ class ToolRequest {
   /// The technician asked to collect or return it.
   final String personnelId;
 
-  /// The administrator who asked.
+  /// The administrator who asked; the technician themselves for a request
+  /// of their own ([isOwn]).
   final String requestedBy;
 
   final DateTime requestedAt;
@@ -197,7 +225,8 @@ class ToolRequest {
   /// close.
   final String? loanId;
 
-  /// When the technician scanned the tool and confirmed.
+  /// When GSU confirmed the hand-over (before 2026-12-13, when the
+  /// technician's scan did).
   final DateTime? confirmedAt;
 
   /// When it was cancelled or lapsed.
@@ -206,7 +235,31 @@ class ToolRequest {
   /// The administrator who cancelled it; null when it lapsed.
   final String? closedBy;
 
+  /// When the technician scanned the tool.
+  final DateTime? scannedAt;
+
+  /// Check-In: the condition it came back in, as the technician said and
+  /// GSU confirmed.
+  final ItemCondition? returnCondition;
+
+  /// Check-In: the technician's note on handing it back.
+  final String? returnNotes;
+
+  /// The administrator who confirmed the hand-over.
+  final String? confirmedBy;
+
+  /// Waiting for the technician to scan the tool.
   bool get isPending => status == ToolRequestStatus.pending;
+
+  /// Scanned by the technician; waiting for GSU to confirm.
+  bool get isScanned => status == ToolRequestStatus.scanned;
+
+  /// Still waiting for someone: the technician or GSU.
+  bool get isOpen => isPending || isScanned;
+
+  /// Started by the technician rather than asked by GSU: a tool taken off
+  /// the shelf by scanning it, or handed back unasked.
+  bool get isOwn => requestedBy == personnelId;
 
   /// How it stands at [now]. Overdue and lapsed are read from the clock,
   /// so they show the moment they are true, before the database's sweep
@@ -224,6 +277,7 @@ class ToolRequest {
           : ToolTransactionStatus.awaitingReturn,
     (ToolRequestKind.checkIn, ToolRequestStatus.confirmed) =>
       ToolTransactionStatus.returned,
+    (_, ToolRequestStatus.scanned) => ToolTransactionStatus.awaitingGsu,
     (_, ToolRequestStatus.cancelled) => ToolTransactionStatus.cancelled,
     (_, ToolRequestStatus.expired) => ToolTransactionStatus.expired,
   };
@@ -248,6 +302,10 @@ class ToolRequest {
     'confirmedAt': confirmedAt,
     'closedAt': closedAt,
     'closedBy': closedBy,
+    'scannedAt': scannedAt,
+    'returnCondition': returnCondition?.id,
+    'returnNotes': returnNotes,
+    'confirmedBy': confirmedBy,
   };
 
   @override

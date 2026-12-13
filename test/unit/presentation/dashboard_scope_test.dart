@@ -160,6 +160,24 @@ void main() {
       );
     });
 
+    test('each category says how many no one has acted on yet, and they '
+        'add up to Needs review (2026-12-13)', () async {
+      final container = await containerWith(reports: mixed);
+      final counts = valueOf(container.read(dashboardCountsProvider));
+      final slices = valueOf(container.read(reportsByCategoryProvider));
+
+      // a is Plumbing and Pending; b is Electrical and Under Review.
+      final plumbing = slices.singleWhere((s) => s.label == 'Plumbing');
+      final electrical = slices.singleWhere((s) => s.label == 'Electrical');
+      expect(plumbing.category, DamageCategory.plumbing);
+      expect(plumbing.notActedOn, 1);
+      expect(electrical.notActedOn, 1);
+      expect(
+        slices.fold<int>(0, (sum, s) => sum + s.notActedOn),
+        counts.needsReview,
+      );
+    });
+
     test('the rule is one function, read for every report', () {
       expect(DashboardScope.counts(mixed[0]), isTrue);
       expect(DashboardScope.closedOutOf(mixed[8]), ClosedOut.rejected);

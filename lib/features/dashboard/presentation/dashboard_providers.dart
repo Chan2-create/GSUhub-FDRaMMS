@@ -271,10 +271,14 @@ final reportsByCategoryProvider =
               final reports = split.counted;
               if (reports.isEmpty) return const <CategorySlice>[];
 
-              final counts = <String, int>{};
+              final counts = <DamageCategory?, int>{};
+              final waiting = <DamageCategory?, int>{};
               for (final report in reports) {
-                final label = report.category?.label ?? 'Unclassified';
-                counts[label] = (counts[label] ?? 0) + 1;
+                final category = report.category;
+                counts[category] = (counts[category] ?? 0) + 1;
+                if (DashboardScope.needsReview.contains(report.status)) {
+                  waiting[category] = (waiting[category] ?? 0) + 1;
+                }
               }
 
               final ordered = counts.entries.toList()
@@ -283,9 +287,11 @@ final reportsByCategoryProvider =
               return [
                 for (final entry in ordered)
                   CategorySlice(
-                    label: entry.key,
+                    label: entry.key?.label ?? 'Unclassified',
                     count: entry.value,
                     share: entry.value / reports.length,
+                    category: entry.key,
+                    notActedOn: waiting[entry.key] ?? 0,
                   ),
               ];
             }),
