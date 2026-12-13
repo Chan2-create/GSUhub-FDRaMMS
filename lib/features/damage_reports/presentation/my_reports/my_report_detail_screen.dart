@@ -374,13 +374,15 @@ class _ClosedNotice extends StatelessWidget {
         true,
       ),
       ReportStatus.rejected => ('GSU did not give a reason.', false),
+      // Not "filed earlier": GSU may keep the later report, the one with
+      // work already under way (2026-12-13).
       ReportStatus.merged when parent != null => (
         'GSU is tracking this damage under report '
-            '${DisplayId.report(parent)}, filed earlier.',
+            '${DisplayId.report(parent)}.',
         false,
       ),
       ReportStatus.merged => (
-        'GSU is tracking this damage under a report filed earlier.',
+        'GSU is tracking this damage under another report.',
         false,
       ),
       _ => ('GSU closed this report without further work.', false),
