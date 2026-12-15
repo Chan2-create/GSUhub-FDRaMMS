@@ -119,7 +119,7 @@ void main() {
     await pump(tester, start: RoutePaths.adminReportDetailFor('r-1'));
     expect(find.text(DisplayId.report('r-1')), findsWidgets);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Damage Reports'));
+    await tester.tap(find.widgetWithText(TextButton, 'Work Order Reports'));
     await tester.pumpAndSettle();
     expect(where(), RoutePaths.adminReports);
   });

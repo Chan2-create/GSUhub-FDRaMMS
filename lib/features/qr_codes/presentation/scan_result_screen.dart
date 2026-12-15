@@ -212,7 +212,7 @@ class _ToolActions extends ConsumerWidget {
           ToolRequestCard(request: checkOut),
           const SizedBox(height: 16),
           button(
-            'Confirm receipt',
+            'Collect',
             Icons.verified_rounded,
             () => then(
               showConfirmCheckOutSheet(context, checkOut, scannedCode: code),

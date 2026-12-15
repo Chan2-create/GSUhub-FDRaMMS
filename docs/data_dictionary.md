@@ -232,7 +232,7 @@ it with the departments accounts already named.
 ## buildings (2026-11-26)
 
 The campus buildings, kept by the administrator on the Facilities page,
-each with its pin on the Damage Reports map (architecture_decisions §46).
+each with its pin on the Work Order Reports map (architecture_decisions §46).
 Model: `Building`. **DERIVED** — the adviser's consultation.
 
 | Field | Type | Required | Description | Source |
@@ -286,7 +286,7 @@ borrowed). **Largely DERIVED.**
 | `name` | String | ✔ | | §1.7 |
 | `qrCode` | String | ✔ | Printed QR value | §1.5, §1.7 |
 | `facilityId` | String → `facilities` | ✔ | Where it is installed | **DERIVED** |
-| `condition` | enum `ItemCondition` | ✔ | excellent / good / fair / poor | Fig 15 |
+| `condition` | enum `ItemCondition` | ✔ | excellent / good / fair / broken; `poor` only on records from before 2026-12-16 (§75) | Fig 15 |
 | `category` | String | — | Free text, not an enum — the manuscript never enumerates asset types | **DERIVED** |
 | `serialNumber` | String | — | | **DERIVED** |
 | `acquiredAt` | DateTime (UTC) | — | | **DERIVED** |
@@ -658,10 +658,12 @@ makes damage attributable to a custodian (§1.5, §3.4).
 
 **In the personnel app (Objective 5.C; scanning required from
 2026-11-16, §41).** A technician borrows an available tool by scanning
-its QR code, against one of their work orders or none, and returns it
-by scanning it again, with its condition and an optional note. A tool
-returned in `poor` condition goes to `inRepair`; otherwise it is
-`available` again. Each borrow and return writes an audit entry.
+its QR code, against one of their work orders or, said outright, none
+(§73), and returns it by scanning it again, with its condition and an
+optional note. A tool returned `broken` goes to `inRepair`; otherwise it
+is `available` again. A broken tool is never `available`. `poor` was
+removed on 2026-12-16 (§75): old records keep it, and nobody can choose
+it. Each borrow and return writes an audit entry.
 Personnel list their own loans only.
 
 **From the console (Objective 6.B, Figure 15; changed 2026-11-16,
@@ -686,7 +688,7 @@ after the tool is deleted: it is the transaction history.
 | `toolId` | String → `tools` | ✔ | |
 | `toolName`, `toolCode`, `qrCode` | String | ✔ | **Denormalized**, as they were when asked |
 | `personnelId` | String → `users` | ✔ | The technician who must scan it |
-| `requestedBy` | String → `users` | ✔ | The administrator who asked |
+| `requestedBy` | String → `users` | ✔ | The administrator who asked; the technician for a request of their own |
 | `requestedAt` | Timestamp | ✔ | |
 | `checkoutAt` | Timestamp | checkout | When they are to collect it |
 | `dueAt` | Timestamp | return | The expected return (optional on a checkout; becomes the loan's `expectedReturnAt`) or the return-by time |
@@ -695,16 +697,20 @@ after the tool is deleted: it is the transaction history.
 | `message` | String ≤ 500 | | The administrator's instructions |
 | `workOrderId` | String → `work_orders` | | |
 | `loanId` | String → `tool_loans` | return | The loan the return closes; on a checkout, the loan it opened |
-| `status` | `pending` / `confirmed` / `cancelled` / `expired` | ✔ | |
-| `confirmedAt` | Timestamp | | When the technician scanned and confirmed |
-| `closedAt`, `closedBy` | Timestamp, String | | Cancelled (by whom) or lapsed |
+| `status` | `pending` / `scanned` / `confirmed` / `cancelled` / `expired` | ✔ | `scanned` waits for GSU to confirm (2026-12-13) |
+| `scannedAt` | Timestamp | | When the technician scanned the tool |
+| `returnCondition`, `returnNotes` | `ItemCondition`, String | | On a return: what the technician said of the tool |
+| `confirmedAt`, `confirmedBy` | Timestamp, String → `users` | | When GSU confirmed it, and who |
+| `closedAt`, `closedBy` | Timestamp, String | | Cancelled or declined (by whom), or lapsed |
+| `closeReason` | String ≤ 300 | | Why GSU declined a checkout, as the technician reads it (2026-12-16, §74) |
 | `remindedAt`, `overdueNotifiedAt` | Timestamp | | The sweep's notices, sent once |
 
 *Invariants:* at most one pending request per tool; a return names its
 loan and a due time; a checkout has a collect time, a purpose and a
-lapse time. The statuses people read (Pending Confirmation, Borrowed,
-Cancelled, Expired; Awaiting Return, Overdue, Returned) are worked out
-from `status` and the clock (`ToolRequest.statusAt`).
+lapse time. The statuses people read (Pending Confirmation, Awaiting
+GSU, Borrowed, Declined, Cancelled, Expired; Awaiting Return, Overdue,
+Returned) are worked out from `status` and the clock
+(`ToolRequest.statusAt`).
 
 ## material_requests
 
@@ -804,7 +810,7 @@ A recipient marks one read (`mark_notification_read`) and nothing else.
 | | asked to return one | `toolReturnRequested` | `tool_requests` |
 | | the return due within the hour | `toolReturnDue` | `tool_requests` |
 | | the return time passed | `toolOverdue` | `tool_requests` |
-| | a request cancelled, or a checkout lapsed | `toolRequestCancelled` | `tool_requests` |
+| | a request cancelled, declined with its reason, or not received yet, or a checkout lapsed | `toolRequestCancelled` | `tool_requests` |
 | Every administrator but the one who acted (2026-11-16) | a checkout confirmed by scanning | `toolCheckoutConfirmed` | `tool_requests` |
 | | a tool returned by scanning | `toolReturned` | `tool_requests` (`tool_loans` when no one asked) |
 | | a checkout uncollected an hour after its time | `toolCheckoutPending` | `tool_requests` |

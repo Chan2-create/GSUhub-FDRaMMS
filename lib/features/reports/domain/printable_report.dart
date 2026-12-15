@@ -1,8 +1,8 @@
-/// A report as the console shows it and prints it (2026-12-13, the GSU
-/// Administrator's feedback: every report is View report, a period, a
-/// table, then Print report). The work order, tool usage and materials
-/// usage reports each make one; the report window draws it, and
-/// `PrintableReportPdf` prints the same figures and tables.
+/// A report as the console shows it and exports it (2026-12-13, the GSU
+/// Administrator's feedback: every report is a period, a table, then a
+/// file to print or send). The work order, tool usage and materials usage
+/// reports each make one; the report window draws it, and the PDF, Excel,
+/// Word and CSV files (2026-12-16) hold the same figures and tables.
 class PrintableReport {
   const PrintableReport({
     required this.title,
@@ -60,6 +60,7 @@ class ReportTable {
     required this.rows,
     required this.empty,
     this.note,
+    this.counted = true,
   });
 
   final String title;
@@ -73,6 +74,13 @@ class ReportTable {
 
   /// A line under the table: what a figure means, or what it leaves out.
   final String? note;
+
+  /// Whether the heading says how many rows there are. Not for a table
+  /// whose rows are themselves counts ("By category").
+  final bool counted;
+
+  /// "Work orders (12)".
+  String get heading => counted ? '$title (${rows.length})' : title;
 }
 
 /// A column: its heading, how wide it prints, and whether it holds

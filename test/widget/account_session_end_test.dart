@@ -173,7 +173,7 @@ void main() {
         sessions: sessions,
         start: RoutePaths.adminReports,
       );
-      expect(find.text('Damage Reports'), findsWidgets);
+      expect(find.text('Work Order Reports'), findsWidgets);
 
       sessions.stateResult = const Result.success(SessionEndReason.deactivated);
       users.accountChanged();

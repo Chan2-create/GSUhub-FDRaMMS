@@ -288,7 +288,7 @@ class _Summary extends StatelessWidget {
       compact: compact,
       help:
           'Reports filed in the period, whatever has happened to them '
-          'since. Opens them on Damage Reports.',
+          'since. Opens them on Work Order Reports.',
       onTap: onSubmitted,
     ),
     _Stat(

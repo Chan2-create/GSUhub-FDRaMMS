@@ -145,7 +145,7 @@ class _StatusSummary extends ConsumerWidget {
           'Every report filed in the period, from Pending to Closed: the '
           'same reports the status breakdown, Reports by Category and '
           'Reports by Priority count. Rejected, merged and archived '
-          'reports are not counted. Opens them on Damage Reports.',
+          'reports are not counted. Opens them on Work Order Reports.',
       footer: trend(resolved?.total, resolved?.previousTotal),
       onTap: () => openReports(context, ref, DashboardScope.counted.toSet()),
       isLoading: loading,
@@ -158,7 +158,7 @@ class _StatusSummary extends ConsumerWidget {
       value: needsReview,
       definition:
           'Reports filed in the period that are Pending or Under Review: '
-          'waiting for an administrator. Opens them on Damage Reports.',
+          'waiting for an administrator. Opens them on Work Order Reports.',
       alert: (needsReview ?? 0) > 0 ? 'Action needed' : null,
       footer: trend(
         needsReview,
@@ -179,7 +179,7 @@ class _StatusSummary extends ConsumerWidget {
           'Reports waiting longer than Settings allows in one status, now: '
           'Pending, Under Review with no change, Assigned with the work not '
           'started (in working days), or In Progress past the schedule '
-          'date. Opens them on Damage Reports.',
+          'date. Opens them on Work Order Reports.',
       alert: stuckCount > 0 ? 'Follow up' : null,
       // Counted now, unlike the other two: said so where a trend would be.
       footer: const KpiNote('Now, whatever the period'),

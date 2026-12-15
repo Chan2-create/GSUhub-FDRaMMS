@@ -10,6 +10,7 @@ import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/core/theme/theme_choice.dart';
+import 'package:gsuhub/core/theme/web_look.dart';
 import 'package:gsuhub/core/widgets/priority_chip.dart';
 import 'package:gsuhub/core/widgets/status_chip.dart';
 
@@ -45,6 +46,25 @@ void main() {
   for (final brightness in Brightness.values) {
     group('the ${brightness.name} palette', () {
       setUp(() => AppColors.brightness = brightness);
+
+      // White words on Material's light box, on every page that set only
+      // the words (Chris, 2026-12-16).
+      test('a tooltip reads, and nothing shows through it', () {
+        WebLook.debugOverride = true;
+        addTearDown(() => WebLook.debugOverride = null);
+        final tooltip = GsuhubApp.theme(brightness).tooltipTheme;
+        final box = (tooltip.decoration! as BoxDecoration).color!;
+        expect(box.a, 1);
+        expect(
+          contrast(tooltip.textStyle!.color!, box),
+          greaterThanOrEqualTo(7),
+        );
+        // It stands apart from the page it lies on.
+        expect(
+          contrast(box, AppColors.pageBackground),
+          greaterThanOrEqualTo(3),
+        );
+      });
 
       test('every status reads at AA, ink on its fill', () {
         final looks = <String, StatusLook>{

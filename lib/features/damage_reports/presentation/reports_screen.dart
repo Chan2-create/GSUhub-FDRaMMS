@@ -9,7 +9,6 @@ import '../../../core/constants/breakpoints.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
-import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/app_data_table.dart';
@@ -114,33 +113,25 @@ class _ReportsBody extends StatelessWidget {
       if (constraints.maxWidth < Breakpoints.compact) {
         return const _CompactReportsBody();
       }
-      return TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ReportsDesktopReveal(child: ReportsDesktopHeader()),
-            SizedBox(height: 24),
-            ReportsDesktopReveal(staggerIndex: 1, child: ReportsDesktopKpis()),
-            SizedBox(height: 24),
-            ReportsDesktopReveal(
-              staggerIndex: 2,
-              child: ReportsDesktopToolbar(),
-            ),
-            SizedBox(height: 16),
-            ReportsDesktopReveal(
-              staggerIndex: 3,
-              child: _ReportsTableCard(desktop: true),
-            ),
-            SizedBox(height: 32),
-            ReportsDesktopReveal(
-              staggerIndex: 4,
-              child: ReportsDesktopMapPanel(),
-            ),
-          ],
-        ),
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ReportsDesktopReveal(child: ReportsDesktopHeader()),
+          SizedBox(height: 24),
+          ReportsDesktopReveal(staggerIndex: 1, child: ReportsDesktopKpis()),
+          SizedBox(height: 24),
+          ReportsDesktopReveal(staggerIndex: 2, child: ReportsDesktopToolbar()),
+          SizedBox(height: 16),
+          ReportsDesktopReveal(
+            staggerIndex: 3,
+            child: _ReportsTableCard(desktop: true),
+          ),
+          SizedBox(height: 32),
+          ReportsDesktopReveal(
+            staggerIndex: 4,
+            child: ReportsDesktopMapPanel(),
+          ),
+        ],
       );
     },
   );
@@ -175,7 +166,7 @@ class _Header extends StatelessWidget {
   // reports are filed from the faculty app (manuscript §1.5), and read as a
   // broken action. The subtitle says where reports come from instead.
   Widget build(BuildContext context) => const PageHeader(
-    title: 'Damage Reports',
+    title: 'Work Order Reports',
     subtitle:
         'Review and manage the campus facility issues that faculty and '
         'staff report from the mobile app.',
@@ -389,7 +380,7 @@ Future<void> _archiveSelectedReports(
     title: 'Archive $n report${n == 1 ? '' : 's'}?',
     message:
         'The $n selected report${n == 1 ? ' leaves' : 's leave'} the '
-        'Damage Reports list and go${n == 1 ? 'es' : ''} to the archive '
+        'Work Order Reports list and go${n == 1 ? 'es' : ''} to the archive '
         '(the Archived filter). Nothing is deleted: status, timeline and '
         'audit trail stay, requestors still see their reports, and each '
         'can be restored.',

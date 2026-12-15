@@ -31,14 +31,14 @@ enum ToolRequestStatus {
   /// Waiting for the technician to scan the tool and confirm.
   pending,
 
-  /// The technician scanned the tool; waiting for GSU to confirm the
-  /// hand-over (2026-12-13, the administrator's feedback).
+  /// The technician scanned the tool; waiting for GSU to confirm or
+  /// decline it (2026-12-13, the administrator's feedback).
   scanned,
 
   /// GSU confirmed the hand-over the technician scanned.
   confirmed,
 
-  /// Withdrawn by an administrator.
+  /// Withdrawn by an administrator, or declined once scanned.
   cancelled,
 
   /// A checkout not collected in time; the tool went back on the shelf.
@@ -77,6 +77,10 @@ enum ToolTransactionStatus {
   /// Either: the technician scanned the tool; GSU has yet to confirm it
   /// has handed it over or has it back (2026-12-13).
   awaitingGsu('Awaiting GSU'),
+
+  /// Check-Out: the technician asked for it and GSU said no, with a
+  /// reason (2026-12-16).
+  declined('Declined'),
 
   /// Either: withdrawn by an administrator.
   cancelled('Cancelled'),
@@ -128,6 +132,7 @@ class ToolRequest {
     this.confirmedAt,
     this.closedAt,
     this.closedBy,
+    this.closeReason,
     this.scannedAt,
     this.returnCondition,
     this.returnNotes,
@@ -174,6 +179,7 @@ class ToolRequest {
       confirmedAt: RecordConverters.optionalDate(data, 'confirmedAt'),
       closedAt: RecordConverters.optionalDate(data, 'closedAt'),
       closedBy: RecordConverters.optional<String>(data, 'closedBy'),
+      closeReason: RecordConverters.optional<String>(data, 'closeReason'),
       scannedAt: RecordConverters.optionalDate(data, 'scannedAt'),
       returnCondition: RecordConverters.optionalEnum(
         data,
@@ -232,8 +238,11 @@ class ToolRequest {
   /// When it was cancelled or lapsed.
   final DateTime? closedAt;
 
-  /// The administrator who cancelled it; null when it lapsed.
+  /// The administrator who cancelled or declined it; null when it lapsed.
   final String? closedBy;
+
+  /// Why GSU declined it (2026-12-16), as the technician reads it.
+  final String? closeReason;
 
   /// When the technician scanned the tool.
   final DateTime? scannedAt;
@@ -278,6 +287,9 @@ class ToolRequest {
     (ToolRequestKind.checkIn, ToolRequestStatus.confirmed) =>
       ToolTransactionStatus.returned,
     (_, ToolRequestStatus.scanned) => ToolTransactionStatus.awaitingGsu,
+    (ToolRequestKind.checkOut, ToolRequestStatus.cancelled)
+        when scannedAt != null =>
+      ToolTransactionStatus.declined,
     (_, ToolRequestStatus.cancelled) => ToolTransactionStatus.cancelled,
     (_, ToolRequestStatus.expired) => ToolTransactionStatus.expired,
   };
@@ -302,6 +314,7 @@ class ToolRequest {
     'confirmedAt': confirmedAt,
     'closedAt': closedAt,
     'closedBy': closedBy,
+    'closeReason': closeReason,
     'scannedAt': scannedAt,
     'returnCondition': returnCondition?.id,
     'returnNotes': returnNotes,

@@ -87,7 +87,7 @@ void main() {
         );
 
     test('Critical, High, Medium, Low; the oldest first within each, as '
-        'the Damage Reports list', () {
+        'the Work Order Reports list', () {
       final sorted = [
         workOrder('low', PriorityLevel.low, 50),
         workOrder('high-new', PriorityLevel.high, 1),

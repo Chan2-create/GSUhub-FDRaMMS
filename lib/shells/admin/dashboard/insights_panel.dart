@@ -1104,7 +1104,7 @@ class _CategoryLine extends StatelessWidget {
             Tooltip(
               message:
                   'Pending or Under Review: no administrator has acted '
-                  'on them yet. Opens them on Damage Reports.',
+                  'on them yet. Opens them on Work Order Reports.',
               child: InkWell(
                 onTap: onOpenNotActedOn,
                 borderRadius: BorderRadius.circular(DashMetrics.controlRadius),

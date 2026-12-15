@@ -140,7 +140,9 @@ class FirestoreToolRepository extends FirestoreRepository
       final toolRef = collection(_tools).doc();
       transaction.set(toolRef, {
         ...clean.toFields(),
-        'status': ToolStatus.available.id,
+        'status': clean.condition == ItemCondition.broken
+            ? ToolStatus.inRepair.id
+            : ToolStatus.available.id,
         'currentHolderId': null,
         'currentLoanId': null,
         'createdAt': FirestoreRepository.serverNow,
@@ -195,6 +197,10 @@ class FirestoreToolRepository extends FirestoreRepository
 
       transaction.update(toolRef, {
         ...fields,
+        // As update_tool: a broken tool is not on the shelf.
+        if (tool.status == ToolStatus.available &&
+            fields['condition'] == ItemCondition.broken.id)
+          'status': ToolStatus.inRepair.id,
         'updatedAt': FirestoreRepository.serverNow,
       });
       stageAuditEntry(
@@ -237,6 +243,10 @@ class FirestoreToolRepository extends FirestoreRepository
 
     transaction.update(toolRef, {
       'status': status.id,
+      // As set_tool_status: repaired, it is no longer broken.
+      if (status == ToolStatus.available &&
+          tool.condition == ItemCondition.broken)
+        'condition': ItemCondition.good.id,
       'updatedAt': FirestoreRepository.serverNow,
     });
     stageAuditEntry(
@@ -457,11 +467,11 @@ class FirestoreToolRepository extends FirestoreRepository
           db.raw,
           recipientId: admin,
           type: NotificationType.toolCheckoutConfirmed,
-          title: 'Confirm the checkout of ${tool.name}',
+          title: '$name wants to borrow ${tool.name}',
           body:
               '$name scanned ${tool.name} (${tool.toolCode}) to borrow it'
-              '$forWork. Confirm the checkout once you have handed it over; '
-              'until then it stays reserved.',
+              '$forWork. Confirm the checkout, or decline it, on the Tools '
+              'tab. Until then it stays reserved.',
           relatedEntityType: _requests,
           relatedEntityId: requestRef.id,
         );
@@ -711,14 +721,15 @@ class FirestoreToolRepository extends FirestoreRepository
       switch (request.statusAt(DateTime.now().toUtc())) {
         case ToolTransactionStatus.awaitingGsu:
           throw FirestoreRepository.precondition(
-            'You have already scanned ${request.toolName}. GSU confirms once '
-            'they have handed it to you.',
+            'You have already scanned ${request.toolName}. Wait for GSU to '
+            'confirm before you take it.',
           );
         case ToolTransactionStatus.borrowed:
           throw FirestoreRepository.precondition(
             'You have already confirmed receiving ${request.toolName}.',
           );
         case ToolTransactionStatus.cancelled:
+        case ToolTransactionStatus.declined:
           throw FirestoreRepository.precondition(
             'GSU cancelled this checkout of ${request.toolName}.',
           );
@@ -758,8 +769,8 @@ class FirestoreToolRepository extends FirestoreRepository
           title: 'Confirm the checkout of ${tool.name}',
           body:
               '$name scanned ${tool.name} (${tool.toolCode}) to collect it. '
-              'Confirm the checkout once you have handed it over; until then '
-              'it stays reserved.',
+              'Confirm the checkout, or decline it, on the Tools tab. Until '
+              'then it stays reserved.',
           relatedEntityType: _requests,
           relatedEntityId: requestId,
         );
@@ -874,8 +885,8 @@ class FirestoreToolRepository extends FirestoreRepository
     final request = fromDoc(ToolRequest.fromRecord)(snapshot);
     if (request.isScanned) {
       throw FirestoreRepository.precondition(
-        '${request.toolName} has been scanned. Confirm the hand-over, or say '
-        'it was not handed over.',
+        '${request.toolName} has been scanned. Confirm it or decline it '
+        'instead.',
       );
     }
     if (!request.isPending) {
@@ -1096,10 +1107,10 @@ class FirestoreToolRepository extends FirestoreRepository
       'conditionOnReturn': agreed.id,
       'notes': ?request.returnNotes,
     });
-    // A tool that comes back in poor condition goes to repair rather than
-    // straight back onto the available shelf.
+    // A tool that comes back broken goes to repair rather than straight
+    // back onto the available shelf.
     transaction.update(toolRef, {
-      'status': agreed == ItemCondition.poor
+      'status': agreed == ItemCondition.broken
           ? ToolStatus.inRepair.id
           : ToolStatus.available.id,
       'condition': agreed.id,
@@ -1135,6 +1146,7 @@ class FirestoreToolRepository extends FirestoreRepository
   Future<Result<void>> rejectHandover({
     required String requestId,
     required AuditActor actor,
+    String? reason,
   }) => db.runTransaction<void>((transaction) async {
     final requestRef = collection(_requests).doc(requestId);
     final snapshot = await transaction.get(requestRef);
@@ -1148,12 +1160,14 @@ class FirestoreToolRepository extends FirestoreRepository
       );
     }
     final checkOut = request.kind == ToolRequestKind.checkOut;
-    final what = checkOut ? 'checkout' : 'return';
-    if (request.isOwn) {
+    final named = '${request.toolName} (${request.toolCode})';
+    // A return GSU asked for goes back to waiting for the scan.
+    if (checkOut || request.isOwn) {
       transaction.update(requestRef, {
         'status': ToolRequestStatus.cancelled.id,
         'closedAt': Timestamp.fromDate(DateTime.now().toUtc()),
         'closedBy': actor.id,
+        'closeReason': reason,
       });
       if (checkOut) {
         transaction.update(collection(_tools).doc(request.toolId), {
@@ -1176,22 +1190,28 @@ class FirestoreToolRepository extends FirestoreRepository
       action: AuditAction.statusChanged,
       entityType: _requests,
       entityId: requestId,
-      description:
-          'Did not confirm the $what of ${request.toolName} '
-          '(${request.toolCode}): not handed over',
+      description: [
+        if (checkOut)
+          'Declined the checkout of $named'
+        else
+          'Has not received $named back yet',
+        ?reason,
+      ].join(': '),
     );
     stageNotification(
       transaction,
       db.raw,
       recipientId: request.personnelId,
       type: NotificationType.toolRequestCancelled,
-      title: 'Not confirmed: $what of ${request.toolName}',
+      title: checkOut
+          ? 'Declined: ${request.toolName}'
+          : 'Not received yet: ${request.toolName}',
       body: checkOut
-          ? 'GSU did not confirm handing you ${request.toolName} '
-                '(${request.toolCode}), so it is not checked out to you.'
-          : 'GSU did not confirm receiving ${request.toolName} '
-                '(${request.toolCode}) back, so it is still on loan to you. '
-                'Hand it to the custodian and scan it again.',
+          ? 'GSU declined your request for $named'
+                '${reason == null ? '' : ': $reason'}. It is not checked out '
+                'to you.'
+          : 'GSU has not received $named back yet, so it is still on loan '
+                'to you. Hand it to GSU and scan it again.',
       relatedEntityType: _requests,
       relatedEntityId: requestId,
     );
@@ -1212,6 +1232,38 @@ class FirestoreToolRepository extends FirestoreRepository
           if (!loan.borrowedAt.isBefore(start) && loan.borrowedAt.isBefore(end))
             loan,
       ]..sort((a, b) => a.borrowedAt.compareTo(b.borrowedAt)),
+    );
+  }
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansOutAt(DateTime moment) async {
+    final all = await getLoansBefore(moment);
+    return all.map(
+      (loans) => [
+        for (final loan in loans.reversed)
+          if (loan.returnedAt == null || !loan.returnedAt!.isBefore(moment))
+            loan,
+      ],
+    );
+  }
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansBefore(
+    DateTime moment, {
+    int limit = 1000,
+  }) async {
+    final all = await getMany(
+      query: collection(_loans),
+      convert: fromDoc(ToolLoan.fromRecord),
+    );
+    return all.map(
+      (loans) =>
+          ([
+                for (final loan in loans)
+                  if (loan.borrowedAt.isBefore(moment)) loan,
+              ]..sort((a, b) => b.borrowedAt.compareTo(a.borrowedAt)))
+              .take(limit)
+              .toList(),
     );
   }
 }

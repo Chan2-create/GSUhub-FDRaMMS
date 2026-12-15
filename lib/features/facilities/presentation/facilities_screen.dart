@@ -88,40 +88,35 @@ class FacilitiesScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(Breakpoints.gutter(context)),
-      child: TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The sections come in one after another on a desktop, as on
-            // Damage Reports; on a phone, as they are.
-            final animate = constraints.maxWidth >= Breakpoints.compact;
-            Widget reveal(int index, Widget child) => animate
-                ? ReportsDesktopReveal(staggerIndex: index, child: child)
-                : child;
-            const gap = SizedBox(height: DashMetrics.gutter);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                reveal(0, const _Header()),
-                gap,
-                reveal(1, _Kpis(buildings: buildingsValue, rooms: facilities)),
-                const SizedBox(height: DashMetrics.gutter + 8 * _px),
-                reveal(
-                  2,
-                  _BuildingsCard(
-                    value: buildingsValue,
-                    notUpdated: notUpdated,
-                    rooms: rooms,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The sections come in one after another on a desktop, as on
+          // Damage Reports; on a phone, as they are.
+          final animate = constraints.maxWidth >= Breakpoints.compact;
+          Widget reveal(int index, Widget child) => animate
+              ? ReportsDesktopReveal(staggerIndex: index, child: child)
+              : child;
+          const gap = SizedBox(height: DashMetrics.gutter);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reveal(0, const _Header()),
+              gap,
+              reveal(1, _Kpis(buildings: buildingsValue, rooms: facilities)),
+              const SizedBox(height: DashMetrics.gutter + 8 * _px),
+              reveal(
+                2,
+                _BuildingsCard(
+                  value: buildingsValue,
+                  notUpdated: notUpdated,
+                  rooms: rooms,
                 ),
-                gap,
-                reveal(3, _RoomsCard(value: facilities, buildings: buildings)),
-              ],
-            );
-          },
-        ),
+              ),
+              gap,
+              reveal(3, _RoomsCard(value: facilities, buildings: buildings)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -519,7 +514,7 @@ class _BuildingsCard extends ConsumerWidget {
     return DashboardCard(
       title: 'Buildings',
       subtitle:
-          'The campus buildings, each with its pin on the Damage Reports '
+          'The campus buildings, each with its pin on the Work Order Reports '
           'map. Rooms are added to one.',
       contentPadding: EdgeInsets.zero,
       dividerUnderHeader: true,

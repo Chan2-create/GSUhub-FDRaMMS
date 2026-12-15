@@ -15,7 +15,7 @@ import 'tool_repository.dart';
 ///
 /// A tool's status and its loan record never disagree (§1.5): the tool
 /// functions borrow and return in one transaction each, and a tool that
-/// comes back in poor condition goes to repair.
+/// comes back broken goes to repair.
 class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
   const ToolRepositoryImpl({
     required super.client,
@@ -215,7 +215,11 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
   Future<Result<void>> rejectHandover({
     required String requestId,
     required AuditActor actor,
-  }) => rpcOnce<void>('reject_tool_handover', {'request_id': requestId});
+    String? reason,
+  }) => rpcOnce<void>('reject_tool_handover', {
+    'request_id': requestId,
+    'reason': reason,
+  });
 
   /// Filtered here, as loans are, and as it was under the Realtime
   /// stream, which could not filter on a status that changes.
@@ -306,6 +310,34 @@ class ToolRepositoryImpl extends SupabaseRepository implements ToolRepository {
         .gte('borrowed_at', SupabaseRepository.time(start)!)
         .lt('borrowed_at', SupabaseRepository.time(end)!)
         .order('borrowed_at'),
+    convert: ToolLoan.fromRecord,
+  );
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansOutAt(DateTime moment) {
+    final at = SupabaseRepository.time(moment)!;
+    return getMany(
+      query: client
+          .from(_loans)
+          .select()
+          .lt('borrowed_at', at)
+          .or('returned_at.is.null,returned_at.gte."$at"')
+          .order('borrowed_at', ascending: true),
+      convert: ToolLoan.fromRecord,
+    );
+  }
+
+  @override
+  Future<Result<List<ToolLoan>>> getLoansBefore(
+    DateTime moment, {
+    int limit = 1000,
+  }) => getMany(
+    query: client
+        .from(_loans)
+        .select()
+        .lt('borrowed_at', SupabaseRepository.time(moment)!)
+        .order('borrowed_at')
+        .limit(limit),
     convert: ToolLoan.fromRecord,
   );
 

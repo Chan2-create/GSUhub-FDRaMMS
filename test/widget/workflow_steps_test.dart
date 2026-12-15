@@ -36,15 +36,10 @@ void main() {
         'page', (tester) async {
       final app = await technicianAt(tester);
 
-      final complete = find.widgetWithText(FilledButton, 'Mark Complete');
+      final complete = find.byKey(const ValueKey('mark-complete'));
       await reveal(tester, complete);
       expect(enabled(tester, complete), isFalse);
-      expect(
-        find.textContaining(
-          'Record the work description above before you mark',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Record the work description'), findsOneWidget);
 
       await reveal(tester, find.text('Record'), up: true);
       await tester.tap(find.text('Record'));
@@ -67,14 +62,16 @@ void main() {
         find.text('Two ballasts are burnt out; the wiring is fine.'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining(
-          'Record the work description above before you mark',
+      expect(find.text('Record the work description'), findsNothing);
+      // And for the notes, and a proof photo on a task (2026-12-10), once
+      // the saved notice has gone from in front of it.
+      await tester.enterText(
+        find.widgetWithText(
+          TextField,
+          'e.g. Replaced both ballasts and tested the lights.',
         ),
-        findsNothing,
+        'Replaced both ballasts.',
       );
-      // And for a proof photo on a task (2026-12-10), once the saved
-      // notice has gone from in front of it.
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.fling(

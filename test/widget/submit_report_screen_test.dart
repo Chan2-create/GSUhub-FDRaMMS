@@ -14,6 +14,7 @@ import 'package:gsuhub/core/services/photo_picker_service.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/submit_report_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
+import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/common_problem_chips.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/location_card.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
 import 'package:gsuhub/features/qr_codes/presentation/qr_scanner_screen.dart';
@@ -501,7 +502,7 @@ void main() {
       'Date requested',
       DateFormat('EEE, MMM d, y').format(DateTime.now()),
       'PROBLEM',
-      'In a few words',
+      'In a few words: tap one, or type your own.',
       "What's wrong? Say what you see and since when.",
       'DATE NEEDED (OPTIONAL)',
       'Helps GSU sort it',
@@ -563,6 +564,41 @@ void main() {
       expect(find.text(message), findsOneWidget, reason: message);
     }
     expect(find.text('Step 2 of 3 · Problem'), findsOneWidget);
+  });
+
+  testWidgets('a common problem is tapped in, and a title that says '
+      'nothing is asked again', (tester) async {
+    await pumpScreen(tester);
+    await toDetails(tester);
+    final title = find.widgetWithText(TextField, 'e.g., Broken Ceiling Fan');
+    String titleText() => tester
+        .widget<TextField>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is TextField &&
+                w.decoration?.hintText == 'e.g., Broken Ceiling Fan',
+          ),
+        )
+        .controller!
+        .text;
+    final pipe = find.byKey(CommonProblemChips.chipKey('Leaking pipe'));
+
+    // "Hh" was filed on the live system; GSU could not tell what from it.
+    await tester.enterText(title, 'Hh');
+    await tapVisible(tester, next);
+    const ask = 'Say what is broken, like “Leaking pipe”.';
+    expect(find.text(ask), findsOneWidget);
+    expect(find.text('Step 2 of 3 · Problem'), findsOneWidget);
+
+    await tapVisible(tester, pipe);
+    expect(titleText(), 'Leaking pipe');
+    expect(tester.widget<ChoiceChip>(pipe).selected, isTrue);
+    expect(find.text(ask), findsNothing);
+
+    // Another press takes it out.
+    await tapVisible(tester, pipe);
+    expect(titleText(), isEmpty);
+    expect(tester.widget<ChoiceChip>(pipe).selected, isFalse);
   });
 
   testWidgets('Submit with no place marks it, and sends nothing', (

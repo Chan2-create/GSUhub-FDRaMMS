@@ -171,8 +171,8 @@ class _WaitingForGsu extends ConsumerWidget {
         _SectionHeader('Waiting for GSU', count: scanned.length),
         const SizedBox(height: 4),
         Text(
-          'You scanned these. Each counts once the GSU custodian confirms '
-          'the tool has changed hands.',
+          'You scanned these. Wait for GSU to confirm before you take a '
+          'tool; a return counts once GSU has it back.',
           style: AppTextStyles.personnelCardBody,
         ),
         const SizedBox(height: 12),

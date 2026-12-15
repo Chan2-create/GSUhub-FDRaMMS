@@ -543,7 +543,7 @@ void main() {
     await tools.returnTool(
       loanId: 'lo-1',
       scannedCode: 'TOOL-TL-0001',
-      conditionOnReturn: ItemCondition.poor,
+      conditionOnReturn: ItemCondition.broken,
       actor: actor,
       notes: 'A rung is cracked',
     );
@@ -570,13 +570,17 @@ void main() {
       actor: actor,
     );
     await tools.cancelRequest(requestId: 'tr-1', actor: actor);
-    // The custodian confirms, or undoes, a scanned hand-over (2026-12-13).
+    // GSU confirms, or declines, what a technician scanned (2026-12-13).
     await tools.confirmHandover(
       requestId: 'tr-1',
       actor: actor,
       condition: ItemCondition.fair,
     );
-    await tools.rejectHandover(requestId: 'tr-2', actor: actor);
+    await tools.rejectHandover(
+      requestId: 'tr-2',
+      actor: actor,
+      reason: 'Needed for another job',
+    );
   }
 
   test('the migrations declare the API functions', () {

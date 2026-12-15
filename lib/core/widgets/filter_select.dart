@@ -58,6 +58,7 @@ class FilterSelect<T> extends StatelessWidget {
     this.labelStyle,
     this.leading,
     this.enabled = true,
+    this.onOpen,
   });
 
   /// Shown when nothing is selected — the design labels these by what
@@ -83,6 +84,11 @@ class FilterSelect<T> extends StatelessWidget {
 
   /// False while the options are loading or the form is sending.
   final bool enabled;
+
+  /// Opens a list of the caller's own in place of the menu, for options
+  /// too many for one: the report form's rooms (2026-12-16). [onChanged]
+  /// is then the caller's to call.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +133,17 @@ class FilterSelect<T> extends StatelessWidget {
       ],
     );
 
+    if (onOpen case final open?) {
+      return Semantics(
+        button: true,
+        enabled: enabled,
+        child: InkWell(
+          onTap: enabled ? open : null,
+          borderRadius: BorderRadius.circular(12),
+          child: isForm ? _formBox(content) : _filterBox(content),
+        ),
+      );
+    }
     return PopupMenuButton<_Pick<T>>(
       tooltip: placeholder,
       enabled: enabled,

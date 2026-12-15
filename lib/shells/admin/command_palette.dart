@@ -72,7 +72,11 @@ List<PaletteCommand> palettePages() => [
           group: PaletteGroup.pages,
           label: 'Go to ${item.label}',
           icon: item.fallbackIcon ?? Icons.arrow_forward_rounded,
-          keywords: group.label,
+          // The reports page was Damage Reports until 2026-12-16; the old
+          // name still finds it.
+          keywords: item.path == RoutePaths.adminReports
+              ? '${group.label} damage reports'
+              : group.label,
           run: (context, ref) => context.go(item.path),
         ),
   for (final (label, path, icon) in const [

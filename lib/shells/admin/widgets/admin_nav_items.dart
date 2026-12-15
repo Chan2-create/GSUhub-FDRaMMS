@@ -64,8 +64,11 @@ const List<AdminNavGroup> adminNavGroups = [
         path: RoutePaths.adminDashboard,
         isEnabled: true,
       ),
+      // Damage Reports until 2026-12-16: the GSU Administrator asked for
+      // this name, as what is reported is not only damage. Comments
+      // written before then still say Damage Reports.
       AdminNavItem(
-        label: 'Damage Reports',
+        label: 'Work Order Reports',
         iconAsset: ShellIcons.reports,
         path: RoutePaths.adminReports,
         isEnabled: true,

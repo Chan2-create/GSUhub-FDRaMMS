@@ -19,6 +19,7 @@ import '../../work_orders/presentation/personnel/widgets/personnel_widgets.dart'
 import '../data/models/tool.dart';
 import '../data/models/tool_loan.dart';
 import '../data/models/tool_request.dart';
+import 'widgets/tool_work_order_field.dart';
 
 /// The technician's side of a tool changing hands (Objective 5.C; since
 /// 2026-11-16 every hand-over is confirmed with the code scanned from the
@@ -72,7 +73,7 @@ Future<void> scanToBorrow(
 /// Opens the scanner, then — when the scanned tool is the one on [loan] —
 /// the return sheet. [request] is GSU's request for it back, if any.
 /// [problem]: the sheet reports something wrong with the tool, which goes
-/// back in poor condition, and so to repair (2026-12-05). True once the
+/// back broken, and so to repair (2026-12-05). True once the
 /// tool is returned.
 Future<bool> scanToReturn(
   BuildContext context,
@@ -231,12 +232,17 @@ class _BorrowToolSheet extends ConsumerStatefulWidget {
 }
 
 class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
-  late String? _workOrderId = widget.workOrderId;
+  late String? _workOrder = widget.workOrderId;
   bool _busy = false;
   String? _error;
 
-  Future<void> _borrow() async {
+  Future<void> _borrow(List<WorkOrder>? open) async {
     final tool = widget.tool;
+    final workOrder = ToolWorkOrderField.settle(_workOrder, open);
+    if (workOrder == null) {
+      setState(() => _error = ToolWorkOrderField.ask);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -246,7 +252,7 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
         .borrowTool(
           toolId: tool.id,
           scannedCode: widget.scannedCode,
-          workOrderId: _workOrderId,
+          workOrderId: ToolWorkOrderField.idOf(workOrder),
         );
     if (!mounted) return;
     switch (result) {
@@ -254,7 +260,8 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
         Navigator.of(context).pop();
         showPersonnelMessage(
           context,
-          'Scanned. ${tool.name} is yours once GSU confirms handing it over.',
+          'Request sent. Wait for GSU to confirm before you take '
+          '${tool.name}.',
         );
       case Error(:final failure):
         setState(() {
@@ -272,45 +279,38 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
         for (final order in value)
           if (MyWork.isOpen(order.status)) order,
       ],
-      _ => const <WorkOrder>[],
+      _ => null,
     };
 
     return _SheetBody(
       title: 'Borrow a tool',
       intro:
-          'It is recorded against you, with the condition it is in now, '
-          'once GSU confirms handing it over. Borrow it at the GSU store.',
+          'This sends GSU a request. Wait for GSU to confirm before you take '
+          'the tool; it is then recorded against you, with the condition it '
+          'is in now.',
       children: [
         PersonnelCard(
           color: AppColors.personnelTile,
           child: ToolSummary(tool: tool),
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String?>(
-          initialValue: _workOrderId,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'For work order',
-            border: OutlineInputBorder(),
-          ),
-          items: [
-            const DropdownMenuItem(child: Text('None')),
-            for (final order in open)
-              DropdownMenuItem(
-                value: order.id,
-                child: Text(
-                  '${DisplayId.workOrder(order.id)} · ${order.title}',
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-          onChanged: _busy ? null : (id) => setState(() => _workOrderId = id),
+        ToolWorkOrderField(
+          orders: open,
+          choice: _workOrder,
+          onChanged: _busy
+              ? null
+              : (choice) => setState(() {
+                  _workOrder = choice;
+                  _error = null;
+                }),
         ),
         _ErrorLine(_error),
         const SizedBox(height: 16),
         _SheetButton(
           label: _busy ? 'Saving…' : 'Borrow',
-          onPressed: _busy || !tool.status.isIssuable ? null : _borrow,
+          onPressed: _busy || !tool.status.isIssuable
+              ? null
+              : () => _borrow(open),
         ),
       ],
     );
@@ -319,8 +319,9 @@ class _BorrowToolSheetState extends ConsumerState<_BorrowToolSheet> {
 
 // ---------------------------------------------------------------- receiving
 
-/// Confirming GSU's checkout [request]: the tool was just scanned with
-/// [scannedCode]. The tool is the technician's once they confirm.
+/// Collecting the tool of GSU's checkout [request], just scanned with
+/// [scannedCode]. The technician may take it once GSU confirms
+/// (2026-12-16).
 Future<void> showConfirmCheckOutSheet(
   BuildContext context,
   ToolRequest request, {
@@ -365,8 +366,8 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
         Navigator.of(context).pop();
         showPersonnelMessage(
           context,
-          'Scanned. ${widget.request.toolName} is yours once GSU confirms '
-          'handing it over.',
+          'Request sent. Wait for GSU to confirm before you take '
+          '${widget.request.toolName}.',
         );
       case Error(:final failure):
         setState(() {
@@ -378,17 +379,17 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
 
   @override
   Widget build(BuildContext context) => _SheetBody(
-    title: 'Confirm you have ${widget.request.toolName}',
+    title: 'Collect ${widget.request.toolName}',
     intro:
         'You scanned ${widget.scannedCode}, the code on the tool GSU '
-        'checked out to you. Confirm only once it is in your hands; GSU '
-        'then confirms handing it over.',
+        'checked out to you. Tell GSU you are here for it, then wait for '
+        'GSU to confirm before you take it.',
     children: [
       ToolRequestCard(request: widget.request),
       _ErrorLine(_error),
       const SizedBox(height: 16),
       _SheetButton(
-        label: _busy ? 'Saving…' : 'Confirm receipt',
+        label: _busy ? 'Saving…' : 'Collect',
         onPressed: _busy ? null : _confirm,
       ),
     ],
@@ -398,11 +399,11 @@ class _ConfirmCheckOutSheetState extends ConsumerState<_ConfirmCheckOutSheet> {
 // ---------------------------------------------------------------- returning
 
 /// Returning [loan]'s tool, just scanned with [scannedCode]: what
-/// condition it comes back in, and a note (5.C). Poor sends it to repair
+/// condition it comes back in, and a note (5.C). Broken sends it to repair
 /// rather than back on the shelf. [request] is GSU's request for it back,
 /// if there is one; the return confirms it.
 /// True once the tool is returned. [problem]: reporting something wrong
-/// with it — poor condition is chosen, and the note says what is wrong.
+/// with it — Broken is chosen, and the note says what is wrong.
 Future<bool> showReturnToolSheet(
   BuildContext context,
   ToolLoan loan, {
@@ -439,9 +440,9 @@ class _ReturnToolSheet extends ConsumerStatefulWidget {
 }
 
 class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
-  late ItemCondition _condition = widget.problem
-      ? ItemCondition.poor
-      : widget.loan.conditionOnBorrow;
+  late ItemCondition? _condition = widget.problem
+      ? ItemCondition.broken
+      : widget.loan.conditionOnBorrow.asChoice;
   final _notes = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -458,6 +459,14 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
       _error = null;
     });
     final notes = _notes.text.trim();
+    final condition = _condition;
+    if (condition == null) {
+      setState(() {
+        _busy = false;
+        _error = 'Choose the condition it is in now.';
+      });
+      return;
+    }
     if (widget.problem && notes.isEmpty) {
       setState(() {
         _busy = false;
@@ -470,7 +479,7 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
         .returnTool(
           loanId: widget.loan.id,
           scannedCode: widget.scannedCode,
-          condition: _condition,
+          condition: condition,
           notes: notes.isEmpty ? null : notes,
         );
     if (!mounted) return;
@@ -479,7 +488,7 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
         Navigator.of(context).pop(true);
         showPersonnelMessage(
           context,
-          widget.problem
+          condition == ItemCondition.broken
               ? 'Scanned for repair. GSU confirms the return once they have '
                     '${widget.loan.toolName}.'
               : 'Scanned. GSU confirms the return once they have '
@@ -502,10 +511,10 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
           ? 'Report a problem with ${loan.toolName}'
           : 'Return ${loan.toolName}',
       intro: widget.problem
-          ? 'You scanned ${widget.scannedCode}. A tool with a problem goes '
-                'back to GSU in poor condition, and so to repair. Say what is '
-                'wrong, and confirm once you have handed it back; GSU then '
-                'confirms it has it.'
+          ? 'You scanned ${widget.scannedCode}. A broken tool goes to '
+                'repair; choose Fair if it still works. Say what is wrong, '
+                'and confirm once you have handed it back; GSU then confirms '
+                'it has it.'
           : 'You scanned ${widget.scannedCode}. Borrowed '
                 '${_when.format(loan.borrowedAt.toLocal())} in '
                 '${loan.conditionOnBorrow.label.toLowerCase()} condition. '
@@ -518,23 +527,26 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
         ],
         Text('CONDITION NOW', style: AppTextStyles.personnelChip),
         const SizedBox(height: 8),
-        SegmentedButton<ItemCondition>(
-          segments: [
-            for (final condition in ItemCondition.values)
-              ButtonSegment(value: condition, label: Text(condition.label)),
+        // Chips, not one segmented bar, which cut the names off on a
+        // phone (2026-12-16).
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final condition in ItemCondition.choices)
+              ChoiceChip(
+                key: ValueKey('condition-${condition.id}'),
+                label: Text(condition.label),
+                selected: _condition == condition,
+                onSelected: _busy
+                    ? null
+                    : (_) => setState(() => _condition = condition),
+              ),
           ],
-          selected: {_condition},
-          showSelectedIcon: false,
-          onSelectionChanged: _busy
-              ? null
-              : (selection) => setState(() => _condition = selection.single),
         ),
-        if (_condition == ItemCondition.poor) ...[
+        if (_condition?.meaning case final meaning?) ...[
           const SizedBox(height: 8),
-          Text(
-            'A tool returned in poor condition goes to repair.',
-            style: AppTextStyles.personnelCardBody,
-          ),
+          Text(meaning, style: AppTextStyles.personnelCardBody),
         ],
         const SizedBox(height: 16),
         TextField(
@@ -566,7 +578,7 @@ class _ReturnToolSheetState extends ConsumerState<_ReturnToolSheet> {
 // ---------------------------------------------------------------- pieces
 
 /// What GSU asked, as the technician reads it: collect or return, the
-/// tool, when, why, the message, and how it stands now. A hand-over the
+/// tool, when, why, the message, and how it stands now. What the
 /// technician has scanned waits for GSU to confirm it (2026-12-13).
 class ToolRequestCard extends StatelessWidget {
   const ToolRequestCard({required this.request, this.onActions, super.key});
@@ -584,8 +596,8 @@ class ToolRequestCard extends StatelessWidget {
     final late = status == ToolTransactionStatus.overdue;
     final when = switch ((request.kind, request.scannedAt)) {
       (_, final scanned?) when request.isScanned =>
-        'Scanned ${_when.format(scanned.toLocal())} · GSU confirms once it '
-            'has changed hands',
+        'Scanned ${_when.format(scanned.toLocal())} · '
+            '${request.kind == ToolRequestKind.checkOut ? 'Wait for GSU to confirm before you take it' : 'GSU confirms once they have it back'}',
       (ToolRequestKind.checkOut, _) => [
         if (request.checkoutAt case final at?)
           'Collect ${_when.format(at.toLocal())}',
@@ -598,7 +610,8 @@ class ToolRequestCard extends StatelessWidget {
       },
     };
     final heading = switch ((request.kind, request.isScanned)) {
-      (ToolRequestKind.checkOut, true) => 'You scanned it to collect',
+      (ToolRequestKind.checkOut, true) =>
+        request.isOwn ? 'You asked to borrow it' : 'You scanned it to collect',
       (ToolRequestKind.checkIn, true) => 'You scanned it to return',
       (ToolRequestKind.checkOut, false) => 'GSU checked out to you',
       (ToolRequestKind.checkIn, false) => 'GSU asks for it back',
@@ -675,8 +688,8 @@ Future<void> showToolRequestActions(
   actions: [
     if (request.kind == ToolRequestKind.checkOut)
       SheetAction(
-        label: 'Confirm by scanning',
-        detail: 'Scan the tool once you have it',
+        label: 'Collect by scanning',
+        detail: 'Scan the tool at the GSU store',
         icon: Icons.qr_code_scanner_rounded,
         onSelected: () => scanToConfirmCheckOut(context, ref, request),
       )

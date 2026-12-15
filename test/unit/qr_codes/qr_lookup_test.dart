@@ -16,7 +16,7 @@ void main() {
         name: 'Ceiling Fan',
         qrCode: 'AST-FAN',
         facilityId: facilityId,
-        condition: ItemCondition.poor,
+        condition: ItemCondition.fair,
         isActive: isActive,
         createdAt: DateTime.utc(2026),
         updatedAt: DateTime.utc(2026),

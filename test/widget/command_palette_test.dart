@@ -23,7 +23,7 @@ void main() {
   group('the palette\'s commands', () {
     test('a page for every sidebar item, and the header\'s pages', () {
       final labels = [for (final c in palettePages()) c.label];
-      expect(labels, contains('Go to Damage Reports'));
+      expect(labels, contains('Go to Work Order Reports'));
       expect(labels, contains('Go to Work Order Management'));
       expect(labels, contains('Go to Help'));
     });
@@ -112,15 +112,36 @@ void main() {
     await controlK(tester);
     expect(find.byType(CommandPalette), findsOneWidget);
 
+    // Both pages are named for work orders since 2026-12-16; the next word
+    // tells them apart.
     await tester.enterText(find.byKey(CommandPalette.fieldKey), 'work order');
     await tester.pump();
+    expect(find.text('Go to Work Order Reports'), findsOneWidget);
     expect(find.text('Go to Work Order Management'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(CommandPalette.fieldKey),
+      'work order man',
+    );
+    await tester.pump();
     await simulateKeyDownEvent(LogicalKeyboardKey.enter);
     await simulateKeyUpEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(find.byType(CommandPalette), findsNothing);
     expect(where(), RoutePaths.adminWorkOrders);
+  });
+
+  testWidgets('the reports page is still found by its old name', (
+    tester,
+  ) async {
+    await pump(tester);
+    await controlK(tester);
+    await tester.enterText(
+      find.byKey(CommandPalette.fieldKey),
+      'damage reports',
+    );
+    await tester.pump();
+    expect(find.text('Go to Work Order Reports'), findsOneWidget);
   });
 
   testWidgets('the palette finds a record by its number', (tester) async {
@@ -150,7 +171,7 @@ void main() {
     await pump(tester);
     await key(tester, '?');
     expect(find.text('Keyboard shortcuts'), findsOneWidget);
-    expect(find.text('Go to Damage Reports'), findsOneWidget);
+    expect(find.text('Go to Work Order Reports'), findsOneWidget);
     // Nothing fires while the list is open.
     await key(tester, 'g');
     await key(tester, 'd');

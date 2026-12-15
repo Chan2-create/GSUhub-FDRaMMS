@@ -48,6 +48,22 @@ When the Utility personnel finish the work, they submit an accomplishment report
 
 The system records the work's times as they happen instead of having them written in. The start time is set when the personnel start the work, or when they first act on one of its tasks. The finish time is set when the accomplishment report is submitted, and the completion date when the Administrator signs off the work. These correspond to the "Date/Time Started", "Time Finished" and "Date Completed" fields of the Work Order Form.
 
+### Tool conditions
+
+Figure 15 records a tool's condition as Excellent, Good, Fair or Poor. Broken was added at the request of the GSU Administrator, and Poor was then removed because Broken covers it. The conditions are now Excellent, Good, Fair and Broken. Fair means the tool is worn but can still be used, so it stays available. Broken means it cannot be used, so the system sends it to repair when it is returned. When a technician borrows a tool, or the Administrator checks one out, the work order it is for is chosen, or "Not for a work order" is.
+
+### Confirming or declining a tool request
+
+A technician who needs a tool scans its QR code, which sends the request to the General Services Unit. The request appears on the first line of the Administrator's tools list with who is asking, when, and for which work order. The Administrator confirms the checkout, and the technician may then take the tool, or declines it and picks a reason: needed for another job, tool is not available, tool has a problem, asked by mistake, or another reason in their own words. The technician is notified with the reason. When a tool is returned, the Administrator confirms the return, or marks it as not received yet, and the tool stays recorded under the technician until it is.
+
+### The Work Order Reports page
+
+The page of the Administrator's console that lists the submitted reports, which the manuscript's text and figures call Damage Reports, is now named Work Order Reports, at the request of the GSU Administrator. The records on it are still called damage reports. Figures that show the sidebar should be captured again.
+
+### Work order reports by service
+
+The Administrator can read and print the work order report for a day, week, month, quarter, year or chosen dates, for all work or for one service: Electrical, Aircon Maintenance, Plumbing, or General Services (Structural, Carpentry, Cleaning and Sanitation, and General Maintenance). The seven damage categories are unchanged. The report counts the work orders raised in the period, those carried over from earlier and still unfinished, those completed and those not yet completed, and lists each with the person who requested it.
+
 ### Per-user login and audit log in place of signatures
 
 Every user signs in with their own account, and every action is carried out under that account. The system records who did what and when in an audit log: submitting, reviewing, assigning, starting, holding, resuming, completing, signing off, confirming and rating. Each damage report also keeps a status history. Because each step is tied to a signed-in person and a time, these records replace the handwritten signatures of the "Requested by", "Assigned to", "Inspected by" and "Conformed by" fields.

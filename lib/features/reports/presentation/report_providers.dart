@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/service_groups.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/result.dart';
+import '../../damage_reports/presentation/report_providers.dart';
 import '../../dashboard/presentation/dashboard_period.dart';
 import '../../dashboard/presentation/work_order_report.dart';
 import '../../inventory/presentation/inventory_providers.dart';
+import '../../tools/data/models/tool_loan.dart';
 import '../../tools/presentation/tool_providers.dart';
 import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/personnel_providers.dart';
@@ -22,6 +25,7 @@ class ReportKind {
     required this.icon,
     required this.of,
     this.ranges = DashboardRange.values,
+    this.groups = const [],
   });
 
   /// "Tool usage".
@@ -33,21 +37,33 @@ class ReportKind {
   /// The periods it can be read for; Monthly is always one of them.
   final List<DashboardRange> ranges;
 
-  final FutureProvider<Result<PrintableReport>> Function(DashboardPeriod) of;
+  /// The services it can be narrowed to, All before them; none for a
+  /// report that is not about services.
+  final List<ServiceGroup> groups;
+
+  /// The report of a period, narrowed to one of [groups] or not.
+  final FutureProvider<Result<PrintableReport>> Function(
+    DashboardPeriod period,
+    ServiceGroup? group,
+  )
+  of;
 }
 
-/// The dashboard's report: work orders raised or completed in the period.
+/// The work orders open at any time in the period, of every service or
+/// one (the GSU Administrator, 2026-12-14): the dashboard's Export Report.
 final workOrderReportKind = ReportKind(
   label: 'Work orders',
   icon: ShellIcons.filePdf,
-  of: workOrderReportProvider.call,
+  groups: ServiceGroup.values,
+  of: (period, group) =>
+      workOrderReportProvider((period: period, group: group)),
 );
 
 /// Inventory's two (2026-12-13): materials, then tools.
 final materialsUsageReportKind = ReportKind(
   label: 'Materials usage',
   icon: ShellIcons.inventory,
-  of: materialsUsageReportProvider.call,
+  of: (period, _) => materialsUsageReportProvider(period),
 );
 
 /// A day, a week, a month or chosen days; no Quarterly or Yearly (Chris,
@@ -55,7 +71,7 @@ final materialsUsageReportKind = ReportKind(
 final toolUsageReportKind = ReportKind(
   label: 'Tool usage',
   icon: ShellIcons.tool,
-  of: toolUsageReportProvider.call,
+  of: (period, _) => toolUsageReportProvider(period),
   ranges: const [
     DashboardRange.daily,
     DashboardRange.weekly,
@@ -69,19 +85,31 @@ final toolUsageReportKind = ReportKind(
 const Duration _patience = Duration(seconds: 20);
 
 final workOrderReportProvider = FutureProvider.autoDispose
-    .family<Result<PrintableReport>, DashboardPeriod>((ref, period) async {
+    .family<
+      Result<PrintableReport>,
+      ({DashboardPeriod period, ServiceGroup? group})
+    >((ref, asked) async {
       final workOrders = ref.watch(workOrdersStreamProvider.future);
       final personnel = ref.watch(personnelStreamProvider.future);
+      final reports = ref.watch(reportsStreamProvider.future);
       final now = dashboardNow();
       final list = await workOrders.timeout(_patience);
       // Without the names the report still shows, with ids for assignees.
       final names = _names(await personnel.timeout(_patience));
+      final requestors = (await reports.timeout(_patience)).fold(
+        (reports) => {
+          for (final report in reports) report.id: report.reporterName,
+        },
+        (_) => const <String, String>{},
+      );
       return list.map(
         (list) => WorkOrderReport.of(
-          period: period,
+          period: asked.period,
+          group: asked.group,
           workOrders: list,
           now: now,
           personnelNames: names,
+          requestorNames: requestors,
         ).printable,
       );
     });
@@ -91,25 +119,36 @@ final toolUsageReportProvider = FutureProvider.autoDispose
       final now = dashboardNow();
       final tools = ref.watch(allToolsProvider.future);
       final personnel = ref.watch(personnelStreamProvider.future);
-      final loans = ref
-          .read(toolRepositoryProvider)
-          .getLoansBetween(period.startOf(now), period.endOf(now));
+      final end = period.endOf(now);
+      final repository = ref.read(toolRepositoryProvider);
+      // Those of the period, those still out at its end whenever they
+      // began, and the latest before it, for when each tool last went out.
+      final queries = Future.wait([
+        repository.getLoansBetween(period.startOf(now), end),
+        repository.getLoansOutAt(end),
+        repository.getLoansBefore(end),
+      ]);
       final toolList = await tools.timeout(_patience);
-      final loanList = await loans.timeout(_patience);
+      final loanLists = await queries.timeout(_patience);
       final names = _names(await personnel.timeout(_patience));
-      return switch ((toolList, loanList)) {
-        (Success(value: final tools), Success(value: final loans)) =>
-          Result.success(
-            ToolUsageReport.of(
-              period: period,
-              loans: loans,
-              tools: tools,
-              now: now,
-              technicianNames: names,
-            ),
+      final byId = <String, ToolLoan>{};
+      for (final list in loanLists) {
+        if (list case Error(:final failure)) return Result.failure(failure);
+        for (final loan in list.fold((l) => l, (_) => const <ToolLoan>[])) {
+          byId[loan.id] = loan;
+        }
+      }
+      return switch (toolList) {
+        Success(value: final tools) => Result.success(
+          ToolUsageReport.of(
+            period: period,
+            loans: byId.values.toList(),
+            tools: tools,
+            now: now,
+            technicianNames: names,
           ),
-        (Error(:final failure), _) ||
-        (_, Error(:final failure)) => Result.failure(failure),
+        ),
+        Error(:final failure) => Result.failure(failure),
       };
     });
 

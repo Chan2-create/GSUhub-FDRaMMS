@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../inventory/presentation/widgets/inventory_widgets.dart';
 import '../../data/models/tool_request.dart';
-import 'tool_dialogs.dart';
 
 /// The pieces the console draws tool requests with (2026-11-16): the
-/// status pill, a request in a tool's history, and the Tools tab's list
-/// of requests still waiting for a technician.
+/// status pill, and a request in a tool's history. What is still waiting
+/// is on the tool's own line in the Tools tab (2026-12-16).
 
 final DateFormat _when = DateFormat('MMM d, y h:mm a');
 
@@ -46,7 +43,9 @@ class ToolTransactionChip extends StatelessWidget {
         AppColors.inventoryInStockFill,
         AppColors.inventoryInStockText,
       ),
-      ToolTransactionStatus.cancelled || ToolTransactionStatus.expired => (
+      ToolTransactionStatus.cancelled ||
+      ToolTransactionStatus.declined ||
+      ToolTransactionStatus.expired => (
         AppColors.surfaceSunken,
         AppColors.inventoryLabel,
       ),
@@ -94,6 +93,12 @@ class ToolRequestHistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final technician = names[request.personnelId] ?? 'A technician';
     final asker = names[request.requestedBy] ?? 'An administrator';
+    final closedAs = switch ((request.kind, request.scannedAt)) {
+      (_, null) => 'Cancelled',
+      // Scanned, then turned down (2026-12-16).
+      (ToolRequestKind.checkOut, _) => 'Declined',
+      (ToolRequestKind.checkIn, _) => 'Marked not received',
+    };
     final ending = switch (request.status) {
       // Since 2026-12-13 the technician scans and GSU confirms.
       ToolRequestStatus.scanned when request.scannedAt != null =>
@@ -108,8 +113,9 @@ class ToolRequestHistoryRow extends StatelessWidget {
         'Confirmed by scanning ${request.qrCode} on '
             '${_when.format(request.confirmedAt!.toLocal())}',
       ToolRequestStatus.cancelled when request.closedAt != null =>
-        'Cancelled by ${names[request.closedBy] ?? 'an administrator'} on '
-            '${_when.format(request.closedAt!.toLocal())}',
+        '$closedAs by ${names[request.closedBy] ?? 'an administrator'} on '
+            '${_when.format(request.closedAt!.toLocal())}'
+            '${request.closeReason == null ? '' : ': ${request.closeReason}'}',
       ToolRequestStatus.expired when request.closedAt != null =>
         'Lapsed uncollected on ${_when.format(request.closedAt!.toLocal())}',
       _ => null,
@@ -150,157 +156,6 @@ class ToolRequestHistoryRow extends StatelessWidget {
             style: AppTextStyles.inventoryStatNote,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The Tools tab's requests still waiting for a technician (2026-11-16):
-/// what is out for collection, what has been asked back, what is late.
-/// Each can be cancelled. Hidden when nothing waits.
-class ToolRequestsPanel extends ConsumerWidget {
-  const ToolRequestsPanel({
-    required this.requests,
-    required this.names,
-    super.key,
-  });
-
-  final List<ToolRequest> requests;
-
-  /// Technicians' names by id.
-  final Map<String, String> names;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final late = requests
-        .where(
-          (request) => request.statusAt(now) == ToolTransactionStatus.overdue,
-        )
-        .length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const InventorySectionHeader(title: 'Waiting for a Technician'),
-        const SizedBox(height: 8),
-        Text(
-          [
-            '${requests.length} request${requests.length == 1 ? '' : 's'} '
-                'waiting for the technician to scan the tool and confirm',
-            if (late > 0) '$late overdue',
-          ].join(' · '),
-          style: AppTextStyles.inventoryStatNote.copyWith(
-            color: late > 0 ? AppColors.error : null,
-          ),
-        ),
-        const SizedBox(height: 16),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.borderStrong),
-            borderRadius: AppRadius.medium,
-          ),
-          child: Column(
-            children: [
-              for (final (i, request) in requests.indexed) ...[
-                if (i > 0) Divider(height: 1, color: AppColors.borderStrong),
-                _OpenRequestRow(
-                  request: request,
-                  technician: names[request.personnelId] ?? 'A technician',
-                  now: now,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OpenRequestRow extends ConsumerWidget {
-  const _OpenRequestRow({
-    required this.request,
-    required this.technician,
-    required this.now,
-  });
-
-  final ToolRequest request;
-  final String technician;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = request.statusAt(now);
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              request.kind.label.toUpperCase(),
-              style: AppTextStyles.inventoryCaption,
-            ),
-            Text(
-              '${request.toolName} · ${request.toolCode}',
-              style: AppType.label,
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          [
-            technician,
-            toolRequestTiming(request),
-            ?request.purpose,
-          ].join(' · '),
-          style: AppTextStyles.inventoryStatNote,
-        ),
-        if (request.message case final message?) ...[
-          const SizedBox(height: 2),
-          Text(
-            '“$message”',
-            style: AppTextStyles.inventoryStatNote.copyWith(
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
-      ],
-    );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ToolTransactionChip(status),
-        const SizedBox(width: 8),
-        TextButton(
-          onPressed: () => showCancelToolRequestDialog(
-            context,
-            ref,
-            request,
-            technicianName: technician,
-          ),
-          child: const Text('Cancel'),
-        ),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth < 560
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [details, const SizedBox(height: 8), actions],
-              )
-            : Row(
-                children: [
-                  Expanded(child: details),
-                  const SizedBox(width: 12),
-                  actions,
-                ],
-              ),
       ),
     );
   }

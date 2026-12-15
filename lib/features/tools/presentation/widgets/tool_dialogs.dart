@@ -30,6 +30,7 @@ import '../../data/models/tool_loan.dart';
 import '../../data/models/tool_request.dart';
 import '../tool_providers.dart';
 import 'tool_request_widgets.dart';
+import 'tool_work_order_field.dart';
 
 /// The tool dialogs of the Inventory page (Objective 6.B): adding and
 /// editing a tool, Figure 15's Check Out and Check In, and a tool's
@@ -60,7 +61,13 @@ class _ToolFormDialogState extends ConsumerState<_ToolFormDialog> {
     text: widget.tool?.storageLocation,
   );
   late final _qr = TextEditingController(text: widget.tool?.qrCode);
-  late ItemCondition _condition = widget.tool?.condition ?? ItemCondition.good;
+
+  /// Null until chosen, for a tool still recorded as Poor.
+  late ItemCondition? _condition = switch (widget.tool) {
+    null => ItemCondition.good,
+    final tool when tool.status == ToolStatus.borrowed => tool.condition,
+    final tool => tool.condition.asChoice,
+  };
   String? _error;
   bool _busy = false;
 
@@ -75,10 +82,15 @@ class _ToolFormDialogState extends ConsumerState<_ToolFormDialog> {
   }
 
   Future<void> _save() async {
+    final condition = _condition;
+    if (condition == null) {
+      setState(() => _error = 'Choose the condition the tool is in.');
+      return;
+    }
     final draft = ToolDraft(
       toolCode: _code.text,
       name: _name.text,
-      condition: _condition,
+      condition: condition,
       qrCode: _qr.text.trim().isEmpty
           ? ToolDraft.defaultQrCode(_code.text)
           : _qr.text,
@@ -202,12 +214,18 @@ class _ToolFormDialogState extends ConsumerState<_ToolFormDialog> {
                   helperText: out
                       ? 'Out with a technician: Check In records the '
                             'condition it comes back in.'
-                      : null,
+                      : _condition == null
+                      ? _poorNoLongerUsed
+                      : _condition?.meaning,
                   helperMaxLines: 2,
                   border: const OutlineInputBorder(),
                 ),
                 items: [
-                  for (final condition in ItemCondition.values)
+                  for (final condition in {
+                    ...ItemCondition.choices,
+                    // Out on loan, it cannot be changed, only shown.
+                    if (out) widget.tool!.condition,
+                  })
                     DropdownMenuItem(
                       value: condition,
                       child: Text(condition.label),
@@ -251,6 +269,12 @@ class _ToolFormDialogState extends ConsumerState<_ToolFormDialog> {
   }
 }
 
+/// Said where a tool recorded as Poor, removed 2026-12-16, needs one of the
+/// conditions there are now.
+const _poorNoLongerUsed =
+    'It says Poor, which is no longer used. Choose Fair if it still works, '
+    'Broken if it needs repair.';
+
 /// Figure 15's Check Out (2026-11-16): asks a technician to collect a
 /// tool. Nothing is lent here: the tool is reserved for them, and becomes
 /// theirs only when they scan its QR code in the app and confirm.
@@ -272,7 +296,7 @@ class _CheckOutDialog extends ConsumerStatefulWidget {
 class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
   late Tool _tool = widget.tool;
   AppUser? _technician;
-  String? _workOrderId;
+  String? _workOrder;
   DateTime _checkoutAt = DateTime.now();
   DateTime? _dueAt;
   final _purpose = TextEditingController();
@@ -287,15 +311,18 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save(List<WorkOrder>? orders) async {
     final technician = _technician;
     final purpose = _purpose.text.trim();
+    final workOrder = ToolWorkOrderField.settle(_workOrder, orders);
     final problem = technician == null
         ? 'Pick the technician to collect it.'
         : purpose.isEmpty
         ? 'Say what the tool is for.'
         : _dueAt != null && !_dueAt!.isAfter(_checkoutAt)
         ? 'The expected return must be after the checkout.'
+        : workOrder == null
+        ? ToolWorkOrderField.ask
         : null;
     if (problem != null) {
       setState(() => _error = problem);
@@ -315,7 +342,7 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
           purpose: purpose,
           dueAt: _dueAt,
           message: message.isEmpty ? null : message,
-          workOrderId: _workOrderId,
+          workOrderId: ToolWorkOrderField.idOf(workOrder!),
         );
     if (!mounted) return;
     switch (result) {
@@ -362,7 +389,7 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
               order.assignedPersonnelIds.contains(technician.id))
             order,
       ],
-      _ => const <WorkOrder>[],
+      _ => null,
     };
 
     return AlertDialog(
@@ -429,7 +456,7 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
                     ? null
                     : (person) => setState(() {
                         _technician = person;
-                        _workOrderId = null;
+                        _workOrder = null;
                       }),
               ),
               const SizedBox(height: 12),
@@ -473,28 +500,16 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
+              // Made again for each technician: the work orders are theirs.
+              KeyedSubtree(
                 key: ValueKey(technician?.id),
-                initialValue: _workOrderId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'For work order (optional)',
-                  border: OutlineInputBorder(),
+                child: ToolWorkOrderField(
+                  orders: orders,
+                  choice: _workOrder,
+                  onChanged: _busy || technician == null
+                      ? null
+                      : (choice) => setState(() => _workOrder = choice),
                 ),
-                items: [
-                  const DropdownMenuItem<String?>(child: Text('None')),
-                  for (final order in orders)
-                    DropdownMenuItem<String?>(
-                      value: order.id,
-                      child: Text(
-                        '${DisplayId.workOrder(order.id)} · ${order.title}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _busy || technician == null
-                    ? null
-                    : (id) => setState(() => _workOrderId = id),
               ),
               if (_error case final message?) ...[
                 const SizedBox(height: 8),
@@ -515,7 +530,7 @@ class _CheckOutDialogState extends ConsumerState<_CheckOutDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _busy ? null : _save,
+          onPressed: _busy ? null : () => _save(orders),
           child: Text(_busy ? 'Sending…' : 'Send checkout request'),
         ),
       ],
@@ -869,9 +884,12 @@ Future<void> showCancelToolRequestDialog(
 }
 
 /// Confirm checkout / Confirm return (2026-12-13, the administrator's
-/// feedback): the custodian confirms a hand-over the technician scanned.
+/// feedback): GSU confirms what the technician scanned. A checkout is a
+/// request: they may take the tool once it is confirmed (2026-12-16).
 /// A return shows the condition the technician gave, which the custodian
-/// may correct after looking at the tool; poor sends it to repair.
+/// may correct after looking at the tool; broken sends it to repair. One
+/// returned as Poor, from an app not yet updated, waits for the custodian
+/// to choose.
 Future<void> showConfirmHandoverDialog(
   BuildContext context,
   WidgetRef ref,
@@ -884,7 +902,7 @@ Future<void> showConfirmHandoverDialog(
     final at? => ' on ${DateFormat('MMM d, h:mm a').format(at.toLocal())}',
     null => '',
   };
-  var condition = request.returnCondition ?? ItemCondition.good;
+  var condition = (request.returnCondition ?? ItemCondition.good).asChoice;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -902,15 +920,28 @@ Future<void> showConfirmHandoverDialog(
             children: [
               Text(
                 checkOut
-                    ? '$who scanned ${request.toolName} '
-                          '(${request.toolCode})$scanned to collect it. '
-                          'Confirm only once you have handed it to them; it '
-                          'then counts as checked out to them.'
+                    ? '$who wants to borrow ${request.toolName} '
+                          '(${request.toolCode}). They scanned it$scanned. '
+                          'Once you confirm, they can take it, and it counts '
+                          'as checked out to them.'
                     : '$who scanned ${request.toolName} '
                           '(${request.toolCode})$scanned to return it. '
-                          'Confirm only once you have it; it then counts as '
+                          'Confirm once you have it back; it then counts as '
                           'returned.',
               ),
+              if (checkOut) ...[
+                const SizedBox(height: 12),
+                Text(switch (request.workOrderId) {
+                  final id? => 'For work order ${DisplayId.workOrder(id)}',
+                  null => 'Not for a work order',
+                }, style: AppType.label),
+                // What GSU wrote when it asked; a purpose the technician's
+                // own scan wrote says nothing new.
+                if (request.purpose case final purpose? when !request.isOwn)
+                  Text('Purpose: $purpose', style: AppType.bodySmall),
+                if (request.message case final message?)
+                  Text('“$message”', style: AppType.bodySmall),
+              ],
               if (!checkOut) ...[
                 if (request.returnNotes case final note?) ...[
                   const SizedBox(height: 12),
@@ -925,7 +956,7 @@ Future<void> showConfirmHandoverDialog(
                     border: OutlineInputBorder(),
                   ),
                   items: [
-                    for (final option in ItemCondition.values)
+                    for (final option in ItemCondition.choices)
                       DropdownMenuItem(
                         value: option,
                         child: Text(option.label),
@@ -936,10 +967,10 @@ Future<void> showConfirmHandoverDialog(
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  condition == ItemCondition.poor
-                      ? 'In poor condition it goes to repair, not back on the '
-                            'shelf.'
-                      : 'As $who said, unless you change it.',
+                  condition == null
+                      ? _poorNoLongerUsed
+                      : condition?.meaning ??
+                            'As $who said, unless you change it.',
                   style: AppType.bodySmall,
                 ),
               ],
@@ -952,7 +983,9 @@ Future<void> showConfirmHandoverDialog(
             child: const Text('Not yet'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: !checkOut && condition == null
+                ? null
+                : () => Navigator.of(context).pop(true),
             child: Text(checkOut ? 'Confirm checkout' : 'Confirm return'),
           ),
         ],
@@ -973,68 +1006,34 @@ Future<void> showConfirmHandoverDialog(
       context,
       result,
       checkOut
-          ? '${request.toolName} is checked out to ${technicianName ?? 'the technician'}.'
+          ? '${request.toolName} is checked out to '
+                '${technicianName ?? 'the technician'}. They can take it.'
           : '${request.toolName} is returned.',
     );
   }
 }
 
-/// Not handed over (2026-12-13): the custodian undoes a scan it cannot
-/// confirm. GSU's own request waits for the scan again; one the
-/// technician made is cancelled. The technician is told.
-Future<void> showRejectHandoverDialog(
+/// A repaired tool goes back on the shelf: from its line in the Tools tab
+/// (2026-12-16) and from its details. One that came back broken returns
+/// in good condition.
+Future<void> bringBackFromRepair(
   BuildContext context,
   WidgetRef ref,
-  ToolRequest request, {
-  String? technicianName,
-}) async {
-  final checkOut = request.kind == ToolRequestKind.checkOut;
-  final who = technicianName ?? 'The technician';
-  final tool = request.toolName;
-  final sure = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text('$tool was not handed over?'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Text(switch ((checkOut, request.isOwn)) {
-          (true, true) =>
-            '$who’s scan is undone: $tool is not checked out to them and '
-                'goes back on the shelf. They are told.',
-          (true, false) =>
-            'The checkout goes back to waiting for $who to scan $tool when '
-                'they collect it. They are told.',
-          (false, _) =>
-            '$tool stays on loan to $who. They are told to hand it to you '
-                'and scan it again.',
-        }),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Keep it'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-          child: const Text('Not handed over'),
-        ),
-      ],
-    ),
-  );
-  if (sure != true || !context.mounted) return;
+  Tool tool,
+) async {
   final result = await ref
       .read(inventoryControllerProvider)
-      .rejectToolHandover(request.id);
-  if (context.mounted) {
-    showInventoryOutcome(
-      context,
-      result,
-      checkOut
-          ? 'The checkout of $tool was not confirmed.'
-          : 'The return of $tool was not confirmed; it is still out.',
-    );
-  }
+      .setToolStatus(tool.id, ToolStatus.available);
+  if (!context.mounted) return;
+  showInventoryOutcome(context, result, switch (tool.condition) {
+    ItemCondition.broken =>
+      '${tool.name} is back on the shelf, in good condition. Edit it if '
+          'that is not so.',
+    ItemCondition.poor =>
+      '${tool.name} is back on the shelf. It still says Poor, which is no '
+          'longer used: edit it to choose its condition.',
+    _ => '${tool.name} is back on the shelf.',
+  });
 }
 
 /// Asks before deleting [tool], and deletes it. True once it is deleted;
@@ -1181,12 +1180,7 @@ class _ToolDetails extends ConsumerWidget {
               ),
             if (tool.status == ToolStatus.inRepair)
               OutlinedButton.icon(
-                onPressed: () => _move(
-                  context,
-                  ref,
-                  ToolStatus.available,
-                  '${tool.name} is back on the shelf.',
-                ),
+                onPressed: () => bringBackFromRepair(context, ref, tool),
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
                 label: const Text('Back from repair'),
               ),

@@ -158,7 +158,7 @@ select is(
   'the borrower scans the very tool they hand back'
 );
 select is(
-  tests.attempt('u-tech2', format($$select public.confirm_tool_return(%L, 'TOOL-TL-0003', 'poor', 'A rung is cracked')$$,
+  tests.attempt('u-tech2', format($$select public.confirm_tool_return(%L, 'TOOL-TL-0003', 'broken', 'A rung is cracked')$$,
     (select id from public.tool_loans where tool_id = 'tl-3'))),
   'ok',
   'the borrower scans the tool to return it'
@@ -168,7 +168,7 @@ select is(
      from public.tools t join public.tool_loans l on l.tool_id = t.id
      join public.tool_requests r on r.loan_id = l.id and r.kind = 'checkIn'
      where t.id = 'tl-3'),
-  array['borrowed', '-', 'checkIn', 'scanned', 'poor', 'A rung is cracked'],
+  array['borrowed', '-', 'checkIn', 'scanned', 'broken', 'A rung is cracked'],
   '…it is still out with them until GSU confirms'
 );
 select is(
@@ -188,9 +188,9 @@ select is(
      from public.tools t join public.tool_loans l on l.tool_id = t.id
      join public.audit_logs a on a.entity_id = l.id and a.action = 'updated'
      where t.id = 'tl-3'),
-  array['inRepair', 'poor', '-', 'poor', 'A rung is cracked',
-    'Returned Step Ladder in poor condition, scanned by Juan Luna and confirmed by GSU'],
-  '…back in poor condition it goes to repair, not to the next technician'
+  array['inRepair', 'broken', '-', 'broken', 'A rung is cracked',
+    'Returned Step Ladder in broken condition, scanned by Juan Luna and confirmed by GSU'],
+  '…back broken it goes to repair, not to the next technician'
 );
 select is(
   tests.attempt('u-tech2', $$select public.confirm_tool_return(null, 'TOOL-TL-0003', 'good')$$),

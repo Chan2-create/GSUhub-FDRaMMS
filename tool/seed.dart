@@ -389,7 +389,7 @@ Future<void> _seedAssets() async {
   final assets = [
     ('asset-aircon-01', 'Split-Type Aircon Unit', 'fac-engineering', 'good'),
     ('asset-projector-01', 'Ceiling Projector', 'fac-engineering', 'fair'),
-    ('asset-fan-01', 'Ceiling Fan', 'fac-science', 'poor'),
+    ('asset-fan-01', 'Ceiling Fan', 'fac-science', 'fair'),
   ];
 
   for (final (id, name, facilityId, condition) in assets) {
@@ -538,7 +538,7 @@ Future<void> _seedTools() async {
       'TL-1102',
       'Pipe Threading Kit (Rigid)',
       'available',
-      'poor',
+      'fair',
     ),
     (
       'tool-fiber-cleaver',

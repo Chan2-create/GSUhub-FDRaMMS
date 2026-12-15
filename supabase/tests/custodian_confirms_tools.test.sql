@@ -1,7 +1,8 @@
 -- The custodian confirms every tool hand-over (2026-12-13, the GSU
 -- Administrator's feedback of 2026-12-10, Part 5): the technician scans
--- the tool, and it moves only once GSU confirms. Not handed over undoes a
--- scan GSU cannot confirm.
+-- the tool, and it moves only once GSU confirms. Declining is tested in
+-- decline_tool_requests.test.sql; here, without a reason, as a console
+-- not yet updated sends it.
 
 begin;
 select tests.create_fixtures();
@@ -30,7 +31,7 @@ select is(
   '…it is reserved for them as a checkout they asked for, waiting for GSU'
 );
 select ok(
-  (select n.title = 'Confirm the checkout of Claw Hammer'
+  (select n.title = 'Marcus Wright wants to borrow Claw Hammer'
           and position('Marcus Wright scanned Claw Hammer (TL-0008)' in n.body) = 1
           and position('to borrow it' in n.body) > 0
      from public.notifications n
@@ -46,11 +47,11 @@ select is(
   tests.attempt('u-tech', format($$select public.confirm_tool_handover(%L)$$, (select id from ids where name = 'borrow')))
     || ' / ' || tests.attempt('u-tech', format($$select public.reject_tool_handover(%L)$$, (select id from ids where name = 'borrow'))),
   'PT403 / PT403',
-  'a technician cannot confirm a hand-over, nor undo one'
+  'a technician cannot confirm a hand-over, nor decline one'
 );
 select is(
   tests.error_of('u-admin', format($$select public.cancel_tool_request(%L)$$, (select id from ids where name = 'borrow'))),
-  'Claw Hammer has been scanned. Confirm the hand-over, or say it was not handed over.',
+  'Claw Hammer has been scanned. Confirm it or decline it instead.',
   'a scanned request is not simply cancelled'
 );
 select is(
@@ -59,12 +60,12 @@ select is(
   'nor is its tool deleted'
 );
 
--- ---------------------------------------------------------------- not handed over
+-- ---------------------------------------------------------------- declined
 
 select is(
   tests.attempt('u-admin', format($$select public.reject_tool_handover(%L)$$, (select id from ids where name = 'borrow'))),
   'ok',
-  'GSU says a tool it did not hand over was not'
+  'GSU declines it'
 );
 select is(
   (select array[r.status, r.closed_by, t.status]
@@ -74,8 +75,8 @@ select is(
   '…the technician''s own checkout is cancelled and the tool goes back on the shelf'
 );
 select ok(
-  (select n.title = 'Not confirmed: checkout of Claw Hammer'
-          and position('it is not checked out to you' in n.body) > 0
+  (select n.title = 'Declined: Claw Hammer'
+          and n.body = 'GSU declined your request for Claw Hammer (TL-0008). It is not checked out to you.'
      from public.notifications n where n.recipient_id = 'u-tech' and n.type = 'toolRequestCancelled'),
   '…and the technician is told'
 );
@@ -140,11 +141,11 @@ select is(
                 r.status, r.return_condition]
      from public.tool_requests r join public.tools t on t.id = r.tool_id join public.tool_loans l on l.id = r.loan_id
      where r.id = (select id from ids where name = 'back')),
-  array['inRepair', 'poor', '-', 'poor', 'Probe tip worn', 'confirmed', 'poor'],
-  '…the loan closes in the condition GSU saw, and a poor tool goes to repair'
+  array['available', 'poor', '-', 'poor', 'Probe tip worn', 'confirmed', 'poor'],
+  '…the loan closes in the condition GSU saw, and a poor tool, still usable, goes back on the shelf'
 );
 
--- ---------------------------------------------------------------- a return GSU asked for, not handed over
+-- ---------------------------------------------------------------- a return GSU asked for, not received yet
 
 insert into ids values ('ask', tests.query_as('u-admin', $$select public.request_tool_return(
   'lo-2', now() + interval '1 day')$$));
@@ -177,7 +178,7 @@ select is(
   '…GSU''s request waits for the tool again, and the tool is still out with them'
 );
 select ok(
-  (select n.title = 'Not confirmed: return of Pipe Wrench'
+  (select n.title = 'Not received yet: Pipe Wrench'
           and position('still on loan to you' in n.body) > 0
      from public.notifications n where n.recipient_id = 'u-tech2' and n.type = 'toolRequestCancelled'),
   '…and the technician is told to hand it over and scan it again'

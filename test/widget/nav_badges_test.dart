@@ -78,7 +78,7 @@ void main() {
 
     expect(
       find.descendant(
-        of: row('Damage Reports').first,
+        of: row('Work Order Reports').first,
         matching: find.text('2'),
       ),
       findsOneWidget,
@@ -116,7 +116,7 @@ void main() {
   });
 
   testWidgets('a page under a section is the section: a report clears '
-      'Damage Reports', (tester) async {
+      'Work Order Reports', (tester) async {
     await pumpConsole(tester, at: RoutePaths.adminReportDetailFor('rep-1'));
     expect(notices.markedManyRead, [
       ['n-1', 'n-2'],

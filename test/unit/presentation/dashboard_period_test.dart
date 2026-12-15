@@ -183,7 +183,7 @@ void main() {
     });
   });
 
-  group('the Damage Reports address', () {
+  group('the Work Order Reports address', () {
     test('a view and its query string are the same thing', () {
       final view = ReportsView(
         statuses: {ReportStatus.submitted, ReportStatus.underReview},

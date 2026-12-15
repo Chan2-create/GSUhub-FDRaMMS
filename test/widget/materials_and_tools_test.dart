@@ -214,7 +214,7 @@ void main() {
         await tester.tap(find.text('Confirm return'));
         await tester.pumpAndSettle();
 
-        // GSU confirms the return; the poor condition sends it to repair.
+        // GSU confirms the return; broken, it goes to repair.
         expect(await app.data.confirmScanned(), 1);
         expect(
           (await app.read(TableNames.tools, 'tool-1'))['status'],

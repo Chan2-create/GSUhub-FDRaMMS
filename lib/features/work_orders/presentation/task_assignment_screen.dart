@@ -80,50 +80,45 @@ class _TaskAssignmentScreenState extends ConsumerState<TaskAssignmentScreen> {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          // The sections come in one after another on a desktop, as on
-          // Damage Reports; on a phone, as they are.
-          final animate = width >= Breakpoints.compact;
-          Widget reveal(int index, Widget child) => animate
-              ? ReportsDesktopReveal(staggerIndex: index, child: child)
-              : child;
-          // The queue on 5 of 12 columns, the people on 7, from the
-          // Dashboard's side-by-side width; narrower, one over the other.
-          final panels = width >= DashMetrics.sideBySideFrom
-              ? const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 5, child: _UnassignedQueue()),
-                    SizedBox(width: DashMetrics.gutter),
-                    Expanded(flex: 7, child: _PersonnelPanel(stacked: false)),
-                  ],
-                )
-              : const Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _UnassignedQueue(),
-                    SizedBox(height: DashMetrics.gutter),
-                    _PersonnelPanel(stacked: true),
-                  ],
-                );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              reveal(0, const _Header()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(1, const _Kpis()),
-              const SizedBox(height: DashMetrics.gutter + 8 * _px),
-              reveal(2, panels),
-            ],
-          );
-        },
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // The sections come in one after another on a desktop, as on
+        // Damage Reports; on a phone, as they are.
+        final animate = width >= Breakpoints.compact;
+        Widget reveal(int index, Widget child) => animate
+            ? ReportsDesktopReveal(staggerIndex: index, child: child)
+            : child;
+        // The queue on 5 of 12 columns, the people on 7, from the
+        // Dashboard's side-by-side width; narrower, one over the other.
+        final panels = width >= DashMetrics.sideBySideFrom
+            ? const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 5, child: _UnassignedQueue()),
+                  SizedBox(width: DashMetrics.gutter),
+                  Expanded(flex: 7, child: _PersonnelPanel(stacked: false)),
+                ],
+              )
+            : const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _UnassignedQueue(),
+                  SizedBox(height: DashMetrics.gutter),
+                  _PersonnelPanel(stacked: true),
+                ],
+              );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            reveal(0, const _Header()),
+            const SizedBox(height: DashMetrics.gutter),
+            reveal(1, const _Kpis()),
+            const SizedBox(height: DashMetrics.gutter + 8 * _px),
+            reveal(2, panels),
+          ],
+        );
+      },
     ),
   );
 }

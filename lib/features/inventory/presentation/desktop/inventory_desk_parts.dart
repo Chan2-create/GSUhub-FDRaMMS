@@ -330,12 +330,17 @@ class InventoryFilterPill extends StatefulWidget {
     required this.onPressed,
     this.count,
     this.tone,
+    this.solid = false,
     super.key,
   });
 
   final String label;
   final int? count;
   final bool selected;
+
+  /// The chosen one in solid navy. For a dialog, whose tinted ground the
+  /// light step all but disappears into.
+  final bool solid;
   final VoidCallback onPressed;
 
   /// A dot before the name, in this tone, while the count is above zero.
@@ -354,7 +359,12 @@ class _InventoryFilterPillState extends State<InventoryFilterPill> {
     final selected = widget.selected;
     final count = widget.count;
     final tone = widget.tone;
-    final ink = selected ? AppColors.primary : AppColors.textSecondary;
+    final solid = selected && widget.solid;
+    final ink = solid
+        ? AppColors.textOnDark
+        : selected
+        ? AppColors.primary
+        : AppColors.textSecondary;
     final radius = BorderRadius.circular(DashMetrics.filterHeight / 2);
     final ring = _focused && keyboardFocus;
     return Semantics(
@@ -382,7 +392,9 @@ class _InventoryFilterPillState extends State<InventoryFilterPill> {
               horizontal: DashMetrics.filterPadding,
             ),
             decoration: BoxDecoration(
-              color: selected
+              color: solid
+                  ? AppColors.primaryFill
+                  : selected
                   ? DashColors.filterSelected
                   : _hovered
                   ? DashColors.hoverFill
@@ -423,7 +435,7 @@ class _InventoryFilterPillState extends State<InventoryFilterPill> {
                   Text(
                     '$count',
                     style: DashText.meta.copyWith(
-                      color: selected ? AppColors.primary : AppColors.textMuted,
+                      color: selected ? ink : AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -957,17 +969,21 @@ class InventoryTwoLine extends StatelessWidget {
   const InventoryTwoLine({
     required this.title,
     this.subtitle,
+    this.note,
     this.titleStyle,
     super.key,
   });
 
   final String title;
   final String? subtitle;
+
+  /// A third line, for what must not be cut off the end of [subtitle]: the
+  /// work order a tool is out for.
+  final String? note;
   final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = this.subtitle;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -979,18 +995,19 @@ class InventoryTwoLine extends StatelessWidget {
           style:
               titleStyle ?? DashText.body.copyWith(fontWeight: FontWeight.w600),
         ),
-        if (subtitle != null && subtitle.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DashText.caption.copyWith(
-              color: DashColors.toneInk(DashTone.ended),
-              fontFeatures: const [FontFeature.tabularFigures()],
+        for (final line in [subtitle, note])
+          if (line != null && line.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              line,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DashText.caption.copyWith(
+                color: DashColors.toneInk(DashTone.ended),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-        ],
+          ],
       ],
     );
   }

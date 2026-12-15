@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/navigation/unsaved_work.dart';
 import '../../../core/theme/dashboard_tokens.dart';
@@ -127,59 +126,54 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The header and the tabs come in one after another on a
-          // desktop, as on Damage Reports; on a phone, as they are.
-          final animate = constraints.maxWidth >= Breakpoints.compact;
-          Widget reveal(int index, Widget child) => animate
-              ? ReportsDesktopReveal(staggerIndex: index, child: child)
-              : child;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              reveal(0, const _Header()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(
-                1,
-                InventoryDeskTabs<SettingsTab>(
-                  tabs: SettingsTab.values,
-                  selected: _open,
-                  onSelected: (tab) => setState(() => _open = tab),
-                  labelOf: (tab) => tab.label,
-                  // No glyphs, and narrower: all eight fit in a row on a
-                  // laptop, as they did before.
-                  dense: true,
-                  markedOf: _unsaved.contains,
-                ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // The header and the tabs come in one after another on a
+        // desktop, as on Damage Reports; on a phone, as they are.
+        final animate = constraints.maxWidth >= Breakpoints.compact;
+        Widget reveal(int index, Widget child) => animate
+            ? ReportsDesktopReveal(staggerIndex: index, child: child)
+            : child;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            reveal(0, const _Header()),
+            const SizedBox(height: DashMetrics.gutter),
+            reveal(
+              1,
+              InventoryDeskTabs<SettingsTab>(
+                tabs: SettingsTab.values,
+                selected: _open,
+                onSelected: (tab) => setState(() => _open = tab),
+                labelOf: (tab) => tab.label,
+                // No glyphs, and narrower: all eight fit in a row on a
+                // laptop, as they did before.
+                dense: true,
+                markedOf: _unsaved.contains,
               ),
-              const SizedBox(height: DashMetrics.gutter),
-              // Every tab stays built, so its edits survive a look at
-              // another; only the open one is laid out on the page.
-              reveal(
-                2,
-                SettingsFormTheme(
-                  child: ConsoleTabPages<SettingsTab>(
-                    tabs: SettingsTab.values,
-                    open: _open,
-                    pageOf: (tab) => Align(
-                      alignment: Alignment.topLeft,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: tab.maxWidth),
-                        child: _content(tab),
-                      ),
+            ),
+            const SizedBox(height: DashMetrics.gutter),
+            // Every tab stays built, so its edits survive a look at
+            // another; only the open one is laid out on the page.
+            reveal(
+              2,
+              SettingsFormTheme(
+                child: ConsoleTabPages<SettingsTab>(
+                  tabs: SettingsTab.values,
+                  open: _open,
+                  pageOf: (tab) => Align(
+                    alignment: Alignment.topLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: tab.maxWidth),
+                      child: _content(tab),
                     ),
                   ),
                 ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      },
     ),
   );
 }

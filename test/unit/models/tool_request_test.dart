@@ -119,6 +119,23 @@ void main() {
       },
     );
 
+    test('a checkout GSU turned down after the scan is declined, with the '
+        'reason (2026-12-16)', () {
+      Map<String, dynamic> closed(String kind) =>
+          row(kind: kind, status: 'cancelled')
+            ..['scanned_at'] = '2026-11-16T02:05:00+00:00'
+            ..['close_reason'] = 'Needed for another job';
+      final declined = read(closed('checkOut'));
+      expect(declined.statusAt(before), ToolTransactionStatus.declined);
+      expect(declined.isOpen, isFalse);
+      expect(declined.closeReason, 'Needed for another job');
+      expect(
+        read(closed('checkIn')).statusAt(before),
+        ToolTransactionStatus.cancelled,
+        reason: 'a return is not declined, only not received yet',
+      );
+    });
+
     test('the labels are the brief\'s, and only the waiting ones are open', () {
       expect(ToolTransactionStatus.values.map((status) => status.label), [
         'Pending Confirmation',
@@ -127,6 +144,7 @@ void main() {
         'Overdue',
         'Returned',
         'Awaiting GSU',
+        'Declined',
         'Cancelled',
         'Expired',
       ]);

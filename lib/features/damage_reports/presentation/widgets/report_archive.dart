@@ -77,8 +77,8 @@ Future<bool> confirmReportArchive(
     context: context,
     title: restoring ? 'Restore report $label?' : 'Archive report $label?',
     message: restoring
-        ? '“${report.title}” goes back into the Damage Reports list.'
-        : '“${report.title}” leaves the Damage Reports list and goes to the '
+        ? '“${report.title}” goes back into the Work Order Reports list.'
+        : '“${report.title}” leaves the Work Order Reports list and goes to the '
               'archive (the Archived filter). Nothing is deleted: its status, '
               'timeline and audit trail stay, the requestor still sees it, '
               'and it can be restored.',

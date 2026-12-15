@@ -5,6 +5,7 @@ import '../../../../core/enums/priority_level.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/photo_picker_service.dart';
 import '../../../facilities/data/models/facility.dart';
+import 'common_problems.dart';
 
 /// The fields of the report form that can be wrong, for pinning a message
 /// under the right one.
@@ -183,7 +184,11 @@ class ReportFormState {
   /// What is missing, field by field. Empty when the form can be sent.
   Map<ReportField, String> get errors => {
     if (title.trim().isEmpty)
-      ReportField.title: 'Say the problem in a few words.',
+      ReportField.title: 'Say the problem in a few words.'
+    // "Hh" and "Gf" were filed (2026-12-16); GSU could not tell what from
+    // the title.
+    else if (!saysTheProblem(title))
+      ReportField.title: 'Say what is broken, like “Leaking pipe”.',
     if (urgency == null) ReportField.urgency: 'Choose how urgent this is.',
     // §3.4 Reporting Policy: each report must include "the description of
     // the issue".

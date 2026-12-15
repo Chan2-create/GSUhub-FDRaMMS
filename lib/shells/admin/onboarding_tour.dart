@@ -60,7 +60,7 @@ final List<TourStep> tourSteps = [
     TourTargets.dashboardCards,
   ),
   TourStep(
-    'Damage Reports',
+    'Work Order Reports',
     'Every report from faculty and staff, the most urgent first. Filter '
         'and search the list, and save the filters you use often.',
     TourTargets.reportsNav,
