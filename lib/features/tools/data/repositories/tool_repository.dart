@@ -86,7 +86,7 @@ abstract interface class ToolRepository {
   /// point of the loan record. Implementations write the return, update
   /// the tool's condition, and clear its holder atomically, setting the
   /// tool to [ToolStatus.inRepair] rather than available when it comes
-  /// back in [ItemCondition.poor].
+  /// back in [ItemCondition.broken].
   ///
   /// Since 2026-12-13 the scan waits for GSU: the loan closes only when
   /// GSU confirms it has the tool ([confirmHandover]).
@@ -154,12 +154,15 @@ abstract interface class ToolRepository {
     ItemCondition? condition,
   });
 
-  /// Not handed over: GSU undoes a scan it cannot confirm. GSU's own
-  /// request waits for the scan again; one the technician made is
-  /// cancelled. The technician is told.
+  /// GSU does not confirm what the technician scanned (2026-12-16). A
+  /// checkout is declined: the request ends, the tool goes back on the
+  /// shelf, and the technician reads [reason]. A return has not been
+  /// received yet: the tool stays on loan to them, and they are told to
+  /// hand it in and scan it again.
   Future<Result<void>> rejectHandover({
     required String requestId,
     required AuditActor actor,
+    String? reason,
   });
 
   /// Requests still open, newest first: waiting for a technician to scan
@@ -200,4 +203,15 @@ abstract interface class ToolRepository {
   /// Every loan that began from [start] up to [end], oldest first: what
   /// the tool usage report counts (2026-12-13).
   Future<Result<List<ToolLoan>>> getLoansBetween(DateTime start, DateTime end);
+
+  /// Every loan still out at [moment], whenever it began: what the Tool
+  /// Usage Report lists as not yet returned (2026-12-16).
+  Future<Result<List<ToolLoan>>> getLoansOutAt(DateTime moment);
+
+  /// The latest loans that began before [moment], newest first, at most
+  /// [limit]: when each tool last went out.
+  Future<Result<List<ToolLoan>>> getLoansBefore(
+    DateTime moment, {
+    int limit = 1000,
+  });
 }

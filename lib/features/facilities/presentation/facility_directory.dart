@@ -5,6 +5,7 @@ import '../../../core/di/repository_providers.dart';
 import '../../../core/utils/result.dart';
 import '../data/models/building.dart';
 import '../data/models/facility.dart';
+import 'room_floor.dart';
 
 /// Every active facility, grouped the way the report form asks for one:
 /// a building, then a room in it (Objective 3.C).
@@ -35,12 +36,11 @@ class FacilityDirectory {
       facility.roomIdentifier ?? facility.name;
 
   /// The room with its floor, when it has one (2026-11-26): "Room 203 ·
-  /// 2nd floor". What the report form lists.
+  /// 2nd floor". What the report form shows once it is chosen.
   static String roomOptionLabelOf(Facility facility) =>
-      switch (facility.floor) {
-        final floor? when floor.trim().isNotEmpty =>
-          '${roomLabelOf(facility)} · $floor',
-        _ => roomLabelOf(facility),
+      switch (RoomFloor.of(facility.floor)) {
+        RoomFloor.none => roomLabelOf(facility),
+        final floor => '${roomLabelOf(facility)} · ${floor.label}',
       };
 
   static Map<String, List<Facility>> _group(Iterable<Facility> facilities) {

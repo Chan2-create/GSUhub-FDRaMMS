@@ -365,11 +365,11 @@ class _AttentionQueueState extends ConsumerState<AttentionQueue> {
         () => context.go(RoutePaths.adminWorkOrders),
       ),
       AttentionFilter.stuck => (
-        'All stuck reports in Damage Reports',
+        'All stuck reports in Work Order Reports',
         () => context.go(RoutePaths.adminReportsWith({'stuck': '1'})),
       ),
       AttentionFilter.review => (
-        'All waiting for review in Damage Reports',
+        'All waiting for review in Work Order Reports',
         () => openReports(context, ref, DashboardScope.needsReview.toSet()),
       ),
     };

@@ -16,6 +16,7 @@ import '../../../../qr_codes/presentation/qr_scanner_screen.dart';
 import '../report_form_controller.dart';
 import '../report_form_state.dart';
 import 'form_parts.dart';
+import 'room_picker_sheet.dart';
 
 /// The gold location panel (Figma `169:800`): BUILDING and ROOM, then the
 /// GPS geo-tag with its map.
@@ -279,6 +280,16 @@ class _FacilitySelects extends StatelessWidget {
                     ),
                 ],
                 onChanged: (room) {
+                  if (room != null) onRoom(room);
+                },
+                // By floor, with a search (2026-12-16).
+                onOpen: () async {
+                  final room = await showRoomPicker(
+                    context,
+                    building: building!,
+                    rooms: rooms,
+                    selected: form.facility,
+                  );
                   if (room != null) onRoom(room);
                 },
               ),

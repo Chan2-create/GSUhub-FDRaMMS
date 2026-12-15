@@ -276,6 +276,13 @@ abstract final class DashColors {
       _dark ? const Color(0xFFF87171) : const Color(0xFFD92D20),
   };
 
+  /// A tooltip's box and its words: dark under white by day, light under
+  /// near-black by night. Opaque, so what is behind never shows through.
+  static Color get tooltipBox =>
+      _dark ? const Color(0xFFE5E9F0) : const Color(0xFF4B5563);
+  static Color get tooltipInk =>
+      _dark ? const Color(0xFF111827) : const Color(0xFFFFFFFF);
+
   /// A chosen filter chip: navy's lightest step, its words in the primary.
   static Color get filterSelected =>
       _dark ? const Color(0xFF1C2A47) : const Color(0xFFE3EAF5);

@@ -30,6 +30,7 @@ import '../../work_orders/presentation/work_order_form/work_order_form_export.da
 import '../data/models/damage_report.dart';
 import 'report_providers.dart';
 import 'report_review_controller.dart';
+import 'widgets/reject_dialog.dart';
 import 'widgets/report_archive.dart';
 import 'widgets/report_assignment_section.dart';
 import 'widgets/report_detail_parts.dart';
@@ -72,17 +73,12 @@ class ReportDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => DetailFormTheme(
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(Breakpoints.gutter(context)),
-        child: AsyncValueView<DamageReport>(
-          value: ref.watch(reportByIdProvider(reportId)),
-          onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
-          data: (report) => _Detail(report: report, section: section),
-        ),
+    child: SingleChildScrollView(
+      padding: EdgeInsets.all(Breakpoints.gutter(context)),
+      child: AsyncValueView<DamageReport>(
+        value: ref.watch(reportByIdProvider(reportId)),
+        onRetry: () => ref.invalidate(reportByIdProvider(reportId)),
+        data: (report) => _Detail(report: report, section: section),
       ),
     ),
   );
@@ -161,7 +157,7 @@ class _DetailState extends State<_Detail> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Breadcrumbs([
-          const Crumb('Damage Reports', RoutePaths.adminReports),
+          const Crumb('Work Order Reports', RoutePaths.adminReports),
           Crumb(DisplayId.report(report.id)),
         ]),
         const SizedBox(height: 12),
@@ -671,10 +667,7 @@ class _ReviewActionsState extends ConsumerState<_ReviewActions> {
   }
 
   Future<void> _promptReject() async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (_) => const _RejectDialog(),
-    );
+    final reason = await showRejectDialog(context);
     if (reason == null || !mounted) return;
     await _run(
       ReportStatus.rejected,
@@ -964,61 +957,6 @@ class _AssignedNotice extends StatelessWidget {
     ),
     contentPadding: EdgeInsets.zero,
     child: const SizedBox(height: 24 * _px),
-  );
-}
-
-/// Rejection needs a reason: a dismissed report with no recorded why tells
-/// the requestor nothing and leaves the next reviewer guessing.
-class _RejectDialog extends StatefulWidget {
-  const _RejectDialog();
-
-  @override
-  State<_RejectDialog> createState() => _RejectDialogState();
-}
-
-class _RejectDialogState extends State<_RejectDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Reject this report'),
-    content: Form(
-      key: _formKey,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: TextFormField(
-        controller: _controller,
-        autofocus: true,
-        maxLines: 3,
-        decoration: const InputDecoration(
-          labelText: 'Reason',
-          hintText: 'Why is this report being dismissed?',
-        ),
-        validator: (value) => (value ?? '').trim().isEmpty
-            ? 'Give a reason for rejecting this report.'
-            : null,
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (_formKey.currentState?.validate() ?? false) {
-            Navigator.of(context).pop(_controller.text.trim());
-          }
-        },
-        child: const Text('Reject report'),
-      ),
-    ],
   );
 }
 

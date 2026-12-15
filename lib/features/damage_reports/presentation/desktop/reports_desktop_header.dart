@@ -23,7 +23,7 @@ class ReportsDesktopHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Damage Reports', style: DashText.pageTitle),
+            Text('Work Order Reports', style: DashText.pageTitle),
             const SizedBox(height: DashMetrics.headerGap),
             // No Create report button (2026-12-05, as on main): it was
             // always disabled, as reports are filed from the faculty app,

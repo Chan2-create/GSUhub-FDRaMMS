@@ -16,7 +16,7 @@ import 'package:gsuhub/features/reports/presentation/tool_usage_report.dart';
 import 'package:gsuhub/features/tools/data/models/tool.dart';
 import 'package:gsuhub/features/tools/data/models/tool_loan.dart';
 
-/// Inventory's View report (2026-12-13, the GSU Administrator's feedback):
+/// Inventory's Export Report (2026-12-13, the GSU Administrator's feedback):
 /// how many times each tool was used in a period, and the materials used,
 /// asked for and in stock, with their value.
 void main() {
@@ -61,6 +61,8 @@ void main() {
       tool('t-drill', 'TL-0001', 'Cordless Drill'),
       tool('t-meter', 'TL-0002', 'Fluke Multimeter'),
       tool('t-ladder', 'TL-0003', 'Ladder'),
+      tool('t-saw', 'TL-0004', 'Hand Saw'),
+      tool('t-vise', 'TL-0005', 'Vise'),
     ];
     final loans = [
       loan(
@@ -77,7 +79,7 @@ void main() {
         borrowed: DateTime(2026, 12, 3, 8),
         returned: DateTime(2026, 12, 3, 10),
         by: 'tech-2',
-        back: ItemCondition.poor,
+        back: ItemCondition.broken,
       ),
       loan(
         'l3',
@@ -85,6 +87,8 @@ void main() {
         'Fluke Multimeter',
         borrowed: DateTime(2026, 12, 13, 9),
       ),
+      // Out since October: not a December checkout, but not returned.
+      loan('l-1', 't-saw', 'Hand Saw', borrowed: DateTime(2026, 10, 2, 8)),
       // November's: not December's.
       loan(
         'l0',
@@ -114,33 +118,102 @@ void main() {
         {for (final f in report.figures) f.label: f.value},
         {
           'Times borrowed': '3',
-          'Tools used': '2 of 3',
+          'Tools borrowed': '2 of 5',
           'Technicians': '2',
-          'Not yet returned': '1',
-          'Came back in poor condition': '1',
+          // The multimeter, and the saw out since October.
+          'Not yet returned': '2',
+          'Came back broken': '1',
         },
       );
 
       final usage = report.tables.first;
-      expect(usage.title, 'Times each tool was used');
+      expect(usage.title, 'Times each tool was borrowed');
+      expect(usage.columns.map((c) => c.label), [
+        'Tool',
+        'Code',
+        'Times borrowed',
+        'Last time out',
+        'Borrowed by',
+        'Total time out',
+      ]);
       expect(usage.rows, [
         [
           'Cordless Drill',
           'TL-0001',
           '2',
+          'Dec 3, 2026',
           'Marcus Wright, Ana Cruz',
           '6 h',
-          '',
         ],
-        ['Fluke Multimeter', 'TL-0002', '1', 'Marcus Wright', '6 h', '1'],
-        ['Ladder', 'TL-0003', '0', '', '', ''],
+        [
+          'Fluke Multimeter',
+          'TL-0002',
+          '1',
+          'Dec 13, 2026',
+          'Marcus Wright',
+          '6 h',
+        ],
+        // Not borrowed in December: when they last were.
+        ['Hand Saw', 'TL-0004', '0', 'Oct 2, 2026', '', ''],
+        ['Ladder', 'TL-0003', '0', 'Nov 28, 2026', '', ''],
+        ['Vise', 'TL-0005', '0', 'Never', '', ''],
+      ]);
+
+      // Longest out first, with the job each is for.
+      final out = report.tables[1];
+      expect(out.title, 'Not yet returned');
+      expect(out.rows.map((row) => row.take(4)), [
+        ['Hand Saw', 'TL-0004', 'Marcus Wright', DisplayId.workOrder('wo-l-1')],
+        [
+          'Fluke Multimeter',
+          'TL-0002',
+          'Marcus Wright',
+          DisplayId.workOrder('wo-l3'),
+        ],
       ]);
 
       final checkouts = report.tables.last;
       expect(checkouts.rows, hasLength(3));
       expect(checkouts.rows.first[1], 'Cordless Drill');
       expect(checkouts.rows.last[5], 'Not yet');
-      expect(checkouts.rows[1][6], 'Poor');
+      expect(checkouts.rows[1][6], 'Broken');
+    });
+
+    test('a month that has ended reads as it stood when it ended', () {
+      final november = ToolUsageReport.of(
+        period: DashboardPeriod(
+          DashboardRange.monthly,
+          anchor: DateTime(2026, 11),
+        ),
+        loans: [
+          ...loans,
+          // Out over the month's end, and back since.
+          loan(
+            'l9',
+            't-vise',
+            'Vise',
+            borrowed: DateTime(2026, 11, 29),
+            returned: DateTime(2026, 12, 2),
+          ),
+        ],
+        tools: tools,
+        now: now,
+      );
+      expect(november.tables[1].rows.map((row) => row.first), [
+        'Hand Saw',
+        'Vise',
+      ]);
+      expect(november.tables.last.rows.last[5], 'Not yet');
+      // Two days to the end of November, not three to its return.
+      expect(
+        november.tables.first.rows.firstWhere((row) => row[0] == 'Vise').last,
+        '2 days',
+      );
+      // December's checkouts are not November's last time out.
+      expect(
+        november.tables.first.rows.firstWhere((row) => row[1] == 'TL-0001')[3],
+        'Never',
+      );
     });
 
     test('a week, and a period with no checkouts', () {
@@ -158,17 +231,18 @@ void main() {
         'TL-0001',
         '2',
       ]);
-      expect(week.tables.first.rows.first[3], 'A technician');
+      expect(week.tables.first.rows.first[4], 'A technician');
 
       final empty = ToolUsageReport.of(
         period: DashboardPeriod(
           DashboardRange.monthly,
-          anchor: DateTime(2026, 10),
+          anchor: DateTime(2026, 9),
         ),
         loans: loans,
         tools: tools,
         now: now,
       );
+      expect(empty.tables[1].rows, isEmpty);
       expect(empty.tables.last.rows, isEmpty);
       expect(empty.tables.first.rows.map((row) => row[2]), everyElement('0'));
     });

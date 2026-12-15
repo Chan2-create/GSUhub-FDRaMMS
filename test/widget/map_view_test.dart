@@ -190,7 +190,7 @@ void main() {
     );
   });
 
-  testWidgets('the map is whole on Damage Reports, and the old Map View '
+  testWidgets('the map is whole on Work Order Reports, and the old Map View '
       'address lands there (2026-11-26)', (tester) async {
     final app = await console();
     await app.pump(

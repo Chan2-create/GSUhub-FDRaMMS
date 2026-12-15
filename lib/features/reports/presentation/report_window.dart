@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/di/service_providers.dart';
+import '../../../core/constants/service_groups.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -12,14 +12,17 @@ import '../../../shells/admin/dashboard/period_segmented.dart';
 import '../../dashboard/presentation/dashboard_period.dart';
 import '../../inventory/presentation/desktop/inventory_desk_parts.dart';
 import '../domain/printable_report.dart';
-import 'printable_report_pdf.dart';
+import 'report_export_menu.dart';
 import 'report_providers.dart';
 
-/// View report (2026-12-13, the GSU Administrator's feedback): one window
-/// for every report. Choose the report when there are several, then the
-/// period (Daily to Yearly, or Custom days from the calendar; ‹ › step to
-/// the ones before), read its figures and table, and Print report opens
-/// the same as a PDF in a new tab to print or save.
+/// Export Report (View report, 2026-12-13, the GSU Administrator's
+/// feedback; renamed 2026-12-16): one window for every report. Choose the
+/// report when there are several, then the period (Daily to Yearly, or
+/// Custom days from the calendar; ‹ › step to the ones before), the
+/// service when the report has them (All, Electrical, Aircon maintenance,
+/// Plumbing, General services; 2026-12-16), read its
+/// figures and table, and Export report, under the X, gives the same as a
+/// PDF, an Excel workbook, a Word document or CSV.
 ///
 /// Opens on [period], or this month: the period GSU reports on most.
 Future<void> showReportWindow(
@@ -48,7 +51,9 @@ class ReportWindow extends ConsumerStatefulWidget {
   final ReportKind open;
   final DashboardPeriod period;
 
-  static const Key printKey = ValueKey('report-print');
+  /// A service's pill, for tests; null for All.
+  static Key groupKey(ServiceGroup? group) =>
+      ValueKey('report-group-${group?.name ?? 'all'}');
 
   @override
   ConsumerState<ReportWindow> createState() => _ReportWindowState();
@@ -57,7 +62,9 @@ class ReportWindow extends ConsumerStatefulWidget {
 class _ReportWindowState extends ConsumerState<ReportWindow> {
   late ReportKind _kind = widget.open;
   late DashboardPeriod _period = _offered(widget.period, widget.open);
-  bool _printing = false;
+
+  /// The service the report is narrowed to; null for all of them.
+  ServiceGroup? _group;
 
   /// [period] when [kind] offers its kind of period; this month otherwise,
   /// as when Tool usage is opened on a year.
@@ -66,56 +73,39 @@ class _ReportWindowState extends ConsumerState<ReportWindow> {
       ? period
       : const DashboardPeriod(DashboardRange.monthly);
 
-  Future<void> _print(PrintableReport report) async {
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String text, {bool error = false}) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          backgroundColor: error ? AppColors.error : null,
-        ),
-      );
-    setState(() => _printing = true);
-    try {
-      final opened = await ref
-          .read(fileDownloadServiceProvider)
-          .openBytes(
-            fileName: report.fileName,
-            bytes: await PrintableReportPdf.build(report),
-            mimeType: 'application/pdf',
-          );
-      switch (opened) {
-        case Success(value: true):
-          say('Opened the ${report.title.toLowerCase()} in a new tab.');
-        case Success(value: false):
-          say(
-            'The browser blocked the new tab, so the report was saved as '
-            '${report.fileName}.',
-          );
-        case Error(:final failure):
-          say(failure.message, error: true);
-      }
-    } on Object {
-      say('The report could not be made. Try again.', error: true);
-    } finally {
-      if (mounted) setState(() => _printing = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final provider = _kind.of(_period);
+    final provider = _kind.of(_period, _kind.groups.isEmpty ? null : _group);
     final value = ref.watch(provider);
     final report = switch (value) {
       AsyncData(value: Success(:final value)) => value,
       _ => null,
     };
     final size = MediaQuery.sizeOf(context);
+    final periods = Wrap(
+      spacing: DashMetrics.controlGroupGap,
+      runSpacing: DashMetrics.controlGap,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        PeriodControl(
+          period: _period,
+          ranges: _kind.ranges,
+          onChanged: (period) => setState(() => _period = period),
+          keyPrefix: 'report',
+          customHelpText: 'Report on the days between',
+        ),
+        PeriodWords(
+          period: _period,
+          onChanged: (period) => setState(() => _period = period),
+          keyPrefix: 'report',
+          showComparison: false,
+        ),
+      ],
+    );
     return AlertDialog(
       title: Row(
         children: [
-          Expanded(child: Text(report?.title ?? 'View report')),
+          Expanded(child: Text(report?.title ?? 'Export Report')),
           IconButton(
             tooltip: 'Close',
             onPressed: () => Navigator.of(context).pop(),
@@ -124,45 +114,48 @@ class _ReportWindowState extends ConsumerState<ReportWindow> {
         ],
       ),
       content: SizedBox(
-        width: math.min(1080, size.width - 96),
-        height: math.max(320, math.min(720, size.height - 260)),
+        width: math.min(1200, size.width - 96),
+        height: math.max(320, math.min(780, size.height - 200)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.kinds.length > 1) ...[
-              InventoryDeskTabs<ReportKind>(
-                tabs: widget.kinds,
-                selected: _kind,
-                onSelected: (kind) => setState(() {
-                  _kind = kind;
-                  _period = _offered(_period, kind);
-                }),
-                labelOf: (kind) => kind.label,
-                iconOf: (kind) => kind.icon,
-                dense: true,
-              ),
-              const SizedBox(height: DashMetrics.controlGap),
-            ],
-            Wrap(
-              spacing: DashMetrics.controlGroupGap,
-              runSpacing: DashMetrics.controlGap,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                PeriodControl(
-                  period: _period,
-                  ranges: _kind.ranges,
-                  onChanged: (period) => setState(() => _period = period),
-                  keyPrefix: 'report',
-                  customHelpText: 'Report on the days between',
-                ),
-                PeriodWords(
-                  period: _period,
-                  onChanged: (period) => setState(() => _period = period),
-                  keyPrefix: 'report',
-                  showComparison: false,
-                ),
-              ],
+            _UnderTheX(
+              export: ReportExportMenu(report: report),
+              child: widget.kinds.length > 1
+                  ? InventoryDeskTabs<ReportKind>(
+                      tabs: widget.kinds,
+                      selected: _kind,
+                      onSelected: (kind) => setState(() {
+                        _kind = kind;
+                        _period = _offered(_period, kind);
+                      }),
+                      labelOf: (kind) => kind.label,
+                      iconOf: (kind) => kind.icon,
+                      dense: true,
+                    )
+                  : periods,
             ),
+            if (widget.kinds.length > 1) ...[
+              const SizedBox(height: DashMetrics.controlGap),
+              periods,
+            ],
+            if (_kind.groups.isNotEmpty) ...[
+              const SizedBox(height: DashMetrics.controlGap),
+              Wrap(
+                spacing: DashMetrics.controlGap,
+                runSpacing: DashMetrics.controlGap,
+                children: [
+                  for (final group in [null, ..._kind.groups])
+                    InventoryFilterPill(
+                      key: ReportWindow.groupKey(group),
+                      label: group?.label ?? 'All',
+                      selected: _group == group,
+                      solid: true,
+                      onPressed: () => setState(() => _group = group),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: DashMetrics.controlGap),
             Divider(height: 1, thickness: 1, color: DashColors.divider),
             Expanded(
@@ -184,25 +177,42 @@ class _ReportWindowState extends ConsumerState<ReportWindow> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
-        ),
-        FilledButton.icon(
-          key: ReportWindow.printKey,
-          onPressed: report == null || _printing ? null : () => _print(report),
-          icon: _printing
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.print_rounded, size: 18),
-          label: const Text('Print report'),
-        ),
-      ],
     );
   }
+}
+
+/// The window's first row: the report's tabs, or its periods when there is
+/// one report, with Export report at the right end, under the X; above
+/// them, still at the right, where the window is narrow.
+class _UnderTheX extends StatelessWidget {
+  const _UnderTheX({required this.export, required this.child});
+
+  final Widget export;
+  final Widget child;
+
+  /// The narrowest row the two share.
+  static const double _shared = 640;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth < _shared
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: Alignment.centerRight, child: export),
+              const SizedBox(height: DashMetrics.controlGap),
+              child,
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: child),
+              const SizedBox(width: DashMetrics.controlGroupGap),
+              export,
+            ],
+          ),
+  );
 }
 
 /// A [PrintableReport] on screen: its figures, its counts, its tables, in
@@ -315,11 +325,25 @@ class _Breakdown extends StatelessWidget {
 }
 
 /// One of the report's tables, its columns as wide as the PDF's, scrolled
-/// sideways when the window is narrower.
-class _Table extends StatelessWidget {
+/// sideways when the window is narrower, with the scroll bar always drawn:
+/// without it the columns past the edge looked cut off (2026-12-16).
+class _Table extends StatefulWidget {
   const _Table({required this.table});
 
   final ReportTable table;
+
+  @override
+  State<_Table> createState() => _TableState();
+}
+
+class _TableState extends State<_Table> {
+  final ScrollController _sideways = ScrollController();
+
+  @override
+  void dispose() {
+    _sideways.dispose();
+    super.dispose();
+  }
 
   /// PDF points to screen pixels.
   static const double _scale = 1.3;
@@ -368,6 +392,7 @@ class _Table extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final table = widget.table;
     // As the cells' Text draw them: the theme's letter spacing included,
     // so the words are measured at the width they are drawn.
     final inherited = DefaultTextStyle.of(context).style;
@@ -389,10 +414,7 @@ class _Table extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${table.title} (${table.rows.length})',
-          style: DashText.sectionTitle,
-        ),
+        Text(table.heading, style: DashText.sectionTitle),
         const SizedBox(height: 6),
         if (table.rows.isEmpty)
           Text(table.empty, style: DashText.caption)
@@ -419,44 +441,52 @@ class _Table extends StatelessWidget {
                 constraints.maxWidth,
                 least.fold<double>(0, (sum, w) => sum + w),
               );
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: width,
-                  child: Table(
-                    columnWidths: {
-                      for (final (i, column) in table.columns.indexed)
-                        i: column.width == null
-                            ? MaxColumnWidth(
-                                FlexColumnWidth(column.flex),
-                                FixedColumnWidth(least[i]),
-                              )
-                            : FixedColumnWidth(least[i]),
-                    },
-                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                    border: TableBorder(
-                      horizontalInside: BorderSide(color: DashColors.divider),
-                      bottom: BorderSide(color: DashColors.divider),
-                    ),
-                    children: [
-                      TableRow(
-                        decoration: BoxDecoration(color: AppColors.primary),
-                        children: [
-                          for (final column in table.columns)
-                            cell(column.label, column, header),
-                        ],
+              final overflows = width > constraints.maxWidth + 0.5;
+              return Scrollbar(
+                controller: _sideways,
+                thumbVisibility: overflows,
+                child: SingleChildScrollView(
+                  controller: _sideways,
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(bottom: overflows ? 14 : 0),
+                  child: SizedBox(
+                    width: width,
+                    child: Table(
+                      columnWidths: {
+                        for (final (i, column) in table.columns.indexed)
+                          i: column.width == null
+                              ? MaxColumnWidth(
+                                  FlexColumnWidth(column.flex),
+                                  FixedColumnWidth(least[i]),
+                                )
+                              : FixedColumnWidth(least[i]),
+                      },
+                      defaultVerticalAlignment:
+                          TableCellVerticalAlignment.middle,
+                      border: TableBorder(
+                        horizontalInside: BorderSide(color: DashColors.divider),
+                        bottom: BorderSide(color: DashColors.divider),
                       ),
-                      for (final (i, row) in table.rows.indexed)
+                      children: [
                         TableRow(
-                          decoration: BoxDecoration(
-                            color: i.isOdd ? DashColors.track : null,
-                          ),
+                          decoration: BoxDecoration(color: AppColors.primary),
                           children: [
-                            for (final (j, column) in table.columns.indexed)
-                              cell(row[j], column, body),
+                            for (final column in table.columns)
+                              cell(column.label, column, header),
                           ],
                         ),
-                    ],
+                        for (final (i, row) in table.rows.indexed)
+                          TableRow(
+                            decoration: BoxDecoration(
+                              color: i.isOdd ? DashColors.track : null,
+                            ),
+                            children: [
+                              for (final (j, column) in table.columns.indexed)
+                                cell(row[j], column, body),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               );

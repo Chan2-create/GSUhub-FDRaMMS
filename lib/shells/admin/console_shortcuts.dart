@@ -51,7 +51,7 @@ class ConsoleShortcuts extends ConsumerStatefulWidget {
     ('Ctrl + K  or  ⌘ K', 'Open the command palette'),
     ('/', 'Search reports, work orders, buildings and people'),
     ('g  then  d', 'Go to the Dashboard'),
-    ('g  then  r', 'Go to Damage Reports'),
+    ('g  then  r', 'Go to Work Order Reports'),
     ('g  then  w', 'Go to Work Order Management'),
     ('?', 'Show these shortcuts'),
   ];

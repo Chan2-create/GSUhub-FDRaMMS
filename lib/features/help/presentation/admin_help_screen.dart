@@ -95,7 +95,7 @@ class AdminHelpScreen extends StatelessWidget {
         HelpStep(
           number: 1,
           text:
-              'Open Damage Reports. New Pending reports are at the top, the '
+              'Open Work Order Reports. New Pending reports are at the top, the '
               'newest first, whatever their priority. Press one, or its '
               'View button. Once its review starts it moves to its place '
               'by priority.',
@@ -110,7 +110,7 @@ class AdminHelpScreen extends StatelessWidget {
               'Step 2: check the damage type and priority GSUhub suggested, '
               'change them if needed, and press Confirm and approve. With '
               'nothing to change, press it anyway: it approves the report '
-              'as shown. Or press Reject and give a reason. A report that '
+              'as shown. Or press Reject and pick a reason. A report that '
               'repeats an earlier one can be merged into it instead.',
         ),
         HelpStep(
@@ -272,7 +272,7 @@ class AdminHelpScreen extends StatelessWidget {
         HelpStep(
           number: 1,
           text:
-              'For one report, open the ⋯ menu on its row in Damage Reports, '
+              'For one report, open the ⋯ menu on its row in Work Order Reports, '
               'or open the report, and press Export work order. It saves '
               "GSU's Work Order Form as a PDF, filled with what has been done.",
         ),

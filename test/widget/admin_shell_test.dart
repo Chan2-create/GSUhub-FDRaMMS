@@ -108,7 +108,7 @@ void main() {
 
       expect(enabled, [
         'Dashboard', // 2.A
-        'Damage Reports', // 2.B
+        'Work Order Reports', // 2.B
         'Inventory Management', // 6.A
         'Personnel', // 2.C
         'Task Assignment', // 2.B
@@ -344,7 +344,7 @@ void main() {
 
     testWidgets(
       'offers no Export data and no Report New Damage: reports come from '
-      'the phone app, and export from Damage Reports and Analytics',
+      'the phone app, and export from Work Order Reports and Analytics',
       (tester) async {
         await pumpShell(tester);
 
@@ -360,7 +360,10 @@ void main() {
       // Derived from `adminNavGroups` so the top bar and the sidebar can
       // never disagree about what a page is called.
       expect(AdminShell.titleFor(RoutePaths.adminDashboard), 'Dashboard');
-      expect(AdminShell.titleFor(RoutePaths.adminReports), 'Damage Reports');
+      expect(
+        AdminShell.titleFor(RoutePaths.adminReports),
+        'Work Order Reports',
+      );
     });
 
     test('falls back rather than showing a bare path', () {

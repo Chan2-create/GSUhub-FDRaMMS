@@ -119,7 +119,7 @@ select is(
 select is(
   tests.error_of('u-tech', format($$select public.confirm_tool_checkout(%L, 'TOOL-TL-0006')$$,
     (select id from ids where name = 'co'))),
-  'You have already scanned Hammer Drill. GSU confirms once they have handed it to you.',
+  'You have already scanned Hammer Drill. Wait for GSU to confirm before you take it.',
   'a checkout is scanned once'
 );
 select is(

@@ -596,14 +596,41 @@ void main() {
       );
     });
 
-    test('returned in poor condition, it goes to repair', () async {
+    // Only Broken goes to repair since 2026-12-16 (the GSU Administrator,
+    // 2026-12-14). Poor is no longer chosen, but an app not yet updated
+    // still sends it, and the return must not be lost.
+    test('returned as Poor by an older app, it is back on the shelf', () async {
+      await h.addTool('tool-1');
+      final loanId = await lend();
+
+      await h.tools.returnTool(
+        loanId: loanId,
+        scannedCode: 'TOOL-TL-0001',
+        conditionOnReturn: ItemCondition.poor,
+        actor: technician,
+      );
+      final back =
+          (await h.firestore
+                  .collection(TableNames.toolRequests)
+                  .where('status', isEqualTo: 'scanned')
+                  .get())
+              .docs
+              .single;
+      await h.tools.confirmHandover(requestId: back.id, actor: admin);
+
+      final tool = await doc(TableNames.tools, 'tool-1');
+      expect(tool['status'], 'available');
+      expect(tool['condition'], 'poor');
+    });
+
+    test('returned broken, it goes to repair', () async {
       await h.addTool('tool-1');
       final loanId = await lend();
 
       final result = await h.tools.returnTool(
         loanId: loanId,
         scannedCode: 'TOOL-TL-0001',
-        conditionOnReturn: ItemCondition.poor,
+        conditionOnReturn: ItemCondition.broken,
         actor: technician,
       );
 
@@ -618,12 +645,12 @@ void main() {
               .docs
               .single;
       expect(back.data()['kind'], 'checkIn');
-      expect(back.data()['returnCondition'], 'poor');
+      expect(back.data()['returnCondition'], 'broken');
       await h.tools.confirmHandover(requestId: back.id, actor: admin);
 
       final tool = await doc(TableNames.tools, 'tool-1');
       expect(tool['status'], 'inRepair');
-      expect(tool['condition'], 'poor');
+      expect(tool['condition'], 'broken');
       expect(tool['currentHolderId'], isNull);
       expect(
         (await h.tools.watchOpenLoansFor('personnel-1').first).fold(

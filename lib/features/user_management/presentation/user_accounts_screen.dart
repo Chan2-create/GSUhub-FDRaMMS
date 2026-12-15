@@ -42,32 +42,27 @@ class UserAccountsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
     padding: EdgeInsets.all(Breakpoints.gutter(context)),
-    child: TooltipTheme(
-      data: TooltipTheme.of(context).copyWith(
-        textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The sections come in one after another on a desktop, as on
-          // Damage Reports; on a phone, as they are.
-          final animate = constraints.maxWidth >= Breakpoints.compact;
-          Widget reveal(int index, Widget child) => animate
-              ? ReportsDesktopReveal(staggerIndex: index, child: child)
-              : child;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              reveal(0, const _Header()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(1, const _Kpis()),
-              const SizedBox(height: DashMetrics.gutter + 8 * _px),
-              reveal(2, const _AccountsCard()),
-              const SizedBox(height: DashMetrics.gutter),
-              reveal(3, const _RoleGuide()),
-            ],
-          );
-        },
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // The sections come in one after another on a desktop, as on
+        // Damage Reports; on a phone, as they are.
+        final animate = constraints.maxWidth >= Breakpoints.compact;
+        Widget reveal(int index, Widget child) => animate
+            ? ReportsDesktopReveal(staggerIndex: index, child: child)
+            : child;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            reveal(0, const _Header()),
+            const SizedBox(height: DashMetrics.gutter),
+            reveal(1, const _Kpis()),
+            const SizedBox(height: DashMetrics.gutter + 8 * _px),
+            reveal(2, const _AccountsCard()),
+            const SizedBox(height: DashMetrics.gutter),
+            reveal(3, const _RoleGuide()),
+          ],
+        );
+      },
     ),
   );
 }

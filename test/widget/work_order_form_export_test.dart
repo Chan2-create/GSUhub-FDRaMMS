@@ -131,7 +131,9 @@ void main() {
     expect(app.downloads.savedBytes.single.fileName, fileName);
   });
 
-  testWidgets("from the report's row menu on Damage Reports", (tester) async {
+  testWidgets("from the report's row menu on Work Order Reports", (
+    tester,
+  ) async {
     final app = await console(
       tester,
       status: ReportStatus.closed,

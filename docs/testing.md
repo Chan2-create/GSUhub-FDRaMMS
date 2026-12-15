@@ -68,7 +68,7 @@ repositories against the real stack.
 |---|---|
 | Log in with an administrator account | `widget/admin_login_screen_test.dart`, `unit/routing/route_guard_test.dart`, `unit/core/app_router_test.dart` |
 | View and manage every report | `widget/reports_screen_test.dart`, `widget/admin_report_detail_test.dart`, `widget/dashboard_screen_test.dart`, `widget/dashboard_links_test.dart` |
-| Locate a report by its geo-tag, read with the facility, location description and photos (the campus map on Damage Reports, with the buildings pinned, since 2026-11-26) | `widget/map_view_test.dart`, `unit/map_view/report_map_data_test.dart` |
+| Locate a report by its geo-tag, read with the facility, location description and photos (the campus map on Work Order Reports, with the buildings pinned, since 2026-11-26) | `widget/map_view_test.dart`, `unit/map_view/report_map_data_test.dart` |
 | See the classification and the system's priority | `unit/classification/keyword_classifier_test.dart`, `unit/classification/priority_scorer_test.dart`, `widget/admin_report_detail_test.dart` |
 | Change priorities and assignments | `widget/admin_report_detail_test.dart` (the official priority); `reassign_work_order.test.sql`, `widget/work_order_detail_test.dart` (reassigning, 7.A) |
 | Detect, review, merge or dismiss duplicates | `unit/classification/duplicate_detector_test.dart`, `unit/repositories/classification_review_test.dart`; `report_functions.test.sql` |
@@ -107,11 +107,12 @@ repositories against the real stack.
 | Create Account password rules and terms (2026-11-25, §44): shorter than 8, longer than 12, no uppercase, no lowercase, no number, no special character, a space, a valid password; Confirm Password mismatch; the eye; the counter; the requirements live on entering the field; terms required; a valid form creates the account | `unit/core/account_validation_test.dart`, `unit/core/starter_password_test.dart`, `unit/presentation/sign_up_controller_test.dart`; `widget/requestor_auth_test.dart`, `widget/auth_fit_test.dart` |
 | A navigation button pressed again reads its page again (2026-11-25, §45): each console module and phone tab pressed on its own page; from a details page back to the module's page; another module without a refresh; repeated presses as one refresh; a failed refresh says so and keeps the page; refreshed data is the database's (every live query read again); unsaved work asks before leaving, Stay keeps it | `widget/nav_reselect_test.dart`, `unit/core/live_sync_test.dart`, `unit/presentation/page_refresh_test.dart` |
 | The adviser's consultation (2026-11-26, §46): Start review shows Under Review at once (console and phone); Approve waits for the confirmed type and priority; an approved report is assigned on its own page to its trade only (Table 3.3), with availability and current work, notifying the technician and the requestor, or rescheduled with a required reason and date the requestor sees; Task Assignment filters the same way | `report_flow_buildings_roles.test.sql`; `widget/report_flow_test.dart`, `widget/task_assignment_test.dart`, `widget/admin_report_detail_test.dart`, `widget/my_report_review_and_reschedule_test.dart`, `unit/presentation/report_flow_rules_test.dart` |
-| The map on Damage Reports, zoomed and panned, with the buildings' pins; `/admin/map` redirects; buildings and rooms (name, floor, pin) kept from the Facilities page and read by the report form and the map | `report_flow_buildings_roles.test.sql`, `facility_functions.test.sql`; `widget/map_view_test.dart`, `widget/facilities_screen_test.dart`, `unit/core/app_router_test.dart`, `unit/presentation/report_flow_rules_test.dart` |
+| The map on Work Order Reports, zoomed and panned, with the buildings' pins; `/admin/map` redirects; buildings and rooms (name, floor, pin) kept from the Facilities page and read by the report form and the map | `report_flow_buildings_roles.test.sql`, `facility_functions.test.sql`; `widget/map_view_test.dart`, `widget/facilities_screen_test.dart`, `unit/core/app_router_test.dart`, `unit/presentation/report_flow_rules_test.dart` |
 | Signing up as Faculty or Utility, no department; the administrator reads it and approves a Utility account with its trade; no Delete account | `report_flow_buildings_roles.test.sql`, `account_sessions.test.sql`, `console_delete_archive.test.sql`; `widget/requestor_auth_test.dart`, `widget/console_delete_test.dart`, `unit/presentation/sign_up_controller_test.dart`, `unit/repositories/supabase_contract_test.dart` |
 | The follow-up of 2026-11-26 (§47): the buildings migration verified on the local stack, a database without it said plainly; the damage type starts as the reporter's choice, Approve not held up by it, the change recorded; Possible duplicates compact; Schedule on the report page, Reschedule and Reassign staff (trade only) with required reasons on the work order; no weekend or holiday as a scheduling date, in every picker and on the database; holidays kept in Settings; work orders by priority with live filters and a debounced search; Faculty and Utility labels | `scheduling_holidays.test.sql`, `reassign_work_order.test.sql`, `report_flow_buildings_roles.test.sql`, `facility_functions.test.sql`; `unit/presentation/scheduling_rules_test.dart`, `widget/scheduling_widgets_test.dart`, `widget/report_flow_test.dart`, `widget/admin_report_detail_test.dart`, `widget/work_order_detail_test.dart`, `widget/work_orders_screen_test.dart`, `widget/user_accounts_screen_test.dart`, `unit/repositories/supabase_contract_test.dart` |
 | The faculty app's bar and header (2026-11-26, §48): Home, Reports, +, Notifications, Profile, every label whole at 320 to 430 px and on a tablet (both phone apps); the Notifications tab counts every unread notice, live, and opening it reads none; Help in place of the bell, its four sections, Back; the maintenance header keeps its bell; Home without the two tiles and View All, and no gap; from a page opened with `push` (a recent report, a work order, Help, a console page), every tab and sidebar item goes to its page, and a report opened on Home lights Reports | `widget/nav_reselect_test.dart`, `widget/alerts_test.dart`, `widget/requestor_app_test.dart`, `widget/personnel_app_test.dart`, `widget/responsive_phone_test.dart` |
-| Numbered badges on every navigation item, cleared as its section opens; the bell keeps the whole list; Damage Reports by priority then oldest first | `widget/nav_badges_test.dart`, `widget/alerts_test.dart`, `widget/admin_shell_test.dart`, `widget/reports_screen_test.dart`, `unit/presentation/report_flow_rules_test.dart` |
+| Numbered badges on every navigation item, cleared as its section opens; the bell keeps the whole list; Work Order Reports by priority then oldest first | `widget/nav_badges_test.dart`, `widget/alerts_test.dart`, `widget/admin_shell_test.dart`, `widget/reports_screen_test.dart`, `unit/presentation/report_flow_rules_test.dart` |
+| A technician’s request for a tool on the first line of the Tools tab, confirmed, or declined with a reason they read; a return not received yet; Back from repair on the line (2026-12-16, §74) | `decline_tool_requests.test.sql`, `custodian_confirms_tools.test.sql`; `widget/inventory_screen_test.dart`, `widget/personnel_app_test.dart`, `unit/repositories/inventory_management_test.dart`, `unit/models/tool_request_test.dart` |
 | Automatic low-stock alerts | `widget/inventory_screen_test.dart` (on screen); `admin_notifications.test.sql` (the notice) |
 | Security: authentication and role-based access | `permission_matrix.test.sql` (every role, every table), `function_privileges.test.sql`, `storage_policies.test.sql`, the token exchange's tests, `unit/routing/route_guard_test.dart` |
 | Security: a session ends after 15 minutes of inactivity, warned at 13, enforced by the database (2026-11-14; 15 minutes from 2026-11-15) | `session_inactivity.test.sql`, the token exchange's `auth_time` tests, `unit/core/inactivity_monitor_test.dart`, `unit/core/session_backend_test.dart`, `widget/session_expiry_test.dart` (phone and console) |
@@ -156,10 +157,11 @@ adviser approve it, is the team's.
 1. Sign in and say what today's tasks are.
 2. Start a work order, tick off a task with a proof photo.
 3. Scan a material's label and record using two of them.
-4. Borrow a tool by scanning it, and return it. Confirm a checkout GSU
-   sent (Materials & Tools → From GSU → **Scan to confirm**), then
-   return it when asked (**Scan to return**); scan the wrong tool once
-   and read the refusal.
+4. Borrow a tool by scanning it, and wait for GSU to confirm before
+   taking it; then return it. Collect a tool GSU checked out to you
+   (Materials & Tools → the tool’s ⋮ → **Collect by scanning**), then
+   return it when asked (**Return by scanning**); scan the wrong tool
+   once and read the refusal.
 5. Submit the accomplishment report with notes and photos.
 
 **Administrator**
@@ -170,11 +172,14 @@ adviser approve it, is the team's.
 3. From the notifications, open the work waiting for sign-off, and sign
    it off or send it back.
 4. Record a delivery for a material that is low, and print its label.
-5. On the Tools tab, **Check Out** a tool to a technician: it shows
-   RESERVED and waits until they scan it. Later **Check In** asks for it
-   back; it stays Borrowed until they scan it. Cancel one request.
+5. On the Tools tab, a technician’s request is on the first line:
+   **Confirm checkout** for one, and the **×** for another, with a
+   reason. **Check out** a tool to a technician: it shows Reserved and
+   waits until they scan it. Later **Check in** asks for it back. Then
+   find which tools are **Not yet returned**, and for which work order.
 6. Approve a pending sign-up.
-7. Export the month's report data.
+7. From the dashboard, open **Export Report** and print this month's
+   aircon maintenance.
 
 Findings go to the issue list; the GUI pass (after Objective 7) takes the
 look-and-feel ones.

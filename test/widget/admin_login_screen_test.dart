@@ -638,14 +638,14 @@ void main() {
     ) async {
       await pumpLogin(tester);
 
-      await tester.ensureVisible(find.text('Damage reports'));
+      await tester.ensureVisible(find.text('Work order reports'));
       // Out from under the floating header.
       await tester.drag(
         find.byType(SingleChildScrollView).first,
         const Offset(0, 200),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Damage reports'));
+      await tester.tap(find.text('Work order reports'));
       await tester.pumpAndSettle();
       expect(find.text('Leaking ceiling'), findsOneWidget);
 

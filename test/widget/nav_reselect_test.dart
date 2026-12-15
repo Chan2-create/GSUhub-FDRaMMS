@@ -60,27 +60,30 @@ void main() {
       matching: find.text(label),
     );
 
-    testWidgets('Damage Reports pressed on Damage Reports reads the page '
-        'again, with a loading bar, and stays', (tester) async {
-      await pumpConsole(tester);
-      expect(bar, findsNothing);
+    testWidgets(
+      'Work Order Reports pressed on Work Order Reports reads the page '
+      'again, with a loading bar, and stays',
+      (tester) async {
+        await pumpConsole(tester);
+        expect(bar, findsNothing);
 
-      await tester.tap(item('Damage Reports'));
-      await tester.pump();
-      expect(bar, findsOneWidget);
-      expect(currentPath(), RoutePaths.adminReports);
+        await tester.tap(item('Work Order Reports'));
+        await tester.pump();
+        expect(bar, findsOneWidget);
+        expect(currentPath(), RoutePaths.adminReports);
 
-      await tester.pump(PageRefreshController.minimumShown);
-      await tester.pumpAndSettle();
-      expect(bar, findsNothing);
-      expect(find.text(PageRefreshFrame.failedMessage), findsNothing);
-    });
+        await tester.pump(PageRefreshController.minimumShown);
+        await tester.pumpAndSettle();
+        expect(bar, findsNothing);
+        expect(find.text(PageRefreshFrame.failedMessage), findsNothing);
+      },
+    );
 
-    testWidgets("from a report's details, Damage Reports returns to the "
+    testWidgets("from a report's details, Work Order Reports returns to the "
         'list and reads it again', (tester) async {
       await pumpConsole(tester, at: RoutePaths.adminReportDetailFor('r-1'));
 
-      await tester.tap(item('Damage Reports'));
+      await tester.tap(item('Work Order Reports'));
       await tester.pump();
       expect(currentPath(), RoutePaths.adminReports);
       expect(bar, findsOneWidget);
@@ -160,7 +163,7 @@ void main() {
       });
 
       for (var i = 0; i < 4; i++) {
-        await tester.tap(item('Damage Reports'));
+        await tester.tap(item('Work Order Reports'));
         await tester.pump(const Duration(milliseconds: 50));
       }
       await tester.pumpAndSettle();
@@ -187,7 +190,7 @@ void main() {
           .listen((_) {}, onError: (_) {});
       await tester.pumpAndSettle();
 
-      await tester.tap(item('Damage Reports'));
+      await tester.tap(item('Work Order Reports'));
       await tester.pump(PageRefreshController.minimumShown);
       await tester.pump();
       expect(find.text(PageRefreshFrame.failedMessage), findsOneWidget);

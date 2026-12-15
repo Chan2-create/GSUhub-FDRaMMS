@@ -716,8 +716,8 @@ void main() {
         );
         expect(
           failureMessage(again),
-          'You have already scanned Fluke Multimeter. GSU confirms once they '
-          'have handed it to you.',
+          'You have already scanned Fluke Multimeter. Wait for GSU to '
+          'confirm before you take it.',
         );
 
         expect(
@@ -811,7 +811,8 @@ void main() {
         },
       );
 
-      test('Not handed over undoes a scan: the technician is told', () async {
+      test('a declined request frees the tool; the technician reads '
+          'why', () async {
         expect(
           (await h.tools.borrowTool(
             toolId: 'tool-1',
@@ -826,11 +827,16 @@ void main() {
                 .single;
         expect(request.data()['status'], 'scanned');
         expect((await h.doc(TableNames.tools, 'tool-1'))['status'], 'reserved');
+        expect(
+          (await noticesTo(admin.id)).map((n) => n['title']),
+          contains('Marcus Wright wants to borrow Fluke Multimeter'),
+        );
 
         expect(
           (await h.tools.rejectHandover(
             requestId: request.id,
             actor: admin,
+            reason: 'Needed for another job',
           )).isSuccess,
           isTrue,
         );
@@ -844,7 +850,11 @@ void main() {
         );
         expect(
           (await noticesTo(technician.id)).map((n) => n['title']),
-          contains('Not confirmed: checkout of Fluke Multimeter'),
+          contains('Declined: Fluke Multimeter'),
+        );
+        expect(
+          (await noticesTo(technician.id)).map((n) => n['body']),
+          contains(contains('Needed for another job')),
         );
       });
 
@@ -908,7 +918,7 @@ void main() {
         draft: const ToolDraft(
           toolCode: 'TL-0001',
           name: 'Fluke 179 Multimeter',
-          condition: ItemCondition.poor,
+          condition: ItemCondition.fair,
           qrCode: 'TOOL-TL-0001',
         ),
         actor: admin,

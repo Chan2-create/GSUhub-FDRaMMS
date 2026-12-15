@@ -106,7 +106,7 @@ abstract final class MaterialsUsageReport {
           title: 'Material requests',
           columns: const [
             ReportColumn('Filed', width: 96),
-            ReportColumn('Work order', width: 72),
+            ReportColumn('Work order', width: 102),
             ReportColumn('Technician', flex: 1.4),
             ReportColumn('Materials asked for', flex: 3),
             ReportColumn('Status', width: 64),

@@ -161,7 +161,7 @@ always reads as recent.
   leave out); three are below their minimum, so the low-stock alerts have
   something to show. They start at zero and their ledger brings them to
   today's stock; the reset stops if the entries no longer add up.
-- **5 tools** — one in repair, one in poor condition, the multimeter out
+- **5 tools** — one in repair, one worn (Fair), the multimeter out
   with `personnel@` and due back today
 - **4 material requests** — two waiting (Marcus on `wo-0003`, Juan on
   `wo-0002`), one declined with GSU's note, one approved, its materials

@@ -226,7 +226,7 @@ abstract final class PrintableReportPdf {
 
   static List<pw.Widget> _table(ReportTable table) => [
     pw.Text(
-      '${table.title} (${table.rows.length})',
+      table.heading,
       style: const pw.TextStyle(
         fontSize: 11,
         fontWeight: pw.FontWeight.bold,

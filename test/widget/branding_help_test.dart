@@ -19,7 +19,7 @@ void main() {
     test('names the page, then the app', () {
       expect(
         AdminShell.tabTitleFor(RoutePaths.adminReports),
-        'Damage Reports · GSUhub Admin',
+        'Work Order Reports · GSUhub Admin',
       );
       expect(
         AdminShell.tabTitleFor(RoutePaths.adminHelp),

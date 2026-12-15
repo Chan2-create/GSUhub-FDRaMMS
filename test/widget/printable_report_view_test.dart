@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/features/reports/domain/printable_report.dart';
 import 'package:gsuhub/features/reports/presentation/report_window.dart';
 
-/// A report's table in the View report window (2026-12-13).
+/// A report's table in the Export Report window (2026-12-13).
 void main() {
   PrintableReport report(List<List<String>> rows) => PrintableReport(
     title: 'Monthly Work Order Report',

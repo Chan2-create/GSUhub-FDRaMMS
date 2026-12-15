@@ -12,11 +12,11 @@ import '../../../tools/presentation/tool_providers.dart';
 import '../../../tools/presentation/tools_section.dart';
 import '../inventory_providers.dart';
 
-/// "Inventory Management", what the page is for, View report and Scan
-/// QR: a label read here opens its material or tool, whichever tab is
+/// "Inventory Management", what the page is for, Export Report and
+/// Scan QR: a label read here opens its material or tool, whichever tab is
 /// open.
 ///
-/// View report (2026-12-13, the GSU Administrator's feedback): the
+/// Export Report (2026-12-16; View report since 2026-12-13): the
 /// materials usage and tool usage reports of a period, in the report
 /// window; it opens on the tools' report when [toolsOpen].
 class InventoryDeskHeader extends ConsumerWidget {
@@ -69,7 +69,7 @@ class InventoryDeskHeader extends ConsumerWidget {
               ),
               style: reportsDeskToolbarButtonStyle(),
               icon: const Icon(Icons.description_outlined, size: 18),
-              label: const Text('View report'),
+              label: const Text('Export Report'),
             ),
           ),
           Tooltip(
@@ -91,18 +91,23 @@ class InventoryDeskHeader extends ConsumerWidget {
 
 /// The four key numbers, as the Dashboard draws its own: a strip on the
 /// page, thin rules between. Each opens what it counts: the stock, the
-/// materials below their minimum, or the tools.
+/// materials below their minimum, the tools not yet returned, or those in
+/// repair.
 class InventoryDeskKpis extends ConsumerWidget {
   const InventoryDeskKpis({
     required this.onOpenMaterials,
     required this.onOpenLowStock,
-    required this.onOpenTools,
+    required this.onOpenLoans,
+    required this.onOpenRepairs,
     super.key,
   });
 
   final VoidCallback onOpenMaterials;
   final VoidCallback onOpenLowStock;
-  final VoidCallback onOpenTools;
+
+  /// The tools not yet returned, and those in repair.
+  final VoidCallback onOpenLoans;
+  final VoidCallback onOpenRepairs;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -189,7 +194,7 @@ class InventoryDeskKpis extends ConsumerWidget {
         footer: loans == null ? null : KpiNote('${due ?? 0} due today'),
         isLoading: loansValue.isLoading && loans == null,
         hasError: loansFailed,
-        onTap: onOpenTools,
+        onTap: onOpenLoans,
       ),
       KpiTile(
         label: 'Low stock alerts',
@@ -213,14 +218,13 @@ class InventoryDeskKpis extends ConsumerWidget {
         label: 'Tools in repair',
         value: inRepair,
         definition:
-            'Tools sent to repair, including any checked in in poor '
-            'condition.',
+            'Tools sent to repair, including any that came back broken.',
         footer: tools == null
             ? null
             : KpiNote('Of ${plural(tools.length, 'tool')} in total'),
         isLoading: toolsValue.isLoading && tools == null,
         hasError: toolsFailed,
-        onTap: onOpenTools,
+        onTap: onOpenRepairs,
       ),
     ];
 

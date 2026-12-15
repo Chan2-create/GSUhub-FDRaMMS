@@ -236,7 +236,7 @@ class _PreviewTabs extends StatelessWidget {
     children: [
       for (final (tab, label, icon) in const [
         (_PreviewTab.dashboard, 'Dashboard', Icons.dashboard_outlined),
-        (_PreviewTab.reports, 'Damage reports', Icons.assignment_outlined),
+        (_PreviewTab.reports, 'Work order reports', Icons.assignment_outlined),
         (_PreviewTab.workOrders, 'Work orders', Icons.handyman_outlined),
       ])
         _PreviewTabChip(

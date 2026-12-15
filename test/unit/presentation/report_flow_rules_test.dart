@@ -50,7 +50,7 @@ void main() {
     updatedAt: now,
   );
 
-  group('the Damage Reports order', () {
+  group('the Work Order Reports order', () {
     test('Critical, High, Medium, Low; the oldest first within each', () {
       final reports = [
         report('low-new', priority: PriorityLevel.low),

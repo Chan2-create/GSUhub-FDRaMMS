@@ -14,6 +14,7 @@ import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/classification/presentation/report_assessment_panel.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
+import 'package:gsuhub/features/damage_reports/presentation/widgets/reject_dialog.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -693,6 +694,75 @@ void main() {
       expect(find.text('The report is Pending again.'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Start review'), findsOneWidget);
       expect(find.byKey(const ValueKey('review-step-back')), findsNothing);
+    });
+
+    testWidgets('Reject offers ready-made reasons, and the requestor gets '
+        'the one picked with its details', (tester) async {
+      final repository = await open(
+        tester,
+        'rep-1',
+        reports: [report('rep-1')],
+      );
+      await tapVisible(tester, find.text('Reject').first);
+      expect(find.text('Reject this report'), findsOneWidget);
+      for (final reason in RejectReason.values) {
+        expect(find.byKey(RejectDialog.choiceKey(reason)), findsOneWidget);
+      }
+
+      // Nothing picked, nothing to send.
+      bool canReject() => tester
+          .widget<FilledButton>(find.byKey(RejectDialog.confirmKey))
+          .enabled;
+      expect(canReject(), isFalse);
+
+      // Other says nothing by itself: it waits for words.
+      await tester.tap(find.byKey(RejectDialog.choiceKey(RejectReason.other)));
+      await tester.pump();
+      expect(canReject(), isFalse);
+
+      // A ready-made reason is enough, and takes details.
+      await tester.tap(
+        find.byKey(RejectDialog.choiceKey(RejectReason.duplicate)),
+      );
+      await tester.pump();
+      expect(canReject(), isTrue);
+      await tester.enterText(
+        find.byKey(RejectDialog.detailsKey),
+        ' Same as DR-2026-0003 ',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(RejectDialog.confirmKey));
+      await tester.pumpAndSettle();
+
+      final move = repository.transitions.single;
+      expect(move.to, ReportStatus.rejected);
+      expect(move.reason, 'Duplicate report: Same as DR-2026-0003');
+    });
+
+    testWidgets('cancelling Reject changes nothing', (tester) async {
+      final repository = await open(
+        tester,
+        'rep-1',
+        reports: [report('rep-1')],
+      );
+      await tapVisible(tester, find.text('Reject').first);
+      await tester.tap(find.byKey(RejectDialog.choiceKey(RejectReason.notGsu)));
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository.transitions, isEmpty);
+    });
+
+    test('a reason is stored as its name, with any details after it', () {
+      expect(RejectReason.notEnough.compose('  '), 'Not enough details');
+      expect(
+        RejectReason.notEnough.compose('Which room?'),
+        'Not enough details: Which room?',
+      );
+      expect(RejectReason.other.compose(' Already fixed. '), 'Already fixed.');
+      expect(RejectReason.ready(null, 'words'), isFalse);
+      expect(RejectReason.ready(RejectReason.other, ' '), isFalse);
+      expect(RejectReason.ready(RejectReason.other, 'x'), isTrue);
     });
 
     testWidgets('once assigned, there is no step back', (tester) async {

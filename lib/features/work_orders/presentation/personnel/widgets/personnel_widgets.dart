@@ -200,6 +200,8 @@ Future<List<PickedPhoto>?> pickPhotos(
   WidgetRef ref, {
   required int limit,
 }) async {
+  // A message still showing would sit over the choices (2026-12-16).
+  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   final source = await showModalBottomSheet<PhotoSource>(
     context: context,
     showDragHandle: true,

@@ -27,6 +27,7 @@ import '../widgets/gold_edge_card.dart';
 import 'report_form_controller.dart';
 import 'report_form_state.dart';
 import 'widgets/camera_step.dart';
+import 'widgets/common_problem_chips.dart';
 import 'widgets/form_parts.dart';
 import 'widgets/location_card.dart';
 
@@ -41,9 +42,10 @@ import 'widgets/location_card.dart';
 /// 2. **Problem** (Details until 2026-12-13) — laid out like the top of
 ///    GSU's Work Order Form, FM-DOrSU-GENSRVC-04, in the app's own look:
 ///    the Work Order Request card (requested by, date requested), the
-///    Problem in a few words and in full, the date needed, then damage
-///    type and urgency, which the paper does not ask, under "Helps GSU
-///    sort it"; and under Next, what happens after Submit.
+///    Problem in a few words (the common ones to tap, 2026-12-16) and in
+///    full, the date needed, then damage type and urgency, which the paper
+///    does not ask, under "Helps GSU sort it"; and under Next, what
+///    happens after Submit.
 /// 3. **Classroom / Office** (Location until 2026-12-13) — building and
 ///    room (marked "from QR scan" when a scan chose them, with a Scan
 ///    button for when it was forgotten), the optional geo-tag and its map
@@ -550,7 +552,16 @@ class _ProblemFields extends StatelessWidget {
         children: [
           FormLabel('Problem', color: AppColors.textStrong),
           const SizedBox(height: 6),
-          Text('In a few words', style: part),
+          Text('In a few words: tap one, or type your own.', style: part),
+          const SizedBox(height: 4),
+          CommonProblemChips(
+            title: form.title,
+            enabled: enabled,
+            onPicked: (problem) {
+              title.text = problem;
+              onTitle(problem);
+            },
+          ),
           const SizedBox(height: 4),
           TextField(
             controller: title,

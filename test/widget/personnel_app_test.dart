@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
+import 'package:gsuhub/core/enums/item_condition.dart';
 import 'package:gsuhub/core/enums/task_status.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/qr_codes/domain/personnel_scan_resolver.dart';
+import 'package:gsuhub/features/tools/presentation/widgets/tool_work_order_field.dart';
+import 'package:gsuhub/features/work_orders/presentation/personnel/widgets/next_step.dart';
 import 'package:gsuhub/shells/mobile/brand_header.dart';
 
 import '../support/fake_firestore_repositories.dart';
@@ -163,8 +166,9 @@ void main() {
 
       // The request half of the form (2026-12-13).
       expect(find.text('WORK ORDER'), findsOneWidget);
-      expect(find.text('Requested by'), findsOneWidget);
-      expect(find.text('Maria Santos'), findsOneWidget);
+      // In the request, and again in Sign-off at the foot.
+      expect(find.text('Requested by'), findsNWidgets(2));
+      expect(find.text('Maria Santos'), findsNWidgets(2));
       expect(find.text('Date requested'), findsOneWidget);
       expect(find.text('Classroom/Office'), findsOneWidget);
       expect(find.text('Not recorded'), findsOneWidget);
@@ -227,14 +231,18 @@ void main() {
 
     // No Photo Evidence of its own since 2026-12-10: the photos are the
     // tasks' proof.
-    testWidgets('Mark Complete waits for proof on a task, then asks for '
-        'notes', (tester) async {
+    testWidgets('Mark Complete waits for proof on a task and for the notes, '
+        'and the checklist says which', (tester) async {
       final app = PersonnelHarness();
       await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
       await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
 
-      final complete = find.widgetWithText(FilledButton, 'Mark Complete');
+      final complete = find.byKey(const ValueKey('mark-complete'));
       await reveal(tester, complete);
+      expect(
+        find.text('2 things left before you mark it complete'),
+        findsOneWidget,
+      );
       expect(find.text('Photo Evidence'), findsNothing);
       expect(find.bySemanticsLabel('Add a photo'), findsNothing);
       expect(
@@ -262,12 +270,148 @@ void main() {
         findsNothing,
       );
 
-      await reveal(tester, complete);
-      await tester.tap(complete);
-      await tester.pumpAndSettle();
-      expect(find.text('Describe the work that was done.'), findsOneWidget);
-      expect(find.text('Mark complete?'), findsNothing);
+      // The notes are all that is left: the button waits for them too.
+      expect(
+        find.text('1 thing left before you mark it complete'),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(complete).onPressed, isNull);
+      await tester.enterText(
+        find.widgetWithText(
+          TextField,
+          'e.g. Replaced both ballasts and tested the lights.',
+        ),
+        'Replaced the ballast.',
+      );
+      await tester.pump();
+      expect(find.text('Ready to mark complete'), findsOneWidget);
+      // A task not ticked is said, and does not stop it.
+      expect(
+        find.text('1 is not ticked; you can still submit'),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(complete).onPressed, isNotNull);
       expect(await app.workOrderStatus(), WorkOrderStatus.inProgress.id);
+    });
+
+    testWidgets('one button at the top does the next thing, from Start work '
+        'to Mark Complete', (tester) async {
+      final app = PersonnelHarness();
+      await app.seedJob();
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+      final next = find.byKey(NextStepButton.buttonKey);
+      Future<void> press(String caption, String label) async {
+        expect(find.text(caption), findsOneWidget);
+        expect(
+          find.descendant(of: next, matching: find.text(label)),
+          findsOneWidget,
+          reason: caption,
+        );
+        await tester.ensureVisible(next);
+        await tester.pumpAndSettle();
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
+
+      await press('NEXT STEP · 1 OF 4', 'Start work');
+      await tester.tap(find.text("I'm ready, start work"));
+      await tester.pumpAndSettle();
+
+      await press('NEXT STEP · 2 OF 4', 'Record what you found');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'What you found'),
+        'The ballast is burnt out.',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      await press('NEXT STEP · 3 OF 4', 'Add a proof photo');
+      await tester.tap(find.text('Choose from gallery'));
+      await tester.pumpAndSettle();
+      expect(find.text('Proof uploaded.'), findsOneWidget);
+
+      // No notes yet: it goes to them, the keyboard ready.
+      await press('NEXT STEP · 4 OF 4', 'Write what you did');
+      final notes = find.widgetWithText(
+        TextField,
+        'e.g. Replaced both ballasts and tested the lights.',
+      );
+      expect(tester.widget<TextField>(notes).focusNode!.hasFocus, isTrue);
+      await tester.enterText(notes, 'Replaced the ballast.');
+      await tester.pump();
+
+      // Then it files the report, once confirmed.
+      await press('NEXT STEP · 4 OF 4', 'Mark Complete');
+      expect(find.text('Mark complete?'), findsOneWidget);
+      expect(find.text('1 task is not ticked off.'), findsOneWidget);
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(await app.workOrderStatus(), WorkOrderStatus.forReview.id);
+      expect(next, findsNothing);
+    });
+
+    testWidgets('each line of the checklist goes to what it asks for', (
+      tester,
+    ) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      await reveal(tester, find.text('Record the work description'));
+      expect(
+        find.text('3 things left before you mark it complete'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Record the work description'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'What you found'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await reveal(tester, find.text('At least one, of the finished work'));
+      await tester.tap(find.text('At least one, of the finished work'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose from gallery'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await reveal(tester, find.text('Write the work details'));
+      await tester.tap(find.text('Write the work details'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.widgetWithText(
+                TextField,
+                'e.g. Replaced both ballasts and tested the lights.',
+              ),
+            )
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
+    });
+
+    // Lost until 2026-12-16: the page was a lazy list, and scrolling up to
+    // add a proof photo threw the notes below away.
+    testWidgets('notes typed are still there after scrolling up for a proof '
+        'photo', (tester) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.inProgress, diagnosed: true);
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+
+      final notes = find.widgetWithText(
+        TextField,
+        'e.g. Replaced both ballasts and tested the lights.',
+      );
+      await reveal(tester, find.text('Mark Complete'));
+      await tester.enterText(notes, 'Replaced the ballast.');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await uploadProof(tester);
+      await reveal(tester, find.byKey(const ValueKey('mark-complete')));
+      expect(find.text('Replaced the ballast.'), findsOneWidget);
     });
 
     testWidgets('a task ticked done can still take its proof', (tester) async {
@@ -302,8 +446,9 @@ void main() {
         ),
         'Replaced the ballast and tested every tube.',
       );
-      await reveal(tester, find.text('Mark Complete'));
-      await tester.tap(find.text('Mark Complete'));
+      final complete = find.byKey(const ValueKey('mark-complete'));
+      await reveal(tester, complete);
+      await tester.tap(complete);
       await tester.pumpAndSettle();
 
       expect(find.text('Mark complete?'), findsOneWidget);
@@ -391,6 +536,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Borrow'));
       await tester.pumpAndSettle();
+      // Which job it is for is asked, not assumed (2026-12-16).
+      await tester.tap(find.text('Borrow').last);
+      await tester.pumpAndSettle();
+      expect(find.text(ToolWorkOrderField.ask), findsOneWidget);
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        'available',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      expect(find.text(ToolWorkOrderField.noneLabel), findsWidgets);
+      await tester.tap(find.textContaining('Flickering lights').last);
+      await tester.pumpAndSettle();
+      expect(find.text(ToolWorkOrderField.ask), findsNothing);
       await tester.tap(find.text('Borrow').last);
       await tester.pumpAndSettle();
 
@@ -400,14 +559,30 @@ void main() {
         'reserved',
       );
       expect(find.text('Borrow'), findsNothing);
-      expect(find.text('You scanned it to collect'), findsOneWidget);
+      expect(
+        find.text(
+          'Request sent. Wait for GSU to confirm before you take '
+          'Fluke Multimeter.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('You asked to borrow it'), findsOneWidget);
+      expect(
+        find.textContaining('Wait for GSU to confirm before you take it'),
+        findsOneWidget,
+      );
 
       // GSU confirms; the open page reads the tool again.
       expect(await app.data.confirmScanned(), 1);
       await tester.pumpAndSettle();
+      final out = await app.read(TableNames.tools, 'tool-1');
+      expect(out['status'], 'borrowed');
       expect(
-        (await app.read(TableNames.tools, 'tool-1'))['status'],
-        'borrowed',
+        (await app.read(
+          TableNames.toolLoans,
+          out['currentLoanId'] as String,
+        ))['workOrderId'],
+        'wo-1',
       );
 
       // Lets the "Scanned" message go; it sits over the sheet's button.
@@ -431,6 +606,58 @@ void main() {
         'available',
       );
       expect(find.text('Borrow'), findsOneWidget);
+    });
+
+    testWidgets('a tool for no work order says so, and one that came back '
+        'broken goes to repair', (tester) async {
+      final app = PersonnelHarness()..nextScan = 'TOOL-TL-0001';
+      await app.seedJob(status: WorkOrderStatus.inProgress);
+      await app.pump(tester);
+
+      await tester.tap(find.byTooltip('Scan a code'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Borrow'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ToolWorkOrderField.noneLabel).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Borrow').last);
+      await tester.pumpAndSettle();
+      expect(await app.data.confirmScanned(), 1);
+      await tester.pumpAndSettle();
+      final out = await app.read(TableNames.tools, 'tool-1');
+      expect(out['status'], 'borrowed');
+      expect(
+        (await app.read(
+          TableNames.toolLoans,
+          out['currentLoanId'] as String,
+        ))['workOrderId'],
+        isNull,
+      );
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Return'));
+      await tester.pumpAndSettle();
+      // What Fair and Broken each mean is said where they are chosen;
+      // Poor is not offered (2026-12-16).
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
+      expect(find.byKey(const ValueKey('condition-poor')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('condition-fair')));
+      await tester.pumpAndSettle();
+      expect(find.text(ItemCondition.fair.meaning!), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('condition-broken')));
+      await tester.pumpAndSettle();
+      expect(find.text(ItemCondition.broken.meaning!), findsOneWidget);
+      await tester.tap(find.text('Confirm return'));
+      await tester.pumpAndSettle();
+      expect(await app.data.confirmScanned(), 1);
+      await tester.pumpAndSettle();
+
+      final back = await app.read(TableNames.tools, 'tool-1');
+      expect(back['status'], 'inRepair');
+      expect(back['condition'], 'broken');
     });
 
     testWidgets('an unknown code says so', (tester) async {
@@ -510,16 +737,16 @@ void main() {
       await reveal(tester, find.byTooltip('Actions for Fluke Multimeter'));
       await tester.tap(find.byTooltip('Actions for Fluke Multimeter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm by scanning'));
+      await tester.tap(find.text('Collect by scanning'));
       await tester.pumpAndSettle();
 
       expect(app.scans, 1);
-      expect(find.text('Confirm you have Fluke Multimeter'), findsOneWidget);
-      await tester.tap(find.text('Confirm receipt'));
+      expect(find.text('Collect Fluke Multimeter'), findsOneWidget);
+      await tester.tap(find.text('Collect'));
       await tester.pumpAndSettle();
 
-      // Scanned: the tool is the technician's once GSU confirms handing it
-      // over (2026-12-13).
+      // Scanned: the tool is the technician's once GSU confirms
+      // (2026-12-13).
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'reserved',
@@ -558,7 +785,7 @@ void main() {
       await reveal(tester, find.byTooltip('Actions for Fluke Multimeter'));
       await tester.tap(find.byTooltip('Actions for Fluke Multimeter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm by scanning'));
+      await tester.tap(find.text('Collect by scanning'));
       await tester.pumpAndSettle();
 
       expect(
@@ -568,7 +795,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Confirm receipt'), findsNothing);
+      expect(find.text('Collect'), findsNothing);
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         'reserved',

@@ -38,7 +38,7 @@ void main() {
 
   String where() => router.routerDelegate.currentConfiguration.uri.path;
 
-  testWidgets('View All opens Damage Reports', (tester) async {
+  testWidgets('View All opens Work Order Reports', (tester) async {
     await pump(tester);
 
     // Recent Reports' View All; Utility Personnel Workload has one too,

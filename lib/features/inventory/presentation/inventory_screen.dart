@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
@@ -73,6 +72,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   /// number can open the tab already narrowed.
   StockFilter _stock = StockFilter.all;
 
+  /// The Tools tab's, for the same reason (2026-12-16).
+  ToolFilter _tools = ToolFilter.all;
+
   @override
   void didUpdateWidget(covariant InventoryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -82,10 +84,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     if (asked != null && asked != oldWidget.initialTab) _open = asked;
   }
 
-  void _show(InventoryTab tab, {StockFilter? stock}) => setState(() {
-    _open = tab;
-    if (stock != null) _stock = stock;
-  });
+  void _show(InventoryTab tab, {StockFilter? stock, ToolFilter? tools}) =>
+      setState(() {
+        _open = tab;
+        if (stock != null) _stock = stock;
+        if (tools != null) _tools = tools;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -97,72 +101,73 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     };
     return SingleChildScrollView(
       padding: EdgeInsets.all(Breakpoints.gutter(context)),
-      child: TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The sections come in one after another on a desktop, as on
-            // Damage Reports; on a phone, as they are.
-            final animate = constraints.maxWidth >= Breakpoints.compact;
-            Widget reveal(int index, Widget child) => animate
-                ? ReportsDesktopReveal(staggerIndex: index, child: child)
-                : child;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                reveal(
-                  0,
-                  InventoryDeskHeader(toolsOpen: _open == InventoryTab.tools),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The sections come in one after another on a desktop, as on
+          // Damage Reports; on a phone, as they are.
+          final animate = constraints.maxWidth >= Breakpoints.compact;
+          Widget reveal(int index, Widget child) => animate
+              ? ReportsDesktopReveal(staggerIndex: index, child: child)
+              : child;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reveal(
+                0,
+                InventoryDeskHeader(toolsOpen: _open == InventoryTab.tools),
+              ),
+              const SizedBox(height: DashMetrics.gutter),
+              reveal(
+                1,
+                InventoryDeskKpis(
+                  onOpenMaterials: () =>
+                      _show(InventoryTab.materials, stock: StockFilter.all),
+                  onOpenLowStock: () =>
+                      _show(InventoryTab.materials, stock: StockFilter.low),
+                  onOpenLoans: () =>
+                      _show(InventoryTab.tools, tools: ToolFilter.notReturned),
+                  onOpenRepairs: () =>
+                      _show(InventoryTab.tools, tools: ToolFilter.inRepair),
                 ),
-                const SizedBox(height: DashMetrics.gutter),
-                reveal(
-                  1,
-                  InventoryDeskKpis(
-                    onOpenMaterials: () =>
-                        _show(InventoryTab.materials, stock: StockFilter.all),
-                    onOpenLowStock: () =>
-                        _show(InventoryTab.materials, stock: StockFilter.low),
-                    onOpenTools: () => _show(InventoryTab.tools),
-                  ),
+              ),
+              const SizedBox(height: DashMetrics.gutter),
+              reveal(
+                2,
+                InventoryDeskTabs<InventoryTab>(
+                  tabs: InventoryTab.values,
+                  selected: _open,
+                  onSelected: _show,
+                  labelOf: (tab) => tab.label,
+                  iconOf: (tab) => tab.icon,
+                  countOf: (tab) => switch (tab) {
+                    InventoryTab.requests when pending > 0 => pending,
+                    InventoryTab.tools when waiting > 0 => waiting,
+                    _ => null,
+                  },
                 ),
-                const SizedBox(height: DashMetrics.gutter),
-                reveal(
-                  2,
-                  InventoryDeskTabs<InventoryTab>(
-                    tabs: InventoryTab.values,
-                    selected: _open,
-                    onSelected: _show,
-                    labelOf: (tab) => tab.label,
-                    iconOf: (tab) => tab.icon,
-                    countOf: (tab) => switch (tab) {
-                      InventoryTab.requests when pending > 0 => pending,
-                      InventoryTab.tools when waiting > 0 => waiting,
-                      _ => null,
-                    },
-                  ),
+              ),
+              const SizedBox(height: DashMetrics.gutter),
+              reveal(
+                3,
+                ConsoleTabPages<InventoryTab>(
+                  tabs: InventoryTab.values,
+                  open: _open,
+                  pageOf: (tab) => switch (tab) {
+                    InventoryTab.materials => MaterialsDeskPanel(
+                      stock: _stock,
+                      onStock: (stock) => setState(() => _stock = stock),
+                    ),
+                    InventoryTab.requests => const RequestsDeskPanel(),
+                    InventoryTab.tools => ToolsSection(
+                      filter: _tools,
+                      onFilter: (filter) => setState(() => _tools = filter),
+                    ),
+                  },
                 ),
-                const SizedBox(height: DashMetrics.gutter),
-                reveal(
-                  3,
-                  ConsoleTabPages<InventoryTab>(
-                    tabs: InventoryTab.values,
-                    open: _open,
-                    pageOf: (tab) => switch (tab) {
-                      InventoryTab.materials => MaterialsDeskPanel(
-                        stock: _stock,
-                        onStock: (stock) => setState(() => _stock = stock),
-                      ),
-                      InventoryTab.requests => const RequestsDeskPanel(),
-                      InventoryTab.tools => const ToolsSection(),
-                    },
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

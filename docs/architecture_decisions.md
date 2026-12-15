@@ -4360,6 +4360,9 @@ current APK does not know `scanned` and must be replaced. Tests:
 
 ## 67. One "View report" window for every report (2026-12-13)
 
+*Since 2026-12-16 the buttons say Export Report, and the window has an
+Export report menu in place of Print report and Close: see §71.*
+
 The GSU Administrator asked for one way to read reports (Parts 1, 2 and
 4): press View report, choose the period, read the table, then print.
 Monthly is the one used most.
@@ -4494,3 +4497,241 @@ which the old database does not take. Tests:
 `work_order_form_numbers.test.sql`, `reference_numbers.test.sql`,
 `report_flow_rules_test.dart`, `facilities_screen_test.dart`,
 `supabase_contract_test.dart`.
+
+## 71. Export Report: one menu, PDF first (2026-12-16)
+
+Chris asked for View report, on the dashboard and on Inventory, to be
+called Export Report, for the window's Print report and Close buttons to
+go, and for one Export report button under the X with a menu of files,
+the PDF being the main one.
+
+- **The window is otherwise the same:** it opens on the report, the
+  period is chosen, the figures and tables are read. The X (or Escape, or
+  a press outside) closes it.
+- **The menu** (`report_export_menu.dart`, `report_format.dart`): PDF,
+  first and in bold, opens in a new tab as Print report did; Excel, Word
+  and CSV are saved. All four hold the figures and tables on screen, and
+  share the PDF's file name.
+- **Excel:** a Summary sheet (figures, counts, notes), then a sheet for
+  each table with its header in row 1, frozen, with filter arrows. Dates
+  and peso amounts are written as dates and numbers, so they sort and add
+  up. What people typed is always text, so a title beginning with "=" is
+  not a formula.
+- **Word:** the PDF's pages (the seal, the heading, the same columns,
+  page numbers), for a report whose words must change before it is sent.
+  Written with the `archive` package the Excel file already used; no new
+  package.
+- **The table** no longer looks cut off: the window is wider, and a table
+  that still does not fit shows its sideways scroll bar.
+- **The PDF's work order number column** was made for the old short
+  numbers and broke "#WOF-GEN-2026-1001" in two; it is wider.
+
+The Analytics page's Export data keeps its three formats. Tests:
+`report_export_files_test.dart`, `dashboard_work_order_report_test.dart`,
+`inventory_screen_test.dart`. The Word and Excel files were also opened
+in Microsoft Office.
+
+## 72. Fewer things to type or find out late (2026-12-16)
+
+Five changes to how the system works, not how it looks, chosen by Chris
+from a list of twelve. No database change.
+
+- **Rooms by floor, with a search** (faculty; `room_picker_sheet.dart`,
+  `room_floor.dart`). The Room box opens a list under floor headings, the
+  lowest first, with a search by room or floor from eight rooms up. GSU
+  writes floors by hand ("1ST FLOOR", "2ND"), so the spellings of one
+  floor are read as one; the records are not changed. Rooms with no floor
+  come last, under Other rooms.
+- **Titles that say the problem** (faculty; `common_problems.dart`). Nine
+  common problems to tap over the title box; eight are keywords of Table
+  3.3, so a tap also helps the classification ("Light not working" is
+  not, and GSU may add it in Settings). A typed title needs at least four
+  letters, with a vowel: "Hh" and "Gf" had been filed. The app checks
+  this, the database does not.
+- **Next step** (Utility; `next_step.dart`). One button at the top of a
+  work order: Start work, Record what you found, Add a proof photo, then
+  Write what you did and Mark Complete. The cards below still do the same
+  things; THINK SAFETY still comes before Start work. With several tasks,
+  Add a proof photo goes to the tasks, to choose which one it is for.
+- **What is missing, before Mark Complete** (Utility). A checklist over
+  the button: what you found, a proof photo, what you did, and the tasks
+  ticked off. Each line goes to what it asks for. The first three are
+  required, as the database requires them, and the button waits for them;
+  tasks not ticked are only said, as before.
+- **Reasons to pick when rejecting** (console; `reject_dialog.dart`):
+  Duplicate report, Not part of GSU's work, Not enough details, Other,
+  with details after it. Other needs the words. It is stored as one text,
+  as before, so the requestor's page and the history need no change.
+
+**Fixed on the way:** the Utility work order page was a lazy list, so
+notes typed at its foot were thrown away when the technician scrolled up
+to add a proof photo. The page is now built whole, and the notes are kept
+by the page. And a message still showing no longer covers the camera or
+gallery choice.
+
+Tests: `room_floor_test.dart`, `room_picker_test.dart`,
+`common_problems_test.dart`, `submit_report_screen_test.dart`,
+`personnel_app_test.dart`, `workflow_steps_test.dart`,
+`admin_report_detail_test.dart`.
+
+## 73. What the GSU Administrator asked for on 2026-12-14 (2026-12-16)
+
+Eight changes from the recorded meeting with the GSU Administrator,
+checked against the code first and chosen by Chris. The meeting also asked
+for requests that are not damage (moving or borrowing chairs and fans);
+those wait for the adviser, because the manuscript's scope is damage
+reporting and maintenance.
+
+**The work order report** (`work_order_report.dart`)
+
+- **By service.** The window has a row of All, Electrical, Aircon
+  maintenance, Plumbing and General services (`service_groups.dart`).
+  General services is Structural, Carpentry, Cleaning and Sanitation, and
+  General Maintenance. The seven categories of the manuscript stay as they
+  are in the database and on every form; a service is only a way to read
+  them. A table, By category, gives pending, in progress, on hold and the
+  rest for each one.
+- **Carried over from earlier.** A work order is now in a period's report
+  when it was open at any time in it. Before, one raised in October and
+  still unfinished was missing from December's report. Raised + Carried
+  over = Completed + Not yet completed, always.
+- **A period that has ended is reported as it stood when it ended**, from
+  the times the work was raised, started and completed; a period still
+  running uses the status now. So November's report printed in December
+  counts work finished in December as not yet completed. On Hold and For
+  Review are the exception, because a work order keeps no dates for every
+  time it entered them: in a past period, work finished since shows as in
+  progress, and work still open shows the status it has now.
+- **Requested by** is a column, read from the damage reports behind each
+  work order. The printed Work Order Form is not changed.
+- The window opens from the dashboard's Export Report. (A second button,
+  Work Order Reports on Work Order Management, was removed the same day:
+  §74.)
+
+**Tools** (`tools_section.dart`, `tool_usage_report.dart`,
+`tool_work_order_field.dart`)
+
+- **Not yet returned** is a filter on the Tools tab, the longest out
+  first, with since when and for which work order under the name. The
+  cards Active tool loans and Tools in repair open these filters. The tool
+  report has the same list, with tools borrowed before the period and
+  still out at its end.
+- **Broken** is a new condition, and the same day it took the place of
+  Poor (§75). Before, a tool returned as Poor went to repair. Broken goes
+  to repair, and a broken tool is never on the shelf: marking one broken
+  sends it to repair, and bringing it back from repair makes it Good. The
+  database keeps the rule (`20261216100000_broken_tool_condition.sql`).
+- **The work order is asked, not skipped.** Borrow and Check out open on
+  nothing, and need a work order or "Not for a work order". A technician
+  with no open work order has only the second, chosen already. The app
+  asks this; the database still accepts a checkout with no work order.
+- The report's "Times used" is **Times borrowed**, which is what is
+  counted, and **Last time out** says when each tool was last borrowed.
+
+**Deploying:** the migration first, then the console, then the APK on
+every phone, and only then may anyone choose Broken: an older APK cannot
+read that condition, and its tool list would fail to open.
+
+Tests: `work_order_report_test.dart`, `inventory_reports_test.dart`,
+`dashboard_work_order_report_test.dart`, `inventory_screen_test.dart`,
+`personnel_app_test.dart`, `personnel_work_test.dart`,
+`broken_tool_condition.test.sql`, `custodian_confirms_tools.test.sql`,
+`tool_functions.test.sql`.
+
+## 74. Tools confirmed or declined on their own line, and the page renamed Work Order Reports (2026-12-16)
+
+Chris's corrections to §73, and his idea for the Tools tab.
+
+**One list on the Tools tab** (`tools_section.dart`)
+
+- The cards Waiting for your confirmation and Waiting for a technician
+  are gone. They repeated the table below them: the same tool had two
+  Confirm buttons.
+- **What GSU has to act on is first.** A tool a technician has scanned
+  goes to the first line, the latest at the top, with *To confirm* as its
+  status, a gold bar at its start, and what the cards showed under the
+  name: "wants to borrow · Dec 16, 3:14 AM" and the work order, or
+  "returning" and the condition the technician gave. Tools waiting for a
+  technician's scan follow, then the rest by tool ID. The All filter has
+  a gold dot while something is to confirm, whichever filter is chosen.
+- **Confirm and ×, side by side.** While a request is open the × takes
+  Delete's place. What it does depends on what is open:
+
+  | The line | × |
+  |---|---|
+  | a technician wants to borrow it | Decline, with a reason |
+  | a technician scanned it back | Not received yet |
+  | GSU's own request, not scanned yet | Cancels the request |
+
+- **Back from repair** is on the line of a tool in repair, in place of
+  the word Locked. It was only in the tool's details.
+
+**Declining says why** (`decline_tool_dialog.dart`,
+`20261216110000_decline_tool_requests.sql`)
+
+- "Not handed over" read as if the tool were already changing hands. A
+  technician's scan is a *request*: GSU confirms it, and then they take
+  the tool. The console, the app and the notifications now say so.
+- A reason is picked: Needed for another job, Tool is not available, Tool
+  has a problem, Asked by mistake, or Other in the administrator's words.
+  It is kept on the request (`tool_requests.close_reason`), in the audit
+  log and in the tool's history, and the technician reads it in the
+  notification.
+- A declined checkout always ends. Before, one GSU had started went back
+  to waiting for the scan, which left the tool reserved for someone just
+  told no.
+- A return has nothing to decline. Not received yet leaves the tool on
+  loan, as before, and asks the technician to bring it in and scan again.
+- The reason is optional in the database, so the console already deployed
+  keeps working between the migration and its update. The new console
+  always asks for it.
+- The technician is still not notified when GSU *confirms*; their app
+  updates by itself. Chris left that until after the dry run.
+
+**Work Order Reports** is the new name of the Damage Reports page, its
+sidebar item and the places that name it: the administrator said it is
+not only about damage. Only the page is renamed. A record is still a
+damage report, as in the manuscript, in the database, the faculty app and
+the printed form. Searching the console for "damage reports" still finds
+the page.
+
+**The button Work Order Reports on Work Order Management** (§73) is
+removed: "build now" had meant the new name. The report by service opens
+from the dashboard's Export Report.
+
+**Tooltips in dark mode** were white on a light box. Each page coloured
+its own text and left the box to the theme, which is light in dark mode.
+The theme now sets both (`DashColors.tooltipBox`, `tooltipInk`), and the
+pages set neither.
+
+**Deploying:** both migrations first (§73's and this one), then the
+console, then the APK on every phone.
+
+Tests: `decline_tool_requests.test.sql`,
+`custodian_confirms_tools.test.sql`, `tool_requests.test.sql`,
+`inventory_screen_test.dart`, `personnel_app_test.dart`,
+`inventory_management_test.dart`, `tool_request_test.dart`,
+`command_palette_test.dart`, `dark_theme_test.dart`.
+
+## 75. Poor is no longer a tool's condition (2026-12-16)
+
+Broken (§73) says what Poor had been used for, so Chris had Poor removed.
+A tool is now **Excellent, Good, Fair or Broken**: Fair is worn but still
+works and stays on the shelf, Broken goes to repair.
+
+- **It cannot be chosen** anywhere: adding or editing a tool, confirming a
+  return, and the technician's return sheet list
+  `ItemCondition.choices`.
+- **It can still be read.** `ItemCondition.poor` stays in the enum and in
+  the database, because past loans and the audit log say it, and because
+  a phone not yet updated still sends it: refusing it would lose the
+  return. No migration is needed.
+- **Where a record still says Poor, a person decides.** It could mean Fair
+  or Broken, so neither is guessed. Editing such a tool asks for another
+  condition, and a return an older app sent as Poor cannot be confirmed
+  until GSU has chosen one.
+- The service rating's "Poor" is not this one. It is a box on GSU's Work
+  Order Form (FM-DOrSU-GENSRVC-04) and stays.
+
+Tests: `inventory_screen_test.dart`, `personnel_app_test.dart`,
+`personnel_work_test.dart`.

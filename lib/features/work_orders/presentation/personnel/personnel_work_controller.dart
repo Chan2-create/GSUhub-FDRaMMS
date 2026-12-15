@@ -80,7 +80,7 @@ class PersonnelWorkController {
 
   /// Borrows a tool, for a work order or none (5.C), confirmed with
   /// [scannedCode], the code read from the tool (2026-11-16). It is the
-  /// technician's once GSU confirms handing it over (2026-12-13).
+  /// technician's once GSU confirms the request (2026-12-13).
   Future<Result<void>> borrowTool({
     required String toolId,
     required String scannedCode,
@@ -117,9 +117,9 @@ class PersonnelWorkController {
         ),
   );
 
-  /// Confirms receiving a tool GSU checked out to the technician, with
+  /// Collects a tool GSU checked out to the technician, with
   /// [scannedCode], the code read from the tool (2026-11-16). It is
-  /// theirs once GSU confirms handing it over (2026-12-13).
+  /// theirs once GSU confirms (2026-12-13).
   Future<Result<void>> confirmCheckOut({
     required String requestId,
     required String scannedCode,

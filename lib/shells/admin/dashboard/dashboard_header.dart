@@ -70,11 +70,10 @@ class DashboardHeader extends StatelessWidget {
   );
 }
 
-/// View report (2026-12-13, the GSU Administrator's feedback; Export
-/// report, 2026-12-11, offered a week, a month or a year): opens the
+/// Export Report (2026-12-16; View report since 2026-12-13): opens the
 /// report window on the work order report of the period the dashboard
-/// shows. There any period can be chosen, the report read, and Print
-/// report opens it as a PDF in a new tab.
+/// shows. There any period can be chosen, the report read, and exported
+/// as a PDF, an Excel workbook, a Word document or CSV.
 class DashboardReportButton extends ConsumerWidget {
   const DashboardReportButton({super.key});
 
@@ -84,8 +83,8 @@ class DashboardReportButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => BarButton(
     key: buttonKey,
     icon: ShellIcons.filePdf,
-    label: 'View report',
-    tooltip: 'View and print the work order report of any period',
+    label: 'Export Report',
+    tooltip: 'Read, print or save the work order report of any period',
     onPressed: () => showReportWindow(
       context,
       kinds: [workOrderReportKind],

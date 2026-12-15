@@ -13,6 +13,7 @@ import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/dashboard_tokens.dart';
 import 'core/theme/mobile_theme_choice.dart';
 import 'core/theme/theme_choice.dart';
 import 'core/theme/web_look.dart';
@@ -175,7 +176,18 @@ class GsuhubApp extends ConsumerWidget {
       // Disabled controls appear throughout the admin UI in 2.A — every
       // nav item and top-bar action that belongs to a later objective —
       // so their treatment is set once here rather than per widget.
-      tooltipTheme: const TooltipThemeData(waitDuration: Duration.zero),
+      //
+      // The box and its words set together, and the box opaque: in dark
+      // mode Material's box is light, and the pages that set only the
+      // words, in white, could not be read (Chris, 2026-12-16).
+      tooltipTheme: TooltipThemeData(
+        waitDuration: Duration.zero,
+        textStyle: DashText.caption.copyWith(color: DashColors.tooltipInk),
+        decoration: BoxDecoration(
+          color: DashColors.tooltipBox,
+          borderRadius: const BorderRadius.all(Radius.circular(4)),
+        ),
+      ),
       // Each platform's own page transition, as Flutter chooses it (on
       // Android Material 3's fade-forwards, with predictive back), and
       // none under reduced motion, which the framework does not do by

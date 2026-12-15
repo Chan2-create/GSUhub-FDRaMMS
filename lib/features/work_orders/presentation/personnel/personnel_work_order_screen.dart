@@ -20,6 +20,7 @@ import '../../../../core/widgets/async_value_view.dart';
 import '../../../../core/widgets/category_chip.dart';
 import '../../../../core/widgets/feedback_states.dart';
 import '../../../../core/widgets/form_box_line.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/status_chip.dart';
 import '../../../../shells/personnel/personnel_shell.dart';
 import '../../../accomplishment/data/models/accomplishment_report.dart';
@@ -37,6 +38,7 @@ import '../../../tools/presentation/tool_sheets.dart';
 import '../../data/models/work_order.dart';
 import 'personnel_providers.dart';
 import 'personnel_work_controller.dart';
+import 'widgets/next_step.dart';
 import 'widgets/personnel_widgets.dart';
 import 'widgets/safety_check_sheet.dart';
 import 'widgets/workflow_cards.dart';
@@ -64,13 +66,110 @@ class PersonnelWorkOrderScreen extends ConsumerWidget {
       );
 }
 
-class _Detail extends ConsumerWidget {
+class _Detail extends ConsumerStatefulWidget {
   const _Detail({required this.workOrder});
 
   final WorkOrder workOrder;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Detail> createState() => _DetailState();
+}
+
+class _DetailState extends ConsumerState<_Detail> with GuardsUnsavedWork {
+  /// What was done, typed at the bottom of the page and kept here, so the
+  /// next step at the top knows of it.
+  final _notes = TextEditingController();
+  final _notesFocus = FocusNode();
+  final _tasksKey = GlobalKey();
+  final _formKey = GlobalKey<_CompletionFormState>();
+  bool _uploading = false;
+
+  /// Notes for the completion report, not yet submitted (2026-11-25).
+  @override
+  bool get hasUnsavedWork =>
+      MyWork.isOpen(widget.workOrder.status) && _notes.text.trim().isNotEmpty;
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    _notesFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _show(GlobalKey key) async {
+    final place = key.currentContext;
+    if (place == null) return;
+    await Scrollable.ensureVisible(
+      place,
+      alignment: 0.1,
+      duration: motionDuration(context, const Duration(milliseconds: 300)),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// A photo for the job's one task straight from here; with several, the
+  /// tasks, to choose which one it is for.
+  Future<void> _addProof() async {
+    final tasks =
+        _tasksOf(ref.read(myTasksProvider), widget.workOrder) ?? const [];
+    if (tasks.length != 1) return _show(_tasksKey);
+    final photos = await pickPhotos(context, ref, limit: 3);
+    if (photos == null || !mounted) return;
+    setState(() => _uploading = true);
+    final result = await ref
+        .read(personnelWorkControllerProvider)
+        .uploadProof(tasks.single.id, photos);
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    reportOutcome(context, result, success: 'Proof uploaded.');
+  }
+
+  Future<void> _writeNotes() async {
+    await _show(_formKey);
+    if (mounted) _notesFocus.requestFocus();
+  }
+
+  /// The button for work under way: what is missing first, then Mark
+  /// Complete, which is the form's own.
+  Widget _nextStep() {
+    final proofs = _proofsOf(
+      _tasksOf(ref.watch(myTasksProvider), widget.workOrder),
+    );
+    final step = WorkStep.after(
+      diagnosed: widget.workOrder.isDiagnosed,
+      hasProof: proofs.isNotEmpty,
+    );
+    return ListenableBuilder(
+      listenable: _notes,
+      builder: (context, _) {
+        final unwritten = step == WorkStep.finish && _notes.text.trim().isEmpty;
+        return NextStepButton(
+          step: step,
+          busy: _uploading,
+          label: _uploading
+              ? 'Uploading…'
+              : unwritten
+              ? 'Write what you did'
+              : null,
+          icon: unwritten ? Icons.edit_note_rounded : null,
+          onPressed: switch (step) {
+            WorkStep.findings => () => recordDiagnosis(
+              context,
+              ref,
+              widget.workOrder,
+            ),
+            WorkStep.proof => _addProof,
+            _ when unwritten => _writeNotes,
+            _ => () => _formKey.currentState?.submit(),
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final workOrder = widget.workOrder;
     final open = MyWork.isOpen(workOrder.status);
     final reports = switch (ref.watch(
       myAccomplishmentReportsProvider(workOrder.id),
@@ -81,84 +180,125 @@ class _Detail extends ConsumerWidget {
     final latest = reports.isEmpty ? null : reports.first;
     final note = workOrder.adminNotes;
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, personnelBottomInset(context)),
-      children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Back',
-              onPressed: () => context.canPop()
-                  ? context.pop()
-                  : context.go(RoutePaths.personnelDashboard),
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                color: AppColors.textPrimary,
-              ),
+    final children = [
+      Row(
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => context.canPop()
+                ? context.pop()
+                : context.go(RoutePaths.personnelDashboard),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+          ),
+          Expanded(
+            child: Text(
+              DisplayId.workOrder(workOrder.id),
+              style: AppType.mono.copyWith(fontSize: 14),
             ),
-            Expanded(
-              child: Text(
-                DisplayId.workOrder(workOrder.id),
-                style: AppType.mono.copyWith(fontSize: 14),
-              ),
-            ),
-          ],
-        ),
-        _StatusCard(workOrder: workOrder, latest: latest),
-        if (note != null) ...[
-          const SizedBox(height: 16),
-          _NoteBanner(note: note),
+          ),
         ],
+      ),
+      _StatusCard(
+        workOrder: workOrder,
+        latest: latest,
+        nextStep: workOrder.status == WorkOrderStatus.inProgress
+            ? _nextStep()
+            : null,
+      ),
+      if (note != null) ...[
         const SizedBox(height: 16),
-        // In the Work Order Form's order (2026-12-13): the request, Work
-        // Description, the tasks, Materials and Tools Reconciliation,
-        // Work Details (last, with Mark Complete), then the signatures.
-        _WorkOrderCard(workOrder: workOrder),
-        // What the technician found (2026-12-05): from the start of the
-        // work on.
-        if (workOrder.status != WorkOrderStatus.pending ||
-            workOrder.isDiagnosed) ...[
-          const SizedBox(height: 16),
-          DiagnosisCard(workOrder: workOrder),
-        ],
-        const SizedBox(height: 16),
-        // Tasks wait while the work is on hold: the database refuses them.
-        _TasksCard(
-          workOrder: workOrder,
-          open: open && workOrder.status != WorkOrderStatus.onHold,
-        ),
-        const SizedBox(height: 24),
-        const _ReconciliationHeading(),
-        if (open) ...[
-          const SizedBox(height: 12),
-          _PreassignedCard(workOrder: workOrder),
-        ],
-        IssuedMaterialsCard(workOrder: workOrder),
-        const SizedBox(height: 16),
-        _MaterialsCard(workOrder: workOrder, open: open, latest: latest),
-        const SizedBox(height: 16),
-        _ToolsCard(workOrder: workOrder, open: open),
-        if (workOrder.status == WorkOrderStatus.inProgress) ...[
-          const SizedBox(height: 16),
-          _CompletionForm(workOrder: workOrder),
-        ],
-        if (latest != null) ...[
-          const SizedBox(height: 16),
-          _SubmittedReport(report: latest, workOrder: workOrder),
-        ],
-        const SizedBox(height: 16),
-        _SignOffCard(workOrder: workOrder, latest: latest),
+        _NoteBanner(note: note),
       ],
+      const SizedBox(height: 16),
+      // In the Work Order Form's order (2026-12-13): the request, Work
+      // Description, the tasks, Materials and Tools Reconciliation,
+      // Work Details (last, with Mark Complete), then the signatures.
+      _WorkOrderCard(workOrder: workOrder),
+      // What the technician found (2026-12-05): from the start of the
+      // work on.
+      if (workOrder.status != WorkOrderStatus.pending ||
+          workOrder.isDiagnosed) ...[
+        const SizedBox(height: 16),
+        DiagnosisCard(workOrder: workOrder),
+      ],
+      const SizedBox(height: 16),
+      // Tasks wait while the work is on hold: the database refuses them.
+      _TasksCard(
+        key: _tasksKey,
+        workOrder: workOrder,
+        open: open && workOrder.status != WorkOrderStatus.onHold,
+      ),
+      const SizedBox(height: 24),
+      const _ReconciliationHeading(),
+      if (open) ...[
+        const SizedBox(height: 12),
+        _PreassignedCard(workOrder: workOrder),
+      ],
+      IssuedMaterialsCard(workOrder: workOrder),
+      const SizedBox(height: 16),
+      _MaterialsCard(workOrder: workOrder, open: open, latest: latest),
+      const SizedBox(height: 16),
+      _ToolsCard(workOrder: workOrder, open: open),
+      if (workOrder.status == WorkOrderStatus.inProgress) ...[
+        const SizedBox(height: 16),
+        _CompletionForm(
+          key: _formKey,
+          workOrder: workOrder,
+          notes: _notes,
+          notesFocus: _notesFocus,
+          onFindings: () => recordDiagnosis(context, ref, workOrder),
+          onProof: _addProof,
+          onNotes: _writeNotes,
+          onTasks: () => _show(_tasksKey),
+        ),
+      ],
+      if (latest != null) ...[
+        const SizedBox(height: 16),
+        _SubmittedReport(report: latest, workOrder: workOrder),
+      ],
+      const SizedBox(height: 16),
+      _SignOffCard(workOrder: workOrder, latest: latest),
+    ];
+    // All of it built, not a lazy list (2026-12-16): a list let go of the
+    // notes typed at the bottom when the technician scrolled up to add a
+    // proof photo, and could not be scrolled to a card it had not built.
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, personnelBottomInset(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }
 
+/// The technician's own tasks on [workOrder], out of [mine]; null while
+/// they load.
+List<MaintenanceTask>? _tasksOf(
+  AsyncValue<Result<List<MaintenanceTask>>> mine,
+  WorkOrder workOrder,
+) => switch (mine) {
+  AsyncData(value: Success(:final value)) => [
+    for (final task in value)
+      if (task.workOrderId == workOrder.id) task,
+  ],
+  _ => null,
+};
+
+/// Every proof photo on [tasks], each once, in the tasks' order.
+List<String> _proofsOf(List<MaintenanceTask>? tasks) => {
+  for (final task in tasks ?? const <MaintenanceTask>[]) ...task.proofPhotoUrls,
+}.toList(growable: false);
+
 /// The status pill, when it happened, the form's start and finish times,
-/// and Start work (Group 42).
+/// and the next step (2026-12-16; Start work alone, Group 42).
 class _StatusCard extends ConsumerStatefulWidget {
-  const _StatusCard({required this.workOrder, this.latest});
+  const _StatusCard({required this.workOrder, this.latest, this.nextStep});
 
   final WorkOrder workOrder;
+
+  /// What to do next while the work is under way.
+  final Widget? nextStep;
 
   /// The technician's latest accomplishment report, if any: when it was
   /// filed is when the work finished.
@@ -269,17 +409,19 @@ class _StatusCardState extends ConsumerState<_StatusCard> {
           if (workOrder.status == WorkOrderStatus.inProgress ||
               workOrder.status == WorkOrderStatus.onHold) ...[
             const SizedBox(height: AppSpacing.lg),
+            if (widget.nextStep case final next?) ...[
+              next,
+              const SizedBox(height: AppSpacing.sm),
+            ],
             HoldControls(workOrder: workOrder),
           ],
           if (workOrder.status == WorkOrderStatus.pending) ...[
             const SizedBox(height: AppSpacing.lg),
-            FilledButton.icon(
-              onPressed: _busy ? null : _start,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(_busy ? 'Starting…' : 'Start work'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
+            NextStepButton(
+              step: WorkStep.start,
+              busy: _busy,
+              label: _busy ? 'Starting…' : null,
+              onPressed: _start,
             ),
           ],
         ],
@@ -663,20 +805,14 @@ class _Section extends StatelessWidget {
 /// The work order's tasks — the admin adds them, the technician ticks
 /// them (Objective 5.A).
 class _TasksCard extends ConsumerWidget {
-  const _TasksCard({required this.workOrder, required this.open});
+  const _TasksCard({required this.workOrder, required this.open, super.key});
 
   final WorkOrder workOrder;
   final bool open;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tasks = switch (ref.watch(myTasksProvider)) {
-      AsyncData(value: Success(:final value)) => [
-        for (final task in value)
-          if (task.workOrderId == workOrder.id) task,
-      ],
-      _ => null,
-    };
+    final tasks = _tasksOf(ref.watch(myTasksProvider), workOrder);
     final done = tasks
         ?.where((task) => task.status == TaskStatus.completed)
         .length;
@@ -1028,23 +1164,40 @@ class _GoldOutlineButton extends StatelessWidget {
 /// Upload Proof and again here. The report now carries the proof photos
 /// uploaded on this work order's tasks, up to the five a report holds,
 /// and waits for at least one, as the database does.
+///
+/// What is still missing is a checklist over the button (2026-12-16), each
+/// line the way to do it; the button waits for all but the tasks' ticks.
 class _CompletionForm extends ConsumerStatefulWidget {
-  const _CompletionForm({required this.workOrder});
+  const _CompletionForm({
+    required this.workOrder,
+    required this.notes,
+    required this.notesFocus,
+    required this.onFindings,
+    required this.onProof,
+    required this.onNotes,
+    required this.onTasks,
+    super.key,
+  });
+
+  static const Key submitKey = ValueKey('mark-complete');
 
   final WorkOrder workOrder;
+
+  /// The page's: the next step at the top reads them too.
+  final TextEditingController notes;
+  final FocusNode notesFocus;
+
+  /// Where each line of the checklist goes.
+  final VoidCallback onFindings;
+  final VoidCallback onProof;
+  final VoidCallback onNotes;
+  final VoidCallback onTasks;
 
   @override
   ConsumerState<_CompletionForm> createState() => _CompletionFormState();
 }
 
-class _CompletionFormState extends ConsumerState<_CompletionForm>
-    with GuardsUnsavedWork {
-  final _notes = TextEditingController();
-
-  /// Notes for the completion report, not yet submitted (2026-11-25).
-  @override
-  bool get hasUnsavedWork => _notes.text.trim().isNotEmpty;
-
+class _CompletionFormState extends ConsumerState<_CompletionForm> {
   /// Reserved on the first attempt and kept for retries, so a submission
   /// that reached the server is not filed twice.
   String? _reportId;
@@ -1053,25 +1206,28 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
 
   static const int _maxPhotos = AccomplishmentReportRepositoryImpl.maxPhotos;
 
-  @override
-  void dispose() {
-    _notes.dispose();
-    super.dispose();
-  }
+  List<RecordedMaterial> get _materials =>
+      switch (ref.read(recordedMaterialsProvider(widget.workOrder.id))) {
+        AsyncData(value: Success(:final value)) => value,
+        _ => const <RecordedMaterial>[],
+      };
 
-  Future<void> _submit(
-    List<RecordedMaterial> materials,
-    int openTasks,
-    List<String> proofs,
-  ) async {
-    final notes = _notes.text.trim();
-    if (notes.isEmpty || proofs.isEmpty) {
-      setState(
-        () => _error = notes.isEmpty
-            ? 'Describe the work that was done.'
-            : 'Upload proof on a task first: GSU needs at least one photo '
-                  'of the finished work.',
-      );
+  static int _openOf(List<MaintenanceTask> tasks) =>
+      tasks.where((task) => task.status != TaskStatus.completed).length;
+
+  /// Asks once, then files the report. Pressed here, or as the next step
+  /// at the top of the page.
+  Future<void> submit() async {
+    final tasks =
+        _tasksOf(ref.read(myTasksProvider), widget.workOrder) ?? const [];
+    final materials = _materials;
+    final openTasks = _openOf(tasks);
+    final proofs = _proofsOf(tasks).take(_maxPhotos).toList(growable: false);
+    final notes = widget.notes.text.trim();
+    if (_busy ||
+        !widget.workOrder.isDiagnosed ||
+        notes.isEmpty ||
+        proofs.isEmpty) {
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -1142,6 +1298,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
     if (!mounted) return;
     switch (result) {
       case Success():
+        // Filed: nothing left here to lose, or to send a second time.
+        widget.notes.clear();
         showPersonnelMessage(
           context,
           'Report submitted. GSU will review it and sign it off.',
@@ -1161,27 +1319,15 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
 
   @override
   Widget build(BuildContext context) {
-    final materials = switch (ref.watch(
-      recordedMaterialsProvider(widget.workOrder.id),
-    )) {
-      AsyncData(value: Success(:final value)) => value,
-      _ => const <RecordedMaterial>[],
-    };
-    final tasks = switch (ref.watch(myTasksProvider)) {
-      AsyncData(value: Success(:final value)) => [
-        for (final task in value)
-          if (task.workOrderId == widget.workOrder.id) task,
-      ],
-      _ => const <MaintenanceTask>[],
-    };
-    final openTasks = tasks
-        .where((task) => task.status != TaskStatus.completed)
-        .length;
-    // Every proof photo on this work order's tasks, each once, in the
-    // tasks' order; the report holds five.
-    final allProofs = {for (final task in tasks) ...task.proofPhotoUrls}
-        .toList(growable: false);
+    // Kept loaded for the confirmation, which lists them.
+    ref.watch(recordedMaterialsProvider(widget.workOrder.id));
+    final tasks =
+        _tasksOf(ref.watch(myTasksProvider), widget.workOrder) ?? const [];
+    final openTasks = _openOf(tasks);
+    // The report holds five.
+    final allProofs = _proofsOf(tasks);
     final proofs = allProofs.take(_maxPhotos).toList(growable: false);
+    final diagnosed = widget.workOrder.isDiagnosed;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1196,7 +1342,8 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
               Text('What you did to fix it', style: AppType.bodySmall),
               const SizedBox(height: 8),
               TextField(
-                controller: _notes,
+                controller: widget.notes,
+                focusNode: widget.notesFocus,
                 enabled: !_busy,
                 minLines: 4,
                 maxLines: 8,
@@ -1265,41 +1412,78 @@ class _CompletionFormState extends ConsumerState<_CompletionForm>
             ),
           ),
         ],
-        // The diagnosis first (2026-12-05): the database refuses work
-        // filed without one.
-        if (!widget.workOrder.isDiagnosed) ...[
-          const SizedBox(height: 16),
-          const InlineNotice(
-            tone: NoticeTone.warning,
-            message:
-                'Record the work description above before you mark the work '
-                'complete: GSU needs to know what you found.',
-          ),
-        ],
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: _busy || !widget.workOrder.isDiagnosed || proofs.isEmpty
-              ? null
-              : () => _submit(materials, openTasks, proofs),
-          icon: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+        ListenableBuilder(
+          listenable: widget.notes,
+          builder: (context, _) {
+            final written = widget.notes.text.trim().isNotEmpty;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CompletionChecklist(
+                  checks: [
+                    // The database refuses work filed without these three.
+                    CompletionCheck(
+                      label: 'What you found',
+                      note: 'Record the work description',
+                      done: diagnosed,
+                      onDo: widget.onFindings,
+                    ),
+                    CompletionCheck(
+                      label: 'A proof photo',
+                      note: 'At least one, of the finished work',
+                      done: proofs.isNotEmpty,
+                      onDo: widget.onProof,
+                    ),
+                    CompletionCheck(
+                      label: 'What you did',
+                      note: 'Write the work details',
+                      done: written,
+                      onDo: widget.onNotes,
+                    ),
+                    if (tasks.isNotEmpty)
+                      CompletionCheck(
+                        label: 'Tasks ticked off',
+                        note: openTasks == 1
+                            ? '1 is not ticked; you can still submit'
+                            : '$openTasks are not ticked; you can still submit',
+                        done: openTasks == 0,
+                        onDo: widget.onTasks,
+                        required: false,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: _CompletionForm.submitKey,
+                  onPressed: _busy || !diagnosed || proofs.isEmpty || !written
+                      ? null
+                      : submit,
+                  icon: _busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_rounded),
+                  label: Text(_busy ? 'Submitting…' : 'Mark Complete'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryFill,
+                    foregroundColor: AppColors.onPrimary,
+                    minimumSize: const Size.fromHeight(56),
+                    textStyle: AppTextStyles.personnelSection.copyWith(
+                      color: Colors.white,
+                    ),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.large,
+                    ),
                   ),
-                )
-              : const Icon(Icons.check_circle_rounded),
-          label: Text(_busy ? 'Submitting…' : 'Mark Complete'),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primaryFill,
-            foregroundColor: AppColors.onPrimary,
-            minimumSize: const Size.fromHeight(56),
-            textStyle: AppTextStyles.personnelSection.copyWith(
-              color: Colors.white,
-            ),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
-          ),
+                ),
+              ],
+            );
+          },
         ),
         // The rest of the form in plain words (2026-12-13): Inspected
         // by, then Conformed by and the rating.

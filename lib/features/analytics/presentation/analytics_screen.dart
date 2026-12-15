@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
@@ -53,37 +52,32 @@ class AnalyticsScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(Breakpoints.gutter(context)),
-      child: TooltipTheme(
-        data: TooltipTheme.of(context).copyWith(
-          textStyle: DashText.caption.copyWith(color: AppColors.textOnDark),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The sections come in one after another on a desktop, as on
-            // Damage Reports; on a phone, as they are.
-            final animate = constraints.maxWidth >= Breakpoints.compact;
-            Widget reveal(int index, Widget child) => animate
-                ? ReportsDesktopReveal(staggerIndex: index, child: child)
-                : child;
-            const gap = SizedBox(height: DashMetrics.gutter);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                reveal(0, const _Header()),
-                gap,
-                reveal(1, AnalyticsKpiRow(summary: summary)),
-                const SizedBox(height: DashMetrics.gutter + 8 * _px),
-                reveal(2, _Charts(summary: summary)),
-                gap,
-                // Each utility person's work in the period (2026-12-01).
-                reveal(3, const PersonnelPerformanceSection()),
-                gap,
-                // Objective 6.C: the inventory, on the same period.
-                reveal(4, const InventoryAnalyticsSection()),
-              ],
-            );
-          },
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The sections come in one after another on a desktop, as on
+          // Damage Reports; on a phone, as they are.
+          final animate = constraints.maxWidth >= Breakpoints.compact;
+          Widget reveal(int index, Widget child) => animate
+              ? ReportsDesktopReveal(staggerIndex: index, child: child)
+              : child;
+          const gap = SizedBox(height: DashMetrics.gutter);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reveal(0, const _Header()),
+              gap,
+              reveal(1, AnalyticsKpiRow(summary: summary)),
+              const SizedBox(height: DashMetrics.gutter + 8 * _px),
+              reveal(2, _Charts(summary: summary)),
+              gap,
+              // Each utility person's work in the period (2026-12-01).
+              reveal(3, const PersonnelPerformanceSection()),
+              gap,
+              // Objective 6.C: the inventory, on the same period.
+              reveal(4, const InventoryAnalyticsSection()),
+            ],
+          );
+        },
       ),
     );
   }

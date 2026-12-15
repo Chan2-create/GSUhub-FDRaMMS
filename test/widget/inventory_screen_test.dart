@@ -7,11 +7,17 @@ import 'package:gsuhub/core/enums/tool_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/inventory/data/models/material_line.dart';
 import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_header.dart';
 import 'package:gsuhub/features/notifications/data/models/app_notification.dart';
+import 'package:gsuhub/features/reports/presentation/report_export_menu.dart';
+import 'package:gsuhub/features/reports/presentation/report_format.dart';
 import 'package:gsuhub/features/reports/presentation/report_window.dart';
+import 'package:gsuhub/features/tools/presentation/tools_section.dart';
+import 'package:gsuhub/features/tools/presentation/widgets/decline_tool_dialog.dart';
+import 'package:gsuhub/features/tools/presentation/widgets/tool_work_order_field.dart';
 import 'package:gsuhub/shells/admin/dashboard/kpi_tile.dart';
 import 'package:gsuhub/shells/admin/dashboard/status_chip.dart';
 
@@ -361,8 +367,8 @@ void main() {
 
   // Since 2026-11-16 Check Out and Check In ask; the technician confirms
   // each by scanning the tool in the app (done here through the
-  // repository, as the app would). Since 2026-12-13 the custodian then
-  // confirms the hand-over here.
+  // repository, as the app would). Since 2026-12-13 GSU then confirms it
+  // here, and since 2026-12-16 all of it is on the tool's own line.
   group('check out and check in', () {
     const technician = AuditActor(id: 'personnel-1', name: 'Marcus Wright');
 
@@ -409,13 +415,14 @@ void main() {
       expect(tool['status'], ToolStatus.reserved.id);
       expect(tool['currentHolderId'], isNull);
       expect(find.widgetWithText(ToneChip, 'Reserved'), findsOneWidget);
-      expect(find.text('to collect'), findsOneWidget);
-      expect(find.text('Waiting for a technician'), findsOneWidget);
+      expect(find.textContaining('to collect · '), findsOneWidget);
+      expect(find.text('Waiting for scan'), findsOneWidget);
       expect(
-        find.widgetWithText(ToneChip, 'Pending confirmation'),
+        find.byTooltip('Cancel the checkout of Fluke Multimeter'),
         findsOneWidget,
       );
-      expect(find.text('Cancel request'), findsOneWidget);
+      // The × takes Delete's place while the request is open.
+      expect(find.byTooltip('Delete Fluke Multimeter'), findsNothing);
       expect(find.bySemanticsLabel('Tools (1)'), findsOneWidget);
 
       // The technician scans the tool and confirms.
@@ -430,25 +437,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Scanned, not yet lent: it waits for the custodian, on its row and
-      // in a card of its own.
+      // Scanned, not yet lent: its own line asks GSU to confirm it, and
+      // no card above the table repeats it.
       expect(find.text('Waiting for a technician'), findsNothing);
-      expect(find.text('Waiting for your confirmation'), findsOneWidget);
-      expect(find.widgetWithText(ToneChip, 'Awaiting GSU'), findsOneWidget);
-      expect(find.text('Not handed over'), findsOneWidget);
-      expect(find.text('Confirm checkout'), findsNWidgets(2));
+      expect(find.text('Waiting for your confirmation'), findsNothing);
+      expect(find.widgetWithText(ToneChip, 'To confirm'), findsOneWidget);
+      expect(find.textContaining('wants to borrow · '), findsOneWidget);
+      expect(find.text('Confirm checkout'), findsOneWidget);
+      expect(find.textContaining('1 to confirm'), findsOneWidget);
       expect(
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         ToolStatus.reserved.id,
       );
 
-      await tester.ensureVisible(find.text('Confirm checkout').first);
-      await tester.tap(find.text('Confirm checkout').first);
+      await tester.ensureVisible(find.text('Confirm checkout'));
+      await tester.tap(find.text('Confirm checkout'));
       await tester.pumpAndSettle();
       expect(
         find.text('Confirm the checkout of Fluke Multimeter?'),
         findsOneWidget,
       );
+      expect(
+        find.textContaining('Once you confirm, they can take it'),
+        findsOneWidget,
+      );
+      expect(find.text('Purpose: Ceiling fan repair'), findsOneWidget);
       await tester.tap(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -458,7 +471,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(ToneChip, 'Borrowed'), findsOneWidget);
-      expect(find.text('Waiting for your confirmation'), findsNothing);
+      expect(find.widgetWithText(ToneChip, 'To confirm'), findsNothing);
+      expect(find.byTooltip('Delete Fluke Multimeter'), findsOneWidget);
       final loanId =
           (await app.read(TableNames.toolRequests, checkout))['loanId']
               as String;
@@ -480,8 +494,12 @@ void main() {
       // Asked back, still out.
       tool = await app.read(TableNames.tools, 'tool-1');
       expect(tool['status'], ToolStatus.borrowed.id);
-      // On the tool's row, and on its request in the waiting card.
-      expect(find.text('Awaiting return'), findsNWidgets(2));
+      expect(find.text('Awaiting return'), findsOneWidget);
+      expect(find.textContaining(RegExp('^return by ')), findsOneWidget);
+      expect(
+        find.byTooltip('Cancel the return of Fluke Multimeter'),
+        findsOneWidget,
+      );
 
       // The technician scans it back.
       expect(
@@ -498,10 +516,11 @@ void main() {
       // Still out until the custodian confirms having it.
       tool = await app.read(TableNames.tools, 'tool-1');
       expect(tool['status'], ToolStatus.borrowed.id);
-      expect(find.text('Waiting for your confirmation'), findsOneWidget);
+      expect(find.widgetWithText(ToneChip, 'To confirm'), findsOneWidget);
+      expect(find.textContaining('returning · '), findsOneWidget);
       expect(find.textContaining('says good condition'), findsOneWidget);
-      await tester.ensureVisible(find.text('Confirm return').first);
-      await tester.tap(find.text('Confirm return').first);
+      await tester.ensureVisible(find.text('Confirm return'));
+      await tester.tap(find.text('Confirm return'));
       await tester.pumpAndSettle();
       expect(
         find.text('Confirm the return of Fluke Multimeter?'),
@@ -536,8 +555,9 @@ void main() {
       await openTab(tester, 'Tools');
       await checkOut(tester);
 
-      await tester.ensureVisible(find.text('Cancel request'));
-      await tester.tap(find.text('Cancel request'));
+      final cancel = find.byTooltip('Cancel the checkout of Fluke Multimeter');
+      await tester.ensureVisible(cancel);
+      await tester.tap(cancel);
       await tester.pumpAndSettle();
       expect(
         find.text('Cancel the checkout of Fluke Multimeter?'),
@@ -558,6 +578,298 @@ void main() {
         'cancelled',
       );
       expect(find.text('Check out'), findsOneWidget);
+    });
+
+    /// Three tools; a technician scans the last to borrow it.
+    Future<PersonnelHarness> asked(WidgetTester tester) async {
+      final app = await console(tester);
+      await app.data.addTool(
+        'tool-2',
+        toolCode: 'TL-0002',
+        name: 'Pipe Wrench',
+      );
+      await app.data.addTool(
+        'tool-3',
+        toolCode: 'TL-0003',
+        name: 'Jack Hammer',
+      );
+      expect(
+        (await app.data.tools.borrowTool(
+          toolId: 'tool-3',
+          scannedCode: 'TOOL-TL-0003',
+          borrower: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      return app;
+    }
+
+    double top(WidgetTester tester, String tool) =>
+        tester.getTopLeft(find.text(tool)).dy;
+
+    testWidgets('the tool a technician wants to borrow is on the first line', (
+      tester,
+    ) async {
+      final app = await asked(tester);
+      expect(
+        top(tester, 'Jack Hammer'),
+        lessThan(top(tester, 'Fluke Multimeter')),
+      );
+      expect(
+        top(tester, 'Fluke Multimeter'),
+        lessThan(top(tester, 'Pipe Wrench')),
+      );
+
+      // A later one goes above it.
+      expect(
+        (await app.data.tools.borrowTool(
+          toolId: 'tool-2',
+          scannedCode: 'TOOL-TL-0002',
+          borrower: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      expect(top(tester, 'Pipe Wrench'), lessThan(top(tester, 'Jack Hammer')));
+      expect(find.textContaining('2 to confirm'), findsOneWidget);
+    });
+
+    testWidgets('the × declines the request, with a reason', (tester) async {
+      final app = await asked(tester);
+
+      await tester.tap(find.byTooltip('Decline Marcus Wright’s request'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Decline Marcus Wright’s request for Jack Hammer?'),
+        findsOneWidget,
+      );
+      for (final reason in DeclineToolReason.values) {
+        expect(find.text(reason.label), findsOneWidget);
+      }
+
+      // A reason first; Other needs its own words.
+      FilledButton decline() =>
+          tester.widget(find.byKey(DeclineToolDialog.confirmKey));
+      expect(decline().onPressed, isNull);
+      await tester.tap(
+        find.byKey(DeclineToolDialog.choiceKey(DeclineToolReason.other)),
+      );
+      await tester.pumpAndSettle();
+      expect(decline().onPressed, isNull);
+      await tester.tap(
+        find.byKey(DeclineToolDialog.choiceKey(DeclineToolReason.needed)),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(DeclineToolDialog.detailsKey),
+        'the pump repair',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(DeclineToolDialog.confirmKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        (await app.read(TableNames.tools, 'tool-3'))['status'],
+        ToolStatus.available.id,
+      );
+      final request = await app.read(
+        TableNames.toolRequests,
+        await requestId(app),
+      );
+      expect(request['status'], 'cancelled');
+      expect(request['closeReason'], 'Needed for another job: the pump repair');
+      expect(find.widgetWithText(ToneChip, 'To confirm'), findsNothing);
+      // Back in its place, and deletable again.
+      expect(
+        top(tester, 'Jack Hammer'),
+        greaterThan(top(tester, 'Pipe Wrench')),
+      );
+      expect(find.byTooltip('Delete Jack Hammer'), findsOneWidget);
+
+      // Its history says who declined it, and why.
+      await tester.tap(find.text('Jack Hammer'));
+      await tester.pumpAndSettle();
+      expect(find.text('DECLINED'), findsOneWidget);
+      expect(
+        find.textContaining('Needed for another job: the pump repair'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeping the request changes nothing', (tester) async {
+      final app = await asked(tester);
+      await tester.tap(find.byTooltip('Decline Marcus Wright’s request'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep the request'));
+      await tester.pumpAndSettle();
+      expect(
+        (await app.read(TableNames.tools, 'tool-3'))['status'],
+        ToolStatus.reserved.id,
+      );
+      expect(find.text('Confirm checkout'), findsOneWidget);
+    });
+
+    testWidgets('a return not received yet stays with the technician', (
+      tester,
+    ) async {
+      final app = await console(tester);
+      final loan = await app.data.lendTool('tool-1');
+      expect(
+        (await app.data.tools.returnTool(
+          loanId: loan.id,
+          scannedCode: 'TOOL-TL-0001',
+          conditionOnReturn: ItemCondition.good,
+          actor: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      expect(find.text('Confirm return'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Not received yet'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Haven’t received Fluke Multimeter yet?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Not received yet'));
+      await tester.pumpAndSettle();
+
+      final tool = await app.read(TableNames.tools, 'tool-1');
+      expect(tool['status'], ToolStatus.borrowed.id);
+      expect(tool['currentHolderId'], technician.id);
+      expect(find.widgetWithText(ToneChip, 'Borrowed'), findsOneWidget);
+      expect(find.text('Check in'), findsOneWidget);
+    });
+
+    // Poor was removed 2026-12-16: Broken says what it was for.
+    Future<void> openConditions(WidgetTester tester) async {
+      final field = find.byType(DropdownButtonFormField<ItemCondition>);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a new tool is Excellent, Good, Fair or Broken', (
+      tester,
+    ) async {
+      final app = await console(tester);
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      await tester.tap(find.text('Add new tool'));
+      await tester.pumpAndSettle();
+      await openConditions(tester);
+      expect(
+        {
+          for (final item in tester.widgetList<DropdownMenuItem<ItemCondition>>(
+            find.byType(DropdownMenuItem<ItemCondition>),
+          ))
+            item.value,
+        },
+        {
+          ItemCondition.excellent,
+          ItemCondition.good,
+          ItemCondition.fair,
+          ItemCondition.broken,
+        },
+      );
+      expect(find.text('Poor'), findsNothing);
+    });
+
+    testWidgets('a tool still recorded as Poor is given another condition '
+        'when it is edited', (tester) async {
+      final app = await console(tester);
+      await app.data.addTool(
+        'tool-2',
+        toolCode: 'TL-0002',
+        name: 'Cordless Drill',
+        condition: ItemCondition.poor,
+      );
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      expect(find.text('Poor'), findsOneWidget);
+
+      await tester.tap(find.text('Cordless Drill'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('no longer used'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose the condition the tool is in.'), findsOneWidget);
+
+      await openConditions(tester);
+      await tester.tap(find.text('Fair').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        (await app.read(TableNames.tools, 'tool-2'))['condition'],
+        ItemCondition.fair.id,
+      );
+    });
+
+    testWidgets('a return sent as Poor by an older app waits for GSU to '
+        'choose', (tester) async {
+      final app = await console(tester);
+      final loan = await app.data.lendTool('tool-1');
+      expect(
+        (await app.data.tools.returnTool(
+          loanId: loan.id,
+          scannedCode: 'TOOL-TL-0001',
+          conditionOnReturn: ItemCondition.poor,
+          actor: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      await tester.ensureVisible(find.text('Confirm return'));
+      await tester.tap(find.text('Confirm return'));
+      await tester.pumpAndSettle();
+
+      final confirm = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Confirm return'),
+      );
+      expect(find.textContaining('no longer used'), findsOneWidget);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+
+      await openConditions(tester);
+      expect(find.text('Poor'), findsNothing);
+      await tester.tap(find.text('Broken').last);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      final tool = await app.read(TableNames.tools, 'tool-1');
+      expect(tool['status'], ToolStatus.inRepair.id);
+      expect(tool['condition'], ItemCondition.broken.id);
+    });
+
+    testWidgets('Back from repair, on the tool’s line, shelves it', (
+      tester,
+    ) async {
+      final app = await console(tester);
+      await app.data.addTool(
+        'tool-2',
+        toolCode: 'TL-0002',
+        name: 'Cordless Drill',
+        status: ToolStatus.inRepair,
+        condition: ItemCondition.broken,
+      );
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      expect(find.text('Locked'), findsNothing);
+
+      await tester.tap(find.text('Back from repair'));
+      await tester.pumpAndSettle();
+      final tool = await app.read(TableNames.tools, 'tool-2');
+      expect(tool['status'], ToolStatus.available.id);
+      expect(tool['condition'], ItemCondition.good.id);
+      expect(find.text('Back from repair'), findsNothing);
     });
 
     testWidgets('the form asks what the tool is for', (tester) async {
@@ -582,6 +894,134 @@ void main() {
         (await app.read(TableNames.tools, 'tool-1'))['status'],
         ToolStatus.available.id,
       );
+    });
+  });
+
+  // Both the GSU Administrator's, 2026-12-14.
+  group('the job a tool is for, and the tools not yet returned', () {
+    Future<PersonnelHarness> withJob(WidgetTester tester) async {
+      final app = await console(tester);
+      await app.data.addReport('r1', workOrderId: 'wo-1');
+      await app.data.addWorkOrder(
+        'wo-1',
+        reportIds: ['r1'],
+        status: WorkOrderStatus.inProgress,
+      );
+      return app;
+    }
+
+    testWidgets('a checkout asks for the work order when the technician has '
+        'one', (tester) async {
+      final app = await withJob(tester);
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+
+      await tester.ensureVisible(find.text('Check out'));
+      await tester.tap(find.text('Check out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Technician'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marcus Wright').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Purpose'),
+        'Ceiling fan repair',
+      );
+      final send = find.widgetWithText(FilledButton, 'Send checkout request');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.text(ToolWorkOrderField.ask), findsOneWidget);
+      expect(
+        (await app.read(TableNames.tools, 'tool-1'))['status'],
+        ToolStatus.available.id,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ToolWorkOrderField),
+          matching: find.byType(DropdownButtonFormField<String>),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Flickering lights').last);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+
+      final request =
+          (await app.data.firestore.collection(TableNames.toolRequests).get())
+              .docs
+              .single
+              .data();
+      expect(request['workOrderId'], 'wo-1');
+    });
+
+    testWidgets('Not yet returned lists who has each, since when and for '
+        'what', (tester) async {
+      final app = await withJob(tester);
+      await app.data.addTool(
+        'tool-2',
+        toolCode: 'TL-0002',
+        name: 'Pipe Wrench',
+      );
+      await app.data.addTool(
+        'tool-3',
+        toolCode: 'TL-0003',
+        name: 'Cordless Drill',
+        status: ToolStatus.inRepair,
+        condition: ItemCondition.broken,
+      );
+      await app.data.lendTool('tool-1', workOrderId: 'wo-1');
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+
+      expect(find.text('Pipe Wrench'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^since \w+ \d+$')), findsOneWidget);
+      expect(find.text(DisplayId.workOrder('wo-1')), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(ToolsSection.filterKey(ToolFilter.notReturned)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fluke Multimeter'), findsOneWidget);
+      // Not the one in the page's header.
+      expect(
+        find.descendant(
+          of: find.byType(ToolsSection),
+          matching: find.text('Marcus Wright'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Pipe Wrench'), findsNothing);
+      expect(find.text('Cordless Drill'), findsNothing);
+
+      await tester.tap(find.byKey(ToolsSection.filterKey(ToolFilter.inRepair)));
+      await tester.pumpAndSettle();
+      expect(find.text('Cordless Drill'), findsOneWidget);
+      expect(find.text('Broken'), findsOneWidget);
+      expect(find.text('Fluke Multimeter'), findsNothing);
+    });
+
+    testWidgets('the cards open the tools they count', (tester) async {
+      final app = await withJob(tester);
+      await app.data.addTool(
+        'tool-2',
+        toolCode: 'TL-0002',
+        name: 'Pipe Wrench',
+      );
+      await pump(app, tester);
+
+      await tester.tap(find.text('Active tool loans'));
+      await tester.pumpAndSettle();
+      expect(find.text('Every tool has been returned.'), findsOneWidget);
+
+      await tester.tap(find.text('Tools in repair'));
+      await tester.pumpAndSettle();
+      expect(find.text('No tool is in repair.'), findsOneWidget);
+
+      await tester.tap(find.byKey(ToolsSection.filterKey(ToolFilter.all)));
+      await tester.pumpAndSettle();
+      expect(find.text('Pipe Wrench'), findsOneWidget);
     });
   });
 
@@ -674,10 +1114,10 @@ void main() {
     expect(String.fromCharCodes(saved.bytes.take(5)), '%PDF-');
   });
 
-  // View report (2026-12-13, the GSU Administrator's feedback): a period,
-  // its table, then Print report.
-  testWidgets('View report: how often each tool was used this month, the '
-      'materials and their value, and Print report', (tester) async {
+  // Export Report (2026-12-16; View report, 2026-12-13): a period, its
+  // table, then Export report, under the X.
+  testWidgets('Export Report: how often each tool was used this month, the '
+      'materials and their value, and the PDF', (tester) async {
     final app = await console(tester);
     await app.data.lendTool('tool-1');
     await pump(app, tester);
@@ -689,12 +1129,16 @@ void main() {
     // On the open tab's report, this month.
     final window = find.byType(ReportWindow);
     expect(find.text('Monthly Tool Usage Report'), findsOneWidget);
-    expect(find.text('Times each tool was used (1)'), findsOneWidget);
+    expect(find.text('Times each tool was borrowed (1)'), findsOneWidget);
+    expect(find.text('Not yet returned (1)'), findsOneWidget);
     expect(find.text('Checkouts (1)'), findsOneWidget);
+    // In each of the three.
     expect(
       find.descendant(of: window, matching: find.text('Marcus Wright')),
-      findsNWidgets(2),
+      findsNWidgets(3),
     );
+    // The services are the work order report's.
+    expect(find.byKey(ReportWindow.groupKey(null)), findsNothing);
     // Tool usage is read by the day, week, month or chosen days: no
     // Quarterly or Yearly (Chris, 2026-12-13).
     Finder period(String label) =>
@@ -716,8 +1160,10 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.tap(find.byKey(ReportExportMenu.buttonKey));
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(ReportWindow.printKey));
+      await tester.tap(find.byKey(ReportExportMenu.rowKey(ReportFormat.pdf)));
       for (var i = 0; i < 50 && app.downloads.opened.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         await tester.pump();

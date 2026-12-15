@@ -164,34 +164,35 @@ void main() {
     expect(find.text('Report b'), findsNothing);
   });
 
-  testWidgets('a card opens Damage Reports already filtered, by its address', (
-    tester,
-  ) async {
-    await pump(tester, [
-      filed('a', ReportStatus.underReview),
-      filed('b', ReportStatus.submitted),
-      filed('c', ReportStatus.approved),
-    ]);
+  testWidgets(
+    'a card opens Work Order Reports already filtered, by its address',
+    (tester) async {
+      await pump(tester, [
+        filed('a', ReportStatus.underReview),
+        filed('b', ReportStatus.submitted),
+        filed('c', ReportStatus.approved),
+      ]);
 
-    // The key number, not the queue's chip of the same name (2026-12-04).
-    await tester.tap(
-      find.descendant(
-        of: find.byType(KpiTile),
-        matching: find.text('Needs review'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      // The key number, not the queue's chip of the same name (2026-12-04).
+      await tester.tap(
+        find.descendant(
+          of: find.byType(KpiTile),
+          matching: find.text('Needs review'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(where().path, RoutePaths.adminReports);
-    expect(where().queryParameters['status'], 'submitted,underReview');
-    expect(where().queryParameters['from'], isNotNull);
-    // The desktop toolbar's filter chip (the console redesign, 2026-12-06).
-    expect(find.text('Status: 2 selected'), findsOneWidget);
-    expect(find.byTooltip('Pending, Under Review'), findsOneWidget);
-    expect(find.text(DisplayId.report('a')), findsOneWidget);
-    expect(find.text(DisplayId.report('b')), findsOneWidget);
-    expect(find.text(DisplayId.report('c')), findsNothing);
-  });
+      expect(where().path, RoutePaths.adminReports);
+      expect(where().queryParameters['status'], 'submitted,underReview');
+      expect(where().queryParameters['from'], isNotNull);
+      // The desktop toolbar's filter chip (the console redesign, 2026-12-06).
+      expect(find.text('Status: 2 selected'), findsOneWidget);
+      expect(find.byTooltip('Pending, Under Review'), findsOneWidget);
+      expect(find.text(DisplayId.report('a')), findsOneWidget);
+      expect(find.text(DisplayId.report('b')), findsOneWidget);
+      expect(find.text(DisplayId.report('c')), findsNothing);
+    },
+  );
 
   testWidgets('a status in the breakdown opens that status', (tester) async {
     await pump(tester, [

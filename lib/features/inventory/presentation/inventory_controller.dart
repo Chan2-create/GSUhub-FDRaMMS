@@ -252,12 +252,14 @@ class InventoryController {
         ),
   );
 
-  /// Not handed over: undoes a scan the custodian cannot confirm.
-  Future<Result<void>> rejectToolHandover(String requestId) => _act(
-    (actor) => _ref
-        .read(toolRepositoryProvider)
-        .rejectHandover(requestId: requestId, actor: actor),
-  );
+  /// Declines a checkout the technician scanned for, with [reason], or
+  /// says a return has not been received yet (2026-12-16).
+  Future<Result<void>> rejectToolHandover(String requestId, {String? reason}) =>
+      _act(
+        (actor) => _ref
+            .read(toolRepositoryProvider)
+            .rejectHandover(requestId: requestId, actor: actor, reason: reason),
+      );
 
   Future<Result<void>> approveRequest(String requestId, {String? note}) => _act(
     (actor) => _ref

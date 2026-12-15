@@ -120,7 +120,7 @@ class _StuckSettingsSectionState extends ConsumerState<StuckSettingsSection>
       leading: const SettingsCardIcon(Icons.hourglass_bottom_rounded),
       subtitle:
           'How long a report may wait in one status before it is '
-          'flagged Stuck on Damage Reports and counted on the dashboard. '
+          'flagged Stuck on Work Order Reports and counted on the dashboard. '
           'Working days only: Saturdays, Sundays and the holidays in '
           'Settings are skipped. Work In Progress is flagged once its '
           'schedule date has passed. Nothing changes a report; it is '

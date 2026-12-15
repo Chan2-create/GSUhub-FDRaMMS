@@ -121,7 +121,7 @@ GSUhub/
 │   │   ├── inventory/            materials, stock, deliveries, material requests
 │   │   ├── tools/                tools, check-out and check-in, borrowing
 │   │   ├── qr_codes/             QR labels (generating) and the scanner (reading)
-│   │   ├── map_view/             The campus map (on Damage Reports), geo-tag map, pin picker
+│   │   ├── map_view/             The campus map (on Work Order Reports), geo-tag map, pin picker
 │   │   ├── notifications/        notification pages and push
 │   │   ├── feedback/             service ratings
 │   │   ├── help/                 Help for faculty and staff
@@ -331,7 +331,7 @@ Every table, field and permission:
 | Inventory | [`lib/features/inventory/`](lib/features/inventory/) |
 | Tools management | [`lib/features/tools/`](lib/features/tools/) |
 | QR codes | [`lib/features/qr_codes/`](lib/features/qr_codes/) |
-| Campus map (on Damage Reports) | [`lib/features/map_view/`](lib/features/map_view/) |
+| Campus map (on Work Order Reports) | [`lib/features/map_view/`](lib/features/map_view/) |
 | Notifications | [`lib/features/notifications/`](lib/features/notifications/) |
 | Feedback and ratings | [`lib/features/feedback/`](lib/features/feedback/) |
 | Analytics | [`lib/features/analytics/`](lib/features/analytics/) |

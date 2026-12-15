@@ -275,7 +275,7 @@ void main() {
   });
 
   testWidgets('Recent Reports has Priority, Date Submitted and Reporter, '
-      'like Damage Reports', (tester) async {
+      'like Work Order Reports', (tester) async {
     await pumpDashboard(tester, width: 1800);
 
     // Sentence case since 2026-12-04; the id and category under the title.

@@ -436,6 +436,7 @@ abstract final class ShellIcons {
   static const String arrowRight = '$_dir/arrow-right.svg';
   static const String fileCsv = '$_dir/file-text.svg';
   static const String fileExcel = '$_dir/file-spreadsheet.svg';
+  static const String fileWord = '$_dir/file-type.svg';
   static const String filePdf = '$_dir/sheet.svg';
   static const String markAllRead = '$_dir/check-check.svg';
   static const String noNotices = '$_dir/bell-off.svg';

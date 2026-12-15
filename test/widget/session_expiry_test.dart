@@ -252,7 +252,7 @@ void main() {
           sessions: FakeSessionRepository(),
           start: RoutePaths.adminReports,
         );
-        expect(find.text('Damage Reports'), findsWidgets);
+        expect(find.text('Work Order Reports'), findsWidgets);
 
         await elapse(tester, SessionPolicy.inactivityLimit);
         await tester.pumpAndSettle();

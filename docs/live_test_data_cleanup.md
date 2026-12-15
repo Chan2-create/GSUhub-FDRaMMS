@@ -22,7 +22,7 @@ approved, assigned or in progress, so Archive refuses them, and an
 approved report cannot be rejected any more. So:
 
 - A test report that is **rejected or closed**: archive it from the
-  console. Damage Reports, open the row's **⋮** menu, then **Archive**.
+  console. Work Order Reports, open the row's **⋮** menu, then **Archive**.
 - Every **other** test report: use the SQL below in the Supabase
   dashboard, **SQL Editor**, on the GSUhub project.
 
@@ -121,7 +121,7 @@ the counts, then run it again with `commit;`.
 ## 3. Check
 
 Open the admin dashboard. The test reports are gone from Recent Reports,
-Damage Reports and Work Order Management; the Total and the charts no
+Work Order Reports and Work Order Management; the Total and the charts no
 longer count them; **Closed Out → Archived** counts them. The faculty who
 filed them still see them in their own My Reports, with their history.
 

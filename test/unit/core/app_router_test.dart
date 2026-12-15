@@ -117,7 +117,7 @@ void main() {
       }
     });
 
-    testWidgets('the old Map View address lands on Damage Reports, where '
+    testWidgets('the old Map View address lands on Work Order Reports, where '
         'the map now is (2026-11-26)', (tester) async {
       final landed = await landingPath(
         tester,
