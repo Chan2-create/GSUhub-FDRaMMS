@@ -113,12 +113,13 @@ void main() {
 
     await tester.tap(export);
     await tester.pumpAndSettle();
-    // PDF first, then Excel, Word and CSV.
+    // PDF first, then Excel and Word; no CSV since 2026-12-19.
     final tops = [
-      for (final label in ['PDF', 'Excel', 'Word', 'CSV'])
+      for (final label in ['PDF', 'Excel', 'Word'])
         tester.getTopLeft(find.text(label)).dy,
     ];
     expect(tops, [...tops]..sort());
+    expect(find.text('CSV'), findsNothing);
     // Escape closes the menu and leaves the window open.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -138,7 +139,6 @@ void main() {
 
     await pick(ReportFormat.excel, () => downloads.savedBytes.length == 1);
     await pick(ReportFormat.word, () => downloads.savedBytes.length == 2);
-    await pick(ReportFormat.csv, () => downloads.saved.isNotEmpty);
     expect(
       [for (final file in downloads.savedBytes) file.fileName.split('.').last],
       ['xlsx', 'docx'],
@@ -148,11 +148,7 @@ void main() {
       expect(String.fromCharCodes(file.bytes.take(2)), 'PK');
       expect(file.fileName, startsWith('gsuhub-work-orders-monthly-'));
     }
-    expect(downloads.saved.single.fileName, endsWith('.csv'));
-    expect(
-      downloads.saved.single.contents,
-      startsWith('Monthly Work Order Report'),
-    );
+    expect(downloads.saved, isEmpty);
 
     // The X closes the window.
     await tester.tap(x);

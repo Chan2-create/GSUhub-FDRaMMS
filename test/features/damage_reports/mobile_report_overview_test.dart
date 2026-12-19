@@ -1,103 +1,106 @@
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/mobile_report_overview.dart';
+import 'package:gsuhub/features/dashboard/presentation/widgets/status_banner.dart';
 
+import '../../support/fake_requestor_app.dart';
+
+/// The faculty Home's four counts and its banner.
 void main() {
-  group('MobileReportGroup', () {
-    test('pending contains submitted and underReview', () {
-      expect(MobileReportGroup.pending.contains(ReportStatus.submitted), true);
-      expect(MobileReportGroup.pending.contains(ReportStatus.underReview), true);
-      expect(MobileReportGroup.pending.contains(ReportStatus.approved), false);
-    });
+  DamageReport report(
+    String id,
+    ReportStatus status, {
+    RepairConfirmation? answer,
+    bool archived = false,
+  }) => fakeMyReport(id, status: status).copyWith(
+    requestorConfirmation: answer,
+    confirmedAt: answer == null ? null : DateTime.utc(2026, 12, 16),
+    archivedAt: archived ? DateTime.utc(2026, 12, 16) : null,
+  );
 
-    test('inProgress contains approved, assigned, inProgress, onHold', () {
-      expect(MobileReportGroup.inProgress.contains(ReportStatus.approved), true);
-      expect(MobileReportGroup.inProgress.contains(ReportStatus.assigned), true);
-      expect(MobileReportGroup.inProgress.contains(ReportStatus.inProgress), true);
-      expect(MobileReportGroup.inProgress.contains(ReportStatus.onHold), true);
-      expect(MobileReportGroup.inProgress.contains(ReportStatus.forReview), false);
-    });
+  test('each report is counted once, under the stage the faculty is at', () {
+    MobileReportGroup? of(ReportStatus status, {RepairConfirmation? answer}) =>
+        MobileReportGroup.of(report('r', status, answer: answer));
 
-    test('forConfirmation contains only forReview', () {
-      expect(MobileReportGroup.forConfirmation.contains(ReportStatus.forReview), true);
-      expect(MobileReportGroup.forConfirmation.contains(ReportStatus.completed), false);
-    });
-
-    test('completed contains completed and closed', () {
-      expect(MobileReportGroup.completed.contains(ReportStatus.completed), true);
-      expect(MobileReportGroup.completed.contains(ReportStatus.closed), true);
-      expect(MobileReportGroup.completed.contains(ReportStatus.submitted), false);
-    });
+    for (final status in [ReportStatus.submitted, ReportStatus.underReview]) {
+      expect(of(status), MobileReportGroup.pending, reason: status.name);
+    }
+    for (final status in [
+      ReportStatus.approved,
+      ReportStatus.assigned,
+      ReportStatus.inProgress,
+      ReportStatus.onHold,
+      // GSU is still checking the work: nothing for the faculty to confirm
+      // yet (2026-12-16), and its own chip says In Progress.
+      ReportStatus.forReview,
+    ]) {
+      expect(of(status), MobileReportGroup.inProgress, reason: status.name);
+    }
+    expect(of(ReportStatus.completed), MobileReportGroup.forConfirmation);
+    expect(
+      of(ReportStatus.completed, answer: RepairConfirmation.fixed),
+      MobileReportGroup.completed,
+    );
+    expect(of(ReportStatus.closed), MobileReportGroup.completed);
+    for (final status in [
+      ReportStatus.rejected,
+      ReportStatus.merged,
+      ReportStatus.archived,
+    ]) {
+      expect(of(status), isNull, reason: status.name);
+    }
   });
 
-  group('MobileReportOverview', () {
-    test('groups reports correctly', () {
-      final reports = <DamageReport>[
-        // Create mock reports with different statuses
-        // Note: This would require creating test fixtures
-        // For now, we test the logic with empty list
-      ];
+  test('the counts leave out what ended without a repair', () {
+    final overview = MobileReportOverview.of([
+      report('a', ReportStatus.submitted),
+      report('b', ReportStatus.forReview),
+      report('c', ReportStatus.completed),
+      report('d', ReportStatus.completed, answer: RepairConfirmation.fixed),
+      report('e', ReportStatus.closed),
+      report('f', ReportStatus.rejected),
+      report('g', ReportStatus.merged),
+      report('h', ReportStatus.closed, archived: true),
+    ]);
+    expect(overview.groups, [
+      (MobileReportGroup.pending, 1),
+      (MobileReportGroup.inProgress, 1),
+      (MobileReportGroup.forConfirmation, 1),
+      (MobileReportGroup.completed, 2),
+    ]);
+    expect(overview.total, 5);
+  });
 
-      final overview = MobileReportOverview.of(reports);
-      expect(overview.total, 0);
-      expect(overview.pending, 0);
-      expect(overview.inProgress, 0);
-      expect(overview.forConfirmation, 0);
-      expect(overview.completed, 0);
-    });
-
-    test('groups is a list of tuples matching the overview values', () {
-      final overview = const MobileReportOverview(
-        pending: 2,
-        inProgress: 3,
-        forConfirmation: 1,
-        completed: 4,
+  group('the banner', () {
+    test('asks "Is it fixed?" only about a repair waiting for the answer', () {
+      // Until 2026-12-16 it asked while GSU was still checking the work,
+      // and said nothing once the question was really open.
+      expect(findUrgentAction([report('a', ReportStatus.forReview)]), isNull);
+      expect(
+        findUrgentAction([
+          report('a', ReportStatus.completed, answer: RepairConfirmation.fixed),
+        ]),
+        isNull,
       );
 
-      expect(overview.groups.length, 4);
-      expect(overview.groups[0], (MobileReportGroup.pending, 2));
-      expect(overview.groups[1], (MobileReportGroup.inProgress, 3));
-      expect(overview.groups[2], (MobileReportGroup.forConfirmation, 1));
-      expect(overview.groups[3], (MobileReportGroup.completed, 4));
+      final urgent = findUrgentAction([
+        report('checking', ReportStatus.forReview),
+        report('held', ReportStatus.onHold),
+        report('done', ReportStatus.completed),
+      ]);
+      expect(urgent?.action, UrgentAction.confirmFixed);
+      expect(urgent?.report.id, 'done');
     });
 
-    test('total equals sum of all groups', () {
-      final overview = const MobileReportOverview(
-        pending: 5,
-        inProgress: 10,
-        forConfirmation: 2,
-        completed: 8,
-      );
-
-      expect(overview.total, 25);
-      expect(overview.total, 5 + 10 + 2 + 8);
-    });
-
-    test('excludes archived reports', () {
-      // This test would verify that archived reports don't get counted
-      // Implementation depends on how archived reports are marked
-      final overview = const MobileReportOverview(
-        pending: 0,
-        inProgress: 0,
-        forConfirmation: 0,
-        completed: 0,
-      );
-
-      expect(overview.total, 0);
-    });
-
-    test('excludes rejected and merged reports', () {
-      // This test would verify that rejected/merged reports aren't counted
-      final overview = const MobileReportOverview(
-        pending: 0,
-        inProgress: 0,
-        forConfirmation: 0,
-        completed: 0,
-      );
-
-      expect(overview.total, 0);
+    test('else points at work on hold', () {
+      final urgent = findUrgentAction([
+        report('checking', ReportStatus.forReview),
+        report('held', ReportStatus.onHold),
+      ]);
+      expect(urgent?.action, UrgentAction.viewOnHold);
+      expect(urgent?.report.id, 'held');
     });
   });
 }

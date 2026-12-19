@@ -254,7 +254,7 @@ class _DraggableCard extends StatelessWidget {
 }
 
 /// One work order on the board (restyled 2026-12-12): its number, an
-/// Overdue pill and its menu; the title and place; a rule; priority and
+/// Overdue pill (beside it, or under it when narrow) and its menu; the title and place; a rule; priority and
 /// trade; then who holds it and when it is due. A plain card, with no
 /// coloured edge. Pressing it opens the work order; dragging it moves it.
 class WorkOrderCard extends ConsumerStatefulWidget {
@@ -312,23 +312,40 @@ class _WorkOrderCardState extends ConsumerState<WorkOrderCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      DisplayId.workOrder(workOrder.id),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashText.caption.copyWith(
-                        color: muted,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    // The Overdue pill drops under the number when a narrow
+                    // column has no room for both, so the number is never
+                    // cut (2026-12-16).
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 32 * _px),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        heightFactor: 1,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              DisplayId.workOrder(workOrder.id),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DashText.caption.copyWith(
+                                color: muted,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            if (overdue) const OverdueChip(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  if (overdue) ...[
-                    const OverdueChip(),
-                    const SizedBox(width: 2),
-                  ],
                   WorkOrderActionsMenu(workOrder: workOrder, compact: true),
                 ],
               ),

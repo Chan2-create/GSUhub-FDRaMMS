@@ -473,24 +473,30 @@ final staffWorkloadProvider = Provider<AsyncValue<Result<List<StaffLoad>>>>((
 /// a report arriving, a decision being taken, work finishing — rather than
 /// every field edit the audit log records. Dumping the raw log would bury
 /// "a critical report came in" under a dozen `updated` rows.
+///
+/// Reports and work orders only (2026-12-16), what the Report log covers:
+/// its "See all in the Report log" opens that log, so a tool request shown
+/// here could not be found there.
 final recentActivityProvider = FutureProvider<Result<List<AuditLogEntry>>>((
   ref,
 ) async {
   final repository = ref.watch(auditLogRepositoryProvider);
 
-  // Pull more than is displayed, because the filter below discards
-  // some of what comes back.
-  final result = await repository.query(limit: 40);
+  // Pull more than is displayed (the query's 100 by default), because the
+  // filter below discards some of what comes back.
+  final result = await repository.query();
 
   return result.map(
     (entries) => entries
         .where(
-          (entry) => const {
-            AuditAction.created,
-            AuditAction.statusChanged,
-            AuditAction.assigned,
-            AuditAction.merged,
-          }.contains(entry.action),
+          (entry) =>
+              ReportLog.covers(entry) &&
+              const {
+                AuditAction.created,
+                AuditAction.statusChanged,
+                AuditAction.assigned,
+                AuditAction.merged,
+              }.contains(entry.action),
         )
         .take(3)
         .toList(),

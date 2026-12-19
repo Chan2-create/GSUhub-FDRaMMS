@@ -78,12 +78,10 @@ void main() {
     expect(find.text('Scheduled'), findsOneWidget);
     final day = DateFormat('EEE, MMM d, y').format(moved);
     expect(find.text('SCHEDULED FOR ${day.toUpperCase()}'), findsOneWidget);
-    expect(
-      find.text('"The only electrician is on leave."'),
-      findsAtLeastNWidgets(1),
-    );
-    // On the timeline too.
+    // The reason once, at the top (2026-12-16); the timeline keeps the step
+    // and its date.
+    expect(find.text('"The only electrician is on leave."'), findsOneWidget);
     final short = DateFormat('MMM d, y').format(moved);
-    expect(find.text('SCHEDULED FOR ${short.toUpperCase()}'), findsOneWidget);
+    expect(find.text('Scheduled for $short'), findsOneWidget);
   });
 }

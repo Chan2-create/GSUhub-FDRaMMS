@@ -342,10 +342,13 @@ class DetailFormTheme extends StatelessWidget {
                   : DashColors.surface,
             ),
             foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled)
-                  ? AppColors.textFaint
-                  : states.contains(WidgetState.selected)
+              // The chosen one first (2026-12-16): on an approved report
+              // it is chosen and disabled, and faint grey on navy could not
+              // be read.
+              (states) => states.contains(WidgetState.selected)
                   ? AppColors.textOnDark
+                  : states.contains(WidgetState.disabled)
+                  ? AppColors.textFaint
                   : AppColors.textPrimary,
             ),
             side: WidgetStatePropertyAll(BorderSide(color: DashColors.outline)),

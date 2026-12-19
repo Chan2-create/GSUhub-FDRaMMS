@@ -3,6 +3,8 @@ import '../domain/printable_report.dart';
 
 /// The files Export report offers (Chris, 2026-12-16), in the menu's
 /// order. PDF is the main one: the page GSU prints, files and sends.
+/// CSV was offered too until 2026-12-19: plain rows without the title's
+/// layout, which Excel already gives in a better form.
 enum ReportFormat {
   pdf(
     label: 'PDF',
@@ -25,13 +27,6 @@ enum ReportFormat {
     extension: 'docx',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     icon: ShellIcons.fileWord,
-  ),
-  csv(
-    label: 'CSV',
-    what: 'Plain rows for other programs',
-    extension: 'csv',
-    mimeType: 'text/csv',
-    icon: ShellIcons.fileCsv,
   );
 
   const ReportFormat({

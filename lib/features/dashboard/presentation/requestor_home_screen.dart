@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/result.dart';
 import '../../../shells/requestor/requestor_shell.dart';
@@ -67,18 +66,12 @@ class RequestorHomeScreen extends ConsumerWidget {
   }
 
   Widget _statusBanner(BuildContext context, List<DamageReport> reports) {
-    final urgentAction = findUrgentAction(reports);
-    if (urgentAction == null) return const SizedBox.shrink();
+    final urgent = findUrgentAction(reports);
+    if (urgent == null) return const SizedBox.shrink();
 
-    final status = switch (urgentAction) {
-      UrgentAction.confirmFixed ||
-      UrgentAction.rateWork => ReportStatus.forReview,
-      UrgentAction.viewOnHold => ReportStatus.onHold,
-    };
-    final reportId = reports.firstWhere((r) => r.status == status).id;
-
+    final reportId = urgent.report.id;
     return StatusBanner(
-      action: urgentAction,
+      action: urgent.action,
       reportId: reportId,
       onTap: () => context.push(RoutePaths.staffReportDetailFor(reportId)),
     );

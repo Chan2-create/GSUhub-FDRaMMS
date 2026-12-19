@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/di/repository_providers.dart';
 import '../../../core/enums/tool_status.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
@@ -15,6 +16,7 @@ import '../../accomplishment/presentation/material_sheets.dart';
 import '../../tools/data/models/tool.dart';
 import '../../tools/data/models/tool_request.dart';
 import '../../tools/presentation/tool_sheets.dart';
+import '../../work_orders/data/models/work_order.dart';
 import '../../work_orders/presentation/personnel/my_work_orders_screen.dart';
 import '../../work_orders/presentation/personnel/personnel_providers.dart';
 import '../../work_orders/presentation/personnel/widgets/personnel_widgets.dart';
@@ -81,7 +83,13 @@ class ScanResultScreen extends ConsumerWidget {
       ),
       AsyncValueView<ScanMatch>(
         value: ref.watch(scanMatchProvider(code)),
-        onRetry: () => ref.invalidate(scanMatchProvider(code)),
+        // Looking the same unknown code up again finds nothing again, so
+        // there only Scan again, above (2026-12-16). Try again is for a
+        // lookup that failed, such as without a connection.
+        onRetry: switch (ref.watch(scanMatchProvider(code)).value) {
+          Error(failure: NotFoundFailure()) => null,
+          _ => () => ref.invalidate(scanMatchProvider(code)),
+        },
         loading: Skeleton.cards(count: 1, height: 120, radius: 16),
         data: (match) => switch (match) {
           MaterialMatch(:final item) => Column(
@@ -261,6 +269,12 @@ class _ToolActions extends ConsumerWidget {
 }
 
 /// A room or asset, and the technician's work there.
+///
+/// "Your work here" lists only work GSU has not signed off yet, so the
+/// technician can tell at a glance whether they were sent to this room;
+/// work already completed there sits under "Done here before"
+/// (2026-12-18). Not yet signed off is what the home page counts as their
+/// work too: For Review can still come back for rework.
 class _PlaceWork extends ConsumerWidget {
   const _PlaceWork({required this.place});
 
@@ -277,6 +291,24 @@ class _PlaceWork extends ConsumerWidget {
       ],
       _ => null,
     };
+    final open = [
+      for (final order in orders ?? const <WorkOrder>[])
+        if (!order.status.isTerminal) order,
+    ];
+    final done = [
+      for (final order in orders ?? const <WorkOrder>[])
+        if (order.status.isTerminal) order,
+    ];
+
+    Widget cards(List<WorkOrder> list) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final order in list) ...[
+          WorkOrderCard(workOrder: order, showStatus: true),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,24 +335,31 @@ class _PlaceWork extends ConsumerWidget {
         const SizedBox(height: 20),
         const PersonnelSectionTitle('Your work here'),
         const SizedBox(height: 12),
-        switch (orders) {
-          null => const LinearProgressIndicator(minHeight: 2),
-          [] => PersonnelCard(
+        if (orders == null)
+          const LinearProgressIndicator(minHeight: 2)
+        else if (open.isEmpty)
+          PersonnelCard(
             child: Text(
-              'None of your work orders is at this place.',
+              done.isEmpty
+                  ? 'None of your work orders is at this place.'
+                  : 'You have no open work here. Your finished work is below.',
               style: AppTextStyles.personnelCardBody,
             ),
+          )
+        else
+          cards(open),
+        if (done.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text(
+              'Done here before',
+              style: AppTextStyles.personnelCardTitle,
+            ),
           ),
-          final list => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final order in list) ...[
-                WorkOrderCard(workOrder: order, showStatus: true),
-                const SizedBox(height: 12),
-              ],
-            ],
-          ),
-        },
+          const SizedBox(height: 12),
+          cards(done),
+        ],
       ],
     );
   }

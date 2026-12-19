@@ -16,7 +16,6 @@ import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/theme/shell_tokens.dart';
-import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../shells/admin/dashboard/dashboard_card.dart';
 import '../../../shells/admin/dashboard/kpi_tile.dart';
@@ -31,6 +30,7 @@ import '../../user_management/data/models/app_user.dart';
 import '../../user_management/presentation/accounts_providers.dart';
 import '../data/models/audit_log_entry.dart';
 import '../data/models/audit_page.dart';
+import 'audit_words.dart';
 
 /// How an action reads in the Audit Log.
 String auditActionLabel(AuditAction action) => switch (action) {
@@ -40,24 +40,6 @@ String auditActionLabel(AuditAction action) => switch (action) {
   AuditAction.assigned => 'Assigned',
   AuditAction.merged => 'Merged',
   AuditAction.deleted => 'Deleted',
-};
-
-/// How a record's kind reads in the Audit Log.
-String auditRecordLabel(String entityType) => switch (entityType) {
-  TableNames.damageReports => 'Report',
-  TableNames.workOrders => 'Work order',
-  TableNames.users => 'Account',
-  TableNames.inventoryItems => 'Material',
-  TableNames.materialRequests => 'Material request',
-  TableNames.tools => 'Tool',
-  TableNames.toolRequests || TableNames.toolLoans => 'Tool request',
-  TableNames.facilities => 'Room',
-  TableNames.assets => 'Equipment',
-  _ =>
-    entityType.isEmpty
-        ? 'Record'
-        : entityType[0].toUpperCase() +
-              entityType.substring(1).replaceAll('_', ' '),
 };
 
 /// What the Audit Log is showing: the filters and the page. All of them
@@ -115,12 +97,6 @@ class AuditLogView {
 
   static const Object _keep = Object();
 }
-
-String _shownId(AuditLogEntry entry) => switch (entry.entityType) {
-  TableNames.damageReports => DisplayId.report(entry.entityId),
-  TableNames.workOrders => DisplayId.workOrder(entry.entityId),
-  _ => entry.entityId,
-};
 
 class AuditLogViewController extends Notifier<AuditLogView> {
   @override
@@ -565,7 +541,8 @@ class _ActivityCardState extends ConsumerState<_ActivityCard> {
 
   Widget _row(BuildContext context, AuditLogEntry entry, DateTime local) {
     final path = _pathOf(entry);
-    final record = '${auditRecordLabel(entry.entityType)} ${_shownId(entry)}';
+    final record = auditRecordName(entry);
+    final description = auditDescription(entry);
     final muted = DashColors.toneInk(DashTone.ended);
     return InventoryTableRow(
       columns: _columns,
@@ -639,10 +616,10 @@ class _ActivityCardState extends ConsumerState<_ActivityCard> {
             ),
           ),
         Tooltip(
-          message: entry.description,
+          message: description,
           waitDuration: const Duration(milliseconds: 700),
           child: Text(
-            entry.description,
+            description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: DashText.body,

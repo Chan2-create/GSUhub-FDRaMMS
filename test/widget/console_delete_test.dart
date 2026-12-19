@@ -262,6 +262,15 @@ void main() {
       expect(find.text('Signed up as Utility'), findsNWidgets(2));
       expect(find.textContaining('the maintenance app'), findsOneWidget);
       expect(find.byKey(const ValueKey('approve-trade')), findsOneWidget);
+      // Each trade once, by name (2026-12-19): by Table 3.3's labels,
+      // "Structural Maintenance Personnel" was offered twice.
+      await tester.tap(find.byKey(const ValueKey('approve-trade')));
+      await tester.pumpAndSettle();
+      expect(find.text('Carpentry'), findsOneWidget);
+      expect(find.text('Structural'), findsOneWidget);
+      expect(find.text('Structural Maintenance Personnel'), findsNothing);
+      await tester.tap(find.text('Electrical').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
       await tester.pumpAndSettle();
 

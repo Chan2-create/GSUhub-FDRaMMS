@@ -361,7 +361,7 @@ class _UnassignedQueueState extends ConsumerState<_UnassignedQueue> {
       title: 'Unassigned reports',
       subtitle: list == null
           ? 'Approved reports with no work order yet.'
-          : '$pending pending · pick one to assign it',
+          : '$pending waiting · choose one to assign it',
       dividerUnderHeader: true,
       contentPadding: EdgeInsets.zero,
       trailing: _PriorityMenu(
@@ -500,8 +500,8 @@ class _SelectButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = switch ((needsReview, isSelected)) {
       (true, _) => 'Review type and priority',
-      (false, true) => 'Selected — choose personnel',
-      (false, false) => 'Assign',
+      (false, true) => 'Chosen — now pick a person',
+      (false, false) => 'Choose',
     };
     // A report not yet reviewed opens its page, where the type and
     // priority are set (4.C), rather than sitting there disabled.
@@ -531,7 +531,7 @@ class _SelectButton extends StatelessWidget {
             ? Icons.rate_review_outlined
             : isSelected
             ? Icons.check_rounded
-            : Icons.person_add_alt_1_outlined,
+            : Icons.touch_app_outlined,
         size: 16,
       ),
       label: Text(label),
@@ -749,9 +749,9 @@ class _PersonnelPanelState extends ConsumerState<_PersonnelPanel> {
     return DashboardCard(
       title: 'Personnel availability',
       subtitle: selected == null
-          ? 'Pick a report on the left to assign it.'
+          ? 'Choose a report first, then assign it to a person here.'
           : 'Showing ${category?.assignedPersonnelLabel ?? 'personnel'} '
-                'for the picked report.',
+                'for the chosen report.',
       contentPadding: EdgeInsets.zero,
       // With a report picked its trade decides who is listed; the menu
       // returns once the report is put back.
@@ -870,7 +870,9 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
     final person = widget.person;
     final report = widget.report;
     final isActive = person.accountStatus == AccountStatus.active;
-    final canAssign = isActive && report != null && !_busy;
+    final onLeave = StaffStatus.of(person) == StaffStatus.onLeave;
+    // Nobody on leave (2026-12-16), as on the report's own page.
+    final canAssign = isActive && !onLeave && !_busy;
     final (statusLabel, tone) = isActive
         ? switch (StaffStatus.of(person)) {
             StaffStatus.available => ('Available', DashTone.done),
@@ -894,9 +896,10 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
             Expanded(
               child: InventoryTwoLine(
                 title: person.fullName,
-                subtitle:
-                    person.specialization?.assignedPersonnelLabel ??
-                    'No trade recorded',
+                // The trade as the Personnel page names it: Table 3.3 gives
+                // carpenters and structural workers one label, so they
+                // read alike here until 2026-12-19.
+                subtitle: person.specialization?.label ?? 'No trade recorded',
                 titleStyle: DashText.body.copyWith(
                   fontWeight: FontWeight.w600,
                   color: isActive ? null : muted,
@@ -915,32 +918,37 @@ class _PersonnelRowState extends ConsumerState<_PersonnelRow> {
           ),
         ),
         ToneChip(label: statusLabel, tone: tone),
-        Tooltip(
-          message: !isActive
-              ? 'This account is inactive and cannot take work.'
-              : report == null
-              ? 'Select a report on the left first.'
-              : 'Assign ${report.title} to ${person.fullName}',
-          child: OutlinedButton(
-            onPressed: canAssign ? _assign : null,
-            style: reportsDeskToolbarButtonStyle().copyWith(
-              minimumSize: const WidgetStatePropertyAll(Size(0, 32 * _px)),
-              foregroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.disabled)
-                    ? muted.withValues(alpha: 0.6)
-                    : AppColors.primary,
-              ),
-              side: WidgetStateProperty.resolveWith(
-                (states) => BorderSide(
-                  color: states.contains(WidgetState.disabled)
-                      ? ReportsDeskColors.border
+        // Only once a report is chosen (2026-12-16): a column of grey
+        // Assign buttons beside the queue's own read as a second Assign.
+        if (report == null)
+          const SizedBox.shrink()
+        else
+          Tooltip(
+            message: !isActive
+                ? 'This account is inactive and cannot take work.'
+                : onLeave
+                ? '${person.fullName} is on leave.'
+                : 'Assign ${report.title} to ${person.fullName}',
+            child: OutlinedButton(
+              onPressed: canAssign ? _assign : null,
+              style: reportsDeskToolbarButtonStyle().copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(0, 32 * _px)),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? muted.withValues(alpha: 0.6)
                       : AppColors.primary,
                 ),
+                side: WidgetStateProperty.resolveWith(
+                  (states) => BorderSide(
+                    color: states.contains(WidgetState.disabled)
+                        ? ReportsDeskColors.border
+                        : AppColors.primary,
+                  ),
+                ),
               ),
+              child: const Text('Assign'),
             ),
-            child: const Text('Assign'),
           ),
-        ),
       ],
     );
   }
@@ -994,7 +1002,7 @@ class _TradeMenu extends StatelessWidget {
             children: [
               option('All trades', null),
               for (final trade in DamageCategory.values)
-                option(trade.assignedPersonnelLabel, trade),
+                option(trade.label, trade),
             ],
           ),
         ),

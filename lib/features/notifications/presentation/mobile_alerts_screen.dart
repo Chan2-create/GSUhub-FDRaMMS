@@ -282,7 +282,8 @@ class _AlertCard extends ConsumerWidget {
     return Semantics(
       button: true,
       label:
-          '${unread ? 'Unread. ' : ''}${notice.title}. ${notice.body}. $when',
+          '${unread ? 'Unread. ' : ''}${_sentence(notice.title)} '
+          '${_sentence(notice.body)} $when',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -392,3 +393,12 @@ class _PermissionPrompt extends ConsumerWidget {
     );
   }
 }
+
+/// [text] as a sentence: with its own full stop, or one added.
+String _sentence(String text) {
+  final trimmed = text.trimRight();
+  return _endsSentence.hasMatch(trimmed) ? trimmed : '$trimmed.';
+}
+
+/// A full stop, question or exclamation mark, maybe inside a closing quote.
+final RegExp _endsSentence = RegExp('[.!?][\'"\u201d]?\$');

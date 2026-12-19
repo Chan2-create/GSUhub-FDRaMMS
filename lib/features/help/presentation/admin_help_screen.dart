@@ -136,8 +136,8 @@ class AdminHelpScreen extends StatelessWidget {
           number: 1,
           text:
               'On an approved report, press Assign or schedule at the top, '
-              'or go to the assignment section under it. From Damage '
-              'Reports, the row menu\'s Assign or schedule opens it '
+              'or go to the assignment section under it. From Work '
+              'Order Reports, the row menu\'s Assign or schedule opens it '
               'directly.',
         ),
         HelpStep(

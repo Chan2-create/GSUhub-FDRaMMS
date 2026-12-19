@@ -484,9 +484,22 @@ void main() {
         'another is open', (tester) async {
       await pump(tester);
       expect(find.byTooltip('Unsaved changes'), findsNothing);
+      // With nothing to discard, Discard changes is greyed (2026-12-19).
+      Color? discardColor() => DefaultTextStyle.of(
+        tester.element(
+          find.descendant(
+            of: inKeywords(
+              find.widgetWithText(OutlinedButton, 'Discard changes'),
+            ),
+            matching: find.text('Discard changes'),
+          ),
+        ),
+      ).style.color;
+      expect(discardColor(), AppColors.textMuted);
 
       await add(tester, DamageCategory.plumbing, 'burst pipe');
       expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+      expect(discardColor(), AppColors.textPrimary);
 
       // A look at another tab loses nothing.
       await openTab(tester, 'Duplicate detection');

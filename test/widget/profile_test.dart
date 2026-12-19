@@ -37,13 +37,18 @@ void main() {
     expect(find.text('Active account'), findsOneWidget);
     expect(find.text('Faculty'), findsWidgets);
 
-    // Contact: what is on file, and plainly what is not.
-    expect(find.text('Contact'), findsOneWidget);
+    // Details: what is on file, and plainly what is not. The email, the
+    // role and the status are in the header only (2026-12-16).
+    expect(find.text('Details'), findsOneWidget);
+    expect(find.text(fakeRequestorProfile().email), findsOneWidget);
+    for (final repeated in ['EMAIL', 'ROLE', 'STATUS']) {
+      expect(find.text(repeated), findsNothing, reason: repeated);
+    }
     expect(find.text('College of Engineering'), findsOneWidget);
     expect(find.text('Not on file'), findsOneWidget, reason: 'no number');
 
     // Theirs is not a maintenance account: no Work section.
-    await reveal(tester, find.text('Account'));
+    await reveal(tester, find.text('MEMBER SINCE'));
     expect(find.text('Work'), findsNothing);
     expect(find.text('January 1, 2026'), findsOneWidget);
 
@@ -106,11 +111,11 @@ void main() {
       final name = find.text('Ramon Dela Cruz').last;
       expect(find.text('Ramon Dela Cruz'), findsNWidgets(2));
       expect(find.text('GSU Administrator'), findsWidgets);
-      expect(find.text('Contact'), findsOneWidget);
-      expect(find.text('Account'), findsOneWidget);
+      expect(find.text('Details'), findsOneWidget);
+      expect(find.text('MEMBER SINCE'), findsOneWidget);
       // On a wide window the sections sit beside the header card.
       expect(
-        tester.getTopLeft(find.text('Contact')).dx,
+        tester.getTopLeft(find.text('Details')).dx,
         greaterThan(tester.getTopRight(name).dx),
       );
     },

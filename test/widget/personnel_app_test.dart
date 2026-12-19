@@ -344,6 +344,14 @@ void main() {
       // Then it files the report, once confirmed.
       await press('NEXT STEP · 4 OF 4', 'Mark Complete');
       expect(find.text('Mark complete?'), findsOneWidget);
+      // The requestor hears once GSU signs it off, not now (2026-12-19).
+      expect(
+        find.text(
+          'Your report goes to GSU for sign-off. Once GSU signs it off, the '
+          'requestor is asked to confirm the repair.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('1 task is not ticked off.'), findsOneWidget);
       await tester.tap(find.text('Submit'));
       await tester.pumpAndSettle();
@@ -670,6 +678,100 @@ void main() {
 
       expect(find.text(PersonnelScanResolver.unregistered), findsOneWidget);
       expect(find.text('Scan again'), findsOneWidget);
+      // Looking up the same unknown code again cannot help (2026-12-16).
+      expect(find.text('Try again'), findsNothing);
+    });
+
+    // §3.4: "scan QR codes to access facility or asset information and
+    // linked work orders". "Your work here" answers "was I sent here?":
+    // finished work sits apart, under its own heading (2026-12-18).
+    testWidgets('a scanned room shows open work apart from finished work', (
+      tester,
+    ) async {
+      final app = PersonnelHarness()..nextScan = 'FAC-FAC-ENG-101';
+      await app.data.addPersonnel(fakeTechnician.uid);
+      await app.data.addRoom('fac-eng-101');
+      await app.data.addRoom('fac-eng-203', room: 'Room 203');
+      await app.data.addWorkOrder(
+        'wo-open',
+        reportIds: ['rep-1'],
+        status: WorkOrderStatus.forReview,
+        facilityId: 'fac-eng-101',
+      );
+      await app.data.addWorkOrder(
+        'wo-done',
+        reportIds: ['rep-2'],
+        status: WorkOrderStatus.completed,
+        title: 'Broken door knob',
+        facilityId: 'fac-eng-101',
+      );
+      await app.data.addWorkOrder(
+        'wo-elsewhere',
+        reportIds: ['rep-3'],
+        status: WorkOrderStatus.inProgress,
+        title: 'Leaking faucet',
+        facilityId: 'fac-eng-203',
+      );
+      await app.data.addWorkOrder(
+        'wo-someone-else',
+        reportIds: ['rep-4'],
+        status: WorkOrderStatus.pending,
+        title: 'Cracked window',
+        facilityId: 'fac-eng-101',
+        assignedPersonnelIds: const ['personnel-2'],
+      );
+      await app.pump(tester);
+
+      await tester.tap(find.byTooltip('Scan a code'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Engineering Building, Room 101'), findsOneWidget);
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      // Waiting for GSU's sign-off is still the technician's work.
+      expect(
+        top(find.text('Flickering lights')),
+        lessThan(top(find.text('Done here before'))),
+      );
+      expect(
+        top(find.text('Broken door knob')),
+        greaterThan(top(find.text('Done here before'))),
+      );
+      expect(find.text('Leaking faucet'), findsNothing);
+      expect(find.text('Cracked window'), findsNothing);
+    });
+
+    testWidgets('a room with only finished work, or none, says so', (
+      tester,
+    ) async {
+      final app = PersonnelHarness()..nextScan = 'FAC-FAC-ENG-101';
+      await app.data.addPersonnel(fakeTechnician.uid);
+      await app.data.addRoom('fac-eng-101');
+      await app.data.addRoom('fac-eng-203', room: 'Room 203');
+      await app.data.addWorkOrder(
+        'wo-done',
+        reportIds: ['rep-1'],
+        status: WorkOrderStatus.completed,
+        facilityId: 'fac-eng-101',
+      );
+      await app.pump(tester);
+
+      await tester.tap(find.byTooltip('Scan a code'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You have no open work here. Your finished work is below.'),
+        findsOneWidget,
+      );
+      expect(find.text('Done here before'), findsOneWidget);
+      expect(find.text('Flickering lights'), findsOneWidget);
+
+      app.nextScan = 'FAC-FAC-ENG-203';
+      await tester.tap(find.text('Scan again'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('None of your work orders is at this place.'),
+        findsOneWidget,
+      );
+      expect(find.text('Done here before'), findsNothing);
     });
 
     testWidgets('Materials & Tools scans with the bar\'s +, not a button of '

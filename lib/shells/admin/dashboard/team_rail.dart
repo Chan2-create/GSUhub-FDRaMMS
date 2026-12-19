@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/enums/audit_action.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/theme/dashboard_tokens.dart';
 import '../../../core/widgets/person_avatar.dart';
 import '../../../features/audit/data/models/audit_log_entry.dart';
+import '../../../features/audit/presentation/audit_words.dart';
 import '../../../features/dashboard/presentation/dashboard_layout.dart';
 import '../../../features/dashboard/presentation/dashboard_providers.dart';
 import '../../../features/work_orders/presentation/widgets/personnel_assignment.dart'
@@ -147,7 +147,8 @@ class _PersonLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final held = load.held.length;
     final availability = load.availability;
-    final specialization = load.person.specialization?.assignedPersonnelLabel;
+    // As the Personnel page names the trade (2026-12-19).
+    final specialization = load.person.specialization?.label;
     return Semantics(
       container: true,
       label:
@@ -285,16 +286,6 @@ class _ActivityLine extends StatelessWidget {
 
   final AuditLogEntry entry;
 
-  /// The page's own words for each kind of change, in sentence case.
-  static String _title(AuditAction action) => switch (action) {
-    AuditAction.created => 'Record created',
-    AuditAction.statusChanged => 'Status updated',
-    AuditAction.assigned => 'Work assigned',
-    AuditAction.merged => 'Reports merged',
-    AuditAction.updated => 'Record updated',
-    AuditAction.deleted => 'Record removed',
-  };
-
   /// "just now", "4 min ago", "2 h ago", "3 days ago".
   static String _ago(DateTime at) {
     final elapsed = clock.now().toUtc().difference(at.toUtc());
@@ -305,13 +296,17 @@ class _ActivityLine extends StatelessWidget {
     return '$days day${days == 1 ? '' : 's'} ago';
   }
 
+  // In the Report log's words (2026-12-19): what changed, then the record
+  // and who. Until then a kind of change ("Status updated") stood above
+  // the description, and no line said which report or work order.
   @override
   Widget build(BuildContext context) {
-    final title = _title(entry.action);
+    final title = auditDescription(entry);
+    final who = '${auditRecordName(entry)} · ${entry.actorName}';
     final ago = _ago(entry.timestamp);
     return Semantics(
       container: true,
-      label: '$title, $ago. ${entry.description}',
+      label: '$title, $ago. $who',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -343,7 +338,7 @@ class _ActivityLine extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: DashText.body.copyWith(
                             fontWeight: FontWeight.w500,
@@ -355,8 +350,8 @@ class _ActivityLine extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    entry.description,
-                    maxLines: 2,
+                    who,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DashText.caption,
                   ),

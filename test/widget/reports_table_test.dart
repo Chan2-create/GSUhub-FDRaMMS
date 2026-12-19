@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,13 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/app_router.dart';
 import 'package:gsuhub/core/routing/route_guards.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/theme/shell_tokens.dart';
 import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/core/widgets/priority_chip.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/desktop/reports_desktop_reveal.dart';
+import 'package:gsuhub/features/damage_reports/presentation/desktop/reports_desktop_table.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_providers.dart';
 import 'package:gsuhub/features/facilities/data/models/building.dart';
 import 'package:gsuhub/features/facilities/data/models/facility.dart';
@@ -215,6 +218,16 @@ void main() {
       expect(find.byType(Checkbox), findsWidgets);
       expect(find.byTooltip('Zoom in'), findsOneWidget);
       expect(find.byTooltip('Zoom out'), findsOneWidget);
+      // The wheel scrolls the page, not the map in it (2026-12-19); the
+      // fullscreen map, with no page behind it, zooms by the wheel.
+      bool wheelZooms() => InteractiveFlag.hasScrollWheelZoom(
+        tester
+            .widget<FlutterMap>(find.byType(FlutterMap).last)
+            .options
+            .interactionOptions
+            .flags,
+      );
+      expect(wheelZooms(), isFalse);
       expect(
         find.byTooltip('Show every report and building marker'),
         findsOneWidget,
@@ -227,6 +240,7 @@ void main() {
       await tester.tap(find.byTooltip('Open fullscreen map'));
       await tester.pumpAndSettle();
       expect(find.text('Close map'), findsOneWidget);
+      expect(wheelZooms(), isTrue);
 
       await tester.tap(find.text('Close map'));
       await tester.pumpAndSettle();
@@ -285,6 +299,58 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('a laptop shows the whole row and its ⋮ without scrolling '
+      'sideways (2026-12-16)', (tester) async {
+    // Screens 1280, 1366, 1440 and 1536 wide, which the console lays out
+    // at ten ninths (ShellMetrics.consoleScale).
+    for (final screen in [1280, 1366, 1440, 1536]) {
+      final width = screen / ShellMetrics.consoleScale;
+      await pump(tester, [
+        report('r-1', status: ReportStatus.inProgress),
+      ], width: width);
+      expect(tester.takeException(), isNull, reason: 'width $width');
+
+      final card = tester.getRect(find.byType(ReportsDesktopTableCard));
+      final actions = tester.getRect(
+        find.byType(ReportsDesktopRowMenu, skipOffstage: false),
+      );
+      expect(
+        actions.right,
+        lessThanOrEqualTo(card.right),
+        reason: 'width $width',
+      );
+      for (final scroll in tester.widgetList<Scrollable>(
+        find.descendant(
+          of: find.byType(ReportsDesktopTableCard),
+          matching: find.byType(Scrollable),
+        ),
+      )) {
+        if (scroll.axisDirection != AxisDirection.right) continue;
+        expect(
+          scroll.controller!.position.maxScrollExtent,
+          moreOrLessEquals(0, epsilon: 0.01),
+          reason: 'width $width',
+        );
+      }
+    }
+  });
+
+  testWidgets('a narrowed column has a short heading, a full one its whole '
+      'heading (2026-12-16)', (tester) async {
+    await pump(tester, [
+      report('r-1'),
+    ], width: 1366 / ShellMetrics.consoleScale);
+    expect(find.text('Submitted'), findsOneWidget);
+    expect(find.text('Date submitted'), findsNothing);
+    expect(find.text('Actions'), findsNothing);
+
+    await pump(tester, [
+      report('r-1'),
+    ], width: 1920 / ShellMetrics.consoleScale);
+    expect(find.text('Date submitted'), findsOneWidget);
+    expect(find.text('Actions'), findsOneWidget);
   });
 
   testWidgets('desktop reveal respects reduced motion', (tester) async {
@@ -367,7 +433,7 @@ void main() {
       report('r-c', day: 12),
     ]);
 
-    await tester.tap(find.text('Date submitted'));
+    await tester.tap(find.text('Submitted'));
     await tester.pumpAndSettle();
     expect(shownIds(tester), [
       DisplayId.report('r-b'),
@@ -376,7 +442,7 @@ void main() {
     ]);
     expect(where().queryParameters['sort'], 'submitted');
 
-    await tester.tap(find.text('Date submitted'));
+    await tester.tap(find.text('Submitted'));
     await tester.pumpAndSettle();
     expect(shownIds(tester).first, DisplayId.report('r-a'));
     expect(where().queryParameters['dir'], 'desc');

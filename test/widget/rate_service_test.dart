@@ -87,7 +87,10 @@ void main() {
     await open(tester, completedJob());
 
     expect(find.text('Ratings'), findsOneWidget);
-    expect(find.text('#WO-0042'), findsOneWidget);
+    // The report's number: the faculty app cannot read the work order's
+    // (2026-12-19).
+    expect(find.text('#REP-0042'), findsOneWidget);
+    expect(find.text('#WO-0042'), findsNothing);
     expect(find.text('Engineering Building'), findsOneWidget);
     expect(find.text('Room 302 • Air Conditioning'), findsOneWidget);
     expect(find.text('Roberto Mendoza'), findsOneWidget);
@@ -194,6 +197,42 @@ void main() {
     expect(find.text('Outstanding'), findsOneWidget);
     expect(find.text('"Slow to start, great result."'), findsOneWidget);
     expect(submit(), findsNothing);
+  });
+
+  testWidgets('each rating word stays on one line on a phone', (tester) async {
+    // On the report page, "Very Satisfactory" broke mid-word in a column
+    // beside the stars (2026-12-20); the word now sits under them.
+    final app = completedJob(status: ReportStatus.closed);
+    app.feedback.put(
+      ServiceFeedback(
+        id: id,
+        workOrderId: 'wo-0042',
+        reportId: id,
+        submittedBy: fakeRequestor.uid,
+        responseTimeRating: 4,
+        serviceQualityRating: 2,
+        overallSatisfactionRating: 5,
+        submittedAt: finishedAt,
+      ),
+    );
+    await app.pump(tester, start: RoutePaths.staffReportDetailFor(id));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Your rating')),
+      alignment: 0.2,
+    );
+    await tester.pumpAndSettle();
+
+    for (final word in ['Very Satisfactory', 'Unsatisfactory', 'Outstanding']) {
+      final shown = find.text(word);
+      final style = tester.widget<Text>(shown).style;
+      final oneLine = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(tester.element(shown)),
+      )..layout();
+      expect(tester.getSize(shown).height, oneLine.height, reason: word);
+      oneLine.dispose();
+    }
   });
 
   testWidgets('rating waits for the answer to "is it fixed?"', (tester) async {

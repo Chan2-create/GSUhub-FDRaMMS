@@ -320,7 +320,18 @@ class _ToolsSectionState extends ConsumerState<ToolsSection> {
     List<ToolRequest> open,
   ) {
     if (tools == null) return null;
-    final shown = tools.where(widget.filter.admits).toList();
+    // What GSU has to confirm leads whatever the filter (2026-12-19):
+    // under Not yet returned, a tool a technician asked to borrow is only
+    // reserved, so its Confirm was hidden while "1 to confirm" was shown.
+    final toConfirm = {
+      for (final request in open)
+        if (request.isScanned) request.toolId,
+    };
+    final shown = tools
+        .where(
+          (tool) => widget.filter.admits(tool) || toConfirm.contains(tool.id),
+        )
+        .toList();
     final byId = {for (final tool in shown) tool.id: tool};
     final scanned = [
       for (final request in open)

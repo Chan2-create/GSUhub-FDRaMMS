@@ -17,3 +17,10 @@ int byPriorityThenOldestOf<T>(
   final byAge = since(a).compareTo(since(b));
   return byAge != 0 ? byAge : id(a).compareTo(id(b));
 }
+
+/// Work still to do before work already finished (2026-12-16): without it
+/// an old closed Critical or High report stood above every open one of a
+/// lower priority, and open work fell to the second page. Zero when both
+/// are open or both are finished.
+int openBeforeFinished({required bool aOpen, required bool bOpen}) =>
+    aOpen == bOpen ? 0 : (aOpen ? -1 : 1);

@@ -17,6 +17,7 @@ class TimelineEntry {
     this.rescheduledTo,
     this.event,
     this.after,
+    this.automatic = false,
   });
 
   factory TimelineEntry.of(StatusChange change) => TimelineEntry(
@@ -27,6 +28,7 @@ class TimelineEntry {
     personnelSpecialization: change.personnelSpecialization,
     rescheduledTo: change.rescheduledTo,
     event: change.event,
+    automatic: change.isAutomatic,
   );
 
   final ReportStatus status;
@@ -51,17 +53,23 @@ class TimelineEntry {
   /// On hold is the work resuming (2026-12-05).
   final ReportStatus? after;
 
-  /// The step's name on the timeline.
-  String get label =>
-      event?.label ??
-      switch ((status, after)) {
-        (ReportStatus.inProgress, ReportStatus.onHold) => 'Resumed',
-        (ReportStatus.inProgress, ReportStatus.completed) =>
-          'Reopened for rework',
-        (ReportStatus.inProgress, ReportStatus.forReview) =>
-          'Sent back to finish',
-        _ => status.timelineLabel,
-      };
+  /// Made by GSUhub, not a person ([StatusChange.isAutomatic]).
+  final bool automatic;
+
+  /// The step's name on the timeline. A repair GSUhub confirmed for a
+  /// requestor who did not answer says so (2026-12-16), not "by
+  /// requestor".
+  String get label => event == TimelineEvent.confirmed && automatic
+      ? 'Confirmed automatically'
+      : event?.label ??
+            switch ((status, after)) {
+              (ReportStatus.inProgress, ReportStatus.onHold) => 'Resumed',
+              (ReportStatus.inProgress, ReportStatus.completed) =>
+                'Reopened for rework',
+              (ReportStatus.inProgress, ReportStatus.forReview) =>
+                'Sent back to finish',
+              _ => status.timelineLabel,
+            };
 
   TimelineEntry _after(ReportStatus? previous) => TimelineEntry(
     status: status,
@@ -72,6 +80,7 @@ class TimelineEntry {
     rescheduledTo: rescheduledTo,
     event: event,
     after: previous,
+    automatic: automatic,
   );
 
   @override
@@ -84,7 +93,8 @@ class TimelineEntry {
       other.personnelSpecialization == personnelSpecialization &&
       other.rescheduledTo == rescheduledTo &&
       other.event == event &&
-      other.after == after;
+      other.after == after &&
+      other.automatic == automatic;
 
   @override
   int get hashCode => Object.hash(
@@ -96,6 +106,7 @@ class TimelineEntry {
     rescheduledTo,
     event,
     after,
+    automatic,
   );
 
   @override

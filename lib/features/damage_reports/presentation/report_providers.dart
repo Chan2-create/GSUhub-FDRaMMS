@@ -194,12 +194,18 @@ class ReportsView {
 
   /// The order the table lists reports in: [sort], then the default
   /// priority order to break ties. Sorted by priority (the default), the
-  /// reports not yet reviewed come first ([newBeforeReviewed]); a column
-  /// the administrator sorts by orders everything by that column.
+  /// reports not yet reviewed come first ([newBeforeReviewed]) and the
+  /// finished ones last ([openBeforeFinished]); a column the administrator
+  /// sorts by orders everything by that column.
   int compare(DamageReport a, DamageReport b) {
     if (sort == ReportSort.priority) {
       final first = newBeforeReviewed(a, b);
       if (first != 0) return first;
+      final open = openBeforeFinished(
+        aOpen: a.status.isOpen,
+        bOpen: b.status.isOpen,
+      );
+      if (open != 0) return open;
     }
     final primary = switch (sort) {
       ReportSort.priority => byPriorityThenOldest(a, b),
@@ -386,8 +392,9 @@ int newBeforeReviewed(DamageReport a, DamageReport b) {
   return newest != 0 ? newest : a.id.compareTo(b.id);
 }
 
-/// Reports matching the current filters: new ones first, then by priority
-/// and oldest first ([newBeforeReviewed], [byPriorityThenOldest]).
+/// Reports matching the current filters: new ones first, then the open
+/// ones and the finished ones, each by priority and oldest first
+/// ([newBeforeReviewed], [openBeforeFinished], [byPriorityThenOldest]).
 final filteredReportsProvider =
     Provider<AsyncValue<Result<List<DamageReport>>>>((ref) {
       final view = ref.watch(reportsViewProvider);

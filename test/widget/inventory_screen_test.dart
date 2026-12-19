@@ -400,6 +400,34 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // 2026-12-19: under Not yet returned a tool asked for is only
+    // reserved, so its Confirm was hidden while "1 to confirm" showed.
+    testWidgets('a tool to confirm leads whatever the filter', (tester) async {
+      final app = await console(tester);
+      await pump(app, tester);
+      await openTab(tester, 'Tools');
+      await checkOut(tester);
+      expect(
+        (await app.data.tools.confirmCheckOut(
+          requestId: await requestId(app),
+          scannedCode: 'TOOL-TL-0001',
+          actor: technician,
+        )).isSuccess,
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+
+      for (final filter in ToolFilter.values) {
+        await tester.tap(find.byKey(ToolsSection.filterKey(filter)));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Confirm checkout'),
+          findsOneWidget,
+          reason: filter.label,
+        );
+      }
+    });
+
     testWidgets('a checkout waits for the technician, then a return does', (
       tester,
     ) async {

@@ -35,8 +35,10 @@ const double _px = 1 / ShellMetrics.consoleScale;
 /// Step 2 of the review (2026-12-10): while Under Review, Confirm and
 /// approve saves what changed, if anything, and approves the report, in
 /// one press. Nothing changed is not a reason to wait: it approves with
-/// what is shown. Once approved, the panel only shows what was approved;
-/// to change it, the administrator steps back to step 2.
+/// what is shown. Once approved, the Classification card beside it has the
+/// type and the priority, so the panel folds to one line and Show the
+/// ratings opens what was approved (2026-12-16); to change it, the
+/// administrator steps back to step 2.
 class ReportAssessmentPanel extends ConsumerWidget {
   const ReportAssessmentPanel({
     required this.report,
@@ -51,16 +53,11 @@ class ReportAssessmentPanel extends ConsumerWidget {
   final VoidCallback? onApproved;
 
   static const Key confirmKey = ValueKey('confirm-and-approve');
+  static const Key ratingsKey = ValueKey('show-ratings');
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => DetailCard(
-    title: 'Classification and priority',
-    icon: Icons.fact_check_outlined,
-    dividerUnderHeader: true,
-    subtitle:
-        'Confirm the damage type and set the official priority before the '
-        'work is assigned.',
-    child: AsyncValueView<ClassificationRulesConfig>(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final form = AsyncValueView<ClassificationRulesConfig>(
       value: ref.watch(keywordRulesProvider),
       onRetry: () => ref.invalidate(keywordRulesProvider),
       data: (rules) => AsyncValueView<PrioritizationConfig>(
@@ -77,8 +74,20 @@ class ReportAssessmentPanel extends ConsumerWidget {
           onApproved: onApproved,
         ),
       ),
-    ),
-  );
+    );
+    if (report.status == ReportStatus.approved) {
+      return _ApprovedAssessment(form: form);
+    }
+    return DetailCard(
+      title: 'Classification and priority',
+      icon: Icons.fact_check_outlined,
+      dividerUnderHeader: true,
+      subtitle:
+          'Confirm the damage type and set the official priority before the '
+          'work is assigned.',
+      child: form,
+    );
+  }
 
   static String _savedAssessmentOf(DamageReport report) => [
     report.id,
@@ -90,6 +99,54 @@ class ReportAssessmentPanel extends ConsumerWidget {
     report.locationImportanceRating,
     report.officialPriority?.id,
   ].join('|');
+}
+
+/// The review once it is approved: one line, and the ratings behind a
+/// button (2026-12-16). The type and the priority are in the
+/// Classification card, so the whole form again, locked, only repeated
+/// them.
+class _ApprovedAssessment extends StatefulWidget {
+  const _ApprovedAssessment({required this.form});
+
+  final Widget form;
+
+  @override
+  State<_ApprovedAssessment> createState() => _ApprovedAssessmentState();
+}
+
+class _ApprovedAssessmentState extends State<_ApprovedAssessment> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => DetailCard(
+    title: 'Classification and priority',
+    icon: Icons.fact_check_outlined,
+    trailing: TextButton.icon(
+      key: ReportAssessmentPanel.ratingsKey,
+      onPressed: () => setState(() => _open = !_open),
+      icon: Icon(
+        _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        size: 18,
+      ),
+      label: Text(_open ? 'Hide the ratings' : 'Show the ratings'),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DetailNotice(
+          key: const ValueKey('assessment-approved'),
+          icon: Icons.check_circle_outline,
+          child: Text(
+            'Approved. The type and priority are in the Classification '
+            'card. To change them, press Back to step 2 at the top of the '
+            'page.',
+            style: DetailText.note.copyWith(color: AppColors.textPrimary),
+          ),
+        ),
+        if (_open) ...[const SizedBox(height: 20), widget.form],
+      ],
+    ),
+  );
 }
 
 class _AssessmentForm extends ConsumerStatefulWidget {
@@ -366,18 +423,9 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
               style: DetailText.note.copyWith(color: AppColors.textPrimary),
             ),
           ),
-        const SizedBox(height: 16),
-        if (locked)
-          DetailNotice(
-            key: const ValueKey('assessment-approved'),
-            icon: Icons.check_circle_outline,
-            child: Text(
-              'Approved with this type and priority. To change them, press '
-              'Back to step 2 at the top of the page.',
-              style: DetailText.note.copyWith(color: AppColors.textPrimary),
-            ),
-          )
-        else ...[
+        // Approved: the card above the form says so, and how to change it.
+        if (!locked) ...[
+          const SizedBox(height: 16),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640 * _px),
             child: TextField(

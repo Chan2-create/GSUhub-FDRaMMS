@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/breakpoints.dart';
 import '../../../core/constants/damage_categories.dart';
+import '../../../core/constants/table_names.dart';
+import '../../../core/enums/audit_action.dart';
 import '../../../core/enums/priority_level.dart';
 import '../../../core/enums/report_status.dart';
 import '../../../core/routing/route_paths.dart';
@@ -16,18 +18,21 @@ import '../../../core/theme/shell_tokens.dart';
 import '../../../core/utils/display_id.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/back_link.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../audit/data/models/audit_log_entry.dart';
+import '../../audit/presentation/audit_words.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
 import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
+import '../../work_orders/presentation/work_order_detail_controller.dart';
 import '../../work_orders/presentation/work_order_form/work_order_form_export.dart';
 import '../data/models/damage_report.dart';
+import 'my_reports/widgets/report_pills.dart' show roomOf;
 import 'report_providers.dart';
 import 'report_review_controller.dart';
 import 'widgets/reject_dialog.dart';
@@ -156,10 +161,10 @@ class _DetailState extends State<_Detail> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Breadcrumbs([
-          const Crumb('Work Order Reports', RoutePaths.adminReports),
-          Crumb(DisplayId.report(report.id)),
-        ]),
+        const BackLink(
+          label: 'Work Order Reports',
+          path: RoutePaths.adminReports,
+        ),
         const SizedBox(height: 12),
         _Hero(
           report: report,
@@ -292,7 +297,9 @@ class _Hero extends StatelessWidget {
     final steps = _ReviewSteps.currentOf(report) != null;
     final actions = _ReviewActions.anyFor(report);
     final facility = report.facilityName;
-    final place = report.locationDescription;
+    // The room only: the form saves "Science Building, BIOLOGY LAB", and
+    // the building is already first (2026-12-19).
+    final place = roomOf(report);
     final pad = Breakpoints.isCompact(context) ? 20 * _px : 28 * _px;
 
     return DecoratedBox(
@@ -934,21 +941,35 @@ class _StartReviewNote extends StatelessWidget {
   );
 }
 
+/// [workOrderId]'s number once its row is read, WOF-GEN-2026-1001; null
+/// until then. Named before that read, a work order just raised showed a
+/// made-up number (#WO-KHY34J) until 2026-12-19.
+String? _workOrderNumber(WidgetRef ref, String workOrderId) =>
+    switch (ref.watch(workOrderDetailProvider(workOrderId))) {
+      AsyncData(value: Success()) => DisplayId.workOrder(workOrderId),
+      _ => null,
+    };
+
 /// Once assigned: who has the work, and the way to its work order, where
 /// it is followed and reassigned.
-class _AssignedNotice extends StatelessWidget {
+class _AssignedNotice extends ConsumerWidget {
   const _AssignedNotice({required this.report, required this.workOrderId});
 
   final DamageReport report;
   final String workOrderId;
 
   @override
-  Widget build(BuildContext context) => DetailCard(
+  Widget build(BuildContext context, WidgetRef ref) => DetailCard(
     title: 'Assigned',
     icon: Icons.assignment_turned_in_outlined,
-    subtitle:
-        'Work order ${DisplayId.workOrder(workOrderId)} was raised for this '
-        'report. Follow it, or reassign it, from the work order.',
+    subtitle: switch (_workOrderNumber(ref, workOrderId)) {
+      final number? =>
+        'Work order $number was raised for this report. Follow it, or '
+            'reassign it, from the work order.',
+      null =>
+        'A work order was raised for this report. Follow it, or reassign '
+            'it, from the work order.',
+    },
     trailing: OutlinedButton.icon(
       onPressed: () =>
           context.go(RoutePaths.adminWorkOrderDetailFor(workOrderId)),
@@ -973,10 +994,12 @@ class _ClassificationCard extends StatelessWidget {
 
   static final DateFormat _when = DateFormat('MMM d, y · h:mm a');
 
-  /// "Awaiting administrative review" while the report can still get one;
-  /// what became of it once it cannot.
+  /// "Not reviewed yet" while the report can still get one; what became
+  /// of it once it cannot. Short since 2026-12-19: the note at the top of
+  /// the card already says it awaits review, and with both fields the card
+  /// said "Awaiting administrative review" three times.
   String get _noOfficialValue => report.canBeAssessed
-      ? 'Awaiting administrative review'
+      ? 'Not reviewed yet'
       : 'None: the report ended without one';
 
   @override
@@ -1257,10 +1280,12 @@ class _LocationCard extends StatelessWidget {
             value: report.facilityName ?? '—',
           ),
           const _FieldDivider(),
+          // The room only: the form saves "Building, Room", and the
+          // building is the field above (2026-12-20).
           _Field(
             label: 'Description',
             icon: Icons.meeting_room_outlined,
-            value: report.locationDescription ?? '—',
+            value: roomOf(report) ?? '—',
           ),
           const _FieldDivider(),
           _Field(
@@ -1277,14 +1302,14 @@ class _LocationCard extends StatelessWidget {
   }
 }
 
-class _ReporterCard extends StatelessWidget {
+class _ReporterCard extends ConsumerWidget {
   const _ReporterCard({required this.report, required this.dateFormat});
 
   final DamageReport report;
   final DateFormat dateFormat;
 
   @override
-  Widget build(BuildContext context) => DetailCard(
+  Widget build(BuildContext context, WidgetRef ref) => DetailCard(
     title: 'Submission',
     icon: Icons.inbox_outlined,
     child: Column(
@@ -1315,14 +1340,16 @@ class _ReporterCard extends StatelessWidget {
           icon: Icons.update_outlined,
           value: dateFormat.format(report.updatedAt.toLocal()),
         ),
-        if (report.workOrderId != null) ...[
-          const _FieldDivider(),
-          _Field(
-            label: 'Work order',
-            icon: Icons.build_outlined,
-            value: DisplayId.workOrder(report.workOrderId!),
-          ),
-        ],
+        // Once its number is read, never a made-up one (2026-12-19).
+        if (report.workOrderId case final workOrderId?)
+          if (_workOrderNumber(ref, workOrderId) case final number?) ...[
+            const _FieldDivider(),
+            _Field(
+              label: 'Work order',
+              icon: Icons.build_outlined,
+              value: number,
+            ),
+          ],
       ],
     ),
   );
@@ -1388,10 +1415,16 @@ class _HistoryCard extends ConsumerWidget {
         value: ref.watch(reportHistoryProvider(reportId)),
         onRetry: () => ref.invalidate(reportHistoryProvider(reportId)),
         loadingHeight: 80,
-        data: (entries) {
-          // Submission is not an audit entry — it happens in the requestor
-          // app — but it is the first thing that happened to this report,
-          // so the timeline starts from the record itself.
+        data: (all) {
+          // The timeline starts from the record itself: the submission,
+          // with the reporter's name and the time it was filed. The
+          // database logs the submission too ("Submitted "Broken ceiling
+          // fan""), which showed it twice until 2026-12-19, so that entry
+          // is left out here. The Audit Log still lists it.
+          final entries = [
+            for (final entry in all)
+              if (!isReportSubmissionEntry(entry, reportId)) entry,
+          ];
           final count = entries.length + 1;
           final rows = <Widget>[
             _HistoryRow(
@@ -1402,7 +1435,7 @@ class _HistoryCard extends ConsumerWidget {
             ),
             for (final (index, entry) in entries.reversed.indexed)
               _HistoryRow(
-                title: entry.description,
+                title: auditDescription(entry),
                 subtitle: entry.actorName,
                 details: reviewDetailsOf(entry),
                 timestamp: dateFormat.format(entry.timestamp.toLocal()),
@@ -1419,6 +1452,14 @@ class _HistoryCard extends ConsumerWidget {
     );
   }
 }
+
+/// The audit entry the database writes when [reportId] is filed: the
+/// history's first row already says so.
+@visibleForTesting
+bool isReportSubmissionEntry(AuditLogEntry entry, String reportId) =>
+    entry.action == AuditAction.created &&
+    entry.entityType == TableNames.damageReports &&
+    entry.entityId == reportId;
 
 /// What a review changed, as the history spells it out under the entry:
 /// the classification and the official priority from what they were to

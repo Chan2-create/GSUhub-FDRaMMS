@@ -22,7 +22,7 @@ import 'report_providers.dart';
 /// service when the report has them (All, Electrical, Aircon maintenance,
 /// Plumbing, General services; 2026-12-16), read its
 /// figures and table, and Export report, under the X, gives the same as a
-/// PDF, an Excel workbook, a Word document or CSV.
+/// PDF, an Excel workbook or a Word document.
 ///
 /// Opens on [period], or this month: the period GSU reports on most.
 Future<void> showReportWindow(

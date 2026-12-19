@@ -79,8 +79,9 @@ class RequestorHelpScreen extends StatelessWidget {
                 HelpStep(
                   number: 6,
                   text:
-                      'Tap Submit Report. You can follow it under History, '
-                      'and you will get a notification at every step.',
+                      'Tap Submit Report. You can follow it under Feed, and '
+                      'you will get a notification at every step. Once it '
+                      'is finished, it moves to History.',
                 ),
               ],
             ),
@@ -146,7 +147,7 @@ class RequestorHelpScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'On the Reports list, Approved and Assigned reports show '
+                  'In Feed, Approved and Assigned reports show '
                   'as In Progress. Open a report to see each step on its '
                   'timeline.',
                   style: AppTextStyles.signUpLabel,

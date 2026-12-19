@@ -107,6 +107,13 @@ class StatusChange {
   /// is then the report's status at the time.
   final TimelineEvent? event;
 
+  /// Whether GSUhub made the entry itself: a repair confirmed because the
+  /// requestor did not answer in time (`auto_confirm`, 2026-12-05).
+  bool get isAutomatic => changedBy == systemActor;
+
+  /// Who the database says made an entry nobody made.
+  static const String systemActor = 'system';
+
   /// Whether this entry is a rescheduling, not a move.
   bool get isReschedule => rescheduledTo != null;
 

@@ -73,7 +73,7 @@ class DashboardHeader extends StatelessWidget {
 /// Export Report (2026-12-16; View report since 2026-12-13): opens the
 /// report window on the work order report of the period the dashboard
 /// shows. There any period can be chosen, the report read, and exported
-/// as a PDF, an Excel workbook, a Word document or CSV.
+/// as a PDF, an Excel workbook or a Word document.
 class DashboardReportButton extends ConsumerWidget {
   const DashboardReportButton({super.key});
 

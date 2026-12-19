@@ -10,6 +10,7 @@ import 'package:gsuhub/core/di/repository_providers.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
 import 'package:gsuhub/core/enums/audit_action.dart';
+import 'package:gsuhub/core/enums/personnel_availability.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
@@ -740,11 +741,13 @@ AppUser fakePersonnel({
   DamageCategory? specialization = DamageCategory.electrical,
   AccountStatus accountStatus = AccountStatus.active,
   int activeTaskCount = 0,
+  PersonnelAvailability? availability,
 }) => AppUser(
   id: id,
   fullName: fullName,
   email: '$id@dorsu.edu.ph',
   role: UserRole.maintenancePersonnel,
+  availability: availability,
   accountStatus: accountStatus,
   specialization: specialization,
   activeTaskCount: activeTaskCount,

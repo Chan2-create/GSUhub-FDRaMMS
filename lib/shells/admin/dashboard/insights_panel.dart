@@ -1298,8 +1298,8 @@ class _BuildingInsight extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: DashMetrics.controlGap),
               child: Text(
-                'And ${loads.length - shown} more buildings. Damage '
-                'Reports lists them all.',
+                'And ${loads.length - shown} more buildings. Work '
+                'Order Reports lists them all.',
                 style: DashText.caption,
               ),
             ),

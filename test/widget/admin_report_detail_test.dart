@@ -3,18 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/audit_action.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/classification/presentation/report_assessment_panel.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/widgets/reject_dialog.dart';
+import 'package:gsuhub/features/damage_reports/presentation/widgets/report_detail_parts.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -39,6 +42,7 @@ void main() {
     String? workOrderId,
     Duration filedAgo = Duration.zero,
     bool rated = false,
+    String location = 'Laboratory 3',
   }) => DamageReport(
     id: id,
     reporterId: 'faculty-1',
@@ -50,7 +54,7 @@ void main() {
     requestorCategory: requestorCategory,
     facilityId: 'fac-science',
     facilityName: 'Science Building',
-    locationDescription: 'Laboratory 3',
+    locationDescription: location,
     requestorPriority: requestorPriority,
     officialPriority: officialPriority,
     recommendedPriority: recommendedPriority,
@@ -351,7 +355,9 @@ void main() {
       expect(find.text('Requestor-selected'), findsOneWidget);
       // Nothing is official yet, and the keyword match is not passed off
       // as a decision.
-      expect(find.text('Awaiting administrative review'), findsNWidgets(2));
+      // Said once, at the top (2026-12-19), not again in each field.
+      expect(find.text('Not reviewed yet'), findsNWidgets(2));
+      expect(find.text('Awaiting administrative review'), findsNothing);
       expect(
         find.text(
           'The keywords suggest Plumbing: a suggestion until an '
@@ -408,6 +414,7 @@ void main() {
         find.textContaining('Awaiting administrative review'),
         findsNothing,
       );
+      expect(find.text('Not reviewed yet'), findsNothing);
     });
 
     testWidgets('a review is saved with its reason, against the version of '
@@ -629,6 +636,41 @@ void main() {
       expect(find.textContaining('Report approved.'), findsOneWidget);
     });
 
+    testWidgets('once approved the form folds away; its ratings open, and '
+        'the chosen ones can be read (2026-12-16)', (tester) async {
+      await open(
+        tester,
+        'rep-1',
+        reports: [
+          report(
+            'rep-1',
+            status: ReportStatus.approved,
+            officialPriority: PriorityLevel.high,
+            reviewedBy: 'admin-1',
+            rated: true,
+          ),
+        ],
+      );
+      // The type and the priority once, in the Classification card.
+      final severity = find.byKey(const ValueKey('rating-severity'));
+      expect(severity, findsNothing);
+      expect(find.byKey(const ValueKey('official-priority')), findsNothing);
+      // The report's number once, under the link back to the list.
+      expect(find.text(DisplayId.report('rep-1')), findsOneWidget);
+      expect(find.text('Work Order Reports'), findsOneWidget);
+
+      await tapVisible(tester, find.byKey(ReportAssessmentPanel.ratingsKey));
+      expect(severity, findsOneWidget);
+      final colour = SegmentedButtonTheme.of(tester.element(severity))
+          .style!
+          .foregroundColor!
+          .resolve({WidgetState.selected, WidgetState.disabled});
+      expect(colour, AppColors.textOnDark);
+
+      await tapVisible(tester, find.byKey(ReportAssessmentPanel.ratingsKey));
+      expect(severity, findsNothing);
+    });
+
     testWidgets('Back to step 2 undoes an approval, once asked, and the '
         'review can be changed again', (tester) async {
       final repository = await open(
@@ -779,6 +821,16 @@ void main() {
         ],
       );
       expect(find.byKey(const ValueKey('review-step-back')), findsNothing);
+      // Its work order not read (none here): no made-up number for it
+      // (2026-12-19), only that there is one.
+      expect(
+        find.text(
+          'A work order was raised for this report. Follow it, or reassign '
+          'it, from the work order.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('#WO-'), findsNothing);
     });
   });
 
@@ -871,5 +923,25 @@ void main() {
         findsNothing,
       );
     });
+  });
+
+  testWidgets('the Location card names the building once', (tester) async {
+    // The form saves the room as "Science Building, Laboratory 3"; under
+    // Facility it read the building twice (2026-12-20).
+    await open(
+      tester,
+      'rep-1',
+      reports: [report('rep-1', location: 'Science Building, Laboratory 3')],
+    );
+
+    final card = find.ancestor(
+      of: find.text('GEO-TAG'),
+      matching: find.byType(DetailCard),
+    );
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.text(text));
+    expect(inCard('Science Building'), findsOneWidget);
+    expect(inCard('Laboratory 3'), findsOneWidget);
+    expect(find.text('Science Building, Laboratory 3'), findsNothing);
   });
 }

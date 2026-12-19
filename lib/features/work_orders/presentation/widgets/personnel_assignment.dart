@@ -142,9 +142,11 @@ class _PersonnelAssignRowState extends ConsumerState<PersonnelAssignRow> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(person.fullName, style: AppType.subtitle),
+              // The trade by name, as on the Personnel page (2026-12-19):
+              // a carpentry report lists carpenters and structural
+              // workers, whom Table 3.3's label names alike.
               Text(
-                person.specialization?.assignedPersonnelLabel ??
-                    'No trade recorded',
+                person.specialization?.label ?? 'No trade recorded',
                 style: AppType.bodySmall,
               ),
             ],
@@ -329,12 +331,16 @@ class _AssignDialogState extends ConsumerState<AssignDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final trade = widget.person.specialization?.assignedPersonnelLabel;
+    final specialization = widget.person.specialization;
+    final trade = specialization?.label;
     final category = widget.report.category;
+    // Matched by Table 3.3's personnel, so a carpenter fits a structural
+    // report; named by the trade.
     final mismatched =
         category != null &&
-        trade != null &&
-        trade != category.assignedPersonnelLabel;
+        specialization != null &&
+        specialization.assignedPersonnelLabel !=
+            category.assignedPersonnelLabel;
 
     return AlertDialog(
       title: const Text('Assign this report'),

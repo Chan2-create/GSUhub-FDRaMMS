@@ -98,7 +98,6 @@ void main() {
         'gsuhub-materials-usage-monthly-2026-12-01.pdf',
         'gsuhub-materials-usage-monthly-2026-12-01.xlsx',
         'gsuhub-materials-usage-monthly-2026-12-01.docx',
-        'gsuhub-materials-usage-monthly-2026-12-01.csv',
       ],
     );
   });
@@ -161,15 +160,6 @@ void main() {
       ZipDecoder().decodeBytes(bytes).findFile('word/media/seal.png'),
       isNotNull,
     );
-  });
-
-  test('CSV: plain rows, with typed formulas defused', () async {
-    final csv = PrintableReportCsv.build(report);
-    await keep(ReportFormat.csv, utf8.encode(csv));
-    expect(csv, startsWith('Monthly Materials Usage Report\r\n'));
-    expect(csv, contains('Stock value,"₱4,100.00"'));
-    expect(csv, contains("WOF-GEN-2026-1001,'=SUM(A1) & <b>pipe</b>,"));
-    expect(csv, contains('No request was filed in this period.'));
   });
 
   test('PDF', () async {

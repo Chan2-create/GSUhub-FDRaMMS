@@ -15,7 +15,7 @@ import '../../../core/utils/display_id.dart';
 import '../../../core/utils/quantity_format.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/widgets/async_value_view.dart';
-import '../../../core/widgets/breadcrumbs.dart';
+import '../../../core/widgets/back_link.dart';
 import '../../../core/widgets/photo_thumbnail.dart';
 import '../../../core/widgets/priority_chip.dart';
 import '../../../core/widgets/section_card.dart';
@@ -25,6 +25,7 @@ import '../../accomplishment/data/models/accomplishment_report.dart';
 import '../../accomplishment/data/models/recorded_material.dart';
 import '../../accomplishment/presentation/material_sheets.dart';
 import '../../audit/data/models/audit_log_entry.dart';
+import '../../audit/presentation/audit_words.dart';
 import '../../damage_reports/presentation/widgets/date_needed_warning.dart';
 import '../../inventory/data/models/material_balance.dart';
 import '../../inventory/presentation/widgets/allocated_materials_card.dart';
@@ -86,10 +87,10 @@ class _Detail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Breadcrumbs([
-          const Crumb('Work Order Management', RoutePaths.adminWorkOrders),
-          Crumb(DisplayId.workOrder(workOrder.id)),
-        ]),
+        const BackLink(
+          label: 'Work Order Management',
+          path: RoutePaths.adminWorkOrders,
+        ),
         const SizedBox(height: 8),
         Text(DisplayId.workOrder(workOrder.id), style: AppType.mono),
         const SizedBox(height: 4),
@@ -721,7 +722,10 @@ class _HistoryCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.description, style: AppTextStyles.fieldValue),
+                  Text(
+                    auditDescription(entry),
+                    style: AppTextStyles.fieldValue,
+                  ),
                   Text(
                     '${entry.actorName} · '
                     '${_when.format(entry.timestamp.toLocal())}',

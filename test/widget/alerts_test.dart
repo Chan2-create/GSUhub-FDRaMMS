@@ -84,6 +84,27 @@ void main() {
     });
   });
 
+  testWidgets('a notice is read out with one full stop per sentence', (
+    tester,
+  ) async {
+    // A body that ends in its own full stop was read out "fan".. 45
+    // minutes ago" (2026-12-20).
+    final noon = DateTime(2026, 10, 20, 12);
+    await withClock(Clock.fixed(noon), () async {
+      final handle = tester.ensureSemantics();
+      await withNotices(at: noon).pump(tester, start: RoutePaths.staffAlerts);
+
+      expect(find.bySemanticsLabel(RegExp(r'\.\.')), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'"Broken ceiling fan"\. 45 minutes ago$'),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
+
   testWidgets('unread are bold, read are not', (tester) async {
     await withNotices().pump(tester, start: RoutePaths.staffAlerts);
 

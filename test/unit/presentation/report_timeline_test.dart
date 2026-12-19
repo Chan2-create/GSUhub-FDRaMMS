@@ -72,6 +72,26 @@ void main() {
     );
   });
 
+  test('a repair GSUhub confirmed itself does not say the requestor did '
+      '(2026-12-16)', () {
+    StatusChange confirmed(String by) => StatusChange(
+      id: 'confirmed-$by',
+      status: ReportStatus.completed,
+      event: TimelineEvent.confirmed,
+      changedAt: filed.add(const Duration(hours: 90)),
+      changedBy: by,
+    );
+    final report = fakeMyReport('r1', status: ReportStatus.completed);
+    String labelBy(String by) => ReportTimeline.of(report, [
+      change(ReportStatus.submitted, 0),
+      change(ReportStatus.completed, 40),
+      confirmed(by),
+    ]).entries.first.label;
+
+    expect(labelBy('system'), 'Confirmed automatically');
+    expect(labelBy('faculty-1'), 'Confirmed by requestor');
+  });
+
   test('has no assignment before the report is assigned', () {
     final report = fakeMyReport('r1', status: ReportStatus.approved);
 
