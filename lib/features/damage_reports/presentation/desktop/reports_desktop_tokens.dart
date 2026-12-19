@@ -33,9 +33,20 @@ abstract final class ReportsDeskMetrics {
   static const double locationColumnWidth = 168 * _px;
   static const double assignedColumnWidth = 152 * _px;
   static const double priorityColumnWidth = 176 * _px;
-  static const double statusColumnWidth = 152 * _px;
+  static const double statusColumnWidth = 160 * _px;
   static const double dateColumnWidth = 128 * _px;
-  static const double actionsColumnWidth = 72 * _px;
+  static const double actionsColumnWidth = 80 * _px;
+
+  /// How narrow each column may go before the table scrolls sideways
+  /// (2026-12-16), so a laptop shows the whole row and its ⋮.
+  static const double reportColumnTightWidth = 224 * _px;
+  static const double damageTypeColumnTightWidth = 112 * _px;
+  static const double locationColumnTightWidth = 136 * _px;
+  static const double assignedColumnTightWidth = 124 * _px;
+  static const double priorityColumnTightWidth = 144 * _px;
+  static const double statusColumnTightWidth = 158 * _px;
+  static const double dateColumnTightWidth = 114 * _px;
+  static const double actionsColumnTightWidth = 56 * _px;
   static const double thumbnailSize = 44 * _px;
 
   static const double mapHeight = 420 * _px;
@@ -64,7 +75,13 @@ ButtonStyle reportsDeskToolbarButtonStyle({bool selected = false}) =>
         }
         return DashColors.surface;
       }),
-      foregroundColor: WidgetStatePropertyAll(AppColors.textPrimary),
+      // Greyed when it cannot be pressed (2026-12-19): Settings' Discard
+      // changes, with nothing to discard, looked as pressable as ever.
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? AppColors.textMuted
+            : AppColors.textPrimary,
+      ),
       side: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.focused)) {
           return BorderSide(

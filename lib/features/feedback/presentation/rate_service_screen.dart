@@ -153,7 +153,6 @@ class _JobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final workOrderId = report.workOrderId;
     final finished = timeline.entries
         .where((entry) => entry.status == ReportStatus.completed)
         .firstOrNull;
@@ -186,10 +185,10 @@ class _JobCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
+                      // The report's number, as on its page (2026-12-19):
+                      // the faculty app cannot read the work order's.
                       child: Text(
-                        workOrderId == null
-                            ? DisplayId.report(report.id)
-                            : DisplayId.workOrder(workOrderId),
+                        DisplayId.report(report.id),
                         style: AppTextStyles.ratingMeta,
                       ),
                     ),

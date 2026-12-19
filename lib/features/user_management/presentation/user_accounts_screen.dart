@@ -30,7 +30,7 @@ const double _px = 1 / ShellMetrics.consoleScale;
 /// User Accounts (Objective 2.C).
 ///
 /// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
-/// the header with Create utility account, four key numbers as a strip,
+/// the header with Add personnel, four key numbers as a strip,
 /// then one card holding the search, the role pills and the accounts
 /// table, and a short card on what each role and status means. The
 /// filters, the order (sign-up requests first), the dialogs and every
@@ -101,7 +101,7 @@ class _Header extends StatelessWidget {
         onPressed: () => showCreateAccountDialog(context),
         style: inventoryPrimaryButtonStyle(),
         icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-        label: const Text('Create utility account'),
+        label: const Text('Add personnel'),
       ),
     ],
   );

@@ -4735,3 +4735,185 @@ works and stays on the shelf, Broken goes to repair.
 
 Tests: `inventory_screen_test.dart`, `personnel_app_test.dart`,
 `personnel_work_test.dart`.
+
+## 76. The system check: wrong, cut and repeated things fixed (2026-12-16)
+
+A check of the console and both phone apps, page by page, before the dry
+run. No database change.
+
+**Wrong, now right**
+
+- **"Is it fixed?" on the faculty Home** showed while GSU was still
+  checking the work, and its View opened a report with no question. It now
+  shows only for a repair waiting for that faculty's answer
+  (`DamageReport.awaitsConfirmation`). *For Confirmation* counts the same
+  reports, and work in For Review counts as In Progress
+  (`MobileReportGroup.of`).
+- **Someone on leave could be assigned** from Task Assignment. Assign is
+  off for them and says why, as on the report page. The screens enforce
+  this; since §77 the database does too.
+- **Finished work stood above open work** when sorted by priority: an old
+  closed High report came before an open Medium one. Open comes first now,
+  on Work Order Reports and Work Order Management
+  (`openBeforeFinished`). New reports still come first of all (§59).
+- **The ⋮ was outside the table on a laptop.** Below their full width the
+  columns narrow together, the report's own column last, and the headings
+  shorten (`Submitted`, and none over the ⋮). Checked from 1280 to 1536.
+- **Work order numbers were cut** on the board beside Overdue. The tag now
+  goes under the number when both do not fit.
+- **Recent activity** on the Dashboard listed tool requests, which the
+  Report log it links to does not have. It lists reports and work orders.
+- **The chosen rating** on an approved report was dark on dark.
+- **Words:** a repair confirmed because nobody answered says *Confirmed
+  automatically* on the timeline, not "by requestor"; the faculty Help
+  says Feed, then History; a finished job says *No work description was
+  recorded*, not "Record the cause before you…"; the Audit Log and the
+  logs made from it show numbers (`#WO-0002`) and plain names instead of
+  raw ids and codes (`audit_words.dart`).
+
+**Shown twice, now once**
+
+- Task Assignment had two Assign buttons. The report's is **Choose**, and a
+  person's Assign appears once a report is chosen.
+- The report's and work order's number is in the top bar and once on the
+  page. `BackLink` ("← Work Order Reports") replaces `Breadcrumbs`, which
+  repeated the top bar.
+- The rating form of an approved report is folded behind *Show the
+  ratings*; the result is in the Classification card.
+- A reason given in the card at the top of a faculty report (not accepted,
+  on hold, rescheduled, not fixed) is not repeated on the timeline.
+- A code GSUhub does not know offers *Scan again* only. *Try again* stays
+  for a failed connection, where it can help.
+- My Profile lists email, role and status once, in all three apps.
+- *Busy* everywhere (Personnel said "On task"), and *Add personnel*
+  everywhere (User Accounts said "Create utility account").
+
+**Clearer (asked for on 2026-12-18)**
+
+- **A scanned room** in the Utility app lists under *Your work here* only
+  the technician's work that GSU has not signed off yet, so they can tell
+  whether they were sent there. For Review stays in it, as on their home
+  page: it can still come back for rework. Completed work is listed below,
+  under *Done here before*. Work is matched by room, so scanning a piece
+  of equipment shows all of their work in its room.
+
+Tests: `mobile_report_overview_test.dart`, `audit_words_test.dart`,
+`reports_table_test.dart`, `task_assignment_test.dart`,
+`work_orders_screen_test.dart`, `report_timeline_test.dart`,
+`report_detail_test.dart`, `admin_report_detail_test.dart`,
+`dashboard_controls_test.dart`, `profile_test.dart`,
+`personnel_app_test.dart`, `personnel_screen_test.dart`,
+`requestor_app_test.dart`, `report_flow_rules_test.dart`,
+`scheduling_rules_test.dart`.
+
+## 77. A second check before the dry run (2026-12-19)
+
+Chris asked for the whole system to be checked again for bugs and
+duplicates before the dry run of Monday 2026-12-21, and for what could be
+done to be done.
+
+**Wrong, now right**
+
+- **The number in "Report submitted"** was made up: until a report's row
+  had been read, `DisplayId` showed the first letters of its id
+  (#DR-FKCKDP) while Feed and the console said DR-2026-0047. The faculty
+  app now reads the report back once after filing and names it by the
+  database's number. If that read fails, the message has no number.
+- **Carpenters and structural workers looked alike.** Table 3.3 gives both
+  the label *Structural Maintenance Personnel*, so Approve account offered
+  it twice as a trade, and Task Assignment (its list, trade filter and
+  Assign dialog), the Dashboard's Team and Personnel performance named a
+  carpenter that way. A person's trade is
+  now its name (*Carpentry*, *Structural*), as on the Personnel page and
+  in Edit account. Matching a report to people still follows Table 3.3.
+- **The mouse wheel over the campus map** on Work Order Reports zoomed the
+  map instead of scrolling the page. In the page the wheel scrolls. Zoom
+  in and Zoom out, a drag and a double click still work, and the
+  fullscreen map still zooms by the wheel.
+- **Discard changes** in Settings looked pressable with nothing to
+  discard. Toolbar buttons are grey when they cannot be pressed.
+- **Someone on leave** can no longer be given work by the database either
+  (`20261219100000_no_work_for_someone_on_leave.sql`), not just by the
+  screens (§76). One trigger on `work_orders` checks only the people a
+  change adds. Work they already held stays theirs and can still be
+  handed to someone else. Test: `no_work_on_leave.test.sql`.
+- **Made-up work order numbers.** In the practice run the console's
+  "Work order … was raised" card and the report's Work order field said
+  #WO-KHY34J, the first letters of the id, while the work order was
+  WOF-GEN-2026-1001. Both now read the work order and show its number once
+  it has loaded; until then the card says "A work order was raised for
+  this report". The faculty app cannot read work orders (they are for GSU
+  and the people assigned), so its report page and Ratings show the
+  report's own number instead of a made-up one.
+- **A borrowed tool waiting for GSU's confirmation** was hidden on the
+  Tools tab when the filter left it out (Available, say, while the tool is
+  reserved). A tool to confirm now leads under any filter.
+- **Mark complete** told the technician the report went to the requestor.
+  It goes to GSU for sign-off first; the message now says so.
+- **The rating words** on a faculty report page ("Very Satisfactory",
+  "Outstanding") broke in the middle of the word on a phone. The word now
+  sits under its stars.
+- **Status history in two styles.** The database writes a report's
+  statuses in capitals and a work order's in words, so one history read
+  "from PENDING to UNDER REVIEW" above "from Pending to In Progress". The
+  console now shows a report's in words too (`auditDescription`). The log
+  itself is not rewritten, so old entries read the same way.
+- **A notice read out with two full stops.** A screen reader said "…as
+  completed.. 22 minutes ago" on the phone's Notifications. A sentence
+  gets one full stop.
+
+**Shown twice, now once**
+
+- **The submission** was in a report's Status history twice: the page's
+  own first row and the database's "Submitted …" entry. That entry is
+  left out there and stays in the Audit Log.
+- **The building** was named twice in a report's place: the form saves
+  the room as "Science Building, BIOLOGY LAB", which was put after the
+  building ("Science Building · Science Building, BIOLOGY LAB"). The
+  report's header, the map and its list now show "Science Building ·
+  BIOLOGY LAB" (`placeOf`, `roomOf`), and the console's Location card
+  shows the room under Facility, not the building again.
+- **Recent activity** on the Dashboard said "Status updated" above each
+  change and never which record. It is worded as the Report log below it:
+  what changed, then the record's number and who.
+- **The Classification card** of a report not yet reviewed said "Awaiting
+  administrative review" three times. The note at the top says it; the
+  two fields say *Not reviewed yet*.
+
+**Removed**
+
+- **CSV in Export Report** (§71). Excel gives the same rows, with the
+  title and sheets. Export data on the Analytics page (§13, §56) keeps
+  CSV.
+
+**Seen in the practice run, not changed**
+
+A whole job was run on the local copy (DR-2026-0047, WOF-GEN-2026-1001).
+These were seen and left, because they change how a page works:
+
+- The console's report page does not show the rating's stars; the
+  history says "Rated the service", and the stars are on the Work Order
+  Form and in Analytics.
+- A task stays *In progress* on a work order GSU has signed off.
+- The note to the technician can still be edited on a completed work
+  order.
+- The materials a technician used show on the work order only when they
+  press **Record Material**; an approved request alone is not "used".
+
+**Left for Chris**
+
+- The GSU contact on live is a placeholder (0900 000 0000, no email),
+  set on 2026-12-19 at Chris's request until GSU gives theirs. Change it
+  under Settings → Support contact.
+- *light not working* as an Electrical keyword is a Settings change on
+  live, for the GSU Administrator or Chris to make.
+
+Tests: `submit_report_screen_test.dart`, `scheduling_rules_test.dart`,
+`report_map_data_test.dart`, `dashboard_controls_test.dart`,
+`console_delete_test.dart`, `admin_report_detail_test.dart`,
+`reports_table_test.dart`, `settings_screen_test.dart`,
+`dashboard_work_order_report_test.dart`, `report_export_files_test.dart`,
+`inventory_screen_test.dart`, `rate_service_test.dart`,
+`report_detail_test.dart`, `personnel_app_test.dart`,
+`audit_words_test.dart`, `alerts_test.dart`, and
+`no_work_on_leave.test.sql` for the database.

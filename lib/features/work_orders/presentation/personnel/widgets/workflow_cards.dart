@@ -99,13 +99,17 @@ class DiagnosisCard extends ConsumerWidget {
               ),
             ],
           ] else
-            Text(
-              workOrder.status == WorkOrderStatus.pending
-                  ? 'Start the work, then record what you find.'
-                  : 'Nothing yet. Record the cause before you put the work on '
-                        'hold or submit it.',
-              style: AppType.bodySmall,
-            ),
+            Text(switch (workOrder.status) {
+              WorkOrderStatus.pending =>
+                'Start the work, then record what you find.',
+              // Nothing left to do about it once the work is handed in
+              // (2026-12-16): a finished job is not told to record one.
+              WorkOrderStatus.forReview ||
+              WorkOrderStatus.completed => 'No work description was recorded.',
+              _ =>
+                'Nothing yet. Record the cause before you put the work on '
+                    'hold or submit it.',
+            }, style: AppType.bodySmall),
         ],
       ),
     );

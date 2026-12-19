@@ -28,7 +28,10 @@ class RatingSummary extends StatelessWidget {
         for (final (dimension, stars) in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
+            // The word sits under the stars: beside them, on a phone,
+            // "Very Satisfactory" broke in the middle of a word.
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
@@ -36,16 +39,19 @@ class RatingSummary extends StatelessWidget {
                     style: AppTextStyles.ratingDimension,
                   ),
                 ),
-                StarRating(value: stars, label: dimension.label, size: 20),
                 const SizedBox(width: 8),
-                SizedBox(
-                  width: 72,
-                  child: Text(
-                    ratingWord(stars),
-                    style: AppTextStyles.ratingMeta.copyWith(
-                      color: AppColors.trackingAccentText,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    StarRating(value: stars, label: dimension.label, size: 20),
+                    const SizedBox(height: 2),
+                    Text(
+                      ratingWord(stars),
+                      style: AppTextStyles.ratingMeta.copyWith(
+                        color: AppColors.trackingAccentText,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

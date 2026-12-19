@@ -103,16 +103,17 @@ class _Tracking extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(myReportHistoryProvider(report.id));
-    final workOrderId = report.workOrderId;
     final progress = report.status.progress;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The report's own number, assigned or not (2026-12-19). The app
+        // cannot read work orders (they follow their report), so a work
+        // order's number was never learned here and showed as made up,
+        // #WO- and the first letters of its id, found nowhere else.
         Text(
-          workOrderId == null
-              ? DisplayId.report(report.id)
-              : DisplayId.workOrder(workOrderId),
+          DisplayId.report(report.id),
           textAlign: TextAlign.center,
           style: AppTextStyles.trackingNumber,
         ),
@@ -613,9 +614,38 @@ class _UpdatesTimeline extends StatelessWidget {
   final DamageReport report;
   final ReportTimeline timeline;
 
+  /// The entry whose reason a card at the top of the page already gives
+  /// (2026-12-16): why the report was not accepted, why it is on hold or
+  /// was scheduled, the answer to "Is it fixed?". Its step stays on the
+  /// timeline, without the reason a second time.
+  TimelineEntry? get _saidAbove {
+    bool given(String? reason) => reason != null && reason.isNotEmpty;
+    final bool Function(TimelineEntry entry) above;
+    if (report.status == ReportStatus.rejected) {
+      if (!given(report.rejectionReason)) return null;
+      above = (entry) => entry.status == ReportStatus.rejected;
+    } else if (report.status == ReportStatus.onHold) {
+      above = (entry) =>
+          entry.event == null && entry.status == ReportStatus.onHold;
+    } else if (report.isRescheduled) {
+      if (!given(report.rescheduleReason)) return null;
+      above = (entry) => entry.rescheduledTo != null;
+    } else if (report.confirmedAutomatically) {
+      above = (entry) => entry.event == TimelineEvent.confirmed;
+    } else if (report.requestorConfirmation == RepairConfirmation.notFixed) {
+      if (!given(report.confirmationNote)) return null;
+      above = (entry) => entry.event == TimelineEvent.notFixed;
+    } else {
+      return null;
+    }
+    // Newest first: the one the card is about.
+    return timeline.entries.where(above).firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
     final entries = timeline.entries;
+    final saidAbove = _saidAbove;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -650,6 +680,7 @@ class _UpdatesTimeline extends StatelessWidget {
                     child: _TimelineItem(
                       report: report,
                       entry: entries[i],
+                      showNote: !identical(entries[i], saidAbove),
                       // The design greys the oldest dot: where it began.
                       isOldest: i == entries.length - 1,
                     ),
@@ -668,11 +699,15 @@ class _TimelineItem extends StatelessWidget {
     required this.report,
     required this.entry,
     required this.isOldest,
+    this.showNote = true,
   });
 
   final DamageReport report;
   final TimelineEntry entry;
   final bool isOldest;
+
+  /// Off for the entry whose reason the page gives above.
+  final bool showNote;
 
   /// The step's name: its status, or for a rescheduling the new date
   /// (2026-11-26).
@@ -711,7 +746,7 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = entry.note;
+    final note = showNote ? entry.note : null;
     return Stack(
       clipBehavior: Clip.none,
       children: [

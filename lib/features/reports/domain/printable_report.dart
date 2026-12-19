@@ -1,8 +1,8 @@
 /// A report as the console shows it and exports it (2026-12-13, the GSU
 /// Administrator's feedback: every report is a period, a table, then a
 /// file to print or send). The work order, tool usage and materials usage
-/// reports each make one; the report window draws it, and the PDF, Excel,
-/// Word and CSV files (2026-12-16) hold the same figures and tables.
+/// reports each make one; the report window draws it, and the PDF, Excel
+/// and Word files (2026-12-16) hold the same figures and tables.
 class PrintableReport {
   const PrintableReport({
     required this.title,

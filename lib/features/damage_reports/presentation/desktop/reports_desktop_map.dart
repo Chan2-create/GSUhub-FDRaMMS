@@ -812,6 +812,8 @@ class _ReportsDesktopMapCanvasState
           ),
         )
         .length;
+    // Fullscreen is the one without a way to open fullscreen.
+    final wheelZooms = widget.onOpenFullscreen == null;
 
     return Semantics(
       container: true,
@@ -837,8 +839,17 @@ class _ReportsDesktopMapCanvasState
                 minZoom: campusMinZoom,
                 maxZoom: campusMaxZoom,
                 cameraConstraint: campusCameraConstraint,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                // In the page, no zoom by the mouse wheel (2026-12-19): the
+                // page scrolls, and the wheel over the map zoomed it instead
+                // of moving on down the page. Zoom in and Zoom out are on
+                // the map, and a drag or a double click still work. The
+                // fullscreen map, with no page behind it, keeps the wheel.
+                interactionOptions: InteractionOptions(
+                  flags: wheelZooms
+                      ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                      : InteractiveFlag.all &
+                            ~InteractiveFlag.rotate &
+                            ~InteractiveFlag.scrollWheelZoom,
                 ),
                 onTap: (_, _) => _closePopup(),
               ),

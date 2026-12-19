@@ -100,6 +100,19 @@ void main() {
         ['critical', 'high-old', 'high-new', 'medium', 'low'],
       );
     });
+
+    test('completed work comes after the rest (2026-12-16)', () {
+      final done = workOrder(
+        'done',
+        PriorityLevel.critical,
+        99,
+      ).copyWith(status: WorkOrderStatus.completed, completedAt: now);
+      final open = workOrder('open', PriorityLevel.low, 1);
+      expect(
+        ([done, open]..sort(workOrdersByPriorityThenOldest)).first.id,
+        'open',
+      );
+    });
   });
 
   group('a database behind the app', () {
@@ -211,6 +224,53 @@ void main() {
       expect(
         reviewDetailsOf(review(null, 'plumbing')).first,
         'Damage type: Plumbing (the reporter chose none)',
+      );
+    });
+
+    // 2026-12-19: the history's first row already says who filed it and
+    // when, so the database's own "Submitted" entry is not shown again.
+    test("the report's own submission entry is left out of its history", () {
+      AuditLogEntry entry(AuditAction action, String type, String id) =>
+          AuditLogEntry(
+            id: 'e',
+            actorId: 'faculty-1',
+            actorName: 'Maria Santos',
+            action: action,
+            entityType: type,
+            entityId: id,
+            description: 'Submitted "Broken ceiling fan"',
+            timestamp: now,
+          );
+
+      expect(
+        isReportSubmissionEntry(
+          entry(AuditAction.created, 'damage_reports', 'r-1'),
+          'r-1',
+        ),
+        isTrue,
+      );
+      // Its work order's creation, a review, and another report's
+      // submission all stay.
+      expect(
+        isReportSubmissionEntry(
+          entry(AuditAction.created, 'work_orders', 'wo-1'),
+          'r-1',
+        ),
+        isFalse,
+      );
+      expect(
+        isReportSubmissionEntry(
+          entry(AuditAction.updated, 'damage_reports', 'r-1'),
+          'r-1',
+        ),
+        isFalse,
+      );
+      expect(
+        isReportSubmissionEntry(
+          entry(AuditAction.created, 'damage_reports', 'r-2'),
+          'r-1',
+        ),
+        isFalse,
       );
     });
   });

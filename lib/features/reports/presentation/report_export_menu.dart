@@ -83,16 +83,12 @@ class _ReportExportMenuState extends ConsumerState<ReportExportMenu> {
         }
         return;
       }
-      final saved = switch (format) {
-        ReportFormat.excel => await save(
-          (report) async => PrintableReportXlsx.build(report),
-        ),
-        ReportFormat.word => await save(PrintableReportDocx.build),
-        _ => await downloads.saveText(
-          fileName: name,
-          contents: PrintableReportCsv.build(report),
-        ),
-      };
+      // Excel or Word: the PDF opened above.
+      final saved = await save(
+        format == ReportFormat.excel
+            ? (report) async => PrintableReportXlsx.build(report)
+            : PrintableReportDocx.build,
+      );
       saved.fold(
         (_) => say('Saved the $what as $name.'),
         (failure) => say(failure.message, error: true),

@@ -170,7 +170,7 @@ class _Kpis extends ConsumerWidget {
         onTap: () => controller.setStatus(StaffStatus.available),
       ),
       KpiTile(
-        label: 'On task',
+        label: 'Busy',
         value: data?.onTask,
         definition: 'Holding at least one active work order.',
         footer: data == null ? null : KpiNote(share(data.onTask)),

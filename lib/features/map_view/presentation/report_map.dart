@@ -11,6 +11,8 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/geo/dorsu_campus.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../damage_reports/data/models/damage_report.dart';
+import '../../damage_reports/presentation/my_reports/widgets/report_pills.dart'
+    show roomOf;
 import '../../facilities/data/models/building.dart';
 import 'report_map_providers.dart';
 import 'widgets/campus_boundary_layer.dart';
@@ -22,12 +24,15 @@ import 'widgets/report_pin_popup.dart';
 /// Where a report says it is: its facility, then the requestor's own
 /// words for the spot. The geo-tag is read together with these
 /// (manuscript §2), never instead of them.
+///
+/// The form saves the spot as "Science Building, BIOLOGY LAB", building
+/// first, so only the room part follows the building here: "Science
+/// Building · BIOLOGY LAB", not the building twice (2026-12-19).
 String placeOf(DamageReport report) {
   final parts = [
-    if (report.facilityName case final name? when name.trim().isNotEmpty) name,
-    if (report.locationDescription case final where?
-        when where.trim().isNotEmpty && where != report.facilityName)
-      where,
+    if (report.facilityName case final name? when name.trim().isNotEmpty)
+      name.trim(),
+    ?roomOf(report),
   ];
   return parts.isEmpty ? 'No location details given' : parts.join(' · ');
 }

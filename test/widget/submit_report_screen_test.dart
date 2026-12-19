@@ -625,7 +625,16 @@ void main() {
     await tapVisible(tester, find.text('Submit Report'));
 
     expect(find.text('Report submitted'), findsOneWidget);
-    expect(find.textContaining('#DR-'), findsOneWidget);
+    // The number the database gave it, as Feed names it (2026-12-19), not
+    // the first letters of its id.
+    expect(
+      find.text(
+        'Report #DR-2026-0047 has been sent to the General Services Unit '
+        'for review.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('#DR-AUTORE'), findsNothing);
     final filed = reports.submissions.single.submission;
     expect(filed.title, 'Cracked window pane');
     expect(filed.requestorPriority, PriorityLevel.high);
@@ -643,6 +652,21 @@ void main() {
     expect(check, findsNothing);
     await toDetails(tester);
     expect(find.text('Cracked window pane'), findsNothing);
+  });
+
+  testWidgets('a report not read back is confirmed without a number', (
+    tester,
+  ) async {
+    reports.refNo = null;
+    await pumpScreen(tester);
+    await fillIn(tester);
+
+    await tapVisible(tester, find.text('Submit Report'));
+
+    expect(find.text('Report submitted'), findsOneWidget);
+    expect(find.textContaining('You can follow it in Feed.'), findsOneWidget);
+    expect(find.textContaining('#DR-'), findsNothing);
+    expect(reports.submissions, hasLength(1));
   });
 
   testWidgets('the date needed, when chosen, goes with the report', (

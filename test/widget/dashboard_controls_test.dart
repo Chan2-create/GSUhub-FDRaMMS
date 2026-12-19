@@ -460,6 +460,55 @@ void main() {
       expect(top, lessThan(900));
     });
 
+    testWidgets('Recent activity shows only what the Report log has '
+        '(2026-12-16)', (tester) async {
+      AuditLogEntry entry(String id, String type, String said) => AuditLogEntry(
+        id: id,
+        actorId: 'admin-1',
+        actorName: 'Ana Cruz',
+        action: AuditAction.created,
+        entityType: type,
+        entityId: 'SnHtPYO8oR01tFJD2bp8',
+        description: said,
+        timestamp: now.toUtc(),
+      );
+      await pump(
+        tester,
+        [filed('a', ReportStatus.underReview)],
+        activity: [
+          entry('1', TableNames.toolRequests, 'Scanned a multimeter'),
+          entry(
+            '2',
+            TableNames.workOrders,
+            'Work order created from report SnHtPYO8oR01tFJD2bp8',
+          ),
+        ],
+        size: const Size(1440, 2600),
+      );
+
+      // A tool request is not in the log its link opens.
+      expect(find.text('Scanned a multimeter'), findsNothing);
+      // The report's number, not the database's code.
+      expect(
+        find.descendant(
+          of: find.byType(TeamRail),
+          matching: find.text('Work order created from report #DR-SNHTPY'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('SnHtPYO8oR01tFJD2bp8'), findsNothing);
+      // In the Report log's words (2026-12-19): the record and who, under
+      // what changed, and no bare kind of change above it.
+      expect(
+        find.descendant(
+          of: find.byType(TeamRail),
+          matching: find.text('Work order #WO-SNHTPY · Ana Cruz'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Record created'), findsNothing);
+    });
+
     testWidgets('on a phone the period is one button that lists the six', (
       tester,
     ) async {

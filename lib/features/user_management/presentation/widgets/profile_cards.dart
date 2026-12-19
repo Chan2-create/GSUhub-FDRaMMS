@@ -159,8 +159,10 @@ class ProfileHeaderCard extends StatelessWidget {
   };
 }
 
-/// What the account holds, in sections: how to reach the person, the
-/// account itself, and for maintenance personnel their work.
+/// What the account holds besides the header above it: how to reach the
+/// person, since when, and for maintenance personnel their work. The
+/// email, the role and the status are in the header only (2026-12-16);
+/// each was here a second time.
 class ProfileSections extends ConsumerWidget {
   const ProfileSections({
     required this.person,
@@ -184,9 +186,8 @@ class ProfileSections extends ConsumerWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       _Section(
-        title: 'Contact',
+        title: 'Details',
         rows: [
-          _Row(Icons.mail_outline_rounded, 'Email', person.email),
           _Row(
             Icons.phone_rounded,
             'Contact number',
@@ -198,6 +199,11 @@ class ProfileSections extends ConsumerWidget {
             'Department',
             person.department ?? _none,
             faint: person.department == null,
+          ),
+          _Row(
+            Icons.event_rounded,
+            'Member since',
+            _joined.format(person.createdAt.toLocal()),
           ),
         ],
       ),
@@ -235,27 +241,6 @@ class ProfileSections extends ConsumerWidget {
           ],
         ),
       ],
-      const SizedBox(height: 12),
-      _Section(
-        title: 'Account',
-        rows: [
-          _Row(Icons.badge_rounded, 'Role', person.role.profileLabel),
-          _Row(
-            Icons.verified_user_rounded,
-            'Status',
-            switch (person.accountStatus) {
-              AccountStatus.active => 'Active',
-              AccountStatus.pending => 'Awaiting approval',
-              AccountStatus.inactive => 'Inactive',
-            },
-          ),
-          _Row(
-            Icons.event_rounded,
-            'Member since',
-            _joined.format(person.createdAt.toLocal()),
-          ),
-        ],
-      ),
       if (showThemeChoice) ...[
         const SizedBox(height: 12),
         const PhoneThemeCard(),

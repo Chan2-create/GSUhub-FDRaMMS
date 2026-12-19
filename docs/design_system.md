@@ -233,7 +233,7 @@ All in `lib/core/widgets/`. Reach for these before writing a new one.
 | `AppDataTable`, `TablePagination` | `app_data_table.dart`, `table_pagination.dart` | The console's tables |
 | `RowViewButton`, `RowMenuButton` | `row_menu.dart` | A table row's View button and its ⋮ menu: one menu, not a row of buttons |
 | `ConsoleTabBar`, `ConsoleTabPages` | `console_tabs.dart` | Tabs on a console page, with counts |
-| `Breadcrumbs` | `breadcrumbs.dart` | Where a detail page sits |
+| `BackLink` | `back_link.dart` | Back to the list a detail page came from; the top bar shows where it sits |
 | `showWorkingDayPicker` | `working_day_picker.dart` | Picking a date that skips weekends and holidays |
 | `PressScale` | `press_scale.dart` | The small press-down on tappable cards |
 

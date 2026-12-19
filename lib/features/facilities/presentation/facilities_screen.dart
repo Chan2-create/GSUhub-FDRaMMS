@@ -56,8 +56,8 @@ final facilitiesProvider = StreamProvider.autoDispose<Result<List<Facility>>>(
 ///
 /// **2026-11-26:** the buildings are kept here too, each with its pin on
 /// the map; a room is added to one, on a floor, with a pin of its own if
-/// wanted. The report form lists them as entered here, and the Damage
-/// Reports map draws the buildings' pins. Nothing is entered for the
+/// wanted. The report form lists them as entered here, and the map on
+/// Work Order Reports draws the buildings' pins. Nothing is entered for the
 /// administrator: the campus's buildings and rooms are theirs to add.
 ///
 /// **Redesigned 2026-12-05** in the Dashboard's and Damage Reports' look:
@@ -176,8 +176,8 @@ class _Kpis extends StatelessWidget {
         label: 'Buildings',
         value: buildingList?.length,
         definition:
-            'The campus buildings. Each one with a pin shows on the Damage '
-            'Reports map.',
+            'The campus buildings. Each one with a pin shows on the map '
+            'in Work Order Reports.',
         footer: buildingList == null || buildingList.isEmpty
             ? null
             : KpiNote('$pinned of ${buildingList.length} pinned on the map'),

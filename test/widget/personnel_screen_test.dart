@@ -86,7 +86,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: tile('On task'), matching: find.text('1')),
+        find.descendant(of: tile('Busy'), matching: find.text('1')),
         findsOneWidget,
       );
       expect(find.text('Carlo Bato'), findsNothing);
@@ -261,7 +261,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Create utility account'), findsOneWidget);
+      // One name for the button and the form it opens (2026-12-16).
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Add personnel'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Create account'), findsOneWidget);
     });
 

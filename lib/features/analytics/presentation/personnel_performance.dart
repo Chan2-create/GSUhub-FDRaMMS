@@ -268,8 +268,7 @@ class PersonnelPerformanceSection extends ConsumerWidget {
             Expanded(
               child: InventoryTwoLine(
                 title: row.person.fullName,
-                subtitle:
-                    row.person.specialization?.assignedPersonnelLabel ?? '—',
+                subtitle: row.person.specialization?.label ?? '—',
               ),
             ),
           ],

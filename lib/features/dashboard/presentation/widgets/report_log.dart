@@ -7,7 +7,6 @@ import '../../../../core/constants/table_names.dart';
 import '../../../../core/enums/audit_action.dart';
 import '../../../../core/routing/route_paths.dart';
 import '../../../../core/theme/dashboard_tokens.dart';
-import '../../../../core/utils/display_id.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../shells/admin/dashboard/dashboard_async.dart';
 import '../../../../shells/admin/dashboard/dashboard_card.dart';
@@ -15,7 +14,8 @@ import '../../../../shells/admin/dashboard/dashboard_row.dart';
 import '../../../../shells/admin/dashboard/status_chip.dart';
 import '../../../audit/data/models/audit_log_entry.dart';
 import '../../../audit/presentation/audit_log_screen.dart'
-    show auditActionLabel, auditRecordLabel;
+    show auditActionLabel;
+import '../../../audit/presentation/audit_words.dart';
 import '../../../inventory/presentation/desktop/inventory_desk_parts.dart'
     show InventoryFilterPill;
 import '../dashboard_period.dart';
@@ -430,14 +430,7 @@ class _LogRow extends StatelessWidget {
   /// The date and time a screen reader says, which the heading does not.
   final String spokenTime;
 
-  String get _record {
-    final id = switch (entry.entityType) {
-      TableNames.damageReports => DisplayId.report(entry.entityId),
-      TableNames.workOrders => DisplayId.workOrder(entry.entityId),
-      _ => entry.entityId,
-    };
-    return '${auditRecordLabel(entry.entityType)} $id';
-  }
+  String get _record => auditRecordName(entry);
 
   String get _path => entry.entityType == TableNames.workOrders
       ? RoutePaths.adminWorkOrderDetailFor(entry.entityId)
@@ -468,7 +461,7 @@ class _LogRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          entry.description,
+          auditDescription(entry),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: DashText.body.copyWith(fontWeight: FontWeight.w600),
@@ -485,7 +478,7 @@ class _LogRow extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '$spokenTime. ${entry.description}. ${entry.actorName}. Opens $_record.',
+          '$spokenTime. ${auditDescription(entry)}. ${entry.actorName}. Opens $_record.',
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,

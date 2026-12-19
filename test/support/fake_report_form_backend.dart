@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/services/camera_service.dart';
 import 'package:gsuhub/core/services/location_service.dart';
@@ -213,6 +214,36 @@ class FakeSubmittingReportRepository implements DamageReportRepository {
   }) async {
     submissions.add((reportId: reportId, submission: submission));
     return submitResult;
+  }
+
+  /// The reference number the database gives the next report read back
+  /// after filing, as the live one does (DR-2026-0047); null answers the
+  /// read with a failure instead.
+  String? refNo = 'DR-2026-0047';
+
+  @override
+  Future<Result<DamageReport>> getById(String id) async {
+    final filed = submissions.where((entry) => entry.reportId == id);
+    final number = refNo;
+    if (filed.isEmpty || number == null) {
+      return Result.failure(NotFoundFailure('No report $id.'));
+    }
+    final submission = filed.last.submission;
+    final now = DateTime(2026, 12, 19, 9);
+    return Result.success(
+      DamageReport(
+        id: id,
+        reporterId: submission.reporter.id,
+        reporterName: submission.reporter.name,
+        title: submission.title,
+        description: submission.description,
+        requestorPriority: submission.requestorPriority,
+        status: ReportStatus.submitted,
+        submittedAt: now,
+        updatedAt: now,
+        refNo: number,
+      ),
+    );
   }
 
   @override

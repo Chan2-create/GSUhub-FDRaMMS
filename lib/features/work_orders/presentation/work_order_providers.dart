@@ -101,15 +101,22 @@ final workOrderFiltersProvider =
     );
 
 /// The order of Work Order Management (2026-11-26): by priority, Critical
-/// first, the oldest first within each, as the Damage Reports list.
-int workOrdersByPriorityThenOldest(WorkOrder a, WorkOrder b) =>
-    byPriorityThenOldestOf(
-      a,
-      b,
-      priority: (workOrder) => workOrder.priority,
-      since: (workOrder) => workOrder.createdAt,
-      id: (workOrder) => workOrder.id,
-    );
+/// first, the oldest first within each, as the Work Order Reports list;
+/// the completed ones after the rest (2026-12-16, [openBeforeFinished]).
+int workOrdersByPriorityThenOldest(WorkOrder a, WorkOrder b) {
+  final open = openBeforeFinished(
+    aOpen: a.status != WorkOrderStatus.completed,
+    bOpen: b.status != WorkOrderStatus.completed,
+  );
+  if (open != 0) return open;
+  return byPriorityThenOldestOf(
+    a,
+    b,
+    priority: (workOrder) => workOrder.priority,
+    since: (workOrder) => workOrder.createdAt,
+    id: (workOrder) => workOrder.id,
+  );
+}
 
 enum WorkOrderViewMode { table, kanban }
 

@@ -82,6 +82,46 @@ void main() {
       );
     });
 
+    test('finished reports come after the open ones, whatever their '
+        'priority (2026-12-16)', () {
+      final reports = [
+        report(
+          'closed-critical',
+          priority: PriorityLevel.critical,
+          status: ReportStatus.closed,
+          age: const Duration(days: 90),
+        ),
+        report('open-low', priority: PriorityLevel.low),
+        report(
+          'rejected-high',
+          priority: PriorityLevel.high,
+          status: ReportStatus.rejected,
+        ),
+        report('open-high', priority: PriorityLevel.high),
+        report(
+          'new-low',
+          priority: PriorityLevel.low,
+          status: ReportStatus.submitted,
+        ),
+      ];
+      List<String> sorted(ReportsView view) => [
+        for (final r in [...reports]..sort(view.compare)) r.id,
+      ];
+
+      expect(sorted(const ReportsView()), [
+        'new-low',
+        'open-high',
+        'open-low',
+        'closed-critical',
+        'rejected-high',
+      ]);
+      // A column the administrator sorts by orders everything by it.
+      expect(
+        sorted(const ReportsView(sort: ReportSort.submitted)).first,
+        'closed-critical',
+      );
+    });
+
     test('an unconfirmed report is listed under the urgency it was filed '
         'with, and moves once its priority is confirmed', () {
       final unconfirmed = report(

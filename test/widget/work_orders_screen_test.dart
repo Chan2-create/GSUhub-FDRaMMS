@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
+import 'package:gsuhub/core/utils/display_id.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
 import 'package:gsuhub/features/work_orders/presentation/widgets/kanban_board.dart';
@@ -410,6 +412,50 @@ void main() {
     double top(String title) => tester.getTopLeft(find.text(title)).dy;
     expect(top('Critical job'), lessThan(top('High job')));
     expect(top('High job'), lessThan(top('Low job')));
+  });
+
+  testWidgets('an overdue card on a narrow column shows its whole number '
+      '(2026-12-16)', (tester) async {
+    DisplayId.remember('wlate', 'WOF-LIB-2026-1001');
+    addTearDown(DisplayId.forgetAll);
+    tester.view
+      ..physicalSize = const Size(500, 600)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      fakeAdminScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 340,
+                child: WorkOrderCard(
+                  workOrder: order(
+                    id: 'wlate',
+                    title: 'Sparking outlet',
+                    priority: PriorityLevel.high,
+                  ).copyWith(scheduledFor: DateTime(2020)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final number = find.text('#WOF-LIB-2026-1001');
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(number).didExceedMaxLines,
+      isFalse,
+    );
+    // No room for both on one line: the pill is under the number.
+    expect(
+      tester.getTopLeft(find.text('Overdue')).dy,
+      greaterThan(tester.getBottomLeft(number).dy - 1),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   group('view toggle', () {

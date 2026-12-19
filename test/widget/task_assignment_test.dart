@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/account_status.dart';
+import 'package:gsuhub/core/enums/personnel_availability.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/inventory/presentation/desktop/inventory_desk_parts.dart';
 import 'package:gsuhub/features/user_management/data/models/app_user.dart';
 import 'package:gsuhub/features/work_orders/presentation/task_assignment_screen.dart';
 import 'package:gsuhub/shells/admin/dashboard/dashboard_card.dart';
@@ -129,7 +131,7 @@ void main() {
       expect(find.text('Flickering Lights'), findsOneWidget);
       expect(find.text('Still under review'), findsNothing);
       expect(find.text('Already assigned'), findsNothing);
-      expect(find.text('1 pending · pick one to assign it'), findsOneWidget);
+      expect(find.text('1 waiting · choose one to assign it'), findsOneWidget);
     });
 
     testWidgets('filters unassigned reports by damage priority', (
@@ -169,7 +171,7 @@ void main() {
       expect(find.text('Critical priority issue'), findsOneWidget);
       expect(find.text('Low priority issue'), findsNothing);
       expect(find.text('Medium priority issue'), findsNothing);
-      expect(find.text('3 pending · pick one to assign it'), findsOneWidget);
+      expect(find.text('3 waiting · choose one to assign it'), findsOneWidget);
     });
 
     // The repository raises no work order without a damage type, which
@@ -263,7 +265,7 @@ void main() {
       );
       expect(find.text('Juan Luna'), findsOneWidget, reason: 'none picked');
 
-      await tester.tap(find.text('Assign').first);
+      await tester.tap(find.text('Choose').first);
       await tester.pumpAndSettle();
 
       expect(find.text('Marcus Wright'), findsOneWidget);
@@ -282,9 +284,9 @@ void main() {
         personnel: [electrician],
       );
       final rowAssign = find.widgetWithText(OutlinedButton, 'Assign');
-      expect(tester.getRect(rowAssign).top, greaterThan(700));
+      expect(tester.getRect(find.text('Marcus Wright')).top, greaterThan(700));
 
-      await tester.tap(find.text('Assign').first);
+      await tester.tap(find.text('Choose').first);
       await tester.pumpAndSettle();
 
       expect(tester.getRect(rowAssign).bottom, lessThanOrEqualTo(700));
@@ -298,9 +300,50 @@ void main() {
         personnel: [electrician],
       );
 
-      // The row's Assign button — the card's is the first in the tree.
-      final rowAssign = find.widgetWithText(OutlinedButton, 'Assign');
-      expect(tester.widget<OutlinedButton>(rowAssign).onPressed, isNull);
+      // One button per report, Choose, and no Assign at all until a report
+      // is chosen (2026-12-16): two kinds of Assign side by side were
+      // taken for the same button.
+      expect(find.text('Choose'), findsOneWidget);
+      expect(find.text('Assign'), findsNothing);
+
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Assign'), findsOneWidget);
+    });
+
+    testWidgets('someone on leave can never be assigned (2026-12-16)', (
+      tester,
+    ) async {
+      final repository = await pump(
+        tester,
+        reports: [approved(id: 'rep-1', title: 'Flickering Lights')],
+        personnel: [
+          electrician,
+          fakePersonnel(
+            id: 'p4',
+            fullName: 'Pedro Reyes',
+            availability: PersonnelAvailability.onLeave,
+          ),
+        ],
+      );
+      await tester.tap(find.text('Choose').first);
+      await tester.pumpAndSettle();
+
+      final away = find.ancestor(
+        of: find.byTooltip('Pedro Reyes is on leave.'),
+        matching: find.byType(InventoryTableRow),
+      );
+      expect(away, findsOneWidget);
+      final button = find.descendant(
+        of: away,
+        matching: find.widgetWithText(OutlinedButton, 'Assign'),
+      );
+      expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      await tester.tap(button, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Assign this report'), findsNothing);
+      expect(repository.assignments, isEmpty);
     });
 
     testWidgets('an inactive account can never be assigned', (tester) async {
@@ -310,7 +353,7 @@ void main() {
         personnel: [inactive],
       );
 
-      await tester.tap(find.text('Assign').first); // select the report
+      await tester.tap(find.text('Choose').first); // select the report
       await tester.pumpAndSettle();
 
       final rowAssign = find.widgetWithText(OutlinedButton, 'Assign');
@@ -320,7 +363,7 @@ void main() {
 
   group('assigning', () {
     Future<void> selectAndAssign(WidgetTester tester) async {
-      await tester.tap(find.text('Assign').first);
+      await tester.tap(find.text('Choose').first);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, 'Assign'));
       await tester.pumpAndSettle();
@@ -371,7 +414,7 @@ void main() {
         personnel: [plumber],
       );
 
-      await tester.tap(find.text('Assign').first);
+      await tester.tap(find.text('Choose').first);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('No Electrician accounts.'), findsOneWidget);
@@ -417,7 +460,7 @@ void main() {
       // Selecting is what enables the personnel row's Assign button.
       final rowAssign = find.widgetWithText(OutlinedButton, 'Assign');
       expect(tester.widget<OutlinedButton>(rowAssign).onPressed, isNotNull);
-      expect(find.text('Selected — choose personnel'), findsOneWidget);
+      expect(find.text('Chosen — now pick a person'), findsOneWidget);
     });
   });
 }

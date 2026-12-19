@@ -298,10 +298,16 @@ class _ReportsDesktopTableCardState
         _headerCell(
           'Date submitted',
           columns.date,
+          shown: columns.narrowed ? 'Submitted' : null,
           sortKey: ReportSort.submitted,
           view: view,
         ),
-      _headerCell('Actions', columns.actions, view: view),
+      _headerCell(
+        'Actions',
+        columns.actions,
+        shown: columns.narrowed ? '' : null,
+        view: view,
+      ),
     ];
 
     return Container(
@@ -359,17 +365,21 @@ class _ReportsDesktopTableCardState
     );
   }
 
+  /// [shown] is the shorter heading a narrowed column shows in place of
+  /// [label], which screen readers still get.
   Widget _headerCell(
     String label,
     double width, {
     required ReportsView view,
+    String? shown,
     ReportSort? sortKey,
   }) {
     final sort = sortKey;
     final canSort = sort != null;
     final active = sort == view.sort;
     final text = Text(
-      label,
+      shown ?? label,
+      semanticsLabel: label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: DashText.caption.copyWith(
@@ -688,6 +698,7 @@ ButtonStyle get _quietActionStyle => ButtonStyle(
 class _ReportColumnWidths {
   const _ReportColumnWidths({
     required this.tableWidth,
+    required this.narrowed,
     required this.selection,
     required this.report,
     required this.damageType,
@@ -722,13 +733,84 @@ class _ReportColumnWidths {
     final showPhoto = !hidden.contains(ReportColumn.photo);
     final showReporter = !hidden.contains(ReportColumn.reporter);
     const selection = ReportsDeskMetrics.selectionColumnWidth;
-    const damageType = ReportsDeskMetrics.damageTypeColumnWidth;
-    const location = ReportsDeskMetrics.locationColumnWidth;
-    const assigned = ReportsDeskMetrics.assignedColumnWidth;
-    const priority = ReportsDeskMetrics.priorityColumnWidth;
-    const status = ReportsDeskMetrics.statusColumnWidth;
-    const date = ReportsDeskMetrics.dateColumnWidth;
-    const actions = ReportsDeskMetrics.actionsColumnWidth;
+
+    // Every column but the report's, at its full width and at its
+    // narrowest. On a laptop these give first, together, and the report's
+    // own only after them, so the row and its ⋮ fit the page
+    // (2026-12-16); a table still too wide after that scrolls sideways.
+    double columns({required bool tight}) =>
+        selection +
+        (showDamageType
+            ? tight
+                  ? ReportsDeskMetrics.damageTypeColumnTightWidth
+                  : ReportsDeskMetrics.damageTypeColumnWidth
+            : 0) +
+        (showLocation
+            ? tight
+                  ? ReportsDeskMetrics.locationColumnTightWidth
+                  : ReportsDeskMetrics.locationColumnWidth
+            : 0) +
+        (showAssigned
+            ? tight
+                  ? ReportsDeskMetrics.assignedColumnTightWidth
+                  : ReportsDeskMetrics.assignedColumnWidth
+            : 0) +
+        (showPriority
+            ? tight
+                  ? ReportsDeskMetrics.priorityColumnTightWidth
+                  : ReportsDeskMetrics.priorityColumnWidth
+            : 0) +
+        (showStatus
+            ? tight
+                  ? ReportsDeskMetrics.statusColumnTightWidth
+                  : ReportsDeskMetrics.statusColumnWidth
+            : 0) +
+        (showDate
+            ? tight
+                  ? ReportsDeskMetrics.dateColumnTightWidth
+                  : ReportsDeskMetrics.dateColumnWidth
+            : 0) +
+        (tight
+            ? ReportsDeskMetrics.actionsColumnTightWidth
+            : ReportsDeskMetrics.actionsColumnWidth);
+    final full = columns(tight: false);
+    final tight = columns(tight: true);
+
+    /// 0 at the narrowest, 1 at the full widths.
+    final give =
+        ((availableWidth - ReportsDeskMetrics.reportColumnMinWidth - tight) /
+                (full - tight))
+            .clamp(0.0, 1.0);
+    double between(double tight, double full) => tight + (full - tight) * give;
+
+    final damageType = between(
+      ReportsDeskMetrics.damageTypeColumnTightWidth,
+      ReportsDeskMetrics.damageTypeColumnWidth,
+    );
+    final location = between(
+      ReportsDeskMetrics.locationColumnTightWidth,
+      ReportsDeskMetrics.locationColumnWidth,
+    );
+    final assigned = between(
+      ReportsDeskMetrics.assignedColumnTightWidth,
+      ReportsDeskMetrics.assignedColumnWidth,
+    );
+    final priority = between(
+      ReportsDeskMetrics.priorityColumnTightWidth,
+      ReportsDeskMetrics.priorityColumnWidth,
+    );
+    final status = between(
+      ReportsDeskMetrics.statusColumnTightWidth,
+      ReportsDeskMetrics.statusColumnWidth,
+    );
+    final date = between(
+      ReportsDeskMetrics.dateColumnTightWidth,
+      ReportsDeskMetrics.dateColumnWidth,
+    );
+    final actions = between(
+      ReportsDeskMetrics.actionsColumnTightWidth,
+      ReportsDeskMetrics.actionsColumnWidth,
+    );
     final fixedWidth =
         selection +
         (showDamageType ? damageType : 0) +
@@ -740,11 +822,12 @@ class _ReportColumnWidths {
         actions;
     final tableWidth = math.max(
       availableWidth,
-      fixedWidth + ReportsDeskMetrics.reportColumnMinWidth,
+      tight + ReportsDeskMetrics.reportColumnTightWidth,
     );
 
     return _ReportColumnWidths(
       tableWidth: tableWidth,
+      narrowed: give < 1,
       selection: selection,
       report: tableWidth - fixedWidth,
       damageType: damageType,
@@ -766,6 +849,10 @@ class _ReportColumnWidths {
   }
 
   final double tableWidth;
+
+  /// Whether the columns are under their full width, so their headings are
+  /// the short ones.
+  final bool narrowed;
   final double selection;
   final double report;
   final double damageType;
@@ -1003,26 +1090,45 @@ class _ReportDataRowState extends State<_ReportDataRow> {
                 style: DashText.body.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 2),
-              Row(
-                children: [
-                  _DesktopReportId(report: report),
-                  if (widget.columns.showReporter) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text('·', style: DashText.caption),
-                    ),
-                    Expanded(
-                      child: Text(
-                        report.reporterName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DashText.caption.copyWith(
-                          color: DashColors.toneInk(DashTone.ended),
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    // The number whole; the name takes what is left.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          constraints.maxWidth -
+                              (widget.columns.showReporter ? 32 : 0),
                         ),
                       ),
+                      child: _DesktopReportId(report: report),
                     ),
+                    if (widget.columns.showReporter)
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Text('·', style: DashText.caption),
+                            ),
+                            Expanded(
+                              child: Text(
+                                report.reporterName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DashText.caption.copyWith(
+                                  color: DashColors.toneInk(DashTone.ended),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
-                ],
+                ),
               ),
             ],
           ),

@@ -139,10 +139,24 @@ void main() {
       await app.pump(tester);
 
       // Four tiles, each one button to a screen reader. Closed counts as
-      // completed.
-      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
+      // completed; completed but not yet confirmed waits for their answer.
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 1, done: 1);
       // Only their own were asked for.
       expect(app.reports.reporterQueries.toSet(), {fakeRequestor.uid});
+    });
+
+    testWidgets('"Is it fixed?" opens the report that asks it (2026-12-16)', (
+      tester,
+    ) async {
+      await withHistory().pump(tester);
+
+      expect(find.text('Is it fixed?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'View'));
+      await tester.pumpAndSettle();
+
+      expect(currentPath(tester), RoutePaths.staffReportDetailFor('r-third'));
+      expect(find.text('Is it fixed?'), findsOneWidget);
+      expect(find.text("It's fixed"), findsOneWidget);
     });
 
     testWidgets('lists the three most recent, newest first', (tester) async {
@@ -384,12 +398,12 @@ void main() {
     ) async {
       final app = withHistory();
       await app.pump(tester);
-      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 1, done: 1);
 
       move(app, ReportStatus.inProgress);
       await tester.pumpAndSettle();
 
-      expectCounts(pending: 0, inProgress: 2, forConfirmation: 0, done: 2);
+      expectCounts(pending: 0, inProgress: 2, forConfirmation: 1, done: 1);
       expect(recent(find.text('Pending')), findsNothing);
       expect(recent(find.text('In Progress')), findsNWidgets(2));
     });
@@ -422,7 +436,7 @@ void main() {
       expect(find.textContaining("You're offline"), findsOneWidget);
       // What was last loaded stays on screen: the counts, at the top (the
       // recent reports are further down the page since the redesign).
-      expectCounts(pending: 1, inProgress: 1, forConfirmation: 0, done: 2);
+      expectCounts(pending: 1, inProgress: 1, forConfirmation: 1, done: 1);
 
       app.connectivity.set(BackendReachability.online);
       await tester.pumpAndSettle();

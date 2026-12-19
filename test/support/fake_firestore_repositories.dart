@@ -16,6 +16,7 @@ import 'package:gsuhub/core/services/firebase/firebase_call_guard.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/facilities/data/models/facility.dart';
 import 'package:gsuhub/features/inventory/data/models/inventory_item.dart';
 import 'package:gsuhub/features/tasks/data/models/maintenance_task.dart';
 import 'package:gsuhub/features/tools/data/models/tool.dart';
@@ -110,6 +111,28 @@ class FirestoreHarness {
           qrCode: 'INV-${id.toUpperCase()}',
           minimumThreshold: minimum,
           unitCost: unitCost,
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ).toFields().forFirestore,
+      );
+
+  /// A room in service, with its printed QR code `FAC-<ID>` (2026-12-18).
+  Future<void> addRoom(
+    String id, {
+    String building = 'Engineering Building',
+    String room = 'Room 101',
+  }) => firestore
+      .collection(TableNames.facilities)
+      .doc(id)
+      .set(
+        Facility(
+          id: id,
+          name: building,
+          buildingName: building,
+          roomIdentifier: room,
+          locationDescription: '$building, $room',
+          qrCode: 'FAC-${id.toUpperCase()}',
+          isActive: true,
           createdAt: DateTime.utc(2026),
           updatedAt: DateTime.utc(2026),
         ).toFields().forFirestore,
@@ -290,6 +313,8 @@ class FirestoreHarness {
     required WorkOrderStatus status,
     List<String> assignedPersonnelIds = const ['personnel-1'],
     String? diagnosis,
+    String title = 'Flickering lights',
+    String? facilityId,
   }) => firestore
       .collection(TableNames.workOrders)
       .doc(id)
@@ -297,11 +322,12 @@ class FirestoreHarness {
         WorkOrder(
           id: id,
           reportIds: reportIds,
-          title: 'Flickering lights',
+          title: title,
           description: 'Lights in Room 101 flicker constantly.',
           category: DamageCategory.electrical,
           priority: PriorityLevel.high,
           status: status,
+          facilityId: facilityId,
           assignedPersonnelIds: assignedPersonnelIds,
           diagnosis: diagnosis,
           diagnosedAt: diagnosis == null ? null : DateTime.utc(2026, 9),

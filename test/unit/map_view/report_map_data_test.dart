@@ -115,6 +115,17 @@ void main() {
       );
     });
 
+    // 2026-12-19: the form saves the spot as "Building, Room", so the
+    // building was named twice.
+    test('names the building once when the spot starts with it', () {
+      expect(
+        placeOf(
+          report('r', locationDescription: 'Engineering Building, Room 101'),
+        ),
+        'Engineering Building · Room 101',
+      );
+    });
+
     test('says so when the report gives neither', () {
       expect(
         placeOf(report('r', facilityName: null)),

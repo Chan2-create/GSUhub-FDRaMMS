@@ -166,7 +166,10 @@ void main() {
     );
 
     expect(find.text('Work Order Details'), findsOneWidget);
-    expect(find.text('#WO-0007'), findsOneWidget);
+    // Still the report's number (2026-12-19): the faculty app cannot read
+    // the work order, so its number was made up.
+    expect(find.text('#REP-0042'), findsOneWidget);
+    expect(find.textContaining('#WO-'), findsNothing);
     expect(find.text('Linked Report'), findsOneWidget);
     expect(find.text('In Progress'), findsOneWidget);
     expect(find.text('Assigned Utility Personnel'), findsOneWidget);
@@ -249,7 +252,7 @@ void main() {
 
     expect(find.text('In Progress'), findsOneWidget);
     expect(find.text('Juan Luna'), findsOneWidget);
-    expect(find.text('#WO-0007'), findsOneWidget);
+    expect(find.text('#REP-0042'), findsOneWidget);
   });
 
   testWidgets('a rejected report says so, with the reason', (tester) async {
@@ -267,9 +270,11 @@ void main() {
       ],
     );
 
-    // At the top, in place of the steps, and on the timeline.
-    expect(find.text('NOT ACCEPTED'), findsNWidgets(2));
-    expect(find.text('"Outside GSU scope."'), findsNWidgets(2));
+    // At the top, in place of the steps, with the reason; the timeline
+    // has the step, without the reason again (2026-12-16).
+    expect(find.text('NOT ACCEPTED'), findsOneWidget);
+    expect(find.text('"Outside GSU scope."'), findsOneWidget);
+    expect(find.text('Not accepted'), findsOneWidget);
     expect(find.text('Active'), findsNothing);
     expect(find.text('Rate this Service'), findsNothing);
     // GSU has decided; there is no review left to await, and no type of
@@ -313,9 +318,10 @@ void main() {
     );
 
     expect(find.text('WORK ON HOLD'), findsOneWidget);
-    expect(find.text('"Parts not available: valve on order"'), findsWidgets);
-    // On the timeline, the hold with its reason.
-    expect(find.text('ON HOLD'), findsOneWidget);
+    // The reason once, in the card at the top; the timeline has the step
+    // (2026-12-16).
+    expect(find.text('"Parts not available: valve on order"'), findsOneWidget);
+    expect(find.text('On hold'), findsOneWidget);
     // The pill says it is paused, not in progress.
     expect(find.text('On Hold'), findsOneWidget);
     expect(find.text('In Progress'), findsNothing);

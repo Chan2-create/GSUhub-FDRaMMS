@@ -6,9 +6,16 @@ import '../../../damage_reports/data/models/damage_report.dart';
 
 /// Which urgent action needs the faculty's attention on a report.
 enum UrgentAction {
-  confirmFixed('Is it fixed?', 'A completed report awaits confirmation', Icons.check_circle_outline_rounded),
-  rateWork('Rate the work', 'A confirmed report needs your rating', Icons.star_outline_rounded),
-  viewOnHold('On hold', 'A report is on hold - view the reason', Icons.pause_circle_outline_rounded);
+  confirmFixed(
+    'Is it fixed?',
+    'GSU finished a repair. Tell them if it is fixed',
+    Icons.check_circle_outline_rounded,
+  ),
+  viewOnHold(
+    'On hold',
+    'A report is on hold - view the reason',
+    Icons.pause_circle_outline_rounded,
+  );
 
   const UrgentAction(this.title, this.subtitle, this.icon);
 
@@ -17,26 +24,26 @@ enum UrgentAction {
   final IconData icon;
 }
 
-/// Finds the most urgent action needed from a list of reports.
-/// Returns null if there's nothing to do.
-UrgentAction? findUrgentAction(List<DamageReport> reports) {
-  // Priority order:
-  // 1. forReview (needs confirmation/rating)
-  // 2. onHold (needs attention/view reason)
-
+/// The most urgent thing [reports] ask of the faculty, and the report that
+/// asks it; null when there is nothing to do.
+///
+/// First a repair waiting for their answer to "Is it fixed?", which is the
+/// question the report's own page then asks. Not one GSU is still checking
+/// (For Review): that page has no question yet (2026-12-16). Then work on
+/// hold, for its reason.
+({UrgentAction action, DamageReport report})? findUrgentAction(
+  List<DamageReport> reports,
+) {
   for (final report in reports) {
-    if (report.status == ReportStatus.forReview) {
-      // Check if it needs confirmation or rating based on workflow
-      return UrgentAction.confirmFixed;
+    if (report.awaitsConfirmation && !report.isArchived) {
+      return (action: UrgentAction.confirmFixed, report: report);
     }
   }
-
   for (final report in reports) {
-    if (report.status == ReportStatus.onHold) {
-      return UrgentAction.viewOnHold;
+    if (report.status == ReportStatus.onHold && !report.isArchived) {
+      return (action: UrgentAction.viewOnHold, report: report);
     }
   }
-
   return null;
 }
 
@@ -56,13 +63,11 @@ class StatusBanner extends StatelessWidget {
 
   Color get _backgroundColor => switch (action) {
     UrgentAction.confirmFixed => AppColors.infoFill,
-    UrgentAction.rateWork => AppColors.warningFill,
     UrgentAction.viewOnHold => AppColors.warningFill,
   };
 
   Color get _foregroundColor => switch (action) {
     UrgentAction.confirmFixed => AppColors.info,
-    UrgentAction.rateWork => AppColors.warning,
     UrgentAction.viewOnHold => AppColors.warning,
   };
 
@@ -73,9 +78,7 @@ class StatusBanner extends StatelessWidget {
     decoration: BoxDecoration(
       color: _backgroundColor,
       borderRadius: const BorderRadius.all(Radius.circular(12)),
-      border: Border.all(
-        color: _foregroundColor.withValues(alpha: 0.3),
-      ),
+      border: Border.all(color: _foregroundColor.withValues(alpha: 0.3)),
     ),
     child: Row(
       children: [
@@ -87,25 +90,29 @@ class StatusBanner extends StatelessWidget {
             children: [
               Text(
                 action.title,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: _foregroundColor,
-                  fontWeight: FontWeight.w600,
-                ) ?? TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: _foregroundColor,
-                ),
+                style:
+                    Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: _foregroundColor,
+                      fontWeight: FontWeight.w600,
+                    ) ??
+                    TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _foregroundColor,
+                    ),
               ),
               const SizedBox(height: 2),
               Text(
                 action.subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: _foregroundColor.withValues(alpha: 0.8),
-                  fontSize: 12,
-                ) ?? TextStyle(
-                  fontSize: 12,
-                  color: _foregroundColor.withValues(alpha: 0.8),
-                ),
+                style:
+                    Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: _foregroundColor.withValues(alpha: 0.8),
+                      fontSize: 12,
+                    ) ??
+                    TextStyle(
+                      fontSize: 12,
+                      color: _foregroundColor.withValues(alpha: 0.8),
+                    ),
               ),
             ],
           ),

@@ -267,11 +267,14 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
                       'Reports are matched to personnel by trade (Table 3.3).',
                   helperMaxLines: 2,
                 ),
+                // By trade, as Edit account lists them: by Table 3.3's
+                // personnel labels, "Structural Maintenance Personnel" was
+                // offered twice, once for carpentry (until 2026-12-19).
                 items: [
                   for (final category in DamageCategory.values)
                     DropdownMenuItem(
                       value: category,
-                      child: Text(category.assignedPersonnelLabel),
+                      child: Text(category.label),
                     ),
                 ],
                 onChanged: _busy
@@ -488,7 +491,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                _isEdit ? 'Edit account' : 'Create utility account',
+                _isEdit ? 'Edit account' : 'Add personnel',
                 style: AppTextStyles.sectionTitle.copyWith(
                   fontSize: 20,
                   height: 26 / 20,

@@ -1239,8 +1239,10 @@ class _CompletionFormState extends ConsumerState<_CompletionForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Your report goes to GSU for sign-off, and the requestor is '
-              'told the work is done.',
+              // Until 2026-12-19 this said the requestor is told the work
+              // is done; they hear nothing until GSU signs it off.
+              'Your report goes to GSU for sign-off. Once GSU signs it off, '
+              'the requestor is asked to confirm the repair.',
             ),
             const SizedBox(height: 12),
             Text(_proofLine(proofs.length)),

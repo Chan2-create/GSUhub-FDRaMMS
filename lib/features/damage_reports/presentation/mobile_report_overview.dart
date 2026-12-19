@@ -1,12 +1,16 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/enums/report_status.dart';
 import '../data/models/damage_report.dart';
 
-/// Mobile-specific grouping of report statuses for the faculty home screen's
-/// 2×2 overview grid (Objective 7, Phase 3). Groups reports into four buckets
-/// that represent the faculty's journey through the system.
+/// Mobile-specific grouping of reports for the faculty home screen's 2×2
+/// overview grid (Objective 7, Phase 3): four buckets that represent the
+/// faculty's journey through the system.
+///
+/// **For Confirmation** is what waits for the faculty's own answer to "Is
+/// it fixed?" ([DamageReport.awaitsConfirmation]). Until 2026-12-16 it was
+/// the work GSU was still checking, which the faculty can do nothing about;
+/// that is In Progress here, as the report's own chip says.
 enum MobileReportGroup {
   pending('Pending', Icons.pending_actions_rounded),
   inProgress('In Progress', Icons.build_rounded),
@@ -18,24 +22,25 @@ enum MobileReportGroup {
   final String label;
   final IconData icon;
 
-  /// Which statuses belong to this group.
-  bool contains(ReportStatus status) => switch (this) {
-    MobileReportGroup.pending => [
-      ReportStatus.submitted,
-      ReportStatus.underReview,
-    ].contains(status),
-    MobileReportGroup.inProgress => [
-      ReportStatus.approved,
-      ReportStatus.assigned,
-      ReportStatus.inProgress,
-      ReportStatus.onHold,
-    ].contains(status),
-    MobileReportGroup.forConfirmation => status == ReportStatus.forReview,
-    MobileReportGroup.completed => [
-      ReportStatus.completed,
-      ReportStatus.closed,
-    ].contains(status),
-  };
+  /// The group [report] is counted in, or null for one closed out without
+  /// a repair (rejected, merged, archived).
+  static MobileReportGroup? of(DamageReport report) {
+    if (report.isArchived) return null;
+    return switch (report.status) {
+      ReportStatus.submitted || ReportStatus.underReview => pending,
+      ReportStatus.approved ||
+      ReportStatus.assigned ||
+      ReportStatus.inProgress ||
+      ReportStatus.onHold ||
+      ReportStatus.forReview => inProgress,
+      ReportStatus.completed =>
+        report.awaitsConfirmation ? forConfirmation : completed,
+      ReportStatus.closed => completed,
+      ReportStatus.rejected ||
+      ReportStatus.merged ||
+      ReportStatus.archived => null,
+    };
+  }
 }
 
 /// The faculty's reports grouped for the mobile home screen (Objective 7,
@@ -56,22 +61,8 @@ class MobileReportOverview {
     };
 
     for (final report in reports) {
-      // Skip closed-out reports (rejected, merged, archived)
-      if (report.isArchived || report.status == ReportStatus.archived) {
-        continue;
-      }
-      if (report.status == ReportStatus.rejected ||
-          report.status == ReportStatus.merged) {
-        continue;
-      }
-
-      // Group the report
-      for (final group in MobileReportGroup.values) {
-        if (group.contains(report.status)) {
-          counts[group] = counts[group]! + 1;
-          break;
-        }
-      }
+      final group = MobileReportGroup.of(report);
+      if (group != null) counts[group] = counts[group]! + 1;
     }
 
     return MobileReportOverview(

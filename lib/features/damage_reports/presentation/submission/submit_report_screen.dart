@@ -10,10 +10,10 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/constants/damage_categories.dart';
+import '../../../../core/di/repository_providers.dart';
 import '../../../../core/enums/priority_level.dart';
 import '../../../../core/navigation/unsaved_work.dart';
 import '../../../../core/services/photo_picker_service.dart';
-import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/filter_select.dart';
 import '../../../../core/widgets/form_box_line.dart';
@@ -195,15 +195,32 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen>
   /// Not in the design: the confirmation after filing. Plain Material,
   /// flagged. "Done" returns to the page the form was opened from (3.A),
   /// or starts a fresh form when there is none.
+  ///
+  /// It names the report by the number the database gave it, DR-2026-0047,
+  /// read back once, as Feed and the console name it. Until 2026-12-19 it
+  /// named it before that read, by the first letters of its id
+  /// (#DR-FKCKDP), a number found nowhere else. If the read fails, the
+  /// message goes without a number.
   Future<void> _confirm(String reportId) async {
+    final read = await ref
+        .read(damageReportRepositoryProvider)
+        .getById(reportId);
+    if (!mounted) return;
+    final number = switch (read) {
+      Success(:final value) when (value.refNo ?? '').isNotEmpty => value.refNo,
+      _ => null,
+    };
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: const Text('Report submitted'),
         content: Text(
-          'Report ${DisplayId.report(reportId)} has been sent to the General '
-          'Services Unit for review.',
+          number == null
+              ? 'Your report has been sent to the General Services Unit for '
+                    'review. You can follow it in Feed.'
+              : 'Report #$number has been sent to the General Services Unit '
+                    'for review.',
         ),
         actions: [
           FilledButton(
