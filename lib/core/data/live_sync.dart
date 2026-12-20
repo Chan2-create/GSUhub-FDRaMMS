@@ -75,7 +75,10 @@ typedef ChangeChannelOpener = ChangeChannel Function({
 ///     shows at once even with the channel down;
 ///   * the channel coming back after an interruption, a sign-in, the app or
 ///     tab returning to the front, the connection returning ([resync]);
-///   * a timer, but only while the channel is down.
+///   * a timer, but only while the channel is down: every [pollInterval],
+///     and every [urgentPollInterval] for the views on [urgentTables];
+///   * the app coming back after a while away ([reconnect]), with a new
+///     channel in place of one that may have died meanwhile.
 ///
 /// Why it replaced `SupabaseClient.stream()`, which the repositories used
 /// until then (docs/architecture_decisions.md §42): that stream closes for
@@ -102,6 +105,8 @@ class LiveSync {
     this.joinRecheck = const Duration(seconds: 5),
     this.idleLinger = const Duration(seconds: 10),
     this.stableAfter = const Duration(seconds: 30),
+    this.urgentTables = const {},
+    this.urgentPollInterval = const Duration(seconds: 5),
   }) : _isSignedIn = isSignedIn ?? _always,
        _isTransient = isTransient ?? _never;
 
@@ -117,6 +122,14 @@ class LiveSync {
   /// How often everything on screen is read again while the channel is
   /// down. Not used while it is up.
   final Duration pollInterval;
+
+  /// Tables whose changes someone is waiting for: the notifications
+  /// (2026-12-20). While the channel is down, the views on them are read
+  /// every [urgentPollInterval] rather than every [pollInterval], so a new
+  /// notice shows within seconds even then. Small reads, and only while
+  /// the channel is down.
+  final Set<String> urgentTables;
+  final Duration urgentPollInterval;
 
   /// A burst of changes to one table is one read.
   final Duration changeDebounce;
@@ -151,6 +164,7 @@ class LiveSync {
   int _channelFailures = 0;
   Timer? _reopenTimer;
   Timer? _pollTimer;
+  Timer? _urgentPollTimer;
   Timer? _recheckTimer;
   Timer? _idleTimer;
   Timer? _stableTimer;
@@ -289,6 +303,20 @@ class LiveSync {
     unawaited(resync());
   }
 
+  /// A new channel now, in place of the one there is, and everything read
+  /// again (2026-12-20). For the app coming back after a while away: a
+  /// phone asleep or a tab out of sight can lose its channel without a
+  /// word, and until the heartbeat noticed, up to a minute later, the
+  /// screens were left on the 20-second poll. A channel that kept failing
+  /// is not waited out either: the next one opens at once.
+  void reconnect() {
+    if (!_wanted) return;
+    _channelFailures = 0;
+    _dropChannel();
+    _ensureChannel();
+    unawaited(resync());
+  }
+
   void dispose() {
     _disposed = true;
     _idleTimer?.cancel();
@@ -403,15 +431,21 @@ class LiveSync {
   }
 
   void _startPolling() {
-    if (_pollTimer != null || !_wanted || _subscribed) return;
-    _pollTimer = Timer.periodic(pollInterval, (_) {
+    if (!_wanted || _subscribed) return;
+    _pollTimer ??= Timer.periodic(pollInterval, (_) {
       if (_wanted) unawaited(resync());
+    });
+    if (urgentTables.isEmpty) return;
+    _urgentPollTimer ??= Timer.periodic(urgentPollInterval, (_) {
+      if (_wanted) unawaited(resync(tables: urgentTables));
     });
   }
 
   void _stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _urgentPollTimer?.cancel();
+    _urgentPollTimer = null;
   }
 
   /// [retryDelay], doubled [failures] times, up to [maxRetryDelay].

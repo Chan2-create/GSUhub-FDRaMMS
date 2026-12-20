@@ -367,6 +367,9 @@ class FakeRequestorUserRepository implements UserRepository {
   /// Every push token written to the account, null for a cleared one.
   final tokens = <String?>[];
 
+  /// Set, and a token write waits for it: a slow network (2026-12-20).
+  Completer<void>? tokenGate;
+
   @override
   Future<Result<AppUser>> getById(String uid) async => uid == profile.id
       ? Result.success(profile)
@@ -374,6 +377,7 @@ class FakeRequestorUserRepository implements UserRepository {
 
   @override
   Future<Result<void>> setFcmToken(String uid, String? token) async {
+    if (tokenGate case final gate?) await gate.future;
     tokens.add(token);
     return const Result.success(null);
   }

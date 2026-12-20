@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,11 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gsuhub/app.dart';
 import 'package:gsuhub/core/config/session_policy.dart';
+import 'package:gsuhub/core/constants/app_colors.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
+import 'package:gsuhub/core/services/storage/browser_storage.dart';
 import 'package:gsuhub/core/session/inactivity_monitor.dart';
+import 'package:gsuhub/core/session/session_watch.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/auth/presentation/admin_login_screen.dart';
+import 'package:gsuhub/shells/mobile/floating_nav_bar.dart';
 
 import '../support/app_fonts.dart';
 import '../support/fake_admin_backend.dart';
@@ -127,6 +133,190 @@ void main() {
 
       expect(find.text('LOGIN TO DASHBOARD'), findsOneWidget);
       expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
+    });
+
+    testWidgets('so is one shown again after it was hidden, as phones do '
+        '(2026-12-20)', (tester) async {
+      final app = RequestorHarness(monitor: monitor);
+      await app.pump(tester);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      now = now.add(const Duration(minutes: 20));
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('LOGIN TO DASHBOARD'), findsOneWidget);
+      expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
+    });
+
+    group('opened again (2026-12-20)', () {
+      /// What the device remembers of the person's last activity.
+      MemoryBrowserStorage lastActive(Duration ago, {String? uid}) =>
+          MemoryBrowserStorage({
+            SessionWatch.activityKey:
+                '${uid ?? fakeRequestor.uid}|'
+                '${now.subtract(ago).millisecondsSinceEpoch}',
+          });
+
+      testWidgets('after the limit, it goes straight to the sign-in page: '
+          'the page it was left on never shows', (tester) async {
+        final app = RequestorHarness(monitor: monitor);
+        await app.pump(
+          tester,
+          settle: false,
+          overrides: [
+            browserStorageProvider.overrideWithValue(
+              lastActive(const Duration(minutes: 20)),
+            ),
+          ],
+        );
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            find.byType(FloatingNavBar),
+            findsNothing,
+            reason: 'frame $frame shows the signed-in app',
+          );
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('LOGIN TO DASHBOARD'), findsOneWidget);
+        expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
+        expect(app.auth.currentUser, isNull);
+        expect(
+          app.sessions.touches,
+          0,
+          reason: 'known on the phone: no need to ask the database',
+        );
+      });
+
+      testWidgets('within the limit, it carries on, and counts from now', (
+        tester,
+      ) async {
+        final storage = lastActive(const Duration(minutes: 5));
+        final app = RequestorHarness(monitor: monitor);
+        await app.pump(
+          tester,
+          overrides: [browserStorageProvider.overrideWithValue(storage)],
+        );
+
+        expect(find.byType(FloatingNavBar), findsOneWidget);
+        expect(app.sessions.touches, 1);
+        expect(
+          storage.read(SessionWatch.activityKey),
+          '${fakeRequestor.uid}|${now.millisecondsSinceEpoch}',
+        );
+      });
+
+      testWidgets('what was remembered of someone else counts for nothing', (
+        tester,
+      ) async {
+        final app = RequestorHarness(monitor: monitor);
+        await app.pump(
+          tester,
+          overrides: [
+            browserStorageProvider.overrideWithValue(
+              lastActive(const Duration(hours: 3), uid: 'someone-else'),
+            ),
+          ],
+        );
+
+        expect(find.byType(FloatingNavBar), findsOneWidget);
+      });
+    });
+
+    testWidgets('the device keeps when the person last did anything, and '
+        'forgets it when they sign out (2026-12-20)', (tester) async {
+      final storage = MemoryBrowserStorage();
+      final app = RequestorHarness(monitor: monitor);
+      await app.pump(
+        tester,
+        overrides: [browserStorageProvider.overrideWithValue(storage)],
+      );
+      String? saved() => storage.read(SessionWatch.activityKey);
+      String at(DateTime time) =>
+          '${fakeRequestor.uid}|${time.millisecondsSinceEpoch}';
+      final signedIn = now;
+      expect(saved(), at(signedIn));
+
+      // Not on every tap: at most every few seconds.
+      now = now.add(const Duration(seconds: 2));
+      await tester.tapAt(const Offset(20, 300));
+      expect(saved(), at(signedIn));
+      now = now.add(const Duration(seconds: 30));
+      await tester.tapAt(const Offset(20, 300));
+      final tapped = now;
+      expect(saved(), at(tapped));
+
+      // And at once when the app goes out of sight.
+      now = now.add(const Duration(seconds: 1));
+      await tester.tapAt(const Offset(20, 300));
+      final lastTap = now;
+      expect(saved(), at(tapped));
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(saved(), at(lastTap));
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      await logOutFromSettings(tester);
+      expect(saved(), isEmpty);
+    });
+
+    testWidgets('the sign-in page shows the moment the session ends, while '
+        'the phone is still retiring its push token (2026-12-20)', (
+      tester,
+    ) async {
+      // Dark, to see the sign-in page is drawn light from the start.
+      final app = RequestorHarness(monitor: monitor);
+      await app.pump(
+        tester,
+        start: RoutePaths.staffMyReports,
+        overrides: [
+          browserStorageProvider.overrideWithValue(
+            MemoryBrowserStorage({'mobile_theme.choice': 'dark'}),
+          ),
+        ],
+      );
+      expect(AppColors.brightness, Brightness.dark);
+
+      // A slow network, as on a phone just woken.
+      final gate = Completer<void>();
+      app.users.tokenGate = gate;
+      await elapse(tester, SessionPolicy.inactivityLimit);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('LOGIN TO DASHBOARD'), findsOneWidget);
+      expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
+      expect(AppColors.brightness, Brightness.light);
+      expect(
+        app.auth.currentUser,
+        isNotNull,
+        reason: 'signed out once the token is retired, not before',
+      );
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(app.auth.currentUser, isNull);
+      expect(app.users.tokens, contains(null));
+      expect(find.text(SessionPolicy.endedMessage), findsOneWidget);
+      expect(
+        GoRouter.of(tester.element(find.text('LOGIN TO DASHBOARD')))
+            .routerDelegate
+            .currentConfiguration
+            .uri
+            .queryParameters['redirect'],
+        RoutePaths.staffMyReports,
+        reason: 'signing in again returns to the page it ended on',
+      );
     });
 
     testWidgets('"Sign out now" on the warning is a chosen Logout', (

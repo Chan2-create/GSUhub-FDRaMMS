@@ -9,6 +9,7 @@ import 'core/di/service_providers.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/route_guards.dart';
 import 'core/routing/route_paths.dart';
+import 'core/session/inactivity_monitor.dart';
 import 'core/session/session_activity_listener.dart';
 import 'core/session/session_warning_overlay.dart';
 import 'core/session/session_watch.dart';
@@ -60,15 +61,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
   ref.onDispose(guard.dispose);
 
-  ref.listen(authStateProvider, (previous, next) {
+  // From the moment a session ends, the person is taken as signed out
+  // (2026-12-20), while the sign-out itself still waits on the network.
+  final ended = ref.read(inactivityMonitorProvider).ended;
+  void publish() {
+    final auth = ref.read(authStateProvider);
     guard.value = AppRouteGuard(
-      user: next.value,
+      user: ended.value ? null : auth.value,
       // `isLoading` covers the gap on a browser refresh while Firebase
       // restores the session. Redirecting to login during that window
       // would sign the user out of their own page on every reload.
-      isResolving: next.isLoading,
+      isResolving: auth.isLoading,
     );
-  }, fireImmediately: true);
+  }
+
+  ref.listen(authStateProvider, (_, _) => publish(), fireImmediately: true);
+  ended.addListener(publish);
+  ref.onDispose(() => ended.removeListener(publish));
 
   final router = buildAppRouter(
     guardListenable: guard,
@@ -100,7 +109,9 @@ class GsuhubApp extends ConsumerWidget {
     // answer with the palette set here, before anything below is drawn.
     // Signed in, too: the sign-in pages stay light — the console's is the
     // manuscript's Figure 13, drawn over its photo — whatever is chosen.
-    final signedIn = ref.watch(authStateProvider).value != null;
+    final signedIn =
+        ref.watch(authStateProvider).value != null &&
+        !ref.watch(sessionEndedProvider);
     final console = ref.watch(startLocationProvider) == null && signedIn;
     final platform =
         MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;

@@ -32,6 +32,10 @@ class _Backend {
   final channels = <_Channel>[];
   bool signedIn = true;
 
+  /// Tables read every few seconds while the channel is down. Set before
+  /// [sync] is first used.
+  Set<String> urgentTables = const {};
+
   List<Map<String, dynamic>> rows = [
     {'id': 'r-1', 'status': 'submitted'},
   ];
@@ -50,6 +54,7 @@ class _Backend {
     },
     isSignedIn: () => signedIn,
     isTransient: (error) => error is _Blip,
+    urgentTables: urgentTables,
   );
 
   _Channel get channel => channels.last;
@@ -530,6 +535,85 @@ void main() {
       expect(backend.channel.closed, isFalse);
       expect(backend.sync.isLive, isTrue);
       expect(after.seen, ['submitted']);
+    });
+
+    liveTest('while it is down, notices are read every few seconds, the '
+        'rest at the usual interval; once joined, neither (2026-12-20)', (
+      tester,
+      backend,
+    ) async {
+      backend.urgentTables = {'notifications'};
+      _Screen(backend.watch());
+      _Screen(backend.watch('notifications'));
+      await tester.pump();
+      final first = backend.reads;
+
+      await tester.pump(backend.sync.urgentPollInterval);
+      expect(backend.reads, first + 1, reason: 'the notices, and only them');
+      await tester.pump(backend.sync.urgentPollInterval);
+      expect(backend.reads, first + 2);
+
+      backend.channel.onStatus(ChangeChannelStatus.subscribed);
+      await tester.pump(backend.sync.joinRecheck);
+      await tester.pump();
+      final joined = backend.reads;
+      await tester.pump(backend.sync.urgentPollInterval * 3);
+      expect(backend.reads, joined, reason: 'the channel announces them now');
+    });
+
+    liveTest('reconnect puts a new channel in at once, for one that may have '
+        'died while the app was away, and reads everything (2026-12-20)', (
+      tester,
+      backend,
+    ) async {
+      final screen = _Screen(backend.watch());
+      await tester.pump();
+      final first = backend.channel..onStatus(ChangeChannelStatus.subscribed);
+      await tester.pump();
+
+      // Changed while the phone slept, and announced by nobody.
+      backend.setStatus('underReview');
+      backend.sync.reconnect();
+      await tester.pump();
+
+      expect(first.closed, isTrue);
+      expect(backend.channels, hasLength(2));
+      expect(screen.seen, ['submitted', 'underReview']);
+    });
+
+    liveTest('reconnect does not wait out a channel that kept failing', (
+      tester,
+      backend,
+    ) async {
+      _Screen(backend.watch());
+      await tester.pump();
+      for (var attempt = 0; attempt < 5; attempt++) {
+        backend.channel.onStatus(ChangeChannelStatus.interrupted);
+        await tester.pump(backend.sync.maxRetryDelay);
+      }
+      // The next attempt would be half a minute away.
+      backend.channel.onStatus(ChangeChannelStatus.interrupted);
+      await tester.pump();
+      final opened = backend.channels.length;
+
+      backend.sync.reconnect();
+      await tester.pump();
+      expect(backend.channels, hasLength(opened + 1));
+    });
+
+    liveTest('reconnect does nothing for someone signed out', (
+      tester,
+      backend,
+    ) async {
+      _Screen(backend.watch());
+      await tester.pump();
+      backend.signedIn = false;
+      backend.sync.sessionChanged();
+      final opened = backend.channels.length;
+
+      backend.sync.reconnect();
+      await tester.pump();
+      expect(backend.channels, hasLength(opened));
     });
   });
 

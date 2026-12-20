@@ -171,10 +171,21 @@ function Test-Http([string]$url) {
     }
 }
 
+# The Supabase CLI. It writes warnings to stderr (3.x: deprecated keys in
+# config.toml), and under 'Stop' Windows PowerShell turns any stderr line
+# from a tool into an error that ends the script, so it runs under
+# 'Continue' and its exit code decides (2026-12-20). Through npx.cmd:
+# npx.ps1 reads its arguments from the text of the line that called it,
+# which here would be "@args".
+function Invoke-Supabase {
+    $ErrorActionPreference = 'Continue'
+    & npx.cmd supabase @args
+}
+
 # The local stack's settings (API_URL, ANON_KEY, ...), or $null when it is
 # not running.
 function Get-StackStatus {
-    $lines = & npx supabase status -o env 2>$null
+    $lines = Invoke-Supabase status -o env 2>$null
     if ($LASTEXITCODE -ne 0) { return $null }
     $status = @{}
     foreach ($line in $lines) {
@@ -192,7 +203,7 @@ try {
         $null = Stop-PortOwners ($emulatorPorts + $Port)
         Close-EmulatorWindow
         Write-Step 'Stopping the Supabase stack'
-        & npx supabase stop
+        Invoke-Supabase stop
         return
     }
 
@@ -216,20 +227,20 @@ try {
         Write-Step 'The Supabase stack is already running - reusing it'
     } else {
         Write-Step 'Starting the Supabase stack (the first start downloads its images and takes a while)'
-        & npx supabase start -x $skip
+        Invoke-Supabase start -x $skip
         if ($LASTEXITCODE -ne 0) { Stop-WithError 'The Supabase stack did not start - see the output above.' }
     }
     if (-not (Test-Path -LiteralPath (Join-Path $root 'supabase\functions\.env'))) {
         Write-Step "Writing the token exchange's local secrets, then restarting the stack so it reads them"
         & node tool/supabase_function_env.mjs
         if ($LASTEXITCODE -ne 0) { Stop-WithError 'Writing the local secrets failed - see the output above.' }
-        & npx supabase stop
-        & npx supabase start -x $skip
+        Invoke-Supabase stop
+        Invoke-Supabase start -x $skip
         if ($LASTEXITCODE -ne 0) { Stop-WithError 'The Supabase stack did not restart - see the output above.' }
     }
     if ($Reseed) {
         Write-Step 'Loading the demo data again (npx supabase db reset)'
-        & npx supabase db reset
+        Invoke-Supabase db reset
         if ($LASTEXITCODE -ne 0) { Stop-WithError 'Loading the demo data failed - see the output above.' }
     }
     $status = Get-StackStatus

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase/supabase.dart' show SupabaseClient;
 
 import '../config/app_config.dart';
+import '../constants/table_names.dart';
 import '../data/live_sync.dart';
 import '../errors/failures.dart';
 import '../errors/supabase_error_mapper.dart';
@@ -183,19 +184,36 @@ final signedInCheckProvider = Provider<bool Function()>((ref) {
 /// (2026-11-16, `LiveSync`). Also read again when someone signs in, when
 /// the connection returns, and when the app or its browser tab comes back
 /// to the front.
+///
+/// Notifications are kept close to real time (2026-12-20): after a while
+/// away the app opens a fresh channel instead of trusting one that may
+/// have died meanwhile, and while the channel is down the notices are read
+/// every few seconds.
 final liveSyncProvider = Provider<LiveSync>((ref) {
   final sync = LiveSync(
     openChannel: ref.watch(changeChannelOpenerProvider),
     isSignedIn: ref.watch(signedInCheckProvider),
     isTransient: SupabaseErrorMapper.isRetryable,
+    urgentTables: const {TableNames.notifications},
   );
 
   // Coming back to a window is frequent; reading everything again on each
-  // return within a few seconds is not worth its cost.
+  // return within a few seconds is not worth its cost. Coming back after
+  // the app was out of sight for a while is different: a phone asleep can
+  // lose its channel without a word, so a new one goes in at once.
   DateTime? lastResume;
+  DateTime? hiddenAt;
   final lifecycle = AppLifecycleListener(
+    onHide: () => hiddenAt = DateTime.now(),
     onResume: () {
       final now = DateTime.now();
+      final away = hiddenAt;
+      hiddenAt = null;
+      if (away != null && now.difference(away) >= _reconnectAfterAway) {
+        lastResume = now;
+        sync.reconnect();
+        return;
+      }
       final last = lastResume;
       if (last != null && now.difference(last) < _resumeResyncGap) return;
       lastResume = now;
@@ -219,6 +237,9 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
 });
 
 const Duration _resumeResyncGap = Duration(seconds: 15);
+
+/// Out of sight this long, and the live channel is replaced on return.
+const Duration _reconnectAfterAway = Duration(seconds: 10);
 
 /// Creates sign-in accounts on an administrator's behalf (Objective 2.C).
 /// Kept apart from [authServiceProvider]: that service is about the

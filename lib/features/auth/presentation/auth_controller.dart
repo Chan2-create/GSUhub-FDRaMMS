@@ -53,6 +53,9 @@ class AuthController extends Notifier<LoginState> {
 
   AuthService get _auth => ref.read(authServiceProvider);
 
+  /// A session that ended, still being signed out (2026-12-20).
+  Future<void>? _signingOut;
+
   /// Signs in. Returns the authenticated user on success, or null — with
   /// [LoginState.errorMessage] set — on failure.
   ///
@@ -63,6 +66,17 @@ class AuthController extends Notifier<LoginState> {
     required String password,
   }) async {
     state = const LoginState(isSubmitting: true);
+
+    // The sign-in page shows the moment a session ends, while it is still
+    // being signed out; a sign-in pressed meanwhile would be undone by it.
+    if (_signingOut case final ending?) {
+      try {
+        await ending;
+      } on Object {
+        // Its failure is reported where it was started; this sign-in
+        // follows it either way.
+      }
+    }
 
     final result = await _auth.signInWithEmailAndPassword(
       email: email,
@@ -122,11 +136,28 @@ class AuthController extends Notifier<LoginState> {
   /// (`SessionWatch`): idle for 15 minutes, or (2026-11-17) the account
   /// deactivated or its role changed by an administrator. Leaves the
   /// sign-in page a line saying which.
+  ///
+  /// The line is set at once (2026-12-20), so the sign-in page can show the
+  /// moment the session ends. [first], the phone's push token retired,
+  /// runs next, while the account can still do it; the sign-out follows,
+  /// even if it fails.
   Future<void> signOutExpired({
     SessionEndReason reason = SessionEndReason.idle,
-  }) async {
-    await _auth.signOut();
+    Future<void> Function()? first,
+  }) {
     state = LoginState(sessionNotice: SessionPolicy.messageFor(reason));
+    final done = _signOutAfter(first);
+    _signingOut = done;
+    return done;
+  }
+
+  Future<void> _signOutAfter(Future<void> Function()? first) async {
+    try {
+      await first?.call();
+    } finally {
+      await _auth.signOut();
+      _signingOut = null;
+    }
   }
 
   void clearMessages() => state = LoginState(isSubmitting: state.isSubmitting);

@@ -195,6 +195,48 @@ void main() {
     expect(monitor.phase, SessionPhase.active);
   });
 
+  test('says the session has ended from the moment it does until the next '
+      'one starts, stopping or not (2026-12-20)', () {
+    final heard = <bool>[];
+    final phaseAtEnd = <SessionPhase>[];
+    monitor.ended.addListener(() => heard.add(monitor.ended.value));
+    // Those listening to the monitor itself hear first: SessionWatch notes
+    // the page the person was on before the router, told the session has
+    // ended, moves them off it.
+    monitor.addListener(() {
+      if (monitor.phase == SessionPhase.expired) {
+        phaseAtEnd.add(monitor.phase);
+        expect(monitor.ended.value, isFalse);
+      }
+    });
+
+    expect(monitor.ended.value, isFalse);
+    monitor.start();
+    elapse(SessionPolicy.inactivityLimit);
+    expect(monitor.ended.value, isTrue);
+    expect(phaseAtEnd, [SessionPhase.expired]);
+
+    monitor.stop();
+    expect(
+      monitor.ended.value,
+      isTrue,
+      reason: 'stopped while the sign-out is still under way',
+    );
+
+    monitor.start();
+    expect(monitor.ended.value, isFalse);
+    monitor.expire(reason: SessionEndReason.deactivated);
+    expect(monitor.ended.value, isTrue);
+    expect(heard, [true, false, true]);
+  });
+
+  test('a chosen sign-out is not a session ending', () {
+    monitor
+      ..start()
+      ..stop();
+    expect(monitor.ended.value, isFalse);
+  });
+
   testWidgets('while watching, it checks the clock every second', (
     tester,
   ) async {

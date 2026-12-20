@@ -4917,3 +4917,58 @@ Tests: `submit_report_screen_test.dart`, `scheduling_rules_test.dart`,
 `report_detail_test.dart`, `personnel_app_test.dart`,
 `audit_words_test.dart`, `alerts_test.dart`, and
 `no_work_on_leave.test.sql` for the database.
+
+## 78. Notifications close to real time, and a session that has ended goes straight to sign-in (2026-12-20)
+
+Chris found notifications a little late, and an app opened again after a
+long idle showed the page it was left on for a moment before moving to the
+sign-in page.
+
+**Notifications**
+
+There is no server push: each app shows notices from its own live view of
+the `notifications` table, kept up to date by the one Realtime channel
+(`LiveSync`, §45). A notice was late when that channel was down: a phone
+asleep or a tab out of sight can lose it without a word, the heartbeat
+notices up to a minute later, and meanwhile the screens were read again
+only every 20 seconds.
+
+- Back after 10 seconds or more out of sight, the app puts in a new
+  channel at once and reads everything again (`LiveSync.reconnect`). A
+  channel that kept failing is not waited out.
+- While the channel is down, the views on `notifications` are read every
+  5 seconds; the rest stays at 20. The reads are small, and only while it
+  is down.
+
+On localhost the channel never joins: the local Realtime service is an
+older image (v2.143.4) that refuses every subscription with 42P10, and the
+CLI now expects v2.191.0. Restarting the local stack fixes it. Live
+Realtime has no such error.
+
+**Session**
+
+The app's clock was kept in memory only, so an app opened again started
+counting from then, and learned the session had ended only when the
+database refused it. And signing out waited for the phone's push token to
+be retired, over the network, before leaving the page.
+
+- The device keeps when the person last did anything
+  (`session.last_activity`: the account and the time; at most every 10
+  seconds while in use, at once when the app goes out of sight, emptied
+  at sign-out). An app opened with a session already signed in, past the
+  limit since then, ends it there, without showing the page or asking the
+  database. Kept for someone else, or not kept, counts for nothing.
+- From the moment a session ends, the router takes the person as signed
+  out (`InactivityMonitor.ended`) and the sign-in page shows with its
+  line. The push token is retired and Firebase signed out behind it, in
+  that order; a sign-in pressed meanwhile waits for them. The page is
+  drawn light from the start, as once signed out.
+- A phone app is checked when it is shown again, not only when it is back
+  in use.
+- A chosen sign-out ("Sign out now", Logout) is as before.
+
+The database's own limit, per account, is unchanged. The device's is per
+device, as the app's clock always was.
+
+Tests: `live_sync_test.dart`, `inactivity_monitor_test.dart`,
+`auth_controller_test.dart`, `session_expiry_test.dart`.
