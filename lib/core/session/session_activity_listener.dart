@@ -10,7 +10,9 @@ import 'session_watch.dart';
 /// tells [SessionWatch]: pointer presses, drags and taps, mouse movement,
 /// scrolling, keys, and the page changing. Also when a phone app returns
 /// to the foreground, so a session that ended while it slept is noticed
-/// at once.
+/// at once: as soon as it is shown again, before it is back in use
+/// (2026-12-20). And when it goes out of sight, so the time of the last
+/// activity is kept on the device.
 ///
 /// It consumes nothing: pointer events pass through to the page, and the
 /// key handler answers false.
@@ -39,7 +41,11 @@ class _SessionActivityListenerState
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
-    _lifecycle = AppLifecycleListener(onResume: () => _watch.resumed());
+    _lifecycle = AppLifecycleListener(
+      onShow: () => _watch.resumed(),
+      onResume: () => _watch.resumed(),
+      onHide: () => _watch.hidden(),
+    );
     _attach(widget.router);
   }
 

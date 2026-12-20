@@ -86,8 +86,17 @@ abstract final class Env {
   static const String supabaseUrl = _supabaseUrlDefine != ''
       ? _supabaseUrlDefine
       : useEmulator
-      ? 'http://$emulatorHost:$supabasePort'
+      ? 'http://$_supabaseHost:$supabasePort'
       : '';
+
+  /// [emulatorHost], with `localhost` written as `127.0.0.1` (2026-12-20).
+  /// Browsers try the IPv6 `localhost` (`::1`) first, and on a Windows
+  /// machine with WSL, WSL's relay can hold `::1` on the stack's port and
+  /// drop every call: sign-in then fails at the profile read, worded as a
+  /// deactivated account. Docker answers on `127.0.0.1`.
+  static const String _supabaseHost = emulatorHost == 'localhost'
+      ? '127.0.0.1'
+      : emulatorHost;
 
   /// The project's anon (or publishable) key. Public by design, like the
   /// Firebase web config, but supplied at build time so nothing

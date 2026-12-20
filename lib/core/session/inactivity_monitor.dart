@@ -63,6 +63,14 @@ class InactivityMonitor extends ChangeNotifier {
   /// When the person last did anything, while watching.
   DateTime? get lastActivity => _lastActivity;
 
+  /// True from the moment the session ends until the next one starts
+  /// (2026-12-20), through [stop]: the router takes the person as signed
+  /// out from then, without waiting for the sign-out itself, which waits
+  /// on the network. Before, the page the session ended on stayed up until
+  /// it finished, seconds on a phone just woken. A chosen sign-out never
+  /// sets it.
+  final ValueNotifier<bool> ended = ValueNotifier(false);
+
   /// How long the session has left; zero once it has ended.
   Duration get remaining {
     final last = _lastActivity;
@@ -77,6 +85,7 @@ class InactivityMonitor extends ChangeNotifier {
     _endReason = SessionEndReason.idle;
     _ticker ??= Timer.periodic(tick, (_) => check());
     _setPhase(SessionPhase.active);
+    ended.value = false;
   }
 
   /// Stops watching. Signing out, however it happened.
@@ -131,12 +140,16 @@ class InactivityMonitor extends ChangeNotifier {
     if (_phase == phase) return;
     _phase = phase;
     notifyListeners();
+    // After the monitor's own listeners: `SessionWatch` notes the page the
+    // person was on before the router, hearing [ended], moves them off it.
+    if (phase == SessionPhase.expired) ended.value = true;
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
     _ticker = null;
+    ended.dispose();
     super.dispose();
   }
 }
@@ -147,3 +160,21 @@ final inactivityMonitorProvider = Provider<InactivityMonitor>((ref) {
   ref.onDispose(monitor.dispose);
   return monitor;
 });
+
+/// [InactivityMonitor.ended], for widgets to watch (2026-12-20): the app
+/// draws the sign-in page light from the moment a session ends, as it does
+/// once the sign-out is done.
+final sessionEndedProvider = NotifierProvider<SessionEnded, bool>(
+  SessionEnded.new,
+);
+
+class SessionEnded extends Notifier<bool> {
+  @override
+  bool build() {
+    final ended = ref.watch(inactivityMonitorProvider).ended;
+    void changed() => state = ended.value;
+    ended.addListener(changed);
+    ref.onDispose(() => ended.removeListener(changed));
+    return ended.value;
+  }
+}
