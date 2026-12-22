@@ -10,7 +10,6 @@ import '../core/navigation/unsaved_work.dart';
 import '../core/utils/result.dart';
 import '../core/widgets/motion.dart';
 import '../features/damage_reports/presentation/report_review_controller.dart';
-import '../features/dashboard/presentation/dashboard_providers.dart';
 import '../features/user_management/presentation/profile_providers.dart';
 
 /// Where the app really is: the router's current path, a page pushed over
@@ -86,9 +85,9 @@ class PageRefreshController extends Notifier<PageRefreshState> {
   /// Views read once rather than kept live, read again by a refresh. Form
   /// helpers (the building and department lists) are not here: they are
   /// read each time a form opens, and reading them under a half-filled
-  /// form would gain nothing.
+  /// form would gain nothing. The dashboard's recent activity left this
+  /// list when it became live (2026-12-22): LiveSync reads it again.
   static final List<ProviderOrFamily> _readOnce = [
-    recentActivityProvider,
     reportHistoryProvider,
     signedInProfileProvider,
   ];
@@ -108,7 +107,6 @@ class PageRefreshController extends Notifier<PageRefreshState> {
     var succeeded = true;
     try {
       final shown = [
-        if (ref.exists(recentActivityProvider)) recentActivityProvider,
         if (ref.exists(signedInProfileProvider)) signedInProfileProvider,
       ];
       _readOnce.forEach(ref.invalidate);

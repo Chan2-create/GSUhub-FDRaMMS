@@ -127,6 +127,7 @@ class TaskTile extends ConsumerStatefulWidget {
     super.key,
     this.workOrder,
     this.readOnly = false,
+    this.closed = false,
     this.opensWorkOrder = true,
   });
 
@@ -137,6 +138,11 @@ class TaskTile extends ConsumerStatefulWidget {
 
   /// Shown, not changed: its work order was submitted or signed off.
   final bool readOnly;
+
+  /// The work order has left the technician (submitted or signed off): a
+  /// task not ticked off says so, not that it is still going or overdue
+  /// (2026-12-22).
+  final bool closed;
 
   /// Tapping the card opens the work order — not on that work order's own
   /// page.
@@ -156,19 +162,22 @@ class _TaskTileState extends ConsumerState<TaskTile>
     final done = task.status == TaskStatus.completed;
     final workOrder = widget.workOrder;
     final where = task.description ?? workOrder?.facilityName;
-    final overdue = TaskDay.isOverdue(task, DateTime.now());
+    final unticked = widget.closed && !done;
+    final overdue = !unticked && TaskDay.isOverdue(task, DateTime.now());
 
     final readOnly = widget.readOnly;
     return PersonnelCard(
       color: done ? AppColors.accentGoldSoft : null,
-      edge: task.status == TaskStatus.inProgress ? AppColors.accentGold : null,
+      edge: task.status == TaskStatus.inProgress && !unticked
+          ? AppColors.accentGold
+          : null,
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
       onTap: widget.opensWorkOrder ? openWorkOrder : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TaskCheck(
-            status: task.status,
+            status: unticked ? TaskStatus.pending : task.status,
             onTap: busy || readOnly ? null : toggle,
           ),
           const SizedBox(width: 4),
@@ -195,6 +204,16 @@ class _TaskTileState extends ConsumerState<TaskTile>
                     style: AppTextStyles.personnelCardBody.copyWith(
                       color: AppColors.accentGold,
                       fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                if (unticked) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Not ticked off',
+                    style: AppTextStyles.personnelCardBody.copyWith(
+                      color: AppColors.textMuted,
+                      fontStyle: FontStyle.italic,
                     ),
                   ),
                 ],

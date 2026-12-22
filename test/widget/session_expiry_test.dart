@@ -49,6 +49,20 @@ void main() {
   final warningAt = SessionPolicy.inactivityLimit - SessionPolicy.warningBefore;
 
   group('the faculty and staff app', () {
+    // It sits above the phone's scaled 390-wide layout, so it gets the
+    // screen's own width; its rows ran 137 px off a narrow one (2026-12-22).
+    testWidgets('the warning fits a narrow screen', (tester) async {
+      final app = RequestorHarness(monitor: monitor);
+      await app.pump(tester);
+      tester.view.physicalSize = const Size(260, 640);
+      await tester.pump();
+
+      await elapse(tester, warningAt);
+      expect(warning, findsOneWidget);
+      expect(find.text('Stay signed in'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('warns at 13 minutes with a countdown, and any tap clears it', (
       tester,
     ) async {

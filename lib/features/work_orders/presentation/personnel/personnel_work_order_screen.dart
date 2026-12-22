@@ -832,7 +832,12 @@ class _TasksCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final task in list) ...[
-              TaskTile(task: task, readOnly: !open, opensWorkOrder: false),
+              TaskTile(
+                task: task,
+                readOnly: !open,
+                closed: !MyWork.isOpen(workOrder.status),
+                opensWorkOrder: false,
+              ),
               if (task != list.last) const SizedBox(height: 8),
             ],
           ],

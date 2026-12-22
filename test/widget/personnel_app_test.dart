@@ -229,6 +229,26 @@ void main() {
       );
     });
 
+    // Mark Complete lets a task go unticked; once GSU signs off it must
+    // not read as still going, or overdue (2026-12-22).
+    testWidgets('a task left unticked on signed-off work reads "Not ticked '
+        'off"', (tester) async {
+      final app = PersonnelHarness();
+      await app.seedJob(status: WorkOrderStatus.completed, diagnosed: true);
+      // Started (a proof photo went up) and due three days ago.
+      await app.data.addTask(
+        'task-2',
+        workOrderId: 'wo-1',
+        status: TaskStatus.inProgress,
+        dueDate: DateTime.now().subtract(const Duration(days: 3)),
+      );
+      await app.pump(tester, start: RoutePaths.personnelWorkOrderFor('wo-1'));
+      await reveal(tester, find.text('Not ticked off').first);
+
+      expect(find.text('Not ticked off'), findsNWidgets(2));
+      expect(find.textContaining('Overdue'), findsNothing);
+    });
+
     // No Photo Evidence of its own since 2026-12-10: the photos are the
     // tasks' proof.
     testWidgets('Mark Complete waits for proof on a task and for the notes, '

@@ -1,9 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/data/live_sync.dart';
 import 'package:gsuhub/core/di/repository_providers.dart';
 import 'package:gsuhub/core/di/service_providers.dart';
-import 'package:gsuhub/core/enums/audit_action.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
@@ -13,23 +14,32 @@ import 'package:gsuhub/shells/page_refresh.dart';
 
 import '../../support/fake_live_sync.dart';
 
-/// The audit log the dashboard's recent activity reads once, counting
-/// its reads.
+/// The audit log the dashboard's recent activity watches through
+/// LiveSync, as the real one does (2026-12-22), counting its reads.
 class _CountingAuditLog implements AuditLogRepository {
+  _CountingAuditLog(this.sync);
+
+  final LiveSync sync;
   int queries = 0;
   Result<List<AuditLogEntry>> answer = const Result.success([]);
 
   @override
-  Future<Result<List<AuditLogEntry>>> query({
-    AuditAction? action,
-    String? entityType,
-    DateTime? from,
-    DateTime? to,
-    int limit = 100,
-  }) async {
-    queries++;
-    return answer;
-  }
+  Stream<Result<List<AuditLogEntry>>> watchRecent({int limit = 100}) => sync
+      .watchRows(
+        tables: {'audit_logs'},
+        fetch: () async {
+          queries++;
+          if (answer case Error(:final failure)) throw failure;
+          return const [];
+        },
+      )
+      .transform(
+        StreamTransformer.fromHandlers(
+          handleData: (_, sink) => sink.add(answer),
+          handleError: (error, _, sink) =>
+              sink.add(Result.failure(error as Failure)),
+        ),
+      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -43,14 +53,25 @@ void main() {
   var reads = 0;
   Object? failure;
 
+  /// What the database announces a change to a table with.
+  late void Function(String table) announce;
+
   /// Runs [body] with a fresh LiveSync and container, let go of inside
   /// the test, before its timers are checked (as in live_sync_test.dart).
   void refreshTest(String name, Future<void> Function(WidgetTester) body) =>
       testWidgets(name, (tester) async {
         reads = 0;
         failure = null;
-        sync = LiveSync(openChannel: openFakeChangeChannel);
-        audit = _CountingAuditLog();
+        sync = LiveSync(
+          openChannel: ({required onChange, required onStatus}) {
+            announce = onChange;
+            return openFakeChangeChannel(
+              onChange: onChange,
+              onStatus: onStatus,
+            );
+          },
+        );
+        audit = _CountingAuditLog(sync);
         container = ProviderContainer(
           overrides: [
             liveSyncProvider.overrideWithValue(sync),
@@ -134,8 +155,8 @@ void main() {
     expect(container.read(pageRefreshProvider).busy, isFalse);
   });
 
-  refreshTest("the dashboard's recent activity, read once, is read again "
-      'when it is on screen', (tester) async {
+  refreshTest("the dashboard's recent activity, live, is read again when "
+      'it is on screen', (tester) async {
     container.listen(recentActivityProvider, (_, _) {});
     await container.read(recentActivityProvider.future);
     expect(audit.queries, 1);
@@ -150,6 +171,18 @@ void main() {
     final again = controller().refresh();
     await tester.pump(PageRefreshController.minimumShown);
     expect(await again, isFalse);
+  });
+
+  refreshTest("the dashboard's recent activity is read again when an entry "
+      'is added, with no refresh (2026-12-22)', (tester) async {
+    container.listen(recentActivityProvider, (_, _) {});
+    await container.read(recentActivityProvider.future);
+    expect(audit.queries, 1);
+
+    announce('audit_logs');
+    await tester.pump(sync.changeDebounce);
+    await tester.pump();
+    expect(audit.queries, 2);
   });
 
   refreshTest('a view read once that is not on screen is not read', (

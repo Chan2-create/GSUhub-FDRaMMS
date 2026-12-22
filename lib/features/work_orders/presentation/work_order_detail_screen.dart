@@ -756,9 +756,13 @@ class _NoteCardState extends ConsumerState<_NoteCard> with GuardsUnsavedWork {
   );
   bool _busy = false;
 
+  /// Signed off: the note stays as the technician read it (2026-12-22).
+  bool get _locked => widget.workOrder.status == WorkOrderStatus.completed;
+
   /// A note edited and not saved (2026-11-25).
   @override
   bool get hasUnsavedWork =>
+      !_locked &&
       _note.text.trim() != (widget.workOrder.adminNotes ?? '').trim();
 
   @override
@@ -791,6 +795,19 @@ class _NoteCardState extends ConsumerState<_NoteCard> with GuardsUnsavedWork {
 
   @override
   Widget build(BuildContext context) {
+    if (_locked) {
+      final note = widget.workOrder.adminNotes;
+      return SectionCard(
+        title: 'Note to the technician',
+        subtitle: 'This work order is Completed; the note no longer changes.',
+        child: Text(
+          note ?? 'No note was left.',
+          style: note == null
+              ? AppType.bodySmall.copyWith(color: AppColors.textMuted)
+              : AppTextStyles.fieldValue,
+        ),
+      );
+    }
     final changed = _note.text.trim() != (widget.workOrder.adminNotes ?? '');
     return SectionCard(
       title: 'Note to the technician',
@@ -850,7 +867,12 @@ class _TasksCard extends ConsumerWidget {
           emptyMessage: 'No tasks yet.',
           data: (tasks) => Column(
             children: [
-              for (final task in tasks) _TaskRow(task: task, canDelete: open),
+              for (final task in tasks)
+                _TaskRow(
+                  task: task,
+                  canDelete: open,
+                  closed: !MyWork.isOpen(workOrder.status),
+                ),
             ],
           ),
         ),
@@ -864,20 +886,29 @@ class _TasksCard extends ConsumerWidget {
 }
 
 class _TaskRow extends ConsumerWidget {
-  const _TaskRow({required this.task, required this.canDelete});
+  const _TaskRow({
+    required this.task,
+    required this.canDelete,
+    required this.closed,
+  });
 
   final MaintenanceTask task;
   final bool canDelete;
 
+  /// The work order has left the technician (submitted or signed off),
+  /// so a task they did not tick stays unticked (2026-12-22).
+  final bool closed;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final overdue = TaskDay.isOverdue(task, DateTime.now());
+    final unticked = closed && task.status != TaskStatus.completed;
+    final overdue = !unticked && TaskDay.isOverdue(task, DateTime.now());
     final due = task.dueDate;
     final details = [
       if (due != null)
         '${overdue ? 'Overdue, due' : 'Due'} '
             '${DateFormat('MMM d').format(due.toLocal())}',
-      task.status.label,
+      unticked ? 'Not ticked off' : task.status.label,
       if (task.proofPhotoUrls.isNotEmpty)
         task.proofPhotoUrls.length == 1
             ? '1 proof photo'
@@ -888,12 +919,14 @@ class _TaskRow extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         switch (task.status) {
+          _ when unticked => Icons.radio_button_unchecked_rounded,
           TaskStatus.pending => Icons.radio_button_unchecked_rounded,
           TaskStatus.inProgress => Icons.timelapse_rounded,
           TaskStatus.completed => Icons.check_circle_rounded,
         },
         // The status colours, not gold (2026-12-01).
         color: switch (task.status) {
+          _ when unticked => AppColors.textMuted,
           TaskStatus.completed => AppColors.statusCompletedInk,
           TaskStatus.inProgress => AppColors.statusWorkingInk,
           TaskStatus.pending => AppColors.textMuted,

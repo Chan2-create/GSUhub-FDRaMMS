@@ -39,7 +39,7 @@ const double _px = 1 / ShellMetrics.consoleScale;
 /// type and the priority, so the panel folds to one line and Show the
 /// ratings opens what was approved (2026-12-16); to change it, the
 /// administrator steps back to step 2.
-class ReportAssessmentPanel extends ConsumerWidget {
+class ReportAssessmentPanel extends ConsumerStatefulWidget {
   const ReportAssessmentPanel({
     required this.report,
     super.key,
@@ -56,7 +56,44 @@ class ReportAssessmentPanel extends ConsumerWidget {
   static const Key ratingsKey = ValueKey('show-ratings');
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReportAssessmentPanel> createState() =>
+      _ReportAssessmentPanelState();
+
+  static String _savedAssessmentOf(DamageReport report) => [
+    report.id,
+    report.category?.id,
+    report.classifiedAutomatically,
+    report.severityRating,
+    report.safetyRiskRating,
+    report.frequencyRating,
+    report.locationImportanceRating,
+    report.officialPriority?.id,
+  ].join('|');
+}
+
+class _ReportAssessmentPanelState extends ConsumerState<ReportAssessmentPanel> {
+  /// Asks the form on the page, while it is still there, whether a review
+  /// saved elsewhere throws away what was picked here.
+  final _edits = _EditsCheck();
+
+  /// It did: the fresh form says so, rather than swapping the ratings
+  /// without a word (2026-12-22). The version check already kept the
+  /// database safe; this keeps the administrator told.
+  bool _replaced = false;
+
+  @override
+  void didUpdateWidget(covariant ReportAssessmentPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (ReportAssessmentPanel._savedAssessmentOf(widget.report) ==
+        ReportAssessmentPanel._savedAssessmentOf(oldWidget.report)) {
+      return;
+    }
+    _replaced = _edits.lostTo?.call(widget.report) ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = widget.report;
     final form = AsyncValueView<ClassificationRulesConfig>(
       value: ref.watch(keywordRulesProvider),
       onRetry: () => ref.invalidate(keywordRulesProvider),
@@ -67,11 +104,13 @@ class ReportAssessmentPanel extends ConsumerWidget {
           // A fresh form whenever the saved assessment changes — after this
           // administrator saves, or another one does — but not when only
           // the status moves, which would throw away unsaved ratings.
-          key: ValueKey(_savedAssessmentOf(report)),
+          key: ValueKey(ReportAssessmentPanel._savedAssessmentOf(report)),
           report: report,
           rules: rules,
           config: config,
-          onApproved: onApproved,
+          onApproved: widget.onApproved,
+          edits: _edits,
+          replaced: _replaced,
         ),
       ),
     );
@@ -88,17 +127,12 @@ class ReportAssessmentPanel extends ConsumerWidget {
       child: form,
     );
   }
+}
 
-  static String _savedAssessmentOf(DamageReport report) => [
-    report.id,
-    report.category?.id,
-    report.classifiedAutomatically,
-    report.severityRating,
-    report.safetyRiskRating,
-    report.frequencyRating,
-    report.locationImportanceRating,
-    report.officialPriority?.id,
-  ].join('|');
+/// The form's answer to "does this saved review replace your edits?",
+/// set by whichever form is on the page.
+class _EditsCheck {
+  bool Function(DamageReport saved)? lostTo;
 }
 
 /// The review once it is approved: one line, and the ratings behind a
@@ -154,14 +188,24 @@ class _AssessmentForm extends ConsumerStatefulWidget {
     required this.report,
     required this.rules,
     required this.config,
+    required this.edits,
     super.key,
     this.onApproved,
+    this.replaced = false,
   });
 
   final DamageReport report;
   final ClassificationRulesConfig rules;
   final PrioritizationConfig config;
   final VoidCallback? onApproved;
+
+  /// Where this form answers whether a review saved elsewhere replaces
+  /// its edits.
+  final _EditsCheck edits;
+
+  /// Another administrator's review replaced what was picked before this
+  /// form: it says so at the top.
+  final bool replaced;
 
   @override
   ConsumerState<_AssessmentForm> createState() => _AssessmentFormState();
@@ -177,6 +221,12 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
   final _reason = TextEditingController();
   bool _saving = false;
 
+  /// This form saved a review: the fresh one that follows is its own
+  /// save, not someone else's.
+  bool _savedHere = false;
+
+  late bool _showReplaced = widget.replaced;
+
   /// Ratings, a category or a level picked and not saved, or a reason
   /// typed (2026-11-25).
   @override
@@ -186,8 +236,24 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
         AssessmentDraft.of(widget.report, suggestion: _keywords.category),
       );
 
+  /// Whether [saved] — a review that arrived from elsewhere — replaces
+  /// what was picked here and not saved.
+  bool _lostTo(DamageReport saved) =>
+      !_saving &&
+      !_savedHere &&
+      hasUnsavedWork &&
+      !_draft.sameAs(AssessmentDraft.of(saved, suggestion: _keywords.category));
+
+  @override
+  void initState() {
+    super.initState();
+    widget.edits.lostTo = _lostTo;
+  }
+
   @override
   void dispose() {
+    // The next form has set its own by now.
+    if (widget.edits.lostTo == _lostTo) widget.edits.lostTo = null;
     _reason.dispose();
     super.dispose();
   }
@@ -243,6 +309,7 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
         // changed since is refused, not saved over their change.
         basedOnUpdate: widget.report.updatedAt,
       );
+      if (result.isSuccess) _savedHere = true;
     }
     if (result.isSuccess) result = await controller.approve(reportId);
     if (mounted) setState(() => _saving = false);
@@ -311,6 +378,10 @@ class _AssessmentFormState extends ConsumerState<_AssessmentForm>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_showReplaced) ...[
+          _ReplacedNote(onClose: () => setState(() => _showReplaced = false)),
+          const SizedBox(height: 16),
+        ],
         const _Heading('Damage type'),
         const SizedBox(height: 8),
         _ReporterType(chosen: report.requestorCategory),
@@ -546,6 +617,64 @@ class _ReporterType extends StatelessWidget {
 
 /// Whether the type in the box keeps the reporter's choice or changes it,
 /// and where it came from when they chose none.
+/// Another administrator saved a review while this one had changes not
+/// saved: the form now shows theirs, and says so (2026-12-22).
+class _ReplacedNote extends StatelessWidget {
+  const _ReplacedNote({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: DecoratedBox(
+      key: const ValueKey('review-replaced-note'),
+      decoration: BoxDecoration(
+        color: AppColors.accountPending.withValues(alpha: 0.08),
+        border: Border.all(
+          color: AppColors.accountPending.withValues(alpha: 0.4),
+        ),
+        borderRadius: BorderRadius.circular(DashMetrics.controlRadius),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.accountPending,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Another administrator saved a review of this report just '
+                'now. The form shows their review; the changes you had not '
+                'saved were not kept.',
+                style: DetailText.note.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Close',
+              iconSize: 18,
+              visualDensity: VisualDensity.compact,
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _TypeChangeNote extends StatelessWidget {
   const _TypeChangeNote({
     required this.chosen,

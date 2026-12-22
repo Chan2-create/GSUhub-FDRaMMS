@@ -38,6 +38,10 @@ abstract interface class AuditLogRepository {
     int limit = 100,
   });
 
+  /// The newest [limit] entries, newest first, read again as entries are
+  /// added: the dashboard's recent activity (2026-12-22).
+  Stream<Result<List<AuditLogEntry>>> watchRecent({int limit = 100});
+
   /// One page of the trail for the Audit Log, newest first, with how many
   /// entries match, read again as entries are added (2026-12-01).
   Stream<Result<AuditPage>> watchPage(AuditPageQuery query);

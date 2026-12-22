@@ -195,12 +195,18 @@ class FakeAuthService implements AuthService {
   Future<Result<AuthUser>> signInWithEmailAndPassword({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   }) async {
     signInCallCount++;
     final signedIn = user;
-    return signedIn == null
-        ? const Result.failure(PermissionFailure('No user configured.'))
-        : Result.success(signedIn);
+    if (signedIn == null) {
+      return const Result.failure(PermissionFailure('No user configured.'));
+    }
+    // As the real service: another role is turned away (2026-12-20).
+    if (onlyRoles != null && !onlyRoles.contains(signedIn.role)) {
+      return const Result.failure(WrongSignInPageFailure());
+    }
+    return Result.success(signedIn);
   }
 
   @override
@@ -320,6 +326,9 @@ class FakeDamageReportRepository implements DamageReportRepository {
     _store[report.id] = report;
     _changes.add(null);
   }
+
+  /// [report] as another administrator saved it, arriving live.
+  void changedElsewhere(DamageReport report) => _put(report);
 
   /// Reports archived through [setArchived], in order (2026-12-01).
   final archived = <String>[];
@@ -522,6 +531,10 @@ class FakeAuditLogRepository implements AuditLogRepository {
   @override
   Stream<Result<AuditPage>> watchPage(AuditPageQuery query) =>
       Stream.value(_entries.map(query.pageOf));
+
+  @override
+  Stream<Result<List<AuditLogEntry>>> watchRecent({int limit = 100}) =>
+      Stream.value(_entries.map((entries) => entries.take(limit).toList()));
 
   /// The same entries, whichever record is asked about.
   @override
@@ -833,6 +846,15 @@ class RatingsInRange implements FeedbackRepository {
     required DateTime from,
     required DateTime to,
   }) async => Result.success(ratings);
+
+  /// The report page's rating card (2026-12-22).
+  @override
+  Stream<Result<ServiceFeedback?>> watchForReport(String reportId) =>
+      Stream.value(
+        Result.success(
+          ratings.where((rating) => rating.reportId == reportId).firstOrNull,
+        ),
+      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
