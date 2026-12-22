@@ -5058,7 +5058,32 @@ running list that needed no rule decided and no change to live data.
   one) and *Confirmed: Multimeter is back with GSU* (with the condition
   it came back in). They reuse `toolCheckoutConfirmed` and `toolReturned`,
   which the phones already know, so no new APK is needed. Both open
-  Materials & Tools.
+  Materials & Tools. Pushed to live on 2026-12-22 with Chris's OK; the
+  function on live was checked to be the local one afterwards.
+
+**Found while running the end-to-end tests** (Chris agreed to wipe the
+local database for them, 2026-12-22; they had not run since Objective 1
+for want of Docker):
+
+- **The demo data no longer loaded.** `supabase db reset` (and
+  `run_local -Reseed`) stopped at "Pedro Reyes is on leave and cannot
+  take work". The demo shows Pedro on leave now, with jobs he finished
+  before, and the rule from 20261219100000 refuses any work order naming
+  him. `tool/seed.dart` now writes the history with that trigger off
+  inside the seed's transaction, and turns it back on before the commit.
+  The rule is about giving new work, and the seed only records old work.
+  `supabase/seed.sql` got the same four lines by hand rather than being
+  regenerated: regenerating changes every row's millisecond offsets.
+- **`weekly_summary.test.sql` failed on a seeded database.** It counted
+  the demo data, which is recent, along with the fixtures. It now sets
+  the demo rows aside first (`tests.pre_existing`), as
+  `on_hold_is_open.test.sql` does: moved out of every week the summary
+  reads, and archived, inside the test's own transaction.
+- **End-to-end flow 3 had fallen behind the workflow.** It submitted the
+  work with no diagnosis and rated the service with no "Is it fixed?"
+  answer. The database has asked for both since 2026-12-05. The flow now
+  records both, as the apps do. All nine end-to-end tests pass on the
+  local stack.
 
 **Checked and already done** (the running list was out of date): Record
 Material picks the work order when only one is open (Objective 7.B); the
@@ -5073,4 +5098,7 @@ administrator's review, with nothing picked, and one's own save),
 `work_order_detail_test.dart` and `personnel_app_test.dart` (signed-off
 work), `session_expiry_test.dart` (a 260-wide screen; it fails on the old
 layout), `page_refresh_test.dart` (recent activity live, and read again
-on a refresh); `tool_handover_notice.test.sql`.
+on a refresh); `tool_handover_notice.test.sql`, `weekly_summary.test.sql`;
+`e2e/supabase_flows_test.dart`. On 2026-12-22, 1,993 Flutter tests, all
+1,196 database tests on a freshly seeded database, and the 9 end-to-end
+tests passed.

@@ -363,6 +363,15 @@ void main() {
           actor: technician,
         ),
       );
+      // What they found: the database asks for it before the work is
+      // submitted (2026-12-05).
+      _value(
+        await techWorkOrders.recordDiagnosis(
+          workOrderId: workOrderId,
+          diagnosis: 'The socket was cracked and loose.',
+          actor: technician,
+        ),
+      );
       _value(
         await MaterialUsageRepositoryImpl(
           client: techClient,
@@ -437,8 +446,15 @@ void main() {
         openWorkBefore,
       );
 
-      // The requestor rates the work, which closes the report.
+      // The requestor says it is fixed (2026-12-05: rating waits for
+      // that), then rates the work, which closes the report.
       final requestorClient = clientFor(requestor.id);
+      _value(
+        await DamageReportRepositoryImpl(
+          client: requestorClient,
+          guard: guard,
+        ).confirmRepair(reportId: reportId, fixed: true, actor: requestor),
+      );
       _value(
         await FeedbackRepositoryImpl(
           client: requestorClient,

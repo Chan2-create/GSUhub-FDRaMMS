@@ -2672,6 +2672,17 @@ String _renderSql() {
     ..writeln('-- same uids: `dart run tool/seed.dart auth`.')
     ..writeln()
     ..writeln('begin;')
+    ..writeln()
+    // Pedro Reyes is on leave now, with jobs he finished before it. The
+    // rule that refuses work for someone on leave (20261219100000) is
+    // about giving new work; the history only records old work, so the
+    // rule is off while it goes in (2026-12-22: the reset failed on it).
+    ..writeln('-- History from before Pedro Reyes went on leave: the rule')
+    ..writeln('-- refusing new work for someone on leave is off meanwhile.')
+    ..writeln(
+      'alter table public.work_orders '
+      'disable trigger work_orders_no_work_on_leave;',
+    )
     ..writeln();
   for (final table in _tableOrder) {
     final list = rows[table];
@@ -2717,7 +2728,13 @@ String _renderSql() {
       ..writeln(r'end $$;')
       ..writeln();
   }
-  out.writeln('commit;');
+  out
+    ..writeln(
+      'alter table public.work_orders '
+      'enable trigger work_orders_no_work_on_leave;',
+    )
+    ..writeln()
+    ..writeln('commit;');
   return out.toString();
 }
 

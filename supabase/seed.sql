@@ -10,6 +10,10 @@
 
 begin;
 
+-- History from before Pedro Reyes went on leave: the rule
+-- refusing new work for someone on leave is off meanwhile.
+alter table public.work_orders disable trigger work_orders_no_work_on_leave;
+
 -- users: 13
 insert into public.users ("id", "full_name", "email", "role", "account_status", "department", "contact_number", "active_task_count", "created_at", "updated_at") values ('seed-admin-0001', 'Ramon Dela Cruz', 'admin@dorsu.edu.ph', 'admin', 'active', 'General Services Unit', '09171234567', 0, now() - interval '107 milliseconds', now() - interval '104 milliseconds');
 insert into public.users ("id", "full_name", "email", "role", "account_status", "department", "contact_number", "active_task_count", "created_at", "updated_at") values ('seed-faculty-0001', 'Maria Santos', 'faculty@dorsu.edu.ph', 'requestor', 'active', 'College of Engineering', '09171234568', 0, now() - interval '104 milliseconds', now() - interval '104 milliseconds');
@@ -626,5 +630,7 @@ begin
     raise exception 'The seed ledger does not add up: %', wrong;
   end if;
 end $$;
+
+alter table public.work_orders enable trigger work_orders_no_work_on_leave;
 
 commit;
