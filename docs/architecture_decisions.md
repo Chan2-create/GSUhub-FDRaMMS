@@ -5102,3 +5102,93 @@ on a refresh); `tool_handover_notice.test.sql`, `weekly_summary.test.sql`;
 `e2e/supabase_flows_test.dart`. On 2026-12-22, 1,993 Flutter tests, all
 1,196 database tests on a freshly seeded database, and the 9 end-to-end
 tests passed.
+
+## 81. The requestor's report page says more about the work (2026-12-22)
+
+Chris asked whether faculty should see a detailed status for everything
+GSU and the Utility personnel do on their report. Five things were
+recommended and he said to do all of them. The rule throughout: say what
+is happening and who is doing it, and keep GSU's internal working off
+the page (the task checklist, material amounts and tools, the note to the
+technician, priority scores, and administrators' own names).
+
+- **Five stages along the top.** Received → Reviewed → Assigned → Being
+  fixed → Done, in place of the design's three (Submitted, Active,
+  Finished: everything from approval to sign-off read "Active"). A stage
+  still under way (GSU reviewing, a technician being chosen, the work
+  being done) is ringed; a finished one is filled with a tick. Approved
+  is "Assigned, under way"; On Hold and For Review are "Being fixed".
+  Merged, not accepted and archived reports have no stages: the page
+  says why instead, as before (`StageProgress.of`). The admin console and
+  the Feed's filters keep the three `ReportProgress` stages.
+- **Who made each step.** Each timeline entry has a small "By …" line:
+  "By you", "By GSU" for any administrator (never their name), the
+  technician by name, and "By GSUhub" for what it did itself (the
+  automatic "is it fixed?" confirmation). The database fills two new
+  columns, `changed_by_role` and `changed_by_name`, from the account of
+  whoever made the entry (a trigger, so no function can say otherwise).
+  A name is kept for technicians only. A requestor cannot read other
+  accounts, which is why the name is copied, as `personnel_name` already
+  was on an assignment. Entries from before today were filled in once by
+  the migration: the history is insert-only, so the migration switches
+  that guard off for the one update and back on.
+- **The planned day.** While the report is Assigned or In Progress, a
+  card says "GSU plans to do the work on Thu, Dec 24." (or "planned the
+  work for", once the day has passed). It is the work order's scheduled
+  day, which the requestor cannot read for themselves.
+- **What was done.** Once the work is sent in (For Review, Completed,
+  Rated), a card above "Is it fixed?" shows the technician's work
+  description, their name, when they sent it, and their photos. It is
+  read from their latest accomplishment report, so a send-back and a
+  second report show the second. The photo links are the signed links
+  stored with the report (ten years), so no storage rule changed.
+- **Material steps.** "Waiting for materials" goes on the timeline when a
+  technician asks GSU for materials, once per batch (a second request
+  while one is waiting adds nothing). "Materials ready" goes on once
+  nothing is waiting and GSU approved at least one of them since. A
+  declined request adds nothing: the technician hears why, and either
+  carries on or asks again. What was asked for, and how much, is never
+  on the requestor's page. A trigger on `material_requests` writes them,
+  at the request's own time (filed, or decided).
+
+The planned day and what was done come from one new function,
+`report_work_details(report_id)`, which only someone who may read the
+report can call (`app.can_read_report`): its requestor while their
+account is active, GSU, its technicians. It returns only those two
+things. The page reads it again whenever the report or its timeline
+changes, and every change it shows (assigned, rescheduled, sent in)
+writes the timeline too. While it loads, or if it cannot be read, the
+page is as it was without it.
+
+**Older apps.** The phones already in use read each timeline entry's
+`status` as a report status, and an unknown one would stop them reading
+the whole timeline. So the material steps keep the report's own status in
+`status` and are marked in a new `step` column, with a plain sentence in
+`note` ("Waiting for materials: the technician asked GSU for what the
+work needs."). An older app shows that sentence under the report's
+status; this app shows the step's name and hides the sentence. One small
+oddity on an older app until it is updated: if the technician asks for
+materials before starting the work (report Assigned), that app's
+"Assigned Utility Personnel" card may show "GSU utility personnel" and
+the request's date. The new app never takes a step for the assignment.
+
+**Deploy order.** Either order works: without the migration the new app
+simply shows no planned day and no work done, and the timeline reads as
+before. Push the migration first all the same, then hand out the new
+APK. The console needs no change.
+
+**Demo data.** After a local reset the seed's two pending material
+requests put "Waiting for materials" on their reports. The pgTAP
+fixtures switch the trigger off for their two requests, so each report's
+history there is only the rows the fixtures write.
+
+Tests: `report_timeline_details.test.sql` (who, forged values ignored,
+the material steps, the planned day and the work done, who may read
+them); `report_timeline_test.dart` (the five stages, "You"/"GSU"/name/
+"GSUhub", a material step never the assignment); `row_record_test.dart`
+(the new columns, an unknown step, the function's answer);
+`report_detail_test.dart` (the page: stages, planned day, by-lines,
+material steps, what was done above "Is it fixed?"); 
+(the app calls the new function). On 2026-12-22, 2,007 Flutter tests and
+all 1,222 database tests passed. The end-to-end tests were not run again:
+none of them files a material request or reads the timeline.

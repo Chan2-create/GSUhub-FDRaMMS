@@ -11,6 +11,7 @@ import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/features/audit/data/models/audit_log_entry.dart';
 import 'package:gsuhub/features/classification/data/models/classification_rules_config.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/damage_reports/data/models/report_work_details.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/facilities/data/models/facility.dart';
 import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
@@ -141,6 +142,68 @@ void main() {
     );
     expect(change.rescheduledTo, DateTime.utc(2026, 12, 2));
     expect(change.isReschedule, isTrue);
+  });
+
+  test('a timeline row says who made it, and a material step reads as a step '
+      'under the report\'s own status (2026-12-22)', () {
+    final waiting = StatusChange.fromRecord(
+      RowRecord.fromRow({
+        'id': 'h-3',
+        'report_id': 'r-1',
+        'status': 'assigned',
+        'step': 'waitingForMaterials',
+        'changed_at': stamp,
+        'changed_by': 'u-tech',
+        'changed_by_role': 'maintenancePersonnel',
+        'changed_by_name': 'Marcus Wright',
+        'note':
+            'Waiting for materials: the technician asked GSU for what '
+            'the work needs.',
+      }),
+    );
+    expect(waiting.event, TimelineEvent.waitingForMaterials);
+    expect(waiting.status, ReportStatus.assigned);
+    expect(waiting.changedByRole, UserRole.maintenancePersonnel);
+    expect(waiting.changedByName, 'Marcus Wright');
+    // Written back as it was stored: the step in its own column.
+    expect(waiting.toFields()['status'], 'assigned');
+    expect(waiting.toFields()['step'], 'waitingForMaterials');
+
+    // A step this app does not know yet, and a role it does not know,
+    // read as an older app reads them: the status, and nobody named.
+    final later = StatusChange.fromRecord(
+      RowRecord.fromRow({
+        'id': 'h-4',
+        'report_id': 'r-1',
+        'status': 'inProgress',
+        'step': 'somethingNew',
+        'changed_at': stamp,
+        'changed_by': 'u-x',
+        'changed_by_role': 'auditor',
+      }),
+    );
+    expect(later.event, isNull);
+    expect(later.status, ReportStatus.inProgress);
+    expect(later.changedByRole, isNull);
+  });
+
+  test('what the requestor is told of the work reads from the function\'s '
+      'answer (2026-12-22)', () {
+    final details = ReportWorkDetails.fromJson({
+      'plannedFor': '2026-12-28T01:00:00+00:00',
+      'workDone': {
+        'description': 'Replaced the ballast.',
+        'photoUrls': ['https://photos.test/after.jpg'],
+        'submittedAt': stamp,
+        'technicianName': 'Marcus Wright',
+      },
+    });
+    expect(details.plannedFor, DateTime.utc(2026, 12, 28, 1));
+    expect(details.workDone?.description, 'Replaced the ballast.');
+    expect(details.workDone?.photoUrls, ['https://photos.test/after.jpg']);
+    expect(details.workDone?.technicianName, 'Marcus Wright');
+    expect(details.workDone?.submittedAt.isUtc, isTrue);
+    expect(ReportWorkDetails.fromJson(const {}), ReportWorkDetails.none);
   });
 
   test('every timestamptz column in the migrations is read as a time', () {

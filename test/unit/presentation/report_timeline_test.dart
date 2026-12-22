@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/damage_reports/presentation/my_reports/report_timeline.dart';
 
@@ -158,5 +159,165 @@ void main() {
       expect(status.timelineLabel, isNot(status.name), reason: '$status');
       expect(status.timelineLabel, isNot(status.label), reason: '$status');
     }
+  });
+
+  group('who made each step (2026-12-22)', () {
+    final report = fakeMyReport(
+      'r1',
+      status: ReportStatus.inProgress,
+      submittedAt: filed,
+    );
+
+    TimelineEntry by(String uid, {UserRole? role, String? name}) =>
+        TimelineEntry.of(
+          StatusChange(
+            id: 'h-$uid',
+            status: ReportStatus.inProgress,
+            changedAt: filed,
+            changedBy: uid,
+            changedByRole: role,
+            changedByName: name,
+          ),
+        );
+
+    test('the requestor is "You"', () {
+      expect(
+        by(
+          report.reporterId,
+          role: UserRole.requestor,
+        ).actorFor(report.reporterId),
+        'You',
+      );
+    });
+
+    test('an administrator is GSU, never by name', () {
+      expect(
+        by(
+          'admin-1',
+          role: UserRole.admin,
+          name: 'Ramon Dela Cruz',
+        ).actorFor(report.reporterId),
+        'GSU',
+      );
+    });
+
+    test('a technician by name', () {
+      expect(
+        by(
+          'tech-1',
+          role: UserRole.maintenancePersonnel,
+          name: 'Juan Luna',
+        ).actorFor(report.reporterId),
+        'Juan Luna',
+      );
+      expect(
+        by(
+          'tech-1',
+          role: UserRole.maintenancePersonnel,
+        ).actorFor(report.reporterId),
+        'Utility personnel',
+      );
+    });
+
+    test('GSUhub for what it did itself; nobody when nothing is known', () {
+      expect(
+        by(StatusChange.systemActor).actorFor(report.reporterId),
+        'GSUhub',
+      );
+      // Written before the database kept who: no line rather than a guess.
+      expect(by('admin-1').actorFor(report.reporterId), isNull);
+      // A step the page fills in itself.
+      expect(
+        TimelineEntry(
+          status: ReportStatus.submitted,
+          at: filed,
+        ).actorFor(report.reporterId),
+        isNull,
+      );
+    });
+  });
+
+  test('a material step is a step: never the assignment, never what a move '
+      'moved from (2026-12-22)', () {
+    final report = fakeMyReport(
+      'r1',
+      status: ReportStatus.inProgress,
+      submittedAt: filed,
+    );
+    final timeline = ReportTimeline.of(report, [
+      change(ReportStatus.submitted, 0),
+      change(ReportStatus.assigned, 6, personnelName: 'Juan Luna'),
+      StatusChange(
+        id: 'wait',
+        status: ReportStatus.assigned,
+        event: TimelineEvent.waitingForMaterials,
+        changedAt: filed.add(const Duration(hours: 8)),
+        changedBy: 'tech-1',
+        note:
+            'Waiting for materials: the technician asked GSU for what the '
+            'work needs.',
+      ),
+      change(ReportStatus.inProgress, 30),
+    ]);
+
+    final waiting = timeline.entries[1];
+    expect(waiting.label, 'Waiting for materials');
+    expect(waiting.isMaterialStep, isTrue);
+    expect(waiting.status, ReportStatus.assigned);
+    expect(timeline.assignment?.personnelName, 'Juan Luna');
+    // The work starting moved from Assigned, the step aside.
+    expect(timeline.entries.first.after, ReportStatus.assigned);
+    expect(timeline.entries.first.label, 'Work started');
+  });
+
+  group('the five stages (2026-12-22)', () {
+    test('every status that goes on to the work has its stage', () {
+      const expected = {
+        ReportStatus.submitted: StageProgress(ReportStage.received),
+        ReportStatus.underReview: StageProgress(
+          ReportStage.reviewed,
+          underway: true,
+        ),
+        ReportStatus.approved: StageProgress(
+          ReportStage.assigned,
+          underway: true,
+        ),
+        ReportStatus.assigned: StageProgress(ReportStage.assigned),
+        ReportStatus.inProgress: StageProgress(
+          ReportStage.beingFixed,
+          underway: true,
+        ),
+        ReportStatus.onHold: StageProgress(
+          ReportStage.beingFixed,
+          underway: true,
+        ),
+        ReportStatus.forReview: StageProgress(
+          ReportStage.beingFixed,
+          underway: true,
+        ),
+        ReportStatus.completed: StageProgress(ReportStage.done),
+        ReportStatus.closed: StageProgress(ReportStage.done),
+      };
+      for (final MapEntry(key: status, value: stage) in expected.entries) {
+        expect(StageProgress.of(status), stage, reason: status.name);
+      }
+    });
+
+    test('a report that ended without the work has none', () {
+      for (final status in [
+        ReportStatus.merged,
+        ReportStatus.rejected,
+        ReportStatus.archived,
+      ]) {
+        expect(StageProgress.of(status), isNull, reason: status.name);
+      }
+    });
+
+    test('they read as the requestor would say them', () {
+      expect(
+        [for (final stage in ReportStage.values) stage.label],
+        ['Received', 'Reviewed', 'Assigned', 'Being fixed', 'Done'],
+      );
+    });
   });
 }

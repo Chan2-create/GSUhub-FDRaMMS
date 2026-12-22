@@ -15,6 +15,7 @@ import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_assessment.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_submission.dart';
+import 'package:gsuhub/features/damage_reports/data/models/report_work_details.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/damage_reports/data/repositories/damage_report_repository.dart';
 import 'package:gsuhub/features/work_orders/data/models/work_order.dart';
@@ -65,6 +66,12 @@ class FirestoreDamageReportRepository extends FirestoreRepository
       );
 
   static const int statusHistoryLimit = 50;
+
+  /// The Supabase database answers this (`report_work_details`,
+  /// 2026-12-22); the Firestore backend never had it, and says nothing.
+  @override
+  Stream<Result<ReportWorkDetails>> watchWorkDetails(String reportId) =>
+      Stream.value(const Result.success(ReportWorkDetails.none));
 
   /// Backed by the (reporterId, submittedAt desc) composite index. The
   /// limit is not optional: without it the rules refuse a requestor's query

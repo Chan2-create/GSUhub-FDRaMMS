@@ -104,9 +104,14 @@ begin
     ('ac-1', 'w-1', 'u-tech', 'Done.'),
     ('ac-2', 'w-2', 'u-tech2', 'Done.');
 
+  -- Already there, as the history rows above are: they put no step on the
+  -- reports' timelines (20261222120000), so each report's history is the
+  -- rows written here.
+  alter table public.material_requests disable trigger material_requests_on_timeline;
   insert into public.material_requests (id, work_order_id, requested_by, requested_by_name, items) values
     ('m-1', 'w-1', 'u-tech', 'Marcus Wright', '[{"inventoryItemId":"i-1","itemName":"LED Bulbs","quantity":2,"unitOfMeasurement":"units"}]'),
     ('m-2', 'w-2', 'u-tech2', 'Juan Luna', '[{"inventoryItemId":"i-1","itemName":"LED Bulbs","quantity":1,"unitOfMeasurement":"units"}]');
+  alter table public.material_requests enable trigger material_requests_on_timeline;
 
   insert into public.tools (id, tool_code, name, status, condition, current_holder_id, qr_code) values
     ('tl-1', 'TL-0001', 'Multimeter', 'borrowed', 'good', 'u-tech', 'TOOL-TL-0001'),

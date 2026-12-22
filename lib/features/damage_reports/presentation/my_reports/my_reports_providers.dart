@@ -8,6 +8,7 @@ import '../../../../core/enums/report_status.dart';
 import '../../../../core/utils/display_id.dart';
 import '../../../../core/utils/result.dart';
 import '../../data/models/damage_report.dart';
+import '../../data/models/report_work_details.dart';
 import '../../data/models/status_change.dart';
 import 'widgets/report_pills.dart';
 
@@ -48,6 +49,14 @@ final myReportHistoryProvider = StreamProvider.autoDispose
       (ref, reportId) => ref
           .watch(damageReportRepositoryProvider)
           .watchStatusHistory(reportId),
+    );
+
+/// What the requestor is told about the work on their report, live
+/// (2026-12-22): the day it is planned for, and what the technician did.
+final myReportWorkProvider = StreamProvider.autoDispose
+    .family<Result<ReportWorkDetails>, String>(
+      (ref, reportId) =>
+          ref.watch(damageReportRepositoryProvider).watchWorkDetails(reportId),
     );
 
 /// The banner's three counts on the home screen (Figma `170:2050`: "8

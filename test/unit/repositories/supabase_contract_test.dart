@@ -347,6 +347,12 @@ void main() {
       photoUrl: 'https://storage.test/still.jpg',
       actor: actor,
     );
+    // A read, not a write (2026-12-22): the requestor's planned day and
+    // the work done, which only the database function can tell them.
+    await reports
+        .watchWorkDetails('r-1')
+        .first
+        .timeout(const Duration(seconds: 5));
     await reports.reopenForRework(
       reportId: 'r-1',
       note: 'Check the starter too.',
@@ -590,7 +596,7 @@ void main() {
   test('every write calls a database function that exists, with the '
       'parameters it takes', () async {
     await exerciseEveryWrite();
-    expect(calls, hasLength(85));
+    expect(calls, hasLength(86));
     for (final (function, params) in calls) {
       final signature = signatures[function];
       expect(

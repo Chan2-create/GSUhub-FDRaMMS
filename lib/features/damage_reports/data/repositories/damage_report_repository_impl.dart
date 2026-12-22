@@ -9,6 +9,7 @@ import '../../../audit/data/models/audit_actor.dart';
 import '../models/damage_report.dart';
 import '../models/report_assessment.dart';
 import '../models/report_submission.dart';
+import '../models/report_work_details.dart';
 import '../models/status_change.dart';
 import 'damage_report_repository.dart';
 
@@ -53,6 +54,32 @@ class DamageReportRepositoryImpl extends SupabaseRepository
               .limit(statusHistoryLimit),
         ),
         convert: StatusChange.fromRecord,
+      );
+
+  /// One answer of `report_work_details`, read again on a change to the
+  /// report or its timeline. The work order and the accomplishment report
+  /// are out of the requestor's sight, so their changes are never heard;
+  /// every one the page shows (assigned, rescheduled, sent in) writes the
+  /// report's timeline too.
+  @override
+  Stream<Result<ReportWorkDetails>> watchWorkDetails(String reportId) =>
+      guard.stream(
+        live
+            .watchRows(
+              tables: const {_table, 'report_status_history'},
+              fetch: () async {
+                final answer = await client.rpc<dynamic>(
+                  'report_work_details',
+                  params: {'report_id': reportId},
+                );
+                return [if (answer is Map<String, dynamic>) answer];
+              },
+            )
+            .map(
+              (rows) => rows.isEmpty
+                  ? ReportWorkDetails.none
+                  : ReportWorkDetails.fromJson(rows.first),
+            ),
       );
 
   @override

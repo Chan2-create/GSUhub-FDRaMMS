@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:gsuhub/core/constants/damage_categories.dart';
 import 'package:gsuhub/core/enums/priority_level.dart';
 import 'package:gsuhub/core/enums/repair_confirmation.dart';
 import 'package:gsuhub/core/enums/report_status.dart';
+import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/errors/failures.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
+import 'package:gsuhub/features/damage_reports/data/models/report_work_details.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 
 import '../support/fake_requestor_app.dart';
@@ -453,7 +456,8 @@ void main() {
 
   testWidgets('the listeners close when the page is left', (tester) async {
     final app = await open(tester, report(ReportStatus.submitted));
-    expect(app.reports.openListeners, 2);
+    // The report, its timeline, and what is said of the work (2026-12-22).
+    expect(app.reports.openListeners, 3);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -462,5 +466,215 @@ void main() {
     expect(currentPath(tester), RoutePaths.staffMyReports);
     expect(app.reports.openListeners, 1);
     expect(find.byType(Scaffold), findsWidgets);
+  });
+
+  group('what the page says of the work (2026-12-22)', () {
+    StatusChange by(
+      ReportStatus status,
+      int hoursAfterFiling, {
+      required String uid,
+      UserRole? role,
+      String? name,
+      TimelineEvent? event,
+      String? note,
+      String? personnelName,
+    }) => StatusChange(
+      id: '${event?.name ?? status.name}-$hoursAfterFiling',
+      status: status,
+      event: event,
+      changedAt: filed.add(Duration(hours: hoursAfterFiling)),
+      changedBy: uid,
+      changedByRole: role,
+      changedByName: name,
+      note: note,
+      personnelName: personnelName,
+    );
+
+    testWidgets('five stages, the one under way said to be; nothing of the '
+        'work while GSU is still reviewing', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = await open(tester, report(ReportStatus.underReview));
+      // Even were the database to answer, the page waits for the work.
+      app.reports.putWork(
+        id,
+        ReportWorkDetails(
+          plannedFor: filed.toUtc(),
+          workDone: WorkDone(description: 'Early.', submittedAt: filed),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in [
+        'Received',
+        'Reviewed',
+        'Assigned',
+        'Being fixed',
+        'Done',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(
+        find.bySemanticsLabel('Stage 2 of 5: Reviewed, under way'),
+        findsOneWidget,
+      );
+      expect(find.text('Active'), findsNothing);
+      expect(find.text('PLANNED WORK DAY'), findsNothing);
+      expect(find.text('What was done'), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('assigned: the planned day, and who made each step: GSU, '
+        'never an administrator by name', (tester) async {
+      final day = DateTime.now().add(const Duration(days: 5));
+      final app = await open(
+        tester,
+        report(
+          ReportStatus.assigned,
+          workOrderId: 'wo-0007',
+          reviewedBy: 'admin-1',
+        ),
+        history: [
+          by(
+            ReportStatus.submitted,
+            0,
+            uid: fakeRequestor.uid,
+            role: UserRole.requestor,
+          ),
+          by(
+            ReportStatus.underReview,
+            1,
+            uid: 'admin-1',
+            role: UserRole.admin,
+            name: 'Ramon Dela Cruz',
+          ),
+          by(ReportStatus.approved, 2, uid: 'admin-1', role: UserRole.admin),
+          by(
+            ReportStatus.assigned,
+            6,
+            uid: 'admin-1',
+            role: UserRole.admin,
+            personnelName: 'Juan Luna',
+          ),
+        ],
+      );
+      app.reports.putWork(id, ReportWorkDetails(plannedFor: day.toUtc()));
+      await tester.pumpAndSettle();
+
+      final shown = DateFormat(
+        day.year == DateTime.now().year ? 'EEE, MMM d' : 'EEE, MMM d, y',
+      ).format(day);
+      expect(find.text('PLANNED WORK DAY'), findsOneWidget);
+      expect(find.text('GSU plans to do the work on $shown.'), findsOneWidget);
+      expect(find.text('By you'), findsOneWidget);
+      expect(find.text('By GSU'), findsNWidgets(3));
+      expect(find.textContaining('Ramon'), findsNothing);
+      // Assigned is reached, not under way.
+      expect(find.bySemanticsLabel('Stage 3 of 5: Assigned'), findsOneWidget);
+    });
+
+    testWidgets('materials: waiting and ready on the timeline, by whoever '
+        'did them, and the technician still the one assigned', (tester) async {
+      await open(
+        tester,
+        report(
+          ReportStatus.inProgress,
+          workOrderId: 'wo-0007',
+          reviewedBy: 'admin-1',
+        ),
+        history: [
+          by(
+            ReportStatus.assigned,
+            6,
+            uid: 'admin-1',
+            role: UserRole.admin,
+            personnelName: 'Juan Luna',
+          ),
+          by(
+            ReportStatus.inProgress,
+            20,
+            uid: 'tech-1',
+            role: UserRole.maintenancePersonnel,
+            name: 'Juan Luna',
+          ),
+          by(
+            ReportStatus.inProgress,
+            22,
+            uid: 'tech-1',
+            role: UserRole.maintenancePersonnel,
+            name: 'Juan Luna',
+            event: TimelineEvent.waitingForMaterials,
+            note:
+                'Waiting for materials: the technician asked GSU for what '
+                'the work needs.',
+          ),
+          by(
+            ReportStatus.inProgress,
+            26,
+            uid: 'admin-1',
+            role: UserRole.admin,
+            event: TimelineEvent.materialsReady,
+            note:
+                'Materials ready: GSU approved the materials, so the work '
+                'can go on.',
+          ),
+        ],
+      );
+
+      expect(find.text('Waiting for materials'), findsOneWidget);
+      expect(find.text('Materials ready'), findsOneWidget);
+      // The note is for older apps; here the label says it.
+      expect(find.textContaining('asked GSU for what'), findsNothing);
+      expect(find.textContaining('so the work can go on'), findsNothing);
+      expect(find.text('By Juan Luna'), findsNWidgets(2));
+      expect(find.text('By GSU'), findsNWidgets(2));
+      // The assignment card still names who was assigned.
+      expect(find.text('Assigned Utility Personnel'), findsOneWidget);
+      expect(find.text('Juan Luna'), findsOneWidget);
+      // "Work started", not "Resumed": the steps are not moves.
+      expect(find.text('Work started'), findsOneWidget);
+    });
+
+    testWidgets('the work sent in: what was done, read before "Is it '
+        'fixed?", and no planned day any more', (tester) async {
+      final app = await open(
+        tester,
+        report(
+          ReportStatus.completed,
+          workOrderId: 'wo-0007',
+          reviewedBy: 'admin-1',
+        ),
+        history: [
+          by(
+            ReportStatus.submitted,
+            0,
+            uid: fakeRequestor.uid,
+            role: UserRole.requestor,
+          ),
+          by(ReportStatus.completed, 40, uid: 'admin-1', role: UserRole.admin),
+        ],
+      );
+      app.reports.putWork(
+        id,
+        ReportWorkDetails(
+          plannedFor: filed.toUtc(),
+          workDone: WorkDone(
+            description: 'Replaced the trap and its seal.',
+            submittedAt: filed.add(const Duration(hours: 30)).toUtc(),
+            technicianName: 'Juan Luna',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('What was done'), findsOneWidget);
+      expect(find.text('WORK DESCRIPTION'), findsOneWidget);
+      expect(find.text('Replaced the trap and its seal.'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Juan Luna · ')), findsOneWidget);
+      expect(find.text('PLANNED WORK DAY'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('What was done')).dy,
+        lessThan(tester.getTopLeft(find.text('Is it fixed?')).dy),
+      );
+    });
   });
 }
