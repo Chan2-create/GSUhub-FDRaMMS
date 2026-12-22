@@ -42,6 +42,19 @@ final class PermissionFailure extends Failure {
   const PermissionFailure(super.message);
 }
 
+/// The account signed in on a page that is not for its role, and was
+/// signed straight back out (2026-12-20): the console's sign-in is the GSU
+/// Administrator's alone. Said only after the password checked out, so it
+/// tells a stranger nothing, and the console shows it as it is rather
+/// than as its generic "Invalid email or password".
+final class WrongSignInPageFailure extends PermissionFailure {
+  const WrongSignInPageFailure([super.message = consoleMessage]);
+
+  static const String consoleMessage =
+      'This page is for the GSU Administrator. Faculty and Utility staff, '
+      'please sign in on the GSUhub mobile app.';
+}
+
 final class NotFoundFailure extends Failure {
   const NotFoundFailure(super.message);
 }

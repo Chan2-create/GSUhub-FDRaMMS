@@ -51,6 +51,13 @@ class FirebaseAuthService implements AuthService {
 
   AuthUser? _cachedUser;
 
+  /// The roles the latest sign-in accepts; null, any (2026-12-20). Kept
+  /// after that sign-in returns rather than cleared: [authStateChanges]
+  /// reads the profile on its own, and can finish after the turned-away
+  /// account was already signed out — it must not report them signed in
+  /// even for a moment, or the router would open their home.
+  Set<UserRole>? _signInRoles;
+
   @override
   AuthUser? get currentUser => _cachedUser;
 
@@ -71,8 +78,12 @@ class FirebaseAuthService implements AuthService {
       //
       // Registering signs the new account in for a moment, too: this sees
       // it with no profile yet, or a pending one, and reports signed out.
-      _cachedUser = user;
-      yield user;
+      //
+      // So is one the sign-in page did not admit: a faculty account on the
+      // console's page, signed back out by [_resolveSignedIn].
+      final admitted = user != null && _admits(user.role) ? user : null;
+      _cachedUser = admitted;
+      yield admitted;
     }
   }
 
@@ -80,7 +91,11 @@ class FirebaseAuthService implements AuthService {
   Future<Result<AuthUser>> signInWithEmailAndPassword({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   }) async {
+    // Set before the credential exists, so the auth-state stream already
+    // knows when it sees it.
+    _signInRoles = onlyRoles;
     final signIn = await _guard.call(
       () => _auth.signInWithEmailAndPassword(
         email: email.trim(),
@@ -235,9 +250,20 @@ class FirebaseAuthService implements AuthService {
       );
     }
 
+    if (!_admits(user.role)) {
+      // The password was right but this is not their page: signed out
+      // again at once, so nothing behind the page sees them signed in.
+      await _auth.signOut();
+      _cachedUser = null;
+      return const Result.failure(WrongSignInPageFailure());
+    }
+
     _cachedUser = user;
     return Result.success(user);
   }
+
+  /// Whether the latest sign-in's page takes [role].
+  bool _admits(UserRole role) => _signInRoles?.contains(role) ?? true;
 
   /// Reads the account's profile and builds an [AuthUser], or a null `user`
   /// when it is missing, unreadable, malformed, deactivated or still

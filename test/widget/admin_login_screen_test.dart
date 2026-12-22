@@ -553,6 +553,44 @@ void main() {
     });
   });
 
+  group('admins only (2026-12-20)', () {
+    testWidgets('asks the sign-in to admit the Administrator alone', (
+      tester,
+    ) async {
+      await pumpLogin(tester);
+
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'admin@dorsu.edu.ph',
+      );
+      await tester.enterText(find.byType(TextFormField).last, 'password123');
+      await submit(tester);
+
+      expect(auth.lastOnlyRoles, {UserRole.admin});
+      expect(find.text('Login successful'), findsOneWidget);
+    });
+
+    testWidgets('turns a faculty or Utility account away, saying where to '
+        'sign in, with no welcome pop-up', (tester) async {
+      auth.signInResult = const Result.failure(WrongSignInPageFailure());
+      await pumpLogin(tester);
+
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'faculty@dorsu.edu.ph',
+      );
+      await tester.enterText(find.byType(TextFormField).last, 'password123');
+      await submit(tester);
+
+      expect(find.text(WrongSignInPageFailure.consoleMessage), findsOneWidget);
+      expect(find.text('Invalid email or password'), findsNothing);
+      expect(find.text('Login successful'), findsNothing);
+      expect(find.text('Administrator'), findsNothing);
+      // Still on the sign-in page, the form ready for another try.
+      expect(find.byType(TextFormField), findsNWidgets(2));
+    });
+  });
+
   group('password reset', () {
     testWidgets('opens a dialog prefilled with the typed email', (
       tester,
@@ -704,6 +742,9 @@ class _FakeAuthService implements AuthService {
   int resetCallCount = 0;
   String? lastEmail;
 
+  /// The roles the page asked the last sign-in to admit.
+  Set<UserRole>? lastOnlyRoles;
+
   @override
   AuthUser? get currentUser => null;
 
@@ -714,9 +755,11 @@ class _FakeAuthService implements AuthService {
   Future<Result<AuthUser>> signInWithEmailAndPassword({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   }) async {
     signInCallCount++;
     lastEmail = email;
+    lastOnlyRoles = onlyRoles;
     return signInResult;
   }
 

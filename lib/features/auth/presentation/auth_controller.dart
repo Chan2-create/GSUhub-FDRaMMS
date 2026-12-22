@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/session_policy.dart';
 import '../../../core/di/service_providers.dart';
+import '../../../core/enums/user_role.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/services/auth_service.dart';
 
@@ -61,9 +62,14 @@ class AuthController extends Notifier<LoginState> {
   ///
   /// The caller navigates; this deliberately does not, so the same
   /// controller works regardless of where the user was headed.
+  ///
+  /// [onlyRoles]: the roles this sign-in page admits; any other account is
+  /// signed straight back out with a message saying so (the console's
+  /// page, 2026-12-20).
   Future<AuthUser?> signIn({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   }) async {
     state = const LoginState(isSubmitting: true);
 
@@ -81,6 +87,7 @@ class AuthController extends Notifier<LoginState> {
     final result = await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
+      onlyRoles: onlyRoles,
     );
 
     return result.fold(
