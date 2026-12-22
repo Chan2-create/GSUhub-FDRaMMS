@@ -25,6 +25,7 @@ import 'package:gsuhub/core/utils/result.dart';
 import 'package:gsuhub/features/audit/data/models/audit_actor.dart';
 import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/data/models/report_submission.dart';
+import 'package:gsuhub/features/damage_reports/data/models/report_work_details.dart';
 import 'package:gsuhub/features/damage_reports/data/models/status_change.dart';
 import 'package:gsuhub/features/damage_reports/presentation/submission/widgets/camera_step.dart';
 import 'package:gsuhub/features/map_view/presentation/widgets/geo_tag_map.dart';
@@ -224,6 +225,19 @@ class FakeRequestorReportRepository extends FakeSubmittingReportRepository {
     (_histories[reportId] ??= []).add(change);
     _changes.add(null);
   }
+
+  final Map<String, ReportWorkDetails> _work = {};
+
+  /// What `report_work_details` answers for a report (2026-12-22): its
+  /// planned day, what the technician did.
+  void putWork(String reportId, ReportWorkDetails details) {
+    _work[reportId] = details;
+    _changes.add(null);
+  }
+
+  @override
+  Stream<Result<ReportWorkDetails>> watchWorkDetails(String reportId) =>
+      _live(() => Result.success(_work[reportId] ?? ReportWorkDetails.none));
 
   /// What the requestor answered to "is it fixed?", for assertions.
   final confirmations = <({String reportId, bool fixed, String? reason})>[];

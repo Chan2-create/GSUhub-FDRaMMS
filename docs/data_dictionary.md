@@ -399,6 +399,9 @@ how progress is stored.
 | `personnelName` | String | — | On `assigned`: who will do the work. **Denormalized** — a requestor cannot read `users` |
 | `personnelSpecialization` | enum `DamageCategory` | — | On `assigned`: their trade |
 | `rescheduledTo` | DateTime (UTC) | — | On an entry that rescheduled the report rather than moved it (2026-11-26): the new date; `note` is why |
+| `step` | String | — | On an entry that records a step rather than a move (2026-12-22, §81): `waitingForMaterials` or `materialsReady`. `status` is then the report's own status, and `note` says the step in words for older apps |
+| `changedByRole` | enum `UserRole` | — | The role of whoever made the entry, then (2026-12-22, §81). Filled by the database from their account; null for GSUhub's own entries (`changedBy` = `system`) |
+| `changedByName` | String | — | The technician's name, on an entry a technician made. Never an administrator's: the requestor is told "GSU". **Denormalized** — a requestor cannot read `users` |
 
 Written in the same transaction as the move by every repository method
 that moves a report: `submit`, `transitionStatus`, `mergeDuplicates`,

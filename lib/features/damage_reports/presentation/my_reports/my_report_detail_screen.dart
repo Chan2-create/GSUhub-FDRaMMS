@@ -28,6 +28,7 @@ import '../../../feedback/presentation/rating_controller.dart';
 import '../../../feedback/presentation/widgets/rating_summary.dart';
 import '../../../work_orders/presentation/workflow_controller.dart';
 import '../../data/models/damage_report.dart';
+import '../../data/models/report_work_details.dart';
 import '../../data/models/status_change.dart';
 import '../submission/report_form_controller.dart';
 import '../widgets/gold_edge_card.dart';
@@ -84,7 +85,8 @@ class MyReportDetailScreen extends ConsumerWidget {
                 value: report,
                 onRetry: () => ref
                   ..invalidate(myReportProvider(reportId))
-                  ..invalidate(myReportHistoryProvider(reportId)),
+                  ..invalidate(myReportHistoryProvider(reportId))
+                  ..invalidate(myReportWorkProvider(reportId)),
                 data: (report) => _Tracking(report: report),
               ),
             ],
@@ -103,7 +105,15 @@ class _Tracking extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(myReportHistoryProvider(report.id));
-    final progress = report.status.progress;
+    final stages = StageProgress.of(report.status);
+    // Extra, not needed to follow the report: while it loads, or if it
+    // cannot be read, the page is as it was without it.
+    final work = switch (ref.watch(myReportWorkProvider(report.id)).value) {
+      Success(:final value) => value,
+      _ => ReportWorkDetails.none,
+    };
+    final planned = work.plannedFor;
+    final done = work.workDone;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,10 +143,26 @@ class _Tracking extends ConsumerWidget {
           _OnHoldCard(report: report),
         ],
         const SizedBox(height: 24),
-        if (progress == ReportProgress.closedOut)
+        if (stages == null)
           _ClosedNotice(report: report)
         else
-          _ProgressSteps(progress: progress),
+          _ProgressSteps(progress: stages),
+        // The planned day while the work is still to be done (2026-12-22).
+        if (planned != null &&
+            (report.status == ReportStatus.assigned ||
+                report.status == ReportStatus.inProgress)) ...[
+          const SizedBox(height: 24),
+          _PlannedDayCard(day: planned),
+        ],
+        // What the technician did, read before "Is it fixed?" is asked
+        // (2026-12-22).
+        if (done != null &&
+            (report.status == ReportStatus.forReview ||
+                report.status == ReportStatus.completed ||
+                report.status == ReportStatus.closed)) ...[
+          const SizedBox(height: 24),
+          _WorkDoneCard(done: done),
+        ],
         // What the requestor has to do ("Is it fixed?", then the rating)
         // comes first, not three screens down (2026-12-05).
         _ConfirmationSection(report: report),
@@ -238,114 +264,154 @@ class _RescheduledCard extends StatelessWidget {
   );
 }
 
-/// Submitted, Active, Finished (`169:1000`): the requestor's three stages,
-/// gold up to where the report is.
+/// Received, Reviewed, Assigned, Being fixed, Done (2026-12-22): where the
+/// report is, gold up to there. A stage still under way — GSU reviewing,
+/// a technician being chosen, the work being done — is ringed rather than
+/// filled. In place of the design's three steps (`169:1000`), which read
+/// "Active" from approval to sign-off.
 class _ProgressSteps extends StatelessWidget {
   const _ProgressSteps({required this.progress});
 
-  final ReportProgress progress;
+  final StageProgress progress;
 
-  static const _steps = [
-    ('Submitted', Icons.check_rounded),
-    ('Active', Icons.handyman_rounded),
-    ('Finished', Icons.done_all_rounded),
-  ];
-
-  int get _current => switch (progress) {
-    ReportProgress.pending || ReportProgress.closedOut => 0,
-    ReportProgress.inProgress => 1,
-    ReportProgress.completed => 2,
+  static IconData _iconOf(ReportStage stage) => switch (stage) {
+    ReportStage.received => Icons.inbox_rounded,
+    ReportStage.reviewed => Icons.fact_check_rounded,
+    ReportStage.assigned => Icons.engineering_rounded,
+    ReportStage.beingFixed => Icons.handyman_rounded,
+    ReportStage.done => Icons.done_all_rounded,
   };
 
   @override
   Widget build(BuildContext context) {
-    final current = _current;
-    final children = <Widget>[];
-    for (var i = 0; i < _steps.length; i++) {
-      if (i > 0) {
-        children.add(
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Container(
-                height: 4,
-                color: i <= current
-                    ? AppColors.accentGold
-                    : AppColors.trackingRail,
-              ),
-            ),
-          ),
-        );
-      }
-      final (label, icon) = _steps[i];
-      children.add(
-        _Step(
-          label: label,
-          icon: icon,
-          reached: i <= current,
-          isCurrent: i == current,
-        ),
-      );
-    }
+    const stages = ReportStage.values;
+    final current = progress.stage.index;
 
+    // Its own node, read as one line, apart from the pill above.
     return Semantics(
-      label: 'Step ${current + 1} of 3: ${_steps[current].$1}',
+      container: true,
+      label:
+          'Stage ${current + 1} of ${stages.length}: ${progress.stage.label}'
+          '${progress.underway ? ', under way' : ''}',
       child: ExcludeSemantics(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
+          children: [
+            for (final stage in stages)
+              Expanded(
+                child: _Step(
+                  label: stage.label,
+                  icon: _iconOf(stage),
+                  look: switch (stage.index) {
+                    final i when i < current => _StepLook.done,
+                    final i when i > current => _StepLook.upcoming,
+                    _ when progress.underway => _StepLook.underway,
+                    _ => _StepLook.done,
+                  },
+                  isCurrent: stage.index == current,
+                  // The rail into a stage is gold once the report has
+                  // reached it, the rail out once it is past it.
+                  railIn: stage.index == 0
+                      ? null
+                      : stage.index <= current
+                      ? AppColors.accentGold
+                      : AppColors.trackingRail,
+                  railOut: stage.index == stages.length - 1
+                      ? null
+                      : stage.index < current
+                      ? AppColors.accentGold
+                      : AppColors.trackingRail,
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
+enum _StepLook { done, underway, upcoming }
+
 class _Step extends StatelessWidget {
   const _Step({
     required this.label,
     required this.icon,
-    required this.reached,
+    required this.look,
     required this.isCurrent,
+    this.railIn,
+    this.railOut,
   });
 
   final String label;
   final IconData icon;
-  final bool reached;
+  final _StepLook look;
   final bool isCurrent;
 
+  /// The rails either side of the dot; none before the first or after the
+  /// last.
+  final Color? railIn;
+  final Color? railOut;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 68,
-    child: Column(
+  Widget build(BuildContext context) {
+    Widget rail(Color? color) => Expanded(
+      child: color == null
+          ? const SizedBox.shrink()
+          : Container(height: 4, color: color),
+    );
+    final (fill, border, iconColor) = switch (look) {
+      _StepLook.done => (AppColors.accentGold, null, Colors.white),
+      _StepLook.underway => (
+        AppColors.surface,
+        Border.all(color: AppColors.accentGold, width: 2),
+        AppColors.accentGold,
+      ),
+      _StepLook.upcoming => (
+        AppColors.trackingUpcomingFill,
+        Border.all(color: AppColors.trackingRail),
+        AppColors.trackingUpcomingIcon,
+      ),
+    };
+
+    return Column(
       children: [
-        Container(
-          width: 32,
+        SizedBox(
           height: 32,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: reached
-                ? AppColors.accentGold
-                : AppColors.trackingUpcomingFill,
-            border: reached ? null : Border.all(color: AppColors.trackingRail),
-            boxShadow: reached
-                ? const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: reached ? Colors.white : AppColors.trackingUpcomingIcon,
+          child: Row(
+            children: [
+              rail(railIn),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  border: border,
+                  boxShadow: look == _StepLook.upcoming
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: Color(0x33000000),
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                ),
+                child: Icon(
+                  look == _StepLook.done ? Icons.check_rounded : icon,
+                  size: 16,
+                  color: iconColor,
+                ),
+              ),
+              rail(railOut),
+            ],
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
           style: isCurrent
               ? AppTextStyles.trackingStep.copyWith(
                   fontWeight: FontWeight.w700,
@@ -354,6 +420,101 @@ class _Step extends StatelessWidget {
               : AppTextStyles.trackingStep,
         ),
       ],
+    );
+  }
+}
+
+/// The day GSU set for the work, while it is still to be done
+/// (2026-12-22): the work order's scheduled day, which the requestor
+/// cannot read for themselves.
+class _PlannedDayCard extends StatelessWidget {
+  const _PlannedDayCard({required this.day});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = day.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final shown = DateFormat(
+      local.year == now.year ? 'EEE, MMM d' : 'EEE, MMM d, y',
+    ).format(local);
+    final ahead = !DateTime(local.year, local.month, local.day).isBefore(today);
+
+    return _NoteCard(
+      label: 'Planned work day',
+      body: ahead
+          ? 'GSU plans to do the work on $shown.'
+          : 'GSU planned the work for $shown.',
+      quoted: false,
+    );
+  }
+}
+
+/// What the technician did (2026-12-22): their work description and the
+/// photos they sent with it, from the report they filed when they finished.
+/// Shown once the work is sent in, so the requestor can see it before
+/// they are asked whether it is fixed.
+class _WorkDoneCard extends StatelessWidget {
+  const _WorkDoneCard({required this.done});
+
+  final WorkDone done;
+
+  static final DateFormat _when = DateFormat('MMM d, y · h:mm a');
+
+  @override
+  Widget build(BuildContext context) => GoldEdgeCard(
+    children: [
+      Text('What was done', style: AppTextStyles.trackingSectionTitle),
+      const SizedBox(height: 4),
+      Text(
+        '${done.technicianName ?? 'Utility personnel'} · '
+        '${_when.format(done.submittedAt.toLocal())}',
+        style: AppTextStyles.trackingMeta,
+      ),
+      const SizedBox(height: 12),
+      _Field(label: 'WORK DESCRIPTION', value: done.description),
+      if (done.photoUrls.isNotEmpty) ...[
+        Text('AFTER THE WORK', style: AppTextStyles.signUpLabel),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final url in done.photoUrls)
+              _PhotoThumb(url: url, label: 'Photo of the finished work'),
+          ],
+        ),
+      ],
+    ],
+  );
+}
+
+/// A photo on the page, small and square: what the requestor sent, and
+/// what the technician sent back.
+class _PhotoThumb extends StatelessWidget {
+  const _PhotoThumb({required this.url, required this.label});
+
+  final String url;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: AppRadius.large,
+    child: Image.network(
+      url,
+      width: 88,
+      height: 88,
+      fit: BoxFit.cover,
+      semanticLabel: label,
+      errorBuilder: (_, _, _) => SizedBox.square(
+        dimension: 88,
+        child: ColoredBox(
+          color: AppColors.reportThumbPlaceholder,
+          child: const Icon(Icons.broken_image_rounded, color: Colors.white),
+        ),
+      ),
     ),
   );
 }
@@ -716,6 +877,9 @@ class _TimelineItem extends StatelessWidget {
   /// for, before it was assigned; the date its work was rescheduled to,
   /// after; or who the work was reassigned to. The note says why.
   String get _label {
+    // A step, not a move: its own name (2026-12-22, a material step may
+    // carry Assigned as its status).
+    if (entry.event != null) return entry.label;
     final moved = entry.rescheduledTo;
     final when = moved == null
         ? ''
@@ -746,7 +910,9 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = showNote ? entry.note : null;
+    // A material step's note is for older apps; its label says it all.
+    final note = showNote && !entry.isMaterialStep ? entry.note : null;
+    final by = entry.actorFor(report.reporterId);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -761,10 +927,16 @@ class _TimelineItem extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               if (note != null && note.isNotEmpty)
-                _NoteCard(label: _label, body: note)
+                _NoteCard(label: _label, body: note, by: by)
               else
                 _PlainCard(
-                  children: [Text(_text, style: AppTextStyles.trackingBody)],
+                  children: [
+                    Text(_text, style: AppTextStyles.trackingBody),
+                    if (by != null) ...[
+                      const SizedBox(height: 6),
+                      _ByLine(by: by),
+                    ],
+                  ],
                 ),
             ],
           ),
@@ -880,26 +1052,7 @@ class _SubmittedCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final url in report.photoUrls)
-                ClipRRect(
-                  borderRadius: AppRadius.large,
-                  child: Image.network(
-                    url,
-                    width: 88,
-                    height: 88,
-                    fit: BoxFit.cover,
-                    semanticLabel: 'Photo of the damage',
-                    errorBuilder: (_, _, _) => SizedBox.square(
-                      dimension: 88,
-                      child: ColoredBox(
-                        color: AppColors.reportThumbPlaceholder,
-                        child: const Icon(
-                          Icons.broken_image_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _PhotoThumb(url: url, label: 'Photo of the damage'),
             ],
           ),
         ],
@@ -988,6 +1141,7 @@ class _NoteCard extends StatelessWidget {
     required this.label,
     required this.body,
     this.quoted = true,
+    this.by,
   });
 
   final String label;
@@ -995,6 +1149,9 @@ class _NoteCard extends StatelessWidget {
 
   /// Whether [body] is the administrator's own words, shown in quotes.
   final bool quoted;
+
+  /// Who wrote it, on the timeline ([TimelineEntry.actorFor]).
+  final String? by;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -1019,10 +1176,36 @@ class _NoteCard extends StatelessWidget {
                   ? AppTextStyles.trackingNote
                   : AppTextStyles.trackingBody,
             ),
+            if (by case final by?) ...[
+              const SizedBox(height: 6),
+              _ByLine(by: by),
+            ],
           ],
         ),
       ),
     ),
+  );
+}
+
+/// Who made a step on the timeline (2026-12-22): "By you", "By GSU", the
+/// technician by name, "By GSUhub".
+class _ByLine extends StatelessWidget {
+  const _ByLine({required this.by});
+
+  final String by;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(Icons.person_outline_rounded, size: 14, color: AppColors.warmText),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          by == 'You' ? 'By you' : 'By $by',
+          style: AppTextStyles.trackingMeta,
+        ),
+      ),
+    ],
   );
 }
 

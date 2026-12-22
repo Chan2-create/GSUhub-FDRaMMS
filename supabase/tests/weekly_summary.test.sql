@@ -4,6 +4,18 @@ begin;
 select tests.create_fixtures();
 select plan(13);
 
+-- The demo data, when the tests run after `supabase db reset`, set aside
+-- (2026-12-22): it is recent, so it fell in the week and the counts were
+-- the fixtures' plus its own. Moved out of every week the summary reads,
+-- and archived; rolled back with the rest.
+update public.damage_reports
+set submitted_at = now() - interval '400 days', archived_at = now() - interval '400 days'
+where id in (select key from tests.pre_existing where tbl = 'damage_reports');
+update public.work_orders
+set completed_at = case when completed_at is not null then now() - interval '400 days' end,
+    archived_at = now() - interval '400 days'
+where id in (select key from tests.pre_existing where tbl = 'work_orders');
+
 -- ---------------------------------------------------------------- content
 
 select is(

@@ -6,6 +6,7 @@ import '../../../audit/data/models/audit_actor.dart';
 import '../models/damage_report.dart';
 import '../models/report_assessment.dart';
 import '../models/report_submission.dart';
+import '../models/report_work_details.dart';
 import '../models/status_change.dart';
 
 /// Abstract contract for the `damage_reports` collection.
@@ -42,6 +43,12 @@ abstract interface class DamageReportRepository {
   /// requestor's progress timeline (Objective 3.B). Every method here that
   /// moves a report writes its entry in the same transaction.
   Stream<Result<List<StatusChange>>> watchStatusHistory(String reportId);
+
+  /// Live view of what the requestor is told about the work on their
+  /// report (2026-12-22): the day it is planned for, and what the
+  /// technician did once they sent it in. Read again whenever the report
+  /// or its timeline changes.
+  Stream<Result<ReportWorkDetails>> watchWorkDetails(String reportId);
 
   /// The most reports a requestor's own-report query returns, newest
   /// first. The rules refuse a requestor's list query without a limit at
