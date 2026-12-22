@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gsuhub/core/constants/table_names.dart';
+import 'package:gsuhub/core/enums/task_status.dart';
 import 'package:gsuhub/core/enums/user_role.dart';
 import 'package:gsuhub/core/enums/work_order_status.dart';
 import 'package:gsuhub/core/routing/route_paths.dart';
@@ -96,6 +97,38 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Approve and sign off'), findsNothing);
+  });
+
+  // Seen in the practice run (ADR §77), fixed 2026-12-22: on signed-off
+  // work the note is kept as it was, and a task the technician left
+  // unticked says so.
+  testWidgets('signed-off work keeps its note and shows unticked tasks', (
+    tester,
+  ) async {
+    final app = PersonnelHarness(signedIn: fakeAdministrator);
+    await app.seedJob(status: WorkOrderStatus.completed, diagnosed: true);
+    await app.data.addPersonnel(fakeAdministrator.uid, role: UserRole.admin);
+    await app.data.firestore
+        .collection(TableNames.workOrders)
+        .doc('wo-1')
+        .update({'adminNotes': 'Bring the long ladder.'});
+    await app.data.firestore.collection(TableNames.tasks).doc('task-1').update({
+      'status': TaskStatus.inProgress.id,
+    });
+    await app.pump(
+      tester,
+      start: RoutePaths.adminWorkOrderDetailFor('wo-1'),
+      size: const Size(1440, 1000),
+    );
+
+    expect(find.text('Bring the long ladder.'), findsOneWidget);
+    expect(
+      find.text('This work order is Completed; the note no longer changes.'),
+      findsOneWidget,
+    );
+    expect(find.text('Save note'), findsNothing);
+    expect(find.textContaining('Not ticked off'), findsOneWidget);
+    expect(find.textContaining('In progress'), findsNothing);
   });
 
   testWidgets('sending it back reopens the work, with the note', (

@@ -85,6 +85,16 @@ class AuditLogRepositoryImpl extends SupabaseRepository
     );
   }
 
+  @override
+  Stream<Result<List<AuditLogEntry>>> watchRecent({int limit = 100}) =>
+      watchMany(
+        stream: liveRows(
+          _table,
+          (rows) => rows.order('timestamp').limit(limit),
+        ),
+        convert: AuditLogEntry.fromRecord,
+      );
+
   /// The filters and the page are applied by the database: `range()` for
   /// the rows and an exact count for the total, in one request. LiveSync
   /// reads it again when an entry is added, so the page stays live. The

@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_providers.dart';
+import '../../../core/enums/user_role.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/services/storage/browser_storage.dart';
 import '../../../core/theme/app_theme.dart';
@@ -275,6 +277,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           .signIn(
             email: _emailController.text,
             password: _passwordController.text,
+            // The GSU Administrator's page alone (2026-12-20): a faculty
+            // or Utility account is turned away here, never let in with
+            // an "admin console" welcome over its own home.
+            onlyRoles: const {UserRole.admin},
           );
 
       if (user == null) return;
@@ -998,7 +1004,12 @@ class _SignInForm extends StatelessWidget {
       if (state.errorMessage != null)
         _Notice(
           key: const ValueKey('login-error'),
-          message: genericError
+          // Every failure reads the same, so the page tells a stranger
+          // nothing — except an account turned away for its role, whose
+          // password was right: it is told where to sign in instead.
+          message:
+              genericError &&
+                  state.errorMessage != WrongSignInPageFailure.consoleMessage
               ? 'Invalid email or password'
               : state.errorMessage!,
           tone: _NoticeTone.error,

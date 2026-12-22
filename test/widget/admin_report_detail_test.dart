@@ -18,6 +18,7 @@ import 'package:gsuhub/features/damage_reports/data/models/damage_report.dart';
 import 'package:gsuhub/features/damage_reports/presentation/report_detail_screen.dart';
 import 'package:gsuhub/features/damage_reports/presentation/widgets/reject_dialog.dart';
 import 'package:gsuhub/features/damage_reports/presentation/widgets/report_detail_parts.dart';
+import 'package:gsuhub/features/feedback/data/models/service_feedback.dart';
 
 import '../support/fake_admin_backend.dart';
 
@@ -77,6 +78,7 @@ void main() {
     required List<DamageReport> reports,
     int similarReports = 1,
     List<AuditLogEntry> history = const [],
+    List<ServiceFeedback> feedback = const [],
   }) async {
     tester.view
       ..physicalSize = const Size(1440, 3200)
@@ -104,6 +106,7 @@ void main() {
       fakeAdminScope(
         reportRepository: repository,
         activity: Result.success(history),
+        feedback: feedback,
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -474,6 +477,65 @@ void main() {
       // Nothing was lost: the review can be made again.
       final confirm = tester.widget<FilledButton>(confirmButton());
       expect(confirm.onPressed, isNotNull);
+    });
+
+    // The form used to swap to the other review without a word
+    // (2026-11-17 list, item 28); fixed 2026-12-22.
+    group("another administrator's review arriving", () {
+      final replacedNote = find.byKey(const ValueKey('review-replaced-note'));
+      DamageReport theirs() => report(
+        'rep-1',
+        rated: true,
+        officialPriority: PriorityLevel.high,
+        reviewedBy: 'admin-2',
+      );
+
+      testWidgets('over ratings not saved here says so, once', (tester) async {
+        final repository = await open(
+          tester,
+          'rep-1',
+          reports: [report('rep-1')],
+        );
+        await tapVisible(tester, ratingButton('severity', 2));
+
+        repository.changedElsewhere(theirs());
+        await tester.pumpAndSettle();
+
+        expect(replacedNote, findsOneWidget);
+        expect(
+          find.textContaining('the changes you had not saved were not kept'),
+          findsOneWidget,
+        );
+
+        await tapVisible(tester, find.byTooltip('Close'));
+        expect(replacedNote, findsNothing);
+      });
+
+      testWidgets('with nothing picked here says nothing', (tester) async {
+        final repository = await open(
+          tester,
+          'rep-1',
+          reports: [report('rep-1')],
+        );
+        repository.changedElsewhere(theirs());
+        await tester.pumpAndSettle();
+        expect(replacedNote, findsNothing);
+      });
+
+      testWidgets("this administrator's own save says nothing", (tester) async {
+        final repository = await open(
+          tester,
+          'rep-1',
+          reports: [report('rep-1')],
+        );
+        await tapVisible(tester, ratingButton('severity', 2));
+        await tapVisible(tester, ratingButton('safetyRisk', 2));
+        await tapVisible(tester, ratingButton('locationImportance', 3));
+        await tapVisible(tester, confirmButton());
+
+        expect(repository.assessments, hasLength(1));
+        expect(replacedNote, findsNothing);
+      });
     });
 
     testWidgets('the history spells out what each review changed', (
@@ -923,6 +985,40 @@ void main() {
         findsNothing,
       );
     });
+  });
+
+  // The history said only "Rated the service" (ADR §77); the stars were
+  // on the Work Order Form and in Analytics (2026-12-22).
+  testWidgets("a rated report shows the requestor's stars and comment", (
+    tester,
+  ) async {
+    await open(
+      tester,
+      'rep-1',
+      reports: [report('rep-1', status: ReportStatus.closed)],
+      feedback: [
+        ServiceFeedback(
+          id: 'fb-1',
+          workOrderId: 'wo-1',
+          reportId: 'rep-1',
+          submittedBy: 'faculty-1',
+          responseTimeRating: 4,
+          serviceQualityRating: 5,
+          overallSatisfactionRating: 5,
+          comments: 'Fixed the same day.',
+          submittedAt: now,
+        ),
+      ],
+    );
+
+    expect(find.text("Requestor's rating"), findsOneWidget);
+    expect(find.text('"Fixed the same day."'), findsOneWidget);
+    expect(find.text('Response time'), findsOneWidget);
+  });
+
+  testWidgets('a report not rated yet has no rating card', (tester) async {
+    await open(tester, 'rep-1', reports: [report('rep-1')]);
+    expect(find.text("Requestor's rating"), findsNothing);
   });
 
   testWidgets('the Location card names the building once', (tester) async {

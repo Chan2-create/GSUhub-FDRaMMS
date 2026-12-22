@@ -132,9 +132,16 @@ class ScriptedAuthService implements AuthService {
   Future<Result<AuthUser>> signInWithEmailAndPassword({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   }) async {
     signInCalls++;
     final result = signInResult;
+    // As the real service: another role is turned away, never signed in
+    // (2026-12-20).
+    if (result case Success(:final value)
+        when onlyRoles != null && !onlyRoles.contains(value.role)) {
+      return const Result.failure(WrongSignInPageFailure());
+    }
     if (result case Success(:final value)) {
       _user = value;
       _changes.add(value);

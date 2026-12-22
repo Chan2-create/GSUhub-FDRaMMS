@@ -127,9 +127,11 @@ class _SessionWarning extends StatelessWidget {
                           liveRegion: true,
                           label: 'Signing out in $countdown',
                           child: ExcludeSemantics(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
+                            // Wraps, not a Row: in a narrow box the words
+                            // ran 137 px off the edge (2026-12-22).
+                            child: Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.end,
                               children: [
                                 Text(
                                   countdown,
@@ -140,7 +142,6 @@ class _SessionWarning extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
                                 Text(
                                   'until you are signed out',
                                   style: AppType.bodySmall.copyWith(
@@ -152,8 +153,10 @@ class _SessionWarning extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             TextButton(
                               onPressed: onSignOut,
@@ -162,7 +165,6 @@ class _SessionWarning extends StatelessWidget {
                               ),
                               child: const Text('Sign out now'),
                             ),
-                            const SizedBox(width: 8),
                             FilledButton(
                               onPressed: onStay,
                               style: FilledButton.styleFrom(

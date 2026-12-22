@@ -477,29 +477,32 @@ final staffWorkloadProvider = Provider<AsyncValue<Result<List<StaffLoad>>>>((
 /// Reports and work orders only (2026-12-16), what the Report log covers:
 /// its "See all in the Report log" opens that log, so a tool request shown
 /// here could not be found there.
-final recentActivityProvider = FutureProvider<Result<List<AuditLogEntry>>>((
+///
+/// Live (2026-12-22): read again as entries are added, as the Audit Log
+/// page is; it was read once, so new work only showed after a refresh.
+final recentActivityProvider = StreamProvider<Result<List<AuditLogEntry>>>((
   ref,
-) async {
-  final repository = ref.watch(auditLogRepositoryProvider);
+) {
+  // Pull more than is displayed (100), because the filter below discards
+  // some of what comes back.
+  final entries = ref.watch(auditLogRepositoryProvider).watchRecent();
 
-  // Pull more than is displayed (the query's 100 by default), because the
-  // filter below discards some of what comes back.
-  final result = await repository.query();
-
-  return result.map(
-    (entries) => entries
-        .where(
-          (entry) =>
-              ReportLog.covers(entry) &&
-              const {
-                AuditAction.created,
-                AuditAction.statusChanged,
-                AuditAction.assigned,
-                AuditAction.merged,
-              }.contains(entry.action),
-        )
-        .take(3)
-        .toList(),
+  return entries.map(
+    (result) => result.map(
+      (entries) => entries
+          .where(
+            (entry) =>
+                ReportLog.covers(entry) &&
+                const {
+                  AuditAction.created,
+                  AuditAction.statusChanged,
+                  AuditAction.assigned,
+                  AuditAction.merged,
+                }.contains(entry.action),
+          )
+          .take(3)
+          .toList(),
+    ),
   );
 });
 

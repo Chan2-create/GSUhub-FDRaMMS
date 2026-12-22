@@ -28,6 +28,8 @@ import '../../audit/presentation/audit_words.dart';
 import '../../classification/domain/duplicate_detector.dart';
 import '../../classification/presentation/possible_duplicates_card.dart';
 import '../../classification/presentation/report_assessment_panel.dart';
+import '../../feedback/presentation/rating_controller.dart';
+import '../../feedback/presentation/widgets/rating_summary.dart';
 import '../../work_orders/presentation/widgets/repair_progress_cards.dart';
 import '../../work_orders/presentation/work_order_detail_controller.dart';
 import '../../work_orders/presentation/work_order_form/work_order_form_export.dart';
@@ -194,6 +196,9 @@ class _DetailState extends State<_Detail> {
           const SizedBox(height: _gap),
           RequestorConfirmationCard(report: report),
         ],
+        // The requestor's rating, once given (2026-12-22): the history
+        // said only "Rated the service".
+        _RatingCard(reportId: report.id),
         const SizedBox(height: _gap),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -1393,6 +1398,33 @@ class _PhotoEvidence extends StatelessWidget {
                   ),
               ],
             ),
+    );
+  }
+}
+
+/// The requestor's rating of the service, with its stars and words, once
+/// they have given it; nothing until then.
+class _RatingCard extends ConsumerWidget {
+  const _RatingCard({required this.reportId});
+
+  final String reportId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rating = switch (ref.watch(reportFeedbackProvider(reportId)).value) {
+      Success(:final value) => value,
+      _ => null,
+    };
+    if (rating == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: _gap),
+      child: DetailCard(
+        title: "Requestor's rating",
+        icon: Icons.star_outline_rounded,
+        subtitle:
+            'Given ${DateFormat('MMM d, y · h:mm a').format(rating.submittedAt.toLocal())}.',
+        child: RatingSummary(rating: rating),
+      ),
     );
   }
 }

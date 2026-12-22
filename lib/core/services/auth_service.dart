@@ -30,9 +30,14 @@ abstract interface class AuthService {
   /// event. Useful for synchronous route-guard checks.
   AuthUser? get currentUser;
 
+  /// Signs in. With [onlyRoles], an account of any other role is signed
+  /// straight back out with a `WrongSignInPageFailure`, and is never
+  /// reported signed in by [authStateChanges] — the console's sign-in page
+  /// admits the GSU Administrator only (2026-12-20).
   Future<Result<AuthUser>> signInWithEmailAndPassword({
     required String email,
     required String password,
+    Set<UserRole>? onlyRoles,
   });
 
   /// Creates a sign-in account for [email] and [password], then runs

@@ -4972,3 +4972,105 @@ device, as the app's clock always was.
 
 Tests: `live_sync_test.dart`, `inactivity_monitor_test.dart`,
 `auth_controller_test.dart`, `session_expiry_test.dart`.
+
+## 79. The console's sign-in page is for the Administrator only (2026-12-20)
+
+A faculty or Utility account could sign in on the console's page. The
+router then opened that account's own home, which was right, but the
+page's welcome pop-up showed over it anyway: "Login successful, Welcome
+to the GSUhub admin console", with the account named "Administrator".
+Nothing was exposed, since the guard and the database's rules kept the
+admin pages shut, but the words were wrong. Chris chose to turn such
+accounts away rather than let them in without the pop-up.
+
+- `AuthService.signInWithEmailAndPassword` takes `onlyRoles`. The console
+  page passes `{UserRole.admin}`, and the phone apps' page passes nothing,
+  so any role can sign in there as before.
+- An account outside `onlyRoles` is signed straight back out, with
+  `WrongSignInPageFailure`: "This page is for the GSU Administrator.
+  Faculty and Utility staff, please sign in on the GSUhub mobile app." The
+  console shows every other failure as "Invalid email or password", so it
+  tells a stranger nothing. This one is shown as it is, because it comes
+  only after the password checked out.
+- The auth-state stream turns the account away too. It reads the profile
+  on its own and can finish after the sign-in has already returned, so
+  the roles of the latest sign-in are kept rather than cleared. The app
+  never takes the account as signed in, even for a moment. If it did, the
+  router would open that account's home and then send it to the phone
+  apps' sign-in page when the sign-out came.
+- Someone already signed in to the faculty or Utility app in the same
+  browser who opens the console's address goes to their own home, as
+  before, with no pop-up.
+
+No database change. Tests: `firebase_auth_service_test.dart` (new, with
+the late auth-state event), `admin_login_screen_test.dart`.
+
+## 80. Small leftovers from the practice run and the running list (2026-12-22)
+
+Chris asked for whatever could be done without his word or anyone
+else's. These are the items from §77's "seen, not changed" list and the
+running list that needed no rule decided and no change to live data.
+
+- **The rating on the console's report page.** The history said only
+  "Rated the service"; the stars were on the Work Order Form and in
+  Analytics. A *Requestor's rating* card now shows the three ratings with
+  their words and the comment, under the "Is it fixed?" card, once the
+  rating is given. Before that there is no card.
+- **A task left unticked on finished work.** Mark Complete lets a
+  technician submit with tasks not ticked ("you can still submit",
+  2026-12-16), so after GSU signs off, a task could read *In progress*,
+  or *Overdue*, forever. Once the work order has left the technician (For
+  Review or Completed), such a task reads **Not ticked off**, on the
+  console and on the phone, with no gold "going" mark and no Overdue
+  line. The record is not changed: nobody ticked it, and the database
+  says so. The technician's Today and Coming up lists already left out
+  closed work.
+- **The note to the technician on completed work.** It could still be
+  edited and saved. On a Completed work order it is now shown as text,
+  "This work order is Completed; the note no longer changes." It stays
+  editable while the work is open or For Review, where a send-back
+  writes it.
+- **Another administrator's review arriving.** When someone else saved a
+  review of the report while this administrator had ratings not saved,
+  the form switched to theirs without a word. The version check already
+  kept the database safe (§42). Now the fresh form says so at the top,
+  with a close button: "Another administrator saved a review of this
+  report just now. The form shows their review; the changes you had not
+  saved were not kept." The panel asks the outgoing form, while it is
+  still there, whether the saved review throws away what was picked
+  there. The administrator's own save never counts: not while it is
+  saving, nor once that form has saved.
+- **Recent activity on the dashboard is live.** It was read once, so new
+  work only showed after a refresh. It now watches the audit trail
+  through LiveSync, as the Audit Log page has since 2026-12-01
+  (`AuditLogRepository.watchRecent`). It left the page refresh's "read
+  once" list, since LiveSync reads it again on a refresh.
+- **The session warning on a narrow screen.** It sits above the phone's
+  scaled 390-wide layout, so it gets the screen's own width, and its two
+  rows ran 137 px off a narrow one. The countdown line and the buttons
+  wrap now.
+- **The technician is told when GSU confirms a tool hand-over.** A
+  decline already sent a notice; a confirmation sent none. Chris held
+  this until after the dry run (2026-12-14). Migration `20261222100000`
+  redefines `app.confirm_tool_handover`, the body checked to be the same
+  as live's before it was written, with one notice per branch: *Confirmed:
+  Claw Hammer is checked out to you* (and the return date when there is
+  one) and *Confirmed: Multimeter is back with GSU* (with the condition
+  it came back in). They reuse `toolCheckoutConfirmed` and `toolReturned`,
+  which the phones already know, so no new APK is needed. Both open
+  Materials & Tools.
+
+**Checked and already done** (the running list was out of date): Record
+Material picks the work order when only one is open (Objective 7.B); the
+Borrowed message no longer covers the Return sheet; low-stock alerts are
+sent as notices (`admin_notifications`); the Audit Log page is live. The
+materials a technician used still show only once they press **Record
+Material**. That is how it is meant to work: an approved request is not
+material used.
+
+Tests: `admin_report_detail_test.dart` (the rating card; another
+administrator's review, with nothing picked, and one's own save),
+`work_order_detail_test.dart` and `personnel_app_test.dart` (signed-off
+work), `session_expiry_test.dart` (a 260-wide screen; it fails on the old
+layout), `page_refresh_test.dart` (recent activity live, and read again
+on a refresh); `tool_handover_notice.test.sql`.

@@ -27,6 +27,12 @@ class FirestoreAuditLogRepository extends FirestoreRepository
   Stream<Result<AuditPage>> watchPage(AuditPageQuery query) =>
       throw UnimplementedError('The Audit Log reads from Supabase.');
 
+  /// Read once here, as the dashboard did before it was live: the harness
+  /// tests that use this copy never wait for a new entry.
+  @override
+  Stream<Result<List<AuditLogEntry>>> watchRecent({int limit = 100}) =>
+      Stream.fromFuture(query(limit: limit));
+
   @override
   Future<Result<String>> record(AuditLogEntry entry) =>
       add(path: _path, data: entry.toFields().forFirestore);
